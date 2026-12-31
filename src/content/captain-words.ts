@@ -174,7 +174,7 @@ export const ORDERING = {
   },
   patrol: {
     nowhere: "You hold nothing but home, and nobody raids that.",
-    about: (region: string) => `Keep raiders off ${region}, for instance`,
+    about: (region: string) => `Keep watch over ${region}, for instance`,
     name: (region: string) => `Patrol ${region}`,
     adds: (n: number, held: number) =>
       `Adds ${short(n)} to the defence of ${islands(held)}, for as long as they are there.`,

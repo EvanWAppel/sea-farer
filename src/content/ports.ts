@@ -87,7 +87,7 @@ export const PORT_WORDS = {
       "The jetty is tied on. So is the harbour master.",
       "They ask which way you came from, and write down the other one.",
       "The harbour bell rings by itself. Keeping in practice, they say. For what, they don't.",
-      "The inn has a view of the edge. Rooms without one cost more.",
+      "The inn has a painting of the edge. Rooms without one cost more.",
       "Nothing here gets put down without a rope on it. Not a cup. Not a kid.",
       "The tide goes out here. Nobody likes to ask it about the rest.",
       "There's a visitors' book. Mostly first names, and mostly the same one. Don't sign it.",

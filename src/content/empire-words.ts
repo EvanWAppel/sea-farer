@@ -52,7 +52,7 @@ export const POINTS_FOR = 8;
 export const STAGE_WORDS = {
   calm: "Calm",
   grumbling: "Grumbling",
-  raids: "Weak enough to raid",
+  raids: "Close to unrest",
   unrest: "Open unrest",
 } as const satisfies Record<Stage, string>;
 
@@ -322,7 +322,7 @@ export const ISLAND_NEWS = {
   /** Each island comes with its trouble in brackets. */
   worse: {
     grumbling: (names: string) => `Islands are grumbling: ${names}.`,
-    raids: (names: string) => `Islands are weak enough to raid: ${names}.`,
+    raids: (names: string) => `Islands are close to unrest: ${names}.`,
     unrest: (names: string) => `Islands are in open unrest, and will soon be lost: ${names}.`,
   },
   better: (names: string, stage: string) => `Doing better: ${names}. ${stage}.`,

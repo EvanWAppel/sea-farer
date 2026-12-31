@@ -1,7 +1,7 @@
 # Sea Farer — Product Requirements
 
-You start with a sailboat and nothing in the hold. The planet is a flat disc whose sea pours off
-the edge, and by the end of the game you own it.
+You start with a sailboat and enough food for the first few days. The planet is a flat disc
+whose sea pours off the edge, and by the end of the game you own it.
 
 Sea Farer is a single-player browser game about sailing, gathering, crafting, fighting and
 holding territory. Its tone is wry science fiction: deadpan, bureaucratic, and full of ancient
@@ -21,19 +21,19 @@ Keep stable pinned to the fleet
 build until the first passing PR, then follow passing release tags. Ask before stable takes over a dev game.
 Keep dev orders parked across that visit unless the player replaces them.
 
-**Current focus (2026-12-30).** Build out the Reasonable Sea first. A player should be able
-to see a warehouse filling, sail out to collect its goods, then put a crew on the run and
-watch the same goods arrive at home. Leave new regions for later.
+**The first voyage.** Start under sail at Arcadia, on the high side of the rim. In the
+Reasonable Sea you can watch a warehouse fill, fetch the goods yourself, then put a crew
+on the run. Fit an engine to the skiff or build a cutter to sail to the next sea either way.
 
 1. **Sail** a disc of islands in real time, working with wind and current.
 2. **Gather** by anchoring at a site and letting the crew work while the boat sits exposed.
 3. **Craft** gear, weapons and eventually bigger ships.
 4. **Meet** other boats: trade, talk, ignore or attack. Fights are turn-based on hexes.
 5. **Claim** islands, then whole regions. Keep them supplied, defended and visited, or lose them.
-6. **Win** by holding most of the disc and settling matters at the hub.
+6. **Win** by controlling twelve regions and settling matters at the hub (§11).
 
-The first hour is deliberately small: a sailboat that can only gather. Crafting the first weapon
-is what opens up fighting, and winning fights is what opens up territory.
+You can make your first claims without a fight. There are no pirates, storms or hostile
+ships in the Reasonable Sea. Make muskets for the voyage.
 
 ## 2. Design pillars
 
@@ -44,23 +44,35 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **The map is the game.** Wind, current, islands and borders should be readable at a glance.
 - **Straight face, foul mouth.** The world is absurd, and the people who run it haven't noticed:
   officials, notices and the machine stay stiff and deadpan. The people who work it have noticed, and
-  say so crudely (§12). It is only mildly odd near the hub and gets stranger toward the rim, so the
-  writing itself tells you how far out you are.
+  say so crudely (§12). It is only mildly odd near Arcadia and gets stranger as the seas get harder.
 
 ## 3. The planet
 
-- **Shape.** A disc. The sea flows outward and falls off the rim. Where it goes, and why it hasn't
-  run out, is officially not a problem.
-- **The hub** is at the centre, sealed until the endgame, with an ancient machine underneath it.
-- **Three rings of danger** around it: calm inner waters where you start, contested middle waters,
-  and the rim, which is rich and lethal.
-- **Current** runs outward and strengthens toward the rim. Past a certain line a starter sailboat
-  cannot get back. Going over the edge counts as losing the ship.
-- **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 215 islands.
-  Radius 16,800 units; a starter skiff makes about 126 units a second at best. The rim is about 3.5
-  minutes from home.
+- **Shape.** A tilted disc, 51,500 units from the hub to the edge. Hubward and rimward mean
+  toward the centre and the edge. Turnwise is clockwise on the chart, widdershins the other way.
+- **Size** (D-136, D-139). The 25 seas are the regions on the chart. The eight islands of the
+  Reasonable Sea sit at the top of the chart. One rim sea, eight steps turnwise, sits 3,400
+  units closer to the hub than the others.
+
+  | Ring | Seas | Distance from centre in units | Islands per sea |
+  |---|---:|---:|---:|
+  | Rim | 12 | 46,500 ordinarily | 8 to 10 |
+  | Deep | 8 | 28,750 | 1 or 2 |
+  | Inner | 4 | 12,450 | 8 to 10 |
+  | Hub | 1 | 0 | 1 |
+
+- **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
+  the rim. The first two are easy, the third and fourth middling and the last two hard. The
+  Audible Edge is three seas widdershins. The Place It Breathes Out, directly opposite, is
+  the hardest at six. You can turn back and try the other way at any point. The deep and
+  inner seas have difficulties seven and eight and both use the hard tables. The hub is
+  nine, with rules of its own and a machine under the island.
+- **Current** runs downhill from the spring in the Reasonable Sea to the far side. Going home
+  is upstream. Water falls over the edge all the way round, with the weakest pull by Arcadia.
+  The edge is marked even at home. Going over it costs the ship.
 - **One planet, for now** (D-071, D-100, D-101). Everyone starts on Brim Adjacent Again.
-  Regions, islands, sites and landmarks stay put. Weather, events, other boats and fights vary.
+  The frozen chart was generated from Brim Proper. Regions, islands, sites and landmarks stay
+  put. Weather, events, other boats and fights vary.
   The generator remains available for tests and bots.
 - **The beach at Arcadia** (D-121). The player names their character before landing on the
   home island, formerly Mild Biscuit, in the Reasonable Sea. Arcadia has enough of everything.
@@ -68,7 +80,8 @@ is what opens up fighting, and winning fights is what opens up territory.
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
   Resuming or importing a game goes straight back to play.
-- **Island contacts** (D-122, D-133). Going ashore brings a portrait and a greeting.
+- **Island contacts** (D-122, D-133). In the Reasonable Sea, going ashore brings a portrait and a greeting.
+  Elsewhere you can sail, trade, gather and fight. Each sea's contacts and conflict are still to come.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings
   without a market. Clara always welcomes the player warmly at home. With the flagship
@@ -91,15 +104,17 @@ is what opens up fighting, and winning fights is what opens up territory.
   Level 12 remains the cap. Reserve Baron, Count, Duke, Prince, King and Emperor in that
   order for later levels. Holding every claimable island with no surviving rival power
   grants God Emperor at any level.
-- **Deep water** (D-075). The sea has depths, in bands. Shallows lie round each cluster of islands and
-  any boat can sail them. The deeper water between clusters wants a sloop or bigger, and the open
-  ocean toward the rim a frigate or bigger (*start values*). Deep water is drawn darker, with a
-  warning only when the current course and speed would carry the ship over the line
-  within a second (D-128). A boat too small for it is slowed and its hull wears for as long as it
-  stays, as at the rim: a dash across a narrow strait is a gamble, and a real crossing isn't possible.
-  A new player keeps to the home cluster until they have the level and the hull to leave it (§6).
-- **Themes.** Every outer region has a theme, chosen by the seed and weighted by ring. There are about
-  six (*start value*; working names in §12). A theme decides which sites are common there, the colours
+- **Depth** (D-136, D-137). The seas are shallow at the rim, deepest in the broad belt of
+  ocean in the middle, then shallow again toward the hub. Each group of islands has a
+  shallow shelf, with deeper water between shelves. Darker water means greater depth.
+  The chart shows what each rim crossing takes (§6). Warn when the present course and
+  speed would carry the ship into water it cannot handle within a second (D-128).
+- **Passage time** (G3c). Aim for three to five minutes at normal speed going out in the
+  smallest suitable ship. The [survey](docs/new-disc-survey.md) measures the median from
+  shelf to shelf in fair weather. Sailing from anchorage to anchorage, beating into the
+  wind and waiting out storms can take longer.
+- **Themes.** Every region outside the hub has one of six themes (§12), chosen by the seed
+  and weighted by difficulty. A theme decides which sites are common there, the colours
   of the chart and what is drawn on the islands. You can tell where you are by looking, and what a
   region is good for before you anchor.
 - **Discovery.** You start with a rough chart: regions and the rim are drawn, the rest is blank. Islands
@@ -108,23 +123,27 @@ is what opens up fighting, and winning fights is what opens up territory.
 ## 4. Sailing
 
 - Top-down view. Steer left and right; set sail to furled, half or full.
-- **Wind** varies by place and time, and matters. The boat is fastest with the wind right behind it and
+- **Wind** follows a sailboat on every heading in the Reasonable Sea. Elsewhere it varies by
+  place and time. The boat is fastest with the wind right behind it and
   cannot sail within 45° of straight into it, so going upwind means tacking. Point too close and the
   sails go slack, the boat loses way, and the crew rows the bow around: slow, but never a trap.
 - **Current** moves the boat whatever the sails are doing, unless it is anchored.
-- **Weather** (D-074). Cloud and storms cross the planet as systems that move with the wind, and can
-  be seen coming on both the local and the world view, with the way they are heading. Cloud cuts the
+- **Weather** (D-138 updates D-074 and D-095). Cloud and storms move with the prevailing wind,
+  even over uncharted water. A storm reaching the Reasonable Sea continues as cloud. The world
+  view shows a faint mark at each storm's centre. From zoom 0.055 to 0.07 those marks fade out
+  as clouds, storm outlines, rain and arrows showing their direction fade in. Cloud cuts the
   sunlight under it. Storms come in strengths (*start value*: three). What they do depends on what
   drives the boat (§6):
 
   | | Under cloud | Weak or middling storm | The strongest storms |
   |---|---|---|---|
   | Sail | Nothing | Sails rip if she isn't anchored | Sails rip and the hull suffers if she isn't anchored |
-  | Solar | Runs on the battery, then stops | Can't move; no damage | Can't move, and damaged if not anchored |
-  | Steam, diesel, nuclear | Nothing | Slower, and burns more fuel | Hull suffers if she isn't anchored |
+  | Solar | Less charge from sunlight | Can't move, no damage | Can't move, and damaged if not anchored |
+  | Steam, diesel, nuclear | Nothing | Slower, with higher fuel use for steam and diesel | Slower, with the same extra fuel use and hull damage if unanchored |
 
-  **Anchoring** lets any boat weather any of it. At anchor in weather the player is offered **wait it
-  out**: the clock runs quickly until it has passed, the crew eating as usual, and stops early if a
+  **Anchoring** protects the boat from storm damage. Leaks and wear in unsuitable water
+  continue. At a safe anchorage **wait it out** runs the clock quickly until the storm has
+  passed. The crew eats as usual. The wait ends early if a
   boat comes alongside, a raid starts or food runs low. Other boats live under the same weather
   and can founder in storms. A fresh wreck has a distinct chart mark and disappears after a
   short time. Anchor beside it to take salvage. Existing wreck sites remain in place.
@@ -145,15 +164,14 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 ## 5. Gathering and crafting
 
-- **Sites** sit on islands (timber, fibre, ore, provisions) and at sea (fish, salvage, glow).
+- **Sites** sit on islands (timber, fibre, ore, provisions, coal, oil, glow) and at sea (fish, salvage, glow).
   Anchor beside one and the crew gathers over game time. Other boats can find you there.
 - **An ordinary island has one to four sites**, by its size (*start value*), leaning toward whatever its region's
   theme is known for (§3).
 - **Home has the basics.** The home island has timber, fibre, ore, a coal seam and a garden, with a shoal just off
-  it, so a new player can gather, craft and arm the skiff without sailing anywhere. Home's sites are
-  safe: they never notice you and never offer a strange trade. They are also modest: enough for muskets
-  and the first upgrades, not for a fleet. Volume, salvage and glow are elsewhere, and so is everything
-  worth claiming. You leave home to expand, not to get started.
+  it. Its sites are modest and safe. They never notice you or offer a strange trade. To make
+  muskets, bring back salvage from a wreck or a port. You can do that in the Reasonable Sea.
+  Bigger yields and glow are more common in harder waters.
 - Sites **run down and recover**, so there is a reason to keep exploring.
 - In the Reasonable Sea, select the flagship or a deployed captain and click a known
   resource to sail there, anchor and keep gathering into that ship's own hold. Wait for
@@ -207,6 +225,25 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 - **Six hull classes** (names for Evan's edit): Skiff, Cutter, Sloop, Brig, Frigate, Leviathan. Real
   names, so the order is clear, with the oddness in their descriptions.
+- **Rim crossings** (O2b, D-137). Read the crossing on the chart and the ship's rating on
+  its page. Roughness runs from 1 beside Arcadia to 6 on the far side, the same coming
+  back. A ship can try a crossing above its rating. The greater the shortfall, the more
+  it slows and the more hull it loses. The anchor reduces wear.
+
+  | Hull | Rim rating under sail | Waters away from the rim |
+  |---|---:|---|
+  | Skiff | 0 | Shallows |
+  | Cutter | 1 | Shallows |
+  | Sloop | 2 | Shallows and deep water |
+  | Brig | 3 | Shallows and deep water |
+  | Frigate | 6 | All, including ocean |
+  | Leviathan | 6 | All, including ocean |
+
+  Add one for steam or solar, two for diesel or nuclear, and one for the first set of
+  iron strakes, up to six. A cutter under sail carries more than a steam skiff but has
+  to tack in the next sea. A diesel brig with strakes can go right round the rim.
+  Crossing the ocean takes at least a frigate. The inner seas are where canon expects a
+  leviathan to earn its keep. A frigate can reach them today (§11).
 - **Crew** is a headcount at first: start with three, hire more at port. More hands means more muskets,
   stronger boarding, faster gathering, and being able to sail a bigger ship at all. Named people
   arrive in M5.
@@ -243,7 +280,10 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 ### Power
 
-Any hull can take any drive (D-072). Choose sail, steam or solar for free at home during play.
+Any hull can take any drive (D-072). Everyone starts in a sailing skiff. Today the first
+choice of sail, steam or solar on that skiff is free at home. In canon (P3, P4), steam goes
+on sale on leaving the Reasonable Sea, for about the price of a larger sailing boat, and
+solar a sea or two later.
 The title screen no longer asks. At the home workshop, buy a ready skiff with the drive you
 want, then change ships on the Ship page. Or pay for a refit on a boat you already own.
 Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need a shipyard.
@@ -253,7 +293,7 @@ Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
 | Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | Available from the first harbour |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
-| Diesel | Fuel. Oil, a new good found toward the rim or bought in ports. Faster than steam | Earned: a level (below) and a shipyard |
+| Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Earned: a level (below) and a shipyard |
 | Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
@@ -277,16 +317,16 @@ There are two kinds (D-076).
 The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
 offer go by it (D-079). Perks, crews' experience and the gate on power came with M12 (D-098).
 
-Levels, hulls and deep water (§3) are one ladder: the level allows the hull, and the hull crosses the
-water. Home's harbour levels (§8) still decide what can be built there.
+Your level and the harbour (§8) decide what you can build. Capturing or buying a ship
+bypasses the building level. Its hull, drive and fittings decide what it can cross.
 
 ## 7. Meeting other boats
 
 - Traders, patrols, pirates and faction fleets sail the same sea by the same rules.
 - Slow to half ahead or less to hail. At level 3 you can hail at full ahead in open water.
 - Hailing opens a choice: **trade, talk, demand, attack or leave**. They can hail you first.
-- Boats show a rough strength before you commit. Early encounters are matched to your level;
-  the outer rings are not so polite.
+- Boats show a rough strength before you commit. Early encounters are matched to your level.
+  Harder seas are less polite.
 
 ### Fights
 - A fight moves to a **small hex map** built from the surrounding sea, including nearby islands,
@@ -307,14 +347,20 @@ water. Home's harbour levels (§8) still decide what can be built there.
 
 ## 8. Territory
 
-- Regions contain several islands. You claim islands one at a time, by agreement, by building an
-  outpost on an empty one, or by force. Hold enough of a region and you control it, with a bonus.
+- **Today** you claim islands one at a time, by agreement, by building an outpost on an empty
+  one, or by force. Hold three islands in one sea to control it and earn a bonus. Arcadia
+  counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
 - Every holding has **stability** from 0 to 100. It falls when the place is unsupplied, unvisited
   or undefended, and rises when it is looked after.
 - Falling stability has stages, each announced: **grumbling → raids → open unrest → revolt.** A
   revolt loses the island.
 - You shore a place up with supplies, visits, forts, garrisons and buildings.
-- Rival attacks can take a holding outright if its defences fail.
+- Outside the Reasonable Sea, raids can strip a holding and rival attacks can take it
+  outright. Local holdings can still be lost to neglect.
+- **In canon** (H1–H4), a claim brings the island's boat, crew, better prices, safe harbour
+  and use of its buildings and output. Neglect can cost you a claim, but nobody attacks it.
+  Defeat a faction first to found colonies, collect taxes and build capitals. A capital
+  gives you its sea to defend. Force remains an option for both claims and colonies.
 - **Only game time counts.** Close the tab and the planet waits.
 
 ### Stores and collection
@@ -365,7 +411,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   captain and each named hand. Credit sea service and actual loads gathered to those
   involved. The first playtest uses thresholds of 20, 60, 120, 220 and 400 service XP.
 - A deployed captain can run a repeating voyage from any owned local depot to a visited
-  open market. Sell one good there, optionally buy another up to a coin limit per visit
+  open market in the Reasonable Sea. Sell one good there, optionally buy another up to a coin limit per visit
   (initial suggestion 20), and bring the return cargo and unsold goods back. Reserve food.
   Stop the route if trade closes or ownership changes.
 - After the first claim in the Reasonable Sea, choose **Assign route** beside a spare ship
@@ -391,11 +437,22 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
 - On the captains page, identify the assigned ship in the roster and show it in the
   report. Group orders by leg, with the ports named and shortages distinct from surplus.
 - They have names, wages and habits. They can be sunk, bought off or promoted.
+- **Passages** (D-136, D-137). Check a captain's ship against the crossings and depth
+  on its route. Out of sight it follows the navigable arc, allowing for its pace at
+  departure. In canon (O2b, O7), a claimed island's crew knows the water and its boat is
+  exempt on its trade route. Those boats will share goods across a network, with orders
+  growing from supplying a harbour to looking after a sea and then a whole ring.
 
 ## 10. Rivals
 
-- **Four factions** (*start value*) begin with territory and fleets. They expand, trade, fight
-  each other, and take holdings that look weak, including yours.
+- **Four powers today.** The Bureau, Company and Attendants start in separate inner seas.
+  The Unmoored start on the far rim. They expand, trade, fight each other and take weak
+  holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
+  remaining island. It falls when it loses its last one.
+- **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
+  farthest from Arcadia. Loosi Fatwad holds The Audible Edge. The nobles under High Lord
+  Ribbersheath take the fourth inner sea. The four inner factions contend for the hub.
+  Wear a faction down and take its home port to defeat it. Beating a warlord does not count.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its
   border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
   still start war. Preserve agreements when reopening a game (D-131).
@@ -412,15 +469,21 @@ Working names, all for Evan's edit:
 | The Unmoored | Rim captains who don't recognise land. Fast and fragile. |
 | The Attendants | A devout order that listens to the machine and takes minutes. Strange gadgets. |
 
-The world and its characters are original. No names, places or characters come from Discworld or
-any other existing work.
+The world and its characters are original. The four directions in §3 are the exception for
+Pratchett's terms (G1).
 
 ## 11. Winning
 
-- Controlling 12 of the 23 outer regions (*start value*, see D-046) unseals the hub.
+- **Today** controlling 12 of the 24 regions outside the hub unseals it (D-046). A frigate
+  can already sail into the deep. No pilot, blessings or faction victory are required.
 - The hub is a final contest against whoever else is still standing, and against the machine.
 - Winning gives you the planet. You can keep playing.
-- **Target length: 15 to 25 hours**, over many sittings.
+- **In canon** (G5a, O1–O6), settle a sea's conflict to finish it. Win over any four of the
+  seven warlords by deal or battle to get their blessing and a pilot. Without one, ships
+  will drift back to the rim. Settle all eight problems in the deep, in any order, to enter
+  the inner seas. Defeat at least one inner faction to enter the hub and weaken the rest to
+  explore it undisturbed. The first victory also opens colonisation and rule from the world view.
+- **Target length** (L1) is 40 to 60 hours, over many sittings.
 
 ## 12. Look and sound
 
@@ -470,7 +533,7 @@ any other existing work.
   | Wreck shoals | Sandbars with the ribs of old hulls | Salvage, fish |
   | Lit ruins | Old machinery, half buried and still on | Glow |
 
-  Ring still counts: lit ruins are mostly a rim theme, and pinewood and gardens mostly inner ones.
+  Lit ruins occur in hard seas. Pinewood and gardens are most common in easy ones.
 - **Settlements are drawn.** A landing is a hut and a plank. A great port is quays, sheds, a slip and
   a light. Each building on an island you hold has its own drawing, and so does one half built. The
   harbour screen opens with a larger picture of the same place, which changes with every level and
@@ -504,10 +567,13 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
   In the Reasonable Sea it checks home supplies before fetching another load for an
   outpost. It delivers a small crew's full food requirement even on a partly laden ship.
+  The first voyage test sails a cutter and a steam skiff to each neighbouring rim sea and
+  back, using ordinary orders on the frozen planet with weather and events running.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
-  Character names label slots and exports. The oldest supported format is 23. Earlier saves stay
-  in place for the stable copy. The player sees why they need a new game. Later changes to the
-  saved state require a migration.
+  Character names label slots and exports. The new disc starts at format 23. Refuse older
+  saves with a plain explanation and leave them in place for the stable copy. Format 24
+  remembers the pilot's bearing round an island (D-136). On opening a version 23 save the
+  pilot chooses afresh. Each later change to saved state still requires a migration.
 - **Versions** follow semver (D-119, amends D-077). Keep 0.12.0 as the package
   baseline. Count new commits on the development branch as patches. A merged PR
   on main advances the minor and resets the patch to zero. The first such PR is

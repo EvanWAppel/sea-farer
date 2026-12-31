@@ -28,6 +28,7 @@ import { claimsHere } from "../sim/holdings";
 import { mastered } from "../sim/lessons";
 import { choicesFor } from "../sim/perks";
 import { atHome, inPort, openPortHere, portHere } from "../sim/port";
+import { reasonable } from "../sim/reasonableSea";
 import { bandOrHub, controls, easyAtHub, landOf } from "../sim/regions";
 import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
@@ -113,7 +114,9 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   hub: ({ hub }) => hub.stage === "open",
   // In easy waters they leave the unarmed alone.
   pirates: (game) =>
-    (isArmed(game.ship) || !isEasy(game)) && boatsInSight(game).some((b) => b.kind === "pirate"),
+    !reasonable(game.world, game.ship) &&
+    (isArmed(game.ship) || !isEasy(game)) &&
+    boatsInSight(game).some((b) => b.kind === "pirate"),
   hazards: ({ world, ship }) =>
     world.hazards.some((h) => h.known && dist(h, ship) <= h.reach + SIGHT.island),
   boats: (game) => {
@@ -208,7 +211,9 @@ const isStillSo = (game: Game, screen: Screen, id: LessonId): boolean =>
 
 /** What the player shows they know already, by what they have done or what they have open. */
 export const known = (game: Game, { chart, speed }: Screen): LessonId[] => [
-  ...mastered(game),
+  // Everything that counts as getting under way can be done in a following wind.
+  // Only the player putting the wind card away should retire it.
+  ...mastered(game).filter((id) => id !== "wind"),
   ...(chart ? (["chart"] as const) : []),
   ...(speed > 1 ? (["time"] as const) : []),
 ];
@@ -263,6 +268,7 @@ export class Teacher {
 
   /** An alarm can hide it for so long that it is about nothing any more. */
   #isOver(id: LessonId, game: Game, screen: Screen): boolean {
+    if ((id === "pirates" || id === "wind") && reasonable(game.world, game.ship)) return true;
     const about: Spot | undefined = (LESSONS[id] as Lesson).about;
     const isBack = this.#wasHidden && !screen.alarm;
     return (isBack || HERE.has(about)) && !isStillSo(game, screen, id);

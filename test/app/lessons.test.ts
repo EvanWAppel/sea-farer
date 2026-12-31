@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ALL_KEYS, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
+import {
+  ALL_KEYS,
+  chaptersOf,
+  known,
+  lessonDue,
+  type Screen,
+  Teacher,
+} from "../../src/app/lessons";
 import { CLAIM, COMFORT } from "../../src/content/holdings";
 import {
   LESSON_IDS,
@@ -11,7 +18,8 @@ import {
 import { ACTIONS } from "../../src/content/settings-words";
 import { DISC } from "../../src/content/tuning";
 import { xpFor } from "../../src/sim/experience";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
+import { windOver } from "../../src/sim/handling";
 import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
 import { islandById } from "../../src/sim/world";
@@ -201,6 +209,29 @@ function withHazard(): Game {
 }
 
 describe("which lesson is due at sea", () => {
+  it("saves the wind lesson for a headwind outside home, even in an armed cutter", () => {
+    const game = armed(embark("first headwind"));
+    Object.assign(game.ship, { kind: "cutter", anchored: false, sail: 2 });
+    expect(known(game, SEA)).not.toContain("wind");
+    expect(dueAlone(game, "wind")).toBeNull();
+    const start = { x: game.ship.x, y: game.ship.y, region: game.region };
+    const next = game.world.regions.find((r) => r.difficulty === 1);
+    if (!next) throw Error("missing next sea");
+    game.region = next.id;
+    Object.assign(game.ship, { x: next.x, y: next.y });
+    game.ship.heading = windOver(game, game.ship).to + Math.PI;
+    expect(dueAlone(game, "wind")).toBe("wind");
+    const teacher = new Teacher(0);
+    const first = TEACHING.first * 1000;
+    game.taught = LESSON_IDS.filter((id) => id !== "wind");
+    expect(teacher.look(game, SEA, first)).toBe("wind");
+    game.ship.heading -= Math.PI;
+    expect(dueAlone(game, "wind")).toBeNull();
+    Object.assign(game.ship, { x: start.x, y: start.y });
+    game.region = start.region;
+    expect(teacher.look(game, SEA, first + 1000)).toBeNull();
+  });
+
   it("begins with sailing, whatever else there is", () => {
     expect(lessonDue(newGame("green"), SEA)).toBe("sail");
   });
@@ -346,6 +377,26 @@ describe("giving them", () => {
   const first = TEACHING.first * S;
   const rest = TEACHING.rest * S;
 
+  it("leaves the pirate warning outside the Reasonable Sea even with the pirate in sight", () => {
+    const game = armed(embark("border"));
+    const home = game.world.regions[game.region];
+    const next = game.world.regions.find((r) => r.difficulty === 1);
+    if (!home || !next) throw Error("missing neighbours");
+    const border = { x: (home.x + next.x) / 2, y: (home.y + next.y) / 2 };
+    addBoat(game, "pirate", { ...border, y: border.y + 100 });
+    game.taught = LESSON_IDS.filter((id) => id !== "pirates");
+    const teacher = new Teacher(0);
+    Object.assign(game.ship, border, { y: border.y - 10 });
+    expect(teacher.look(game, SEA, first)).toBeNull();
+    game.ship.y += 20;
+    game.region = next.id;
+    expect(teacher.look(game, SEA, first + S)).toBe("pirates");
+    game.ship.y -= 20;
+    game.region = home.id;
+    expect(teacher.look(game, SEA, first + 2 * S)).toBeNull();
+    expect(game.taught).not.toContain("pirates");
+  });
+
   it("waits a moment, shows one, and keeps it up until it is put away", () => {
     const game = newGame("green");
     const teacher = new Teacher(0);
@@ -468,6 +519,13 @@ describe("the keys in a lesson", () => {
 });
 
 describe("the lessons themselves", () => {
+  it("puts the first crossing and the dangers beyond home in Help", () => {
+    expect(LESSONS.depths.text).toMatch(/cutter.*skiff.*engine/i);
+    expect(LESSONS.guards.text).not.toMatch(/near the middle|at the rim/);
+    for (const id of ["goal", "boarding", "storms"] as const)
+      expect(LESSONS[id].text).toMatch(/voyage|away from home|beyond|outside/i);
+  });
+
   it.each(LESSON_IDS)("%s is a title and one to three sentences", (id) => {
     const { title, text }: Lesson = LESSONS[id];
     expect(title.length).toBeLessThan(32);

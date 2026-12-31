@@ -20,7 +20,7 @@ export const TITLE = {
   drive: "What drives your boat",
   /** A line on each. There is more about them on the ship's page. */
   drives: {
-    sail: "Free. Fast downwind, useless into it.",
+    sail: "Free. Always downwind in the Reasonable Sea.",
     steam: "Any wind will do. Burns coal or timber.",
     solar: "Any wind will do, and free. Slow after dark.",
   },

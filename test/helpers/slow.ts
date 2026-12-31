@@ -2,6 +2,7 @@
 // live import wrappers cost time on every tick. Keep the same inputs and assertions.
 export const simulations = [
   "test/bot/crossings.test.ts",
+  "test/bot/first-voyage.test.ts",
   // Whole bot campaigns, including the search for two winning planets.
   "test/bot/bot.test.ts",
   "test/bot/empire.test.ts",

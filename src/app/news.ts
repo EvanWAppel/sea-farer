@@ -13,6 +13,7 @@ import { HOLDING_NOTICE, stageNotice, TROUBLES } from "../content/holding-words"
 import { BUILDINGS } from "../content/holdings";
 import { ATTACK } from "../content/power-words";
 import { holdingOn } from "../sim/holdings";
+import { localIsland } from "../sim/industry";
 import { bonusOf, outerBand, regionOf } from "../sim/regions";
 import { troubleOn } from "../sim/stability";
 import type { Game, GameEvent } from "../sim/state";
@@ -172,7 +173,15 @@ function sentence(game: Game, event: IslandEvent): string {
       const { stage, worse } = event;
       const what = holding && troubleOn(game, holding)?.what;
       const trouble = what && what in TROUBLES ? (what as keyof typeof TROUBLES) : null;
-      return stageNotice({ island: name, band, stage, worse, trouble, turn: game.tick + island });
+      return stageNotice({
+        island: name,
+        band,
+        local: localIsland(game, island),
+        stage,
+        worse,
+        trouble,
+        turn: game.tick + island,
+      });
     }
     case "holding-hungry":
       return HOLDING_NOTICE.hungry(name, band);

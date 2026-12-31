@@ -27,7 +27,7 @@ export const TROUBLES = {
   },
   bare: {
     label: "Poorly guarded",
-    wrong: "there are too few hands to guard it, and raiders have noticed",
+    wrong: "there are too few hands to guard it",
     fix: "Leave more hands there, or build a fort",
   },
   resentful: {
@@ -93,7 +93,7 @@ const WORSE = {
         "The dogs are all barking at the same bit of horizon. Dogs know.",
       ],
       hard: [
-        "Lights have been seen past the edge. They are getting on with something.",
+        "Lights have been seen offshore. They are getting on with something.",
         "The raiders have been practising. You can hear the goddamn applause.",
         "Tomorrow's tide has brought in footprints.",
       ],
@@ -157,7 +157,7 @@ const BETTER = {
         "The dogs have been told, and have accepted it.",
       ],
       hard: [
-        "The lights past the edge have gone in for the night.",
+        "The lights offshore have gone in for the night.",
         "The footprints have walked back out.",
         "There was applause, then coats.",
       ],
@@ -189,6 +189,7 @@ const BETTER = {
 export interface StageNews {
   island: string;
   band: Band;
+  local?: boolean;
   stage: Stage;
   worse: boolean;
   /** The worst of what is wrong there now, if anything is. */
@@ -198,15 +199,27 @@ export interface StageNews {
 }
 
 /** An island has moved to another stage: which one, what is wrong and what fixes it, then the aside. */
-export function stageNotice({ island, band, stage, worse, trouble, turn }: StageNews): string {
+export function stageNotice({
+  island,
+  band,
+  local,
+  stage,
+  worse,
+  trouble,
+  turn,
+}: StageNews): string {
   if (worse) {
     if (stage === "calm") throw new Error("calm is never worse");
-    const { head, asides } = WORSE[stage];
     const { wrong, fix } = trouble ? TROUBLES[trouble] : SHAKEN;
+    if (local && stage === "raids")
+      return `${island} is close to unrest: ${wrong}. ${fix}. ${WORSE.grumbling.asides.easy[turn % 3]}`;
+    const { head, asides } = WORSE[stage];
     return `${head(island)}: ${wrong}. ${fix}. ${asides[band][turn % 3]}`;
   }
   if (stage === "unrest") throw new Error("unrest is never better");
   const { head, asides } = BETTER[stage];
+  if (local && stage === "raids")
+    return `${island} is out of open unrest. Keep looking after it. ${asides.easy[turn % 3]}`;
   return `${head(island)} ${asides[band][turn % 3]}`;
 }
 
