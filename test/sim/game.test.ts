@@ -128,11 +128,11 @@ describe("replay and saves", () => {
     Object.assign(game.ship.rounding, { bearing: 4 });
     expect(() => parseSave(writeSave(game))).toThrow(/ship orders/);
   });
-  // Recorded after refilling the sky (D-138). Take the first affordable choice.
+  // Recorded after refilling the sky (D-138) and moving six names on the rim (D-139). Take the first affordable choice.
   it.each([
-    ["trade-winds", "f2f915722f529529ef42c958da2a36994677479fd4cbc3bf91689eadadf0816e"],
+    ["trade-winds", "5b162e07373aa00c80e5acc01b455d05c5efcd39ee06a20b35541e2d545001b6"],
     // 296 ticks in a crossing. D-137 now charges for the way made.
-    ["spring-tide", "93d78ff73e5d6ace8c579fab7ea74eab9dadad3998113162ed03f9f241d1853c"],
+    ["spring-tide", "cf9c0c87d94947ab15fb5c044e56b7193d98fd8a8b54ae3229e43323b551f2a0"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
     const ticks = ticksIn(3);
