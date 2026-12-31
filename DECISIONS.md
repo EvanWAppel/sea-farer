@@ -916,3 +916,10 @@ Run `node scripts/views.mjs` for coverage and timings.
 Evan chose a faint mark at each storm's centre on the world view so the
 islands, names and flags stay clear. From 0.055 to 0.07 the marks fade
 out as the clouds, storm outlines, rain and arrows fade in.
+
+## D-139 · 2026-12-31 · The Audible Edge lies widdershins *(Evan, 2026-12-31)*
+
+Evan put it three seas widdershins, past Kopekiya, which leaves the third
+turnwise for Greenwood (P6). The planet is frozen again from the same seed.
+Six of the rim's names change place. No shore, island or wind does, so
+the crossing times stand.
