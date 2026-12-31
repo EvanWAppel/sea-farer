@@ -133,4 +133,5 @@ Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
 - The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and Ur-Gamesh, the
-  first sea turnwise, which is in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md).
+  first sea turnwise, which is in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md), and Kopekiya, the
+  second widdershins, which is in [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md).
