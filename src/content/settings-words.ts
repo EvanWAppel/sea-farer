@@ -8,7 +8,7 @@ export const ACTIONS = {
     KeyE: "Anchor, and get to work",
     KeyG: "Stop or start work",
     KeyF: "Go ashore, and leave again",
-    KeyQ: "Store the hold, but not food or fuel",
+    KeyQ: "Store cargo and resupply",
     KeyC: "Claim the island alongside",
     KeyH: "Hail a boat alongside",
     KeyB: "Feed whatever is alongside",

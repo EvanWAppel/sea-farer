@@ -389,7 +389,9 @@ function seatOf(game: Game, by: PowerId): Domain | null {
 
 /** Powers that still exist, think little of the player, and would like to have another ship. */
 const bidders = (game: Game): PowerId[] =>
-  game.powers.filter((p) => p.view < LOYALTY.view && seatOf(game, p.id)).map((p) => p.id);
+  game.powers
+    .filter((p) => p.terms.kind !== "unaware" && p.view < LOYALTY.view && seatOf(game, p.id))
+    .map((p) => p.id);
 
 /** Somebody may make them an offer. If nobody has matched it by the time it runs out, they take it. */
 function tempt(game: Game, captain: Captain, days: number): GameEvent[] {

@@ -154,6 +154,7 @@ export const ORDERING = {
         ? `${start(from)} to ${to}, for instance`
         : `${start(to)} needs food most, and has ${lasts < 1 ? "under a day" : days(lasts)} of it`,
     nowhere: "You hold nothing but home, and it can carry its own.",
+    missing: "Choose at least one good for the outward trip.",
     from: "Load at",
     to: "Bring it to",
     name: (from: string, to: string) => `Carry from ${from} to ${to}`,

@@ -45,12 +45,12 @@
   }
 
   /* There isn't room for both, so the compass makes way, */
-  .low:has(.lesson:not([data-about="helm"])) .helm {
+  .low:has(.lesson:not([data-about="helm"], [data-about="region"])) .helm {
     visibility: hidden;
   }
 
   /* unless it is what this is about. Then it is the toolbar that is covered. */
-  .low .lesson[data-about="helm"] {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) {
     /* Lower by what its edges and the toolbar's take, or it would cover the buttons altogether. */
     bottom: calc(11rem - 10px);
     width: 30rem;
@@ -64,7 +64,7 @@
  */
 @container sea (max-width: 62rem) {
   @container hud (max-height: 26rem) {
-    .hud:has(.low .lesson[data-about="helm"]) header .card:not(nav) {
+    .hud:has(.low .lesson:is([data-about="helm"], [data-about="region"])) header .card:not(nav) {
       visibility: hidden;
     }
   }
@@ -156,7 +156,7 @@
 
 /* Above the compass at double text size, let just the words scroll beside the controls. */
 @container hud (max-height: 26rem) and (min-width: 30rem) {
-  .low .lesson[data-about="helm"] {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) {
     z-index: 3;
     max-height: max(4rem, calc(100cqh - 13.75rem));
     width: calc(100vw - 2rem);
@@ -168,21 +168,21 @@
     line-height: 1.15;
   }
 
-  .low .lesson[data-about="helm"] p {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) p {
     grid-area: 1 / 2 / -1;
     overflow-y: auto;
   }
 
-  .low .lesson[data-about="helm"] img {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) img {
     width: 2rem;
     height: 2rem;
   }
 
-  .low .lesson[data-about="helm"] > div:last-child {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) > div:last-child {
     gap: 0.16rem;
   }
 
-  .low .lesson[data-about="helm"] button {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) button {
     font-size: 0.85rem;
     padding: 0.15rem 0.25rem;
   }

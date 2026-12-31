@@ -17,6 +17,7 @@ export const LOCAL = {
   interval: 8,
   skiff: { sail: 60, steam: 120, solar: 150 },
   fuel: 8,
+  provisions: 18,
   hailLevel: 3,
   warehouse: 80,
   collector: 40,
@@ -30,7 +31,7 @@ export const LOCAL = {
 } as const;
 
 export const LOCAL_WORDS = {
-  unload: "Make room in the cargo hold for the fuel before removing the steam engine.",
+  unload: "Make room in the cargo hold for the fuel before changing engines.",
   sale: "Buy a skiff for coin",
   ready: "Change ships on the Ship page. A steamer needs fuel before it can make way.",
   buy: (drive: string, price: number) => `Buy ${drive.toLowerCase()} skiff · ${price} coin`,

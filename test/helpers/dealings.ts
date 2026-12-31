@@ -28,6 +28,7 @@ export function neighbours(held = 3, seed = "treaty"): Game {
     .map((i) => i.id);
   for (const island of near.splice(0, held)) hold(game, island, { garrison: 3 });
   for (const power of game.powers) {
+    agreed(game, power.id, {});
     for (const id of POWER_IDS) power.toward[id] = 0;
     Object.assign(power, { view: 0, coin: 500, hears: game.tick, thinks: game.tick });
   }

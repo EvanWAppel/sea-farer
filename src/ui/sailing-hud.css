@@ -43,7 +43,7 @@
 
   .hud[data-sailing] header nav.card {
     grid-area: 1 / 2;
-    justify-self: start;
+    justify-self: end;
   }
 
   .hud[data-sailing] .notices {
@@ -72,17 +72,11 @@
   .hud[data-sailing] .helm {
     grid-area: 3 / 1;
     width: 100%;
-    gap: 0.55rem;
+    gap: 0.28rem 0.55rem;
     padding: 0.45rem 0.65rem;
     font-size: 0.92rem;
   }
-  .hud[data-sailing] .helm svg {
-    flex: none;
-    width: 4.15rem;
-    height: 4.15rem;
-  }
   .hud[data-sailing] .helm dl {
-    flex: 1;
     gap: 0.12rem 0.3rem;
   }
   .hud[data-sailing] .helm .wide {

@@ -7,7 +7,7 @@ import { HULLS } from "../content/hulls";
 import { QUEUE_WORDS } from "../content/levels";
 import { LOCAL_WORDS } from "../content/reasonable";
 import { PORT } from "../content/text";
-import { capacity, weightOf } from "../sim/cargo";
+import { capacity, cargoWeight } from "../sim/cargo";
 import { type Depot, depotHere } from "../sim/holdings";
 import { daysLeft, inHand, isMade, roomOn, takenOn } from "../sim/queue";
 import type { Game, Job } from "../sim/state";
@@ -39,7 +39,7 @@ function waitsFor(game: Fleet, job: Extract<Job, { drive: DriveId }>) {
   const { called, ship, laidUp, captains } = game;
   const isIts = (its: { called: string }) => its.called === job.for;
   if (called === job.for && ship.drive === job.drive) return REFIT.same(job.for);
-  if (called === job.for && ship.drive === "steam" && weightOf(ship.hold) > capacity(game))
+  if (called === job.for && cargoWeight({ ...ship, drive: job.drive }) > capacity(game))
     return LOCAL_WORDS.unload;
   if (called === job.for || laidUp.some(isIts)) return REFIT.waits(job.for);
   return (captains.some(isIts) ? REFIT.led : REFIT.gone)(job.for);

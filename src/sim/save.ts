@@ -27,7 +27,7 @@ import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 21;
+export const SAVE_VERSION = 22;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -72,6 +72,20 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   19: (old) => (isRecord(old) ? { ...old, player: null } : old),
   // Recover evidence from the old ship logs only after validating them.
   20: (old) => (isRecord(old) ? { ...old, visitedMarkets: [] } : old),
+  // Old peace was unsigned. They already know the player. Keep all actual agreements.
+  21: (old) => {
+    if (isRecord(old) && Array.isArray(old.powers))
+      for (const power of old.powers) {
+        if (
+          isRecord(power) &&
+          isRecord(power.terms) &&
+          power.terms.kind === "peace" &&
+          power.terms.tribute === null
+        )
+          power.terms.kind = "neutral";
+      }
+    return old;
+  },
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */

@@ -153,7 +153,7 @@ function tributeLine(them: string, pays: Side, paid: boolean, kind: TermsKind): 
   if (kind === "war") return null;
   // A truce or a pact still keeps their fleets at home.
   return paid
-    ? NOTIFIED.tributeDone[pays](them, kind === "peace")
+    ? NOTIFIED.tributeDone[pays](them, kind === "peace" || kind === "neutral")
     : NOTIFIED.tributeBroken[pays](them);
 }
 

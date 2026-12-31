@@ -64,11 +64,12 @@ describe("storing the whole hold from the deck", () => {
     }
   });
 
-  it("does the same at an island of yours, but only with a storehouse", () => {
+  it("does the same at an island of yours, with or without a storehouse", () => {
     const { game, holding } = gameAtHolding();
     Object.assign(game.ship.hold, { ore: 5, provisions: 9 });
-    expect(stow(game)).toEqual(refused("not-in-port"));
-    expect(game.ship.hold.ore).toBe(5);
+    const without = structuredClone(game);
+    expect(stow(without)).toEqual([{ type: "stowed", stored: { ore: 5 }, left: {} }]);
+    expect(without.ship.hold.ore).toBe(0);
     holding.buildings = ["storehouse"];
     expect(stow(game)).toEqual([{ type: "stowed", stored: { ore: 5 }, left: {} }]);
     expect([game.ship.hold.ore, holding.stores.ore, game.stores.ore]).toEqual([0, 5, 0]);
@@ -97,11 +98,13 @@ describe("storing the whole hold from the deck", () => {
     expect(game.ship.hold).toMatchObject({ fibre: 7, ore: 2 });
   });
 
-  it("has nothing to store with nothing but food aboard", () => {
+  it("stores only food above the dedicated reserve", () => {
     const game = laden();
     game.ship.hold = noGoods({ provisions: 20 });
+    expect(stow(game)).toEqual([{ type: "stowed", stored: { provisions: 2 }, left: {} }]);
+    expect(game.ship.hold.provisions).toBe(18);
     expect(stow(game)).toEqual(refused("short"));
-    expect(game.stores.provisions).toBe(0);
+    expect(game.stores.provisions).toBe(2);
   });
 
   it("isn't done in the middle of a fight", () => {

@@ -37,14 +37,11 @@ export function wearOf({ kind, anchored }: Pick<Ship, "kind" | "anchored">, band
   return anchored ? wears * TOO_DEEP.anchored : wears;
 }
 
-/**
- * How deep it is where this heading first leads into water too deep, or null if it doesn't soon. It
- * looks as far ahead as the ship could get in the time there is to be warned. Not as far as it would
- * at the speed it has, or every lull in the wind would take the warning back.
- */
+/** Look just one warning interval down the current course, including narrow gaps between shelves. */
 export function depthAhead(game: Game): Depth | null {
   const { ship, world } = game;
-  const step = polar(ship.heading, (HULLS[ship.kind].speed * TOO_DEEP.warning) / TOO_DEEP.looks);
+  if (ship.anchored || ship.speed < TOO_DEEP.going) return null;
+  const step = polar(ship.heading, (ship.speed * TOO_DEEP.warning) / TOO_DEEP.looks);
   for (let i = 1; i <= TOO_DEEP.looks; i++) {
     const depth = depthAt(world, { x: ship.x + step.x * i, y: ship.y + step.y * i });
     if (bandsPast(depth, draftOf(ship)) > 0) return depth;
@@ -58,7 +55,6 @@ export type DepthRisk = (typeof DEPTH_RISKS)[number];
 
 export function depthRisk(game: Game): DepthRisk {
   if (tooDeepAt(game) > 0) return "in";
-  if (game.ship.anchored || game.ship.speed < TOO_DEEP.going) return "none";
   return depthAhead(game) ? "ahead" : "none";
 }
 

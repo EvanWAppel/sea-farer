@@ -249,7 +249,7 @@ describe("changing ship", () => {
   it("says how many hands and how much cargo stay behind, as many as do", () => {
     const game = gameAtHome();
     Object.assign(game.ship, { kind: "cutter", hands: 8 });
-    Object.assign(game.ship.hold, { provisions: 10, timber: 20 });
+    Object.assign(game.ship.hold, { provisions: 10, timber: 25 });
     layUp(game, "skiff", { hands: 1 });
     const before = writeSave(game);
     const { says } = changing(game, 0);

@@ -142,7 +142,7 @@ export const LESSONS = {
     title: "The hold",
     text:
       "Oh, you’ve nearly filled the boat! She’s a quarter slower when she’s full, so anchor at home " +
-      "or at one of your storehouses and put the cargo ashore with (Q). Open your boat’s details and the × throws one overboard, " +
+      "or at an island you hold and put the cargo ashore with (Q). Open your boat’s details and the × throws one overboard, " +
       "if you can spare it.",
     under: "living",
     about: "hold",
@@ -150,7 +150,7 @@ export const LESSONS = {
   home: {
     title: "Stores and the workshop",
     text:
-      "I’ll mind your things for you. (Q) puts everything but food and fuel safely ashore, and if you " +
+      "(Q) puts your cargo ashore and tops up food and fuel from our shelves. If you " +
       "come in (F) and open the workshop, the stores are at the top. Queue planks from timber and " +
       "metal from ore, then muskets, and we’ll carry on while you’re away.",
     under: "living",

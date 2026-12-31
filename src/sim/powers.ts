@@ -2,12 +2,12 @@ import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/
 import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { outerRing } from "./regions";
+import { holdsRegion, landOf, outerRing } from "./regions";
 import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
 import { think } from "./schemes";
 import { type Domain, type Game, type GameEvent, type Power, ticksIn } from "./state";
-import { type Island, islandById } from "./world";
+import { atCoast, type Island, islandById, regionAt } from "./world";
 
 /** The other powers: where they are, what they live on, and what they do from day to day (T-601). */
 
@@ -18,6 +18,32 @@ export function powerOf(game: Pick<Game, "powers">, id: PowerId): Power {
   const power = game.powers.find((p) => p.id === id);
   if (!power) throw new Error(`no power ${id}`);
   return power;
+}
+
+/** Contact never overwrites a treaty, a war or an earlier introduction. */
+export function meet(game: Game, id: PowerId): void {
+  const { terms } = powerOf(game, id);
+  if (terms.kind === "unaware") terms.kind = "neutral";
+}
+
+/** Crossing into controlled waters or reaching one of their coasts is an introduction. */
+export function meetNeighbours(game: Game): void {
+  if (!game.powers.some((p) => p.terms.kind === "unaware")) return;
+  const ships = [
+    game.ship,
+    ...game.boats.filter((b) => b.captain !== undefined).map((b) => b.ship),
+  ];
+  const regions = new Set(ships.map((ship) => regionAt(game.world, ship).id));
+  for (const { id, terms } of game.powers) {
+    if (terms.kind !== "unaware") continue;
+    if (
+      [...regions].some((region) => holdsRegion(game, id, region)) ||
+      game.domains.some(
+        (d) => d.by === id && ships.some((ship) => atCoast(landOf(game, d.island), ship)),
+      )
+    )
+      meet(game, id);
+  }
 }
 
 /** The islands each power begins with, its seat first. */
@@ -67,7 +93,7 @@ export function seatPowers(
       view: VIEW.starts[id],
       toward: { bureau: 0, salvage: 0, unmoored: 0, attendants: 0 },
       wars: [],
-      terms: { kind: "peace", until: null, tribute: null },
+      terms: { kind: "unaware", until: null, tribute: null },
       wants: null,
       // Not all at once.
       thinks: tick + int(rng, 1, 1000),

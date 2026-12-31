@@ -11,7 +11,7 @@ import type { PowerId } from "../content/powers";
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { levelOf } from "../sim/harbour";
-import { atHome, openPortHere, storesInReach, toStow } from "../sim/port";
+import { atHome, openPortHere, storesInReach, stowPlan } from "../sim/port";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
@@ -93,7 +93,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
 function Stow({ session }: { session: Session }) {
   const depot = storesInReach(session.game);
   if (!depot) return null;
-  const fits = toStow(session.game).some(([good]) => depot.stores[good] < depot.room);
+  const fits = stowPlan(session.game, depot).can;
   return (
     <Press can={fits} onPress={() => session.order({ type: "stow" })}>
       {SITE.stow} <Key of="Q" />

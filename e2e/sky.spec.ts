@@ -42,7 +42,8 @@ test("a storm overhead is said, and can be waited out at anchor", async ({ page 
   await page.keyboard.press("KeyX");
   await expect(line).toHaveCount(0, { timeout: 20_000 });
   await expect(page.getByText(SKY_WORDS.over[3][1])).toBeVisible();
-  await expect(page.getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("clock-speed")).toHaveText("1×");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
 });
 
 test("under way in a storm it says to anchor, and then what it has done", async ({ page }) => {

@@ -152,7 +152,9 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   powers: (game) =>
     boatsInSight(game).some((b) => b.flag) ||
     ownerOf(game, portHere(game)?.island ?? -1) !== null ||
-    game.powers.some((p) => p.terms.kind === "war" || p.view >= DUE.view),
+    game.powers.some(
+      (p) => p.terms.kind === "war" || (p.terms.kind !== "unaware" && p.view >= DUE.view),
+    ),
   captains: knowsCaptains,
   ship: ({ holdings, ship }) => isArmed(ship) && holdings.length > 1,
 };

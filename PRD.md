@@ -92,7 +92,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Deep water** (D-075). The sea has depths, in bands. Shallows lie round each cluster of islands and
   any boat can sail them. The deeper water between clusters wants a sloop or bigger, and the open
   ocean toward the rim a frigate or bigger (*start values*). Deep water is drawn darker, with a
-  warning as you near it. A boat too small for it is slowed and its hull wears for as long as it
+  warning only when the current course and speed would carry the ship over the line
+  within a second (D-128). A boat too small for it is slowed and its hull wears for as long as it
   stays, as at the rim: a dash across a narrow strait is a gamble, and a real crossing isn't possible.
   A new player keeps to the home cluster until they have the level and the hull to leave it (§6).
 - **Themes.** Every outer region has a theme, chosen by the seed and weighted by ring. There are about
@@ -155,6 +156,8 @@ is what opens up fighting, and winning fights is what opens up territory.
 - In the Reasonable Sea, select the flagship or a deployed captain and click a known
   resource to sail there, anchor and keep gathering into that ship's own hold. Wait for
   stock, hold space or reopening. A new course or **Stop harvesting** ends the job.
+  Allow for hull width when planning coastal routes. Aim for open water inside
+  gathering range and anchor as soon as the site is in reach.
   Keep a diverted captain's route paused until the player resumes it.
 - At the last warning, show the ship and resource with a prominent **Stop harvesting**
   button, even if the ship is off screen. Continue gathering until stopped. Clicking
@@ -168,9 +171,11 @@ is what opens up fighting, and winning fights is what opens up territory.
   their own risk. Existing closures run their course.
 - **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
-- **Store everything with one key.** Within reach of home, or of an island of yours with a storehouse,
-  one key puts the whole hold into the stores without going ashore. Provisions and fuel stay aboard
-  (*drafted*: the key is Q, which can be moved like any other).
+- **Store cargo and resupply** (D-129). At anchor at home or a claimed settlement, Q
+  unloads freight into local stores, fills the provisions hold to 18 and takes up to
+  eight units of suitable fuel. Steam takes coal first, then timber. Diesel takes oil.
+  Use only what is on board and on these shelves. Leave any excess aboard when the
+  shelves are full. Show the goods stored, taken aboard and left over.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
   take game days, so you line them up and sail off.
 - **The workshop is one screen and one queue** (D-078; Evan, 2026-12-28). The stores are at the top:
@@ -185,6 +190,9 @@ is what opens up fighting, and winning fights is what opens up territory.
   - Goods are taken when an item is queued, so the queue goes on working while you are away. An item
     not yet started can be moved up or down, or taken off for everything it cost; one in hand can be
     abandoned for nothing.
+  - Show each job on one line in a row as tall as its space cost. Drag waiting jobs to
+    reorder them or drag them outside the queue to remove them. Keep keyboard controls
+    and confirm abandonment of work already underway (D-130).
   - Only what your level can make is listed, and what the next level will bring, shown locked.
   - Each island of yours with a workshop has a queue of its own, by the same rules.
   You start with one port, your home island; claimed and friendly islands can add more. Home itself
@@ -246,8 +254,9 @@ Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need
 | Diesel | Fuel. Oil, a new good found toward the rim or bought in ports. Faster than steam | Earned: a level (below) and a shipyard |
 | Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
 
-On a steamer, coal and timber share a separate fuel hold. Fill it first. Only the overflow
-uses cargo space. A refit that removes the fuel hold waits until the fuel will fit in cargo.
+Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
+outside the cargo hold. Only overflow counts against cargo capacity. A refit that
+changes the fuel type waits until any displaced goods fit in cargo.
 Each drive handles weather differently (§4). All numbers are start values (D-073).
 
 ### Experience and levels
@@ -377,12 +386,17 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   resource to carry out and optionally one to bring back. For example, carry timber out and
   ore home. Levels 4 and 7 each add a slot per leg. Leave **Choose cargo**
   unticked for the existing automatic supply run.
+- On the captains page, identify the assigned ship in the roster and show it in the
+  report. Group orders by leg, with the ports named and shortages distinct from surplus.
 - They have names, wages and habits. They can be sunk, bought off or promoted.
 
 ## 10. Rivals
 
 - **Four factions** (*start value*) begin with territory and fleets. They expand, trade, fight
   each other, and take holdings that look weak, including yours.
+- Each starts **Unaware** of the player. Making contact or meeting a power at its
+  border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
+  still start war. Preserve agreements when loading older games (D-131).
 - Each has an attitude to you, driven by what you do to them and their enemies.
 - **Independent islands**, traders and pirates fill the gaps. Independent islands trade, repair ships
   and can be talked or forced into joining you. They arrive in M3, before the factions do.
@@ -412,6 +426,11 @@ any other existing work.
   move, with ancient technology showing through as light.
 - Group sailing instruments at the left and keep the activity card compact. Preserve the split
   layout at narrow widths, large text sizes and on the whole chart.
+- Esc opens a full page of sailing controls, including speed, chart, zoom, ship,
+  empire, powers and captains. Keep quick pause and menu access at sea. Group region,
+  day and depth with the compass, heading and wind. The compass spins while an eldritch
+  danger threatens the flagship. Preserve a readable bearing and a static warning
+  for reduced motion (D-128).
 - Show speed in knots and as a gauge beside the lower-left compass. Use bars alongside
   figures for stores and fuel. Hovering over a known island, site, vessel or weather system
   shows its details. Owned islands show quantities and limits on the card and a fullness mark

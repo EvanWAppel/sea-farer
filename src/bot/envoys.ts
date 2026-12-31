@@ -31,7 +31,7 @@ export function isDanger(game: Game, { id, view, terms }: Power): boolean {
   if (game.holdings.length < REALM.modest || isGone(game, id)) return false;
   if (terms.kind === "war") return true;
   const preys = POWERS[id].temper.prey >= SCHEMES.preys && view < SCHEMES.spares;
-  return preys && terms.kind === "peace" && !terms.tribute;
+  return preys && (terms.kind === "peace" || terms.kind === "neutral") && !terms.tribute;
 }
 
 /** Whether anybody who would attack an island is near enough to. */
@@ -68,6 +68,7 @@ export function parley(game: Game, war: Pick<War, "on"> | null = null): Command 
     }
     if (standing(game, to, "truce") === null) return { type: "propose", to, what: "truce" };
     if (standing(game, to, "pact") === null) return { type: "propose", to, what: "pact" };
+    if (standing(game, to, "peace") === null) return { type: "propose", to, what: "peace" };
     const pays = isDanger(game, power) && standing(game, to, "pay") === null;
     if (pays && isWorth(game, to, payPrice(game, to))) return { type: "propose", to, what: "pay" };
   }
@@ -82,6 +83,9 @@ export function isFairTarget(game: Game, { war }: Pick<Landlord, "war">, island:
   const by = domainOn(game, island)?.by;
   if (!by) return true;
   const { kind, tribute } = powerOf(game, by).terms;
-  if (war?.on === by) return kind === "war" || (kind === "peace" && !tribute);
+  if (war?.on === by)
+    return (
+      kind === "war" || ((kind === "peace" || kind === "neutral" || kind === "unaware") && !tribute)
+    );
   return kind === "war" && playersMight(game) > mightOf(game, by);
 }

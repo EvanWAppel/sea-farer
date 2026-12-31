@@ -256,6 +256,7 @@ function addPowers(game: Game, island: number): void {
   const { powers, domains, tick } = game;
   const [bureau, salvage, unmoored, attendants] = powers;
   if (!bureau || !salvage || !unmoored || !attendants) throw new Error("no powers");
+  bureau.terms.kind = "neutral";
   bureau.wars = ["unmoored"];
   unmoored.wars = ["bureau"];
   Object.assign(unmoored, { view: -80, terms: { kind: "war", until: null, tribute: null } });
@@ -264,6 +265,7 @@ function addPowers(game: Game, island: number): void {
     until: tick + ticksIn(3),
     tribute: { by: "you", coin: 6, until: tick + ticksIn(8) },
   };
+  attendants.terms.kind = "neutral";
   attendants.wants = { what: "pact", coin: 0, until: tick + ticksIn(1) };
   attendants.hears = tick + 100;
   const lands = tick + ticksIn(2);

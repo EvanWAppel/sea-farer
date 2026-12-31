@@ -16,6 +16,7 @@ export function emptyRealm(seed = "realm"): Game {
   game.tick = ticksIn(40);
   for (const power of game.powers) {
     for (const id of POWER_IDS) power.toward[id] = 0;
+    power.terms.kind = "peace";
     power.coin = 1000;
     power.thinks = game.tick + ticksIn(1);
   }

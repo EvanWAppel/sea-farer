@@ -34,7 +34,7 @@ import { barToFit, mostHands } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
-import { powerOf } from "./powers";
+import { meet, powerOf } from "./powers";
 import { hullsOrdered } from "./queue";
 import { landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
@@ -645,6 +645,7 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 export function confront(game: Game, boat: Boat): GameEvent[] {
   if (boat.kind !== "patrol") return accost(game, boat);
   if (isHeld(game)) return [];
+  if (boat.flag) meet(game, boat.flag);
   leaveBe(game, boat);
   return startBattle(game, boat.id, "them");
 }
@@ -652,6 +653,7 @@ export function confront(game: Game, boat: Boat): GameEvent[] {
 /** Stop the player and ask for money. */
 export function accost(game: Game, boat: Boat): GameEvent[] {
   if (isHeld(game)) return [];
+  if (boat.flag) meet(game, boat.flag);
   const toll = Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
   game.meeting = { boat: boat.id, by: "them", toll, talked: false, demanded: false };
   return [{ type: "hailed", boat: boat.id, toll }];

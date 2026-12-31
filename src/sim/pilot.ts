@@ -57,6 +57,7 @@ export function clearAhead(
   from: Vec,
   heading: number,
   far: number,
+  berth = BERTH,
 ): number {
   const ux = Math.cos(heading);
   const uy = Math.sin(heading);
@@ -64,8 +65,8 @@ export function clearAhead(
     const at = { x: from.x + ux * d, y: from.y + uy * d };
     for (const island of near) {
       const gap = dist(at, island);
-      if (gap > island.reach + BERTH) continue;
-      if (gap < coastRadius(island, Math.atan2(at.y - island.y, at.x - island.x)) + BERTH)
+      if (gap > island.reach + berth) continue;
+      if (gap < coastRadius(island, Math.atan2(at.y - island.y, at.x - island.x)) + berth)
         return (d - LOOK_STEP) / far;
     }
   }
@@ -265,14 +266,16 @@ export function courseTo(sailor: Sailor, place: Vec): number {
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
   // promising first, and stop once none of the rest could beat the best one found.
-  const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + BERTH);
+  // Measure clearance from the side of the hull, not the centre of the ship.
+  const berth = BERTH + HULLS[ship.kind].radius;
+  const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + berth);
   let best = ship.heading;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (;;) {
     let first: (typeof courses)[number] | undefined;
     for (const c of courses) if (c.gain > (first?.gain ?? bestScore)) first = c;
     if (!first) break;
-    let clear = clearAhead(near, ship, first.heading, far);
+    let clear = clearAhead(near, ship, first.heading, far, berth);
     if (isKeeping && clear > 0)
       clear = Math.min(clear, sailableAhead(world, ship, first.heading, far, draft) / far);
     const real = first.gain - (1 - clear) * HULLS[ship.kind].speed * 2;

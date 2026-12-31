@@ -147,9 +147,9 @@ export function reportOn(game: Game, id: PowerId, deeds: readonly Deed[]): Power
     yours: POWER_WORDS.yours(game.holdings.length + 1, yourRegions(game)),
     might: wordsFor(mightOf(game, id) / playersMight(game), POWER_WORDS.might),
     view,
-    thinks: wordsFor(view, POWER_WORDS.views),
-    reasons: reasonsFor(game, id, deeds),
-    crowd: crowdWords(game),
+    thinks: terms.kind === "unaware" ? "" : wordsFor(view, POWER_WORDS.views),
+    reasons: terms.kind === "unaware" ? [] : reasonsFor(game, id, deeds),
+    crowd: terms.kind === "unaware" ? null : crowdWords(game),
     wars: warsOf(game, id),
     waiting: wants !== null,
   };
@@ -183,7 +183,9 @@ export function giftsFor(game: Game, id: PowerId): (Deal & { coin: number })[] {
 
 /** Who would mind the player being good to them. */
 export function mindedBy(game: Game, id: PowerId): string | null {
-  const { wars } = powerOf(game, id);
+  const wars = powerOf(game, id).wars.filter(
+    (other) => powerOf(game, other).terms.kind !== "unaware",
+  );
   return wars.length > 0 ? DEALING.enemies(listed(wars.map(shortOf))) : null;
 }
 
@@ -205,7 +207,10 @@ function whyNot(game: Game, id: PowerId, what: Proposal, why: ReasonId, coin: nu
 
 /** What could be put to a power, what it would cost, and why it would say no if it would. */
 export function lettersTo(game: Game, id: PowerId): (Deal & { what: Proposal })[] {
-  return LETTERS.map((what) => {
+  const { kind } = powerOf(game, id).terms;
+  if (kind === "unaware") return [];
+  const letters: readonly Proposal[] = kind === "neutral" ? ["peace", ...LETTERS] : LETTERS;
+  return letters.map((what) => {
     const why = standing(game, id, what);
     const war = powerOf(game, id).terms.kind === "war";
     const coin = what === "be-paid" ? bePaidPrice(game, id) : payPrice(game, id);

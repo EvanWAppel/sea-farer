@@ -749,3 +749,47 @@ shores. Keep the gauges in the fleet. Show food, money, the first drive choice a
 urgent actions there too. Expand the flagship to inspect the manifest, throw cargo
 overboard or read the detailed estimates. This adds one click to cargo handling and
 leaves more chart visible at the helm.
+
+## D-128 · 2026-12-30 · The view from the helm *(draft for Evan)*
+
+Put the command bar on the Esc page. Keep pause, speed feedback and the menu within
+reach while steering. The extra step to reach commands leaves more sea visible.
+Keep the region, day, depth and bearing together. A spinning needle tells the player
+when the sea takes an interest. Keep the bearing in figures and use colour and words
+with reduced motion. Shorten the deep-water warning to a second of actual travel.
+This gives less time to turn at full speed but avoids sounding the alarm while
+travelling slowly beside a boundary.
+
+## D-129 · 2026-12-30 · Food, fuel and freight *(draft for Evan)*
+
+Count the first 18 provisions and eight compatible fuel units separately from cargo.
+Derive all three holds from existing inventory so an old ship keeps every unit it had.
+This frees cargo space even on older ships. Q works at any owned anchorage without
+a warehouse. Use a single transfer against the local shelves to avoid buying supplies
+or losing cargo. Coal takes priority over timber where the displaced wood will fit.
+A full shelf can leave freight aboard and an empty shelf can leave the crew short.
+
+## D-130 · 2026-12-30 · Moving workshop jobs *(draft for Evan, revises D-085)*
+
+A row occupies the space the job costs. A tall hull can push later jobs below the
+fold, but the cost of adding it is visible. Keep one line of information per job,
+with full details on hover. Dragging a waiting job off the list returns its materials
+when there is room. Keep buttons for the keyboard and a separate confirmation for
+giving up work already started, since that loses the materials.
+
+## D-131 · 2026-12-30 · Introductions and treaties *(draft for Evan)*
+
+Reserve Peace for negotiated terms. A new game begins with all four powers Unaware.
+An introduction or encounter in their waters makes a power Neutral. An attack can
+start a war directly. Save version 22 treats old default peace as Neutral, since
+the old format records no introduction or signature for it. Giving those games
+another first meeting could erase the effect of established relations. Keep
+reputations, demands, tribute, wars, truces and pacts.
+
+## D-132 · 2026-12-30 · Clearance under lighter loads *(draft for Evan)*
+
+With rations out of the freight calculation, a cutter hit land too hard on a familiar
+route and a skiff overshot the flax field at half sail. Measure the pilot’s clearance
+from the hull edge and set the waypoint for shore resources farther out in the working
+area. This can lengthen a coastal route. Keep the original collision damage, time
+limits and gathering radius.

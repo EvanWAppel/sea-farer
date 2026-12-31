@@ -162,7 +162,7 @@ test("the opening stops everything until it is read, and shows the way", async (
   const game = neighbours();
   control(game, 12);
   await open(page, game);
-  await page.getByRole("button", { name: "4×" }).focus();
+  await page.getByTestId("pause").focus();
   const news = dialog(page, OPENING.title);
   await expect(news.getByRole("heading")).toBeFocused();
   await expect(news.getByTestId("opening-where")).toContainText(inside(HUB.island));

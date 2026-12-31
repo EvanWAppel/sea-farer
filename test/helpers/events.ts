@@ -74,6 +74,8 @@ export function bringAbout(id: EventId): Game {
     .filter((i) => !domainOn(game, i.id))
     .slice(1, when.islands?.least ?? 0))
     hold(game, more);
+  for (const p of game.powers)
+    if (p.id === when.talks || when.view?.[p.id]) p.terms.kind = "neutral";
   const [bureau] = game.powers;
   if (when.war && bureau) bureau.terms = { kind: "war", until: null, tribute: null };
   if (when.hub) {

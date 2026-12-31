@@ -476,6 +476,9 @@
 }
 
 .port .queue {
+  --slot: 2.15rem;
+  --rule: color-mix(in srgb, var(--ink) 36%, transparent);
+  container: queue / inline-size;
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
@@ -496,17 +499,22 @@
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: 0.25rem;
 }
 
+/* Each unit of height uses one space. The bar on the left marks the divisions. */
 .port .queue li {
+  position: relative;
   display: flex;
-  flex-wrap: wrap;
-  gap: 0.3rem 0.8rem;
   align-items: center;
-  justify-content: space-between;
-  padding-bottom: 0.4rem;
-  border-bottom: 1px dotted rgb(43 58 66 / 35%);
+  min-height: calc(var(--spaces) * var(--slot));
+  gap: 0.4rem;
+  padding: 0.15rem 0.3rem 0.15rem 0.65rem;
+  border-radius: 0.18rem;
+  box-shadow: inset 0 0 0 1px var(--rule);
+  background: color-mix(in srgb, var(--paper) 60%, transparent);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
 }
 
 .port .recipes li + li {
@@ -514,21 +522,149 @@
   padding-top: var(--apart, 0.6rem);
 }
 
-.port .queue li p,
+.port .queue li::before {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto;
+  width: 0.28rem;
+  height: 100%;
+  background: repeating-linear-gradient(
+    to bottom,
+    currentColor 0 calc(var(--slot) - 1px),
+    transparent calc(var(--slot) - 1px) var(--slot)
+  );
+  border-radius: 0.18rem 0 0 0.18rem;
+}
+
+.port .queue li[data-working] {
+  background: color-mix(in srgb, var(--glow) 9%, transparent);
+}
+.port .queue li[data-working]::before {
+  color: var(--glow);
+}
+
+.port .queue-line {
+  display: flex;
+  flex: 1;
+  align-items: baseline;
+  gap: 0.36rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+
+.port .queue-line strong,
+.port .queue-line span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.port .queue-line span {
+  margin-left: auto;
+  font-size: 0.82rem;
+  font-style: italic;
+}
+
+.port .queue .queue-line small {
+  flex: none;
+  font-size: 0.78rem;
+  color: var(--glow);
+}
+
+.port .queue li:is([data-waiting], [data-spare]) {
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+}
+
+.port .queue li[data-waiting] .queue-line::before,
+.port .queue li[data-spare] .queue-line::before {
+  content: "";
+  flex: none;
+  width: 0.56rem;
+  height: 0.84rem;
+  align-self: center;
+  background: radial-gradient(circle, currentColor 1px, transparent 1.3px) 0 0 / 0.28rem 0.28rem;
+}
+
+.port .queue li[data-held] {
+  cursor: grabbing;
+  background: color-mix(in srgb, var(--glow) 16%, transparent);
+  box-shadow: inset 0 0 0 2px var(--glow);
+}
+.port .queue li[data-drop="before"] {
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    0 -3px var(--glow);
+}
+.port .queue li[data-drop="after"] {
+  box-shadow:
+    inset 0 0 0 1px var(--rule),
+    0 3px var(--glow);
+}
+.port .queue li[data-drop="off"]::after {
+  content: attr(data-release);
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: var(--red);
+  font-weight: bold;
+  background: var(--paper);
+  border: 2px dashed;
+  border-radius: inherit;
+}
+
 .port .queue .rules {
-  font-size: 0.9rem;
+  font-size: 0.86rem;
 }
 
 .port .queue .ways {
   display: flex;
-  gap: 0.3rem;
+  gap: 0.16rem;
 }
 
 .port .queue button {
-  padding: 0.15rem 0.55rem;
+  min-height: max(24px, 1.5rem);
+  padding: 0.12rem 0.35rem;
   white-space: nowrap;
 }
 
+.port .queue button[data-act]:not([data-act="abandon"]) {
+  width: max(24px, 1.4rem);
+  padding: 0;
+  font-size: 1rem;
+}
+.port .queue button[data-act="off"] {
+  color: var(--red);
+}
+
+@container queue (max-width: 22rem) {
+  .port .queue li {
+    font-size: 0.82rem;
+    gap: 0.22rem;
+    padding-inline: 0.48rem 0.16rem;
+  }
+  .port .queue-line {
+    gap: 0.22rem;
+  }
+  .port .queue-line :is(small, span) {
+    font-size: 0.74rem;
+  }
+  .port .queue button[data-act]:not([data-act="abandon"]) {
+    width: max(24px, 1.1rem);
+  }
+}
+
+/* The two-step warning may expand beyond the one-line slip. */
+.port .queue li:has(.twice p) {
+  flex-wrap: wrap;
+}
+.port .queue .twice:has(p) {
+  width: 100%;
+}
+.port .queue .twice:where(:has(p)) button {
+  white-space: normal;
+}
 .port .queue .twice p {
   margin-bottom: 0.3rem;
 }

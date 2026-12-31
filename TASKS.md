@@ -644,3 +644,19 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R65 Replace the second ship panel with a watch line and expandable flagship
   controls. Keep the gauges, Clara’s highlights, repairs, cargo and crew accessible.
 - [ ] T-R66 Check the updated layout and zoom on the dev page during play.
+
+## Helm, stores and diplomacy · parallel work on the helm, workshop and captains
+
+- [x] T-R67 Move sailing commands to Esc and the day, sea and depth to the helm.
+  Draw the compass rose and signal immediate supernatural danger.
+- [x] T-R68 Warn only about imminent crossings and clear the alarm after turning away.
+- [x] T-R69 Separate food, fuel and freight across loading, fitting, crew and salvage.
+  Let Q store cargo and resupply locally, including with short supplies or full shelves.
+  Recheck coastal steering and low-speed approaches with the lighter freight load.
+- [x] T-R70 Size workshop jobs by spaces. Support dragging to move or remove a job,
+  keyboard operation, refunds and abandonment safeguards.
+- [x] T-R71 Show ship and crew together and separate the two legs of a supply run.
+- [x] T-R72 Start powers Unaware. Cover first contact, borders, treaties, attacks
+  and migration of earlier agreements.
+- [ ] T-R73 Play through the command page, alarm timing, dragging, resupply and new
+  captains layout at normal and enlarged text sizes.

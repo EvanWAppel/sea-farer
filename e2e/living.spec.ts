@@ -239,6 +239,7 @@ for (const [width, height] of [
       { id: "engine", until: null, to: game.world.islands[4]?.id ?? null },
     ];
     await open(page, game);
+    await showFlagship(page);
     for (const name of ["A debt to a hill", "A passenger", "Something under the deck"])
       await page.locator("summary", { hasText: name }).press("Enter");
     for (const id of ["heading", "status", "speed", "region", "pause"])

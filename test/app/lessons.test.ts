@@ -251,6 +251,7 @@ describe("which lesson is due at sea", () => {
     expect(dueAlone(game, "envoys", { ...SEA, envoy: true })).toBe("envoys");
     for (const power of game.powers) power.view = 0;
     expect(dueAlone(game, "powers")).toBeNull();
+    powerOf(game, "attendants").terms.kind = "neutral";
     powerOf(game, "attendants").view = TEACHING.due.view;
     expect(dueAlone(game, "powers")).toBe("powers");
   });

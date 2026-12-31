@@ -3,7 +3,6 @@ import {
   escortWords,
   idleWords,
   orderBar,
-  type PlaceReport,
   patrolsFor,
   placesFor,
   raidsFor,
@@ -13,16 +12,18 @@ import {
 } from "../../app/captains";
 import { officialName } from "../../app/places";
 import { shortOf } from "../../app/powers";
+import { placeName } from "../../app/ships";
 import { listed } from "../../app/words";
 import { CAPTAIN_WORDS, ORDERING } from "../../content/captain-words";
 import type { OrderKind } from "../../content/captains";
-import { inside } from "../../content/empire-words";
-import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
-import { LOCAL_WORDS } from "../../content/reasonable";
+import { inside, start } from "../../content/empire-words";
+import type { Good } from "../../content/goods";
+import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
 import { slotsFor } from "../../sim/manifest";
 import type { Captain, Game, Order } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
+import { CargoLeg, PortOption } from "./Supply";
 
 interface Props {
   game: Game;
@@ -194,55 +195,50 @@ function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
     else setRun({ from: island === from ? to : from, to: island });
   };
   const ends = [
-    ["from", ORDERING.supply.from],
-    ["to", ORDERING.supply.to],
+    ["from", ORDERING.supply.from, "out"],
+    ["to", ORDERING.supply.to, "back"],
   ] as const;
   return (
     <>
       <Choice
         name={name}
-        says={named ? LOCAL_WORDS.later : [says, warns].filter(Boolean).join(" ")}
+        says={
+          named
+            ? manifest.out.length
+              ? ""
+              : ORDERING.supply.missing
+            : [says, warns].filter(Boolean).join(" ")
+        }
         can={can && (!named || manifest.out.length > 0)}
         primary
         onChoose={() => onOrder({ kind: "supply", ...run, ...(named ? { cargo: manifest } : {}) })}
       />
-      <label>
-        <input
-          type="checkbox"
-          checked={named}
-          onChange={(e) => setNamed(e.currentTarget.checked)}
-        />{" "}
-        {LOCAL_WORDS.route}
-      </label>
+      <div class="cargo-toggle">
+        <label>
+          <input
+            type="checkbox"
+            checked={named}
+            onChange={(e) => setNamed(e.currentTarget.checked)}
+          />{" "}
+          {LOCAL_WORDS.route}
+        </label>
+        {named && slots < LOCAL.slots.length && <small>{LOCAL_WORDS.later}</small>}
+      </div>
       {named && (
         <div class="freight">
-          {(["out", "back"] as const).map((leg) => (
-            <fieldset key={leg}>
-              <legend>{LOCAL_WORDS.legs[leg]}</legend>
-              {Array.from({ length: slots }, (_, i) => (
-                <select
-                  key={i}
-                  aria-label={`${LOCAL_WORDS.legs[leg]} ${i + 1}`}
-                  value={cargo[leg][i] ?? ""}
-                  onChange={(e) => {
-                    const list = [...cargo[leg]];
-                    list[i] = e.currentTarget.value as Good | "";
-                    setCargo({ ...cargo, [leg]: list });
-                  }}
-                >
-                  <option value="">{LOCAL_WORDS.none}</option>
-                  {GOOD_IDS.map((g) => (
-                    <option
-                      key={g}
-                      value={g}
-                      disabled={cargo[leg].includes(g) && cargo[leg][i] !== g}
-                    >
-                      {GOODS[g].name}
-                    </option>
-                  ))}
-                </select>
-              ))}
-            </fieldset>
+          {ends.map(([end, , leg]) => (
+            <CargoLeg
+              key={leg}
+              leg={leg}
+              port={start(placeName(game, run[end]))}
+              slots={slots}
+              goods={cargo[leg]}
+              change={(i, good) => {
+                const list = [...cargo[leg]];
+                list[i] = good;
+                setCargo({ ...cargo, [leg]: list });
+              }}
+            />
           ))}
         </div>
       )}
@@ -257,7 +253,7 @@ function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
                   options: places[end].map((place) => ({
                     id: place.island,
                     testId: `${end}-${place.island}`,
-                    children: <Place place={place} end={end} />,
+                    children: <PortOption place={place} end={end} />,
                   })),
                 },
               ]}
@@ -267,20 +263,6 @@ function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
           </div>
         ))}
       </div>
-    </>
-  );
-}
-
-/** An island as one end of a run: what matters is what it can spare, or what it is short of. */
-function Place({ place, end }: { place: PlaceReport; end: "from" | "to" }) {
-  const { name, has, lacks, food, far } = place;
-  return (
-    <>
-      <strong>{name}</strong>
-      <small>{far}</small>
-      <small>{end === "from" ? has : lacks}</small>
-      <small>{end === "from" ? lacks : has}</small>
-      {food && <small>{food}</small>}
     </>
   );
 }

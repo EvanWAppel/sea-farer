@@ -349,7 +349,7 @@ describe("trading at sea", () => {
     expect(barter(poor.game, "buy", "timber", 1)).toEqual(refuse("no-coin"));
 
     const full = hailed();
-    full.game.ship.hold = noGoods({ provisions: roomIn(full.game.ship) - 5 });
+    full.game.ship.hold = noGoods({ provisions: roomIn(full.game.ship) + 18 - 5 });
     barter(full.game, "buy", "timber", 99);
     expect(full.game.ship.hold.timber).toBe(2);
     expect(barter(full.game, "buy", "timber", 1)).toEqual(refuse("hold-full"));
@@ -366,7 +366,7 @@ describe("trading at sea", () => {
 
     const full = hailed();
     full.game.ship.hold.timber = 9;
-    full.boat.ship.hold = noGoods({ provisions: roomIn(full.boat.ship) - 3 });
+    full.boat.ship.hold = noGoods({ provisions: roomIn(full.boat.ship) + 18 - 3 });
     barter(full.game, "sell", "timber", 99);
     expect(full.game.ship.hold.timber).toBe(8);
     expect(barter(full.game, "sell", "timber", 1)).toEqual(refuse("hold-full"));

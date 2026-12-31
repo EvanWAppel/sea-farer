@@ -1,0 +1,110 @@
+/* A full page with commands at hand beside the key guide. The sheet itself scrolls at larger sizes. */
+.modal.menu {
+  width: calc(100% - 2rem);
+  height: calc(100% - 2rem);
+  grid-template-rows: auto 1fr;
+  gap: clamp(0.7rem, 2vh, 1.5rem);
+  align-content: start;
+}
+.menu > header {
+  align-items: center;
+  gap: 1rem;
+  border-bottom: 3px double var(--ink);
+  padding-bottom: 0.8rem;
+}
+.menu h2 {
+  font-size: clamp(1.4rem, 3.5vw, 2.4rem);
+  font-weight: 500;
+  font-style: italic;
+}
+.menu .kept {
+  font-size: 0.94rem;
+}
+.menu-page {
+  display: grid;
+  grid-template-columns: minmax(19rem, 1fr) minmax(22rem, 1.7fr);
+  gap: clamp(1rem, 3vw, 3rem);
+  align-items: start;
+  align-content: start;
+}
+.menu-actions {
+  display: grid;
+  gap: 1rem;
+}
+.menu h3 {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  border-bottom: 1px solid var(--ink);
+  padding-bottom: 0.22rem;
+  margin-bottom: 0.5rem;
+  font-size: 1.14rem;
+  font-style: italic;
+  font-weight: 500;
+}
+.menu h3 span {
+  font-style: normal;
+  color: var(--glow);
+  font-size: 0.95rem;
+  font-variant-numeric: tabular-nums;
+}
+.menu-actions section > div {
+  display: grid;
+  gap: 0.45rem;
+}
+.menu-actions button {
+  min-height: 2.45rem;
+  padding: 0.35rem;
+}
+.menu > header button {
+  padding: 0.65rem 1.2rem;
+}
+.menu .clock-options {
+  grid-template-columns: 1.6fr repeat(3, 1fr);
+}
+.menu .chart-options {
+  grid-template-columns: 2fr 1fr 1fr 1.5fr;
+}
+.menu .command-options {
+  grid-template-columns: repeat(auto-fit, minmax(5.5rem, 1fr));
+}
+.menu .game-options {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.menu .game-options button:last-child:nth-child(odd) {
+  grid-column: 1 / -1;
+}
+.menu-keys dl {
+  columns: 18rem 2;
+  column-gap: 1.8rem;
+}
+.menu-keys dl > div {
+  display: grid;
+  grid-template-columns: 4.3rem 1fr;
+  gap: 0.28rem;
+  align-items: baseline;
+  padding-block: 0.32rem;
+  border-bottom: 1px dotted color-mix(in srgb, var(--ink) 22%, transparent);
+  break-inside: avoid;
+}
+.menu-keys dt {
+  font-weight: bold;
+  color: var(--glow);
+}
+@media (max-width: 760px) {
+  .menu-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@container sea (max-width: 49rem) {
+  .menu-page {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .menu > header {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .menu-actions section > div {
+    grid-template-columns: repeat(auto-fit, minmax(min(7rem, 100%), 1fr));
+  }
+}

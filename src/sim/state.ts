@@ -646,6 +646,7 @@ export type Command =
   /** From anywhere. */
   | { type: "abandon"; island: number }
   /** Dealings with another power, by letter. The answer comes at once. */
+  | { type: "introduce"; to: PowerId }
   | { type: "gift"; to: PowerId; coin: number }
   | { type: "propose"; to: PowerId; what: Proposal }
   | { type: "answer"; to: PowerId; yes: boolean }
@@ -677,7 +678,7 @@ export type Command =
   | { type: "test-level" };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
-export type Proposal = "truce" | "pact" | "pay" | "be-paid";
+export type Proposal = "peace" | "truce" | "pact" | "pay" | "be-paid";
 
 /** Why an order couldn't be carried out. */
 export type Refusal =
@@ -765,7 +766,7 @@ export type GameEvent =
   /** The player has reached this level. */
   | { type: "level"; level: number }
   /** The hold was put in the stores. `left` is what there was no room for. */
-  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods> }
+  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods>; loaded?: Partial<Goods> }
   | { type: "bought"; good: Good; amount: number; coin: number }
   | { type: "sold"; good: Good; amount: number; coin: number }
   /** Another boat wants a word. Time stops. */

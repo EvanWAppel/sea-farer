@@ -51,7 +51,9 @@ export const regionsHeld = (game: Game): number => controlled(game).filter(Boole
 
 /** Whether a power would mind the player going down there. */
 const minds = (game: Game, id: PowerId): boolean =>
-  !isGone(game, id) && powerOf(game, id).terms.kind !== "pact";
+  !isGone(game, id) &&
+  powerOf(game, id).terms.kind !== "unaware" &&
+  powerOf(game, id).terms.kind !== "pact";
 
 /** Every power that would, and minds that it is open. */
 export const whoMinds = (game: Game): PowerId[] =>

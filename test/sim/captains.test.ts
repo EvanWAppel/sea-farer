@@ -14,7 +14,7 @@ import {
   passCaptains,
   promoteFee,
 } from "../../src/sim/captains";
-import { noGoods } from "../../src/sim/cargo";
+import { cargoWeight, noGoods } from "../../src/sim/cargo";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { mostHands, mostRoom, roomIn } from "../../src/sim/fittings";
@@ -311,9 +311,7 @@ describe("a change of ship", () => {
     obey(game, change(captain, 2));
     expect(captain.ship.hands).toBe(mostHands({ kind: "skiff", gear: [] }));
     expect(game.laidUp[2]?.ship.hands).toBe(5);
-    expect(captain.ship.hold.ore * 3 + captain.ship.hold.provisions).toBeLessThanOrEqual(
-      captainRoom(captain),
-    );
+    expect(cargoWeight(captain.ship)).toBeLessThanOrEqual(captainRoom(captain));
     expect(allGoods(game).ore).toBe(before.ore + 8);
   });
 
@@ -452,6 +450,7 @@ describe("an offer from somebody else", () => {
     const seat = islandsWith(game, "rim", false)[0]?.id as number;
     const domain = give(game, "salvage", seat, 4);
     for (const power of game.powers) power.view = 50;
+    powerOf(game, "salvage").terms.kind = "neutral";
     powerOf(game, "salvage").view = view;
     const captain = commission(game, game.home, { loyalty, order: { kind: "escort" } });
     captain.ship.gear = ["muskets"];
@@ -584,7 +583,7 @@ describe("a save with captains", () => {
     for (const kind of ["skiff", "brig", "leviathan"] as const) {
       const gear = Array.from({ length: HULLS[kind].slots.hold }, () => "hold" as const);
       const room = Math.floor(mostRoom(kind) * HABITS.packs.hold);
-      const full = { gear, hold: noGoods({ provisions: room }) };
+      const full = { gear, hold: noGoods({ provisions: room + 18 }) };
       game.captains = [];
       const captain = commission(game, game.home, { habit: "packs" }, { kind, ...full });
       expect(captainRoom(captain)).toBe(room);

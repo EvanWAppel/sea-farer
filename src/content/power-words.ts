@@ -88,9 +88,19 @@ export const POWER_WORDS = {
   crowd: (regions: number, perDay: number) =>
     `You control ${count(regions, "region")}. All of them think it is a lot, and like you ${perDay.toFixed(1)} less for it each day.`,
   /** How things stand on paper, in the list and in full. */
-  terms: { peace: "Peace", truce: "Truce", pact: "Pact", war: "At war with you" },
+  terms: {
+    unaware: "Unaware",
+    neutral: "Neutral",
+    peace: "Peace",
+    truce: "Truce",
+    pact: "Pact",
+    war: "At war with you",
+  },
   termsAbout: {
-    peace: () => "Peace, of the kind where nobody has signed anything.",
+    unaware: () =>
+      "They’ve never heard of you. Call at one of their islands, hail a ship under their flag or write to them.",
+    neutral: () => "They know who you are. Nobody has signed anything.",
+    peace: () => "You’ve signed a peace treaty. Both copies are legible.",
     truce: (left: number) =>
       `A truce for another ${days(left)}, and peace after that, if nobody spoils it.`,
     pact: () =>
@@ -115,8 +125,11 @@ export const DEALING = {
   poor: (n: number) => `You are ${coins(n)} short`,
   /** Only said while somebody of theirs has an enemy. */
   enemies: (names: string) => `${start(names)} won't like it: you are being kind to their enemy.`,
+  introduce: "Make contact",
+  introduction: "Send a letter of introduction. That’ll put you on neutral terms.",
   letters: "Write to them",
   names: {
+    peace: "Offer a peace treaty",
     truce: "Ask for a truce",
     pact: "Offer a pact",
     pay: "Pay them to leave you alone",
@@ -124,6 +137,7 @@ export const DEALING = {
   },
   /** What it means if they agree. They would, when this is all that is said. */
   terms: {
+    peace: () => "They would sign. A pact is safer if you’re worried about raids.",
     truce: () => `They would agree. No attacks for ${days(TREATY.truce)}, then peace.`,
     pact: () =>
       "They would agree. No attacks, for as long as they like you, and a look at their charts.",

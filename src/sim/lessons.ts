@@ -39,7 +39,8 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   guards: (game) =>
     game.holdings.some((h) => h.garrison >= GUARD[outerRing(game, regionOf(game, h.island))]),
   offices: (game) => officesOf(game).length > 0,
-  powers: ({ powers }) => powers.some((p) => p.terms.kind !== "peace"),
+  powers: ({ powers }) =>
+    powers.some((p) => p.terms.kind !== "unaware" && p.terms.kind !== "neutral"),
   envoys: ({ powers }) =>
     powers.some(({ terms }) => terms.tribute || terms.kind === "truce" || terms.kind === "pact"),
   captains: ({ captains }) => captains.some((c) => c.order),

@@ -7,12 +7,12 @@ import { ROLES } from "../content/crew";
 import { DRIVES, STARTERS } from "../content/drives";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
-import { LOCAL_WORDS } from "../content/reasonable";
+import { LOCAL, LOCAL_WORDS } from "../content/reasonable";
 import { TEST_WORDS } from "../content/test-games";
 import { SHIP, TITLE, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
-import { bunker, freight } from "../sim/cargo";
+import { bunker, diesel, freight, rations } from "../sim/cargo";
 import { atHome } from "../sim/port";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
@@ -26,7 +26,11 @@ export function FlagshipWatch({ session }: { session: Session }) {
     <div class="watch">
       <div class="supplies">
         <span>
-          {SHIP.food} ·{" "}
+          {SHIP.food}{" "}
+          <b data-testid="provisions-hold">
+            {rations(ship)}/{LOCAL.provisions}
+          </b>{" "}
+          ·{" "}
           <span data-testid="food" class={ship.hungry ? "alarm" : ""}>
             {game.testing
               ? TEST_WORDS.noFood
@@ -120,6 +124,14 @@ export function ShipDetails({ session }: { session: Session }) {
             <dt>{gauge.name}</dt>
             <dd data-testid="gauge" class={gauge.alarm ? "alarm" : ""}>
               {gauge.says}
+            </dd>
+          </>
+        )}
+        {ship.drive === "diesel" && (
+          <>
+            <dt>{LOCAL_WORDS.bunker}</dt>
+            <dd>
+              {GOODS.oil.name} {diesel(ship)} / {LOCAL.fuel}
             </dd>
           </>
         )}

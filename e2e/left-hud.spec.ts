@@ -67,8 +67,8 @@ test("a new skipper can choose a drive and go ashore without covering the boat",
   await expect(drive).toBeInViewport({ ratio: 1 });
   await expect(home).toBeInViewport({ ratio: 1 });
   await showFlagship(page);
-  await page.getByTestId("hold-provisions").scrollIntoViewIfNeeded();
-  await expect(page.getByTestId("hold-provisions")).toBeInViewport({ ratio: 1 });
+  await page.getByTestId("provisions-hold").scrollIntoViewIfNeeded();
+  await expect(page.getByTestId("provisions-hold")).toBeInViewport({ ratio: 1 });
   expect((await drive.boundingBox())?.x).toBeLessThan(55);
   await page.screenshot({ path: "shots/embark-left.png" });
 });

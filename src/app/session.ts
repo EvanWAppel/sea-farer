@@ -430,10 +430,13 @@ export class Session {
   get #tooDeep(): string | null {
     const { ship } = this.game;
     const risk = depthRisk(this.game);
+    if (risk === "none") return null;
     const depth = risk === "in" ? depthHere(this.game) : depthAhead(this.game);
-    if (risk === "none" || !depth) return null;
+    if (!depth) return null;
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
   }
+
+  #depthNotice: string | null = null;
 
   #watchEdge(): void {
     const risk = edgeRisk(this.game);
@@ -442,7 +445,12 @@ export class Session {
     if (warning && EDGE_RISKS.indexOf(risk) > EDGE_RISKS.indexOf(this.#risk)) this.#alert(warning);
     this.#risk = risk;
     // There is a way back from too deep, if not a long one, so the rim comes first.
-    this.adrift = warning ?? this.#tooDeep;
+    const depth = this.#tooDeep;
+    // The ship can turn away or cross long before a normal message times out.
+    if (this.#depthNotice && this.#depthNotice !== depth)
+      this.notices = this.notices.filter((n) => n.text !== this.#depthNotice);
+    this.#depthNotice = depth;
+    this.adrift = warning ?? depth;
     if (this.adrift !== this.#dismissedAlarm) this.#dismissedAlarm = null;
   }
 
@@ -632,9 +640,8 @@ export class Session {
         break;
       case "deep-ahead":
       case "too-deep": {
-        const text = this.#tooDeep;
-        if (text) this.#alert(text);
         this.#watchEdge();
+        if (this.#depthNotice) this.#alert(this.#depthNotice);
         break;
       }
       case "deep-left":
@@ -642,7 +649,13 @@ export class Session {
         this.#watchEdge();
         break;
       case "stowed":
-        this.reply(NOTICE.stowed(listGoods(event.stored), listGoods(event.left)));
+        this.reply(
+          NOTICE.stowed(
+            listGoods(event.stored),
+            listGoods(event.left),
+            listGoods(event.loaded ?? {}),
+          ),
+        );
         break;
       case "bought":
       case "sold": {

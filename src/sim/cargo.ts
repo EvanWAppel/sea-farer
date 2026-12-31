@@ -20,7 +20,12 @@ export function weightOf(goods: Goods): number {
 
 export { roomIn } from "./fittings";
 
-/** The hold records total goods. Only the excess over the bunker weighs on cargo. */
+/** Count the three holds from the same inventory, including older saves. */
+export const rations = (ship: Ship) => Math.min(LOCAL.provisions, ship.hold.provisions);
+export const diesel = (ship: Ship) =>
+  ship.drive === "diesel" ? Math.min(LOCAL.fuel, ship.hold.oil) : 0;
+
+/** Steam can burn timber kept in the bunker before coal was loaded as freight. */
 export function bunker(ship: Ship) {
   if (ship.drive !== "steam") return { timber: 0, coal: 0 };
   const { hold } = ship;
@@ -36,16 +41,34 @@ export function settleFuel(ship: Ship) {
 
 export function freight(ship: Ship): Goods {
   const { coal, timber } = bunker(ship);
-  return { ...ship.hold, coal: ship.hold.coal - coal, timber: ship.hold.timber - timber };
+  return {
+    ...ship.hold,
+    provisions: ship.hold.provisions - rations(ship),
+    oil: ship.hold.oil - diesel(ship),
+    coal: ship.hold.coal - coal,
+    timber: ship.hold.timber - timber,
+  };
 }
 
 export function cargoWeight(ship: Ship): number {
   const { coal, timber } = bunker(ship);
-  return weightOf(ship.hold) - coal * GOODS.coal.weight - timber * GOODS.timber.weight;
+  return (
+    weightOf(ship.hold) -
+    rations(ship) * GOODS.provisions.weight -
+    diesel(ship) * GOODS.oil.weight -
+    coal * GOODS.coal.weight -
+    timber * GOODS.timber.weight
+  );
 }
 
 export const freeFuel = (ship: Ship) =>
   ship.drive === "steam" ? Math.max(0, LOCAL.fuel - ship.hold.coal - ship.hold.timber) : 0;
+
+export function reserveRoom(ship: Ship, good: Good) {
+  if (good === "provisions") return LOCAL.provisions - rations(ship);
+  if (good === "oil" && ship.drive === "diesel") return LOCAL.fuel - diesel(ship);
+  return good === "coal" || good === "timber" ? freeFuel(ship) : 0;
+}
 
 /** For a simultaneous load, fill spare bunker places with coal first. */
 export function addedWeight(goods: Partial<Goods>, ship?: Ship): number {
@@ -56,14 +79,14 @@ export function addedWeight(goods: Partial<Goods>, ship?: Ship): number {
     if (id === "timber" || id === "coal") {
       const fuel = Math.min(n, id === "coal" ? free : Math.max(0, free - (goods.coal ?? 0)));
       n -= fuel;
-    }
+    } else if (ship) n -= Math.min(n, reserveRoom(ship, id));
     weight += n * GOODS[id].weight;
   }
   return weight;
 }
 
 export function fitsOn(ship: Ship, room: number, good: Good): number {
-  const free = good === "coal" || good === "timber" ? freeFuel(ship) : 0;
+  const free = reserveRoom(ship, good);
   return free + Math.max(0, Math.floor((room - cargoWeight(ship)) / GOODS[good].weight));
 }
 

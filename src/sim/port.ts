@@ -6,17 +6,16 @@ import {
   RECIPES,
   type Recipe,
   type RecipeId,
-  STAYS_ABOARD,
 } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
+import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
-import { freight, roomFor } from "./cargo";
-import { fuelAboard } from "./drives";
+import { bunker, capacity, cargoWeight, noGoods, roomFor, settleFuel } from "./cargo";
 import { mostHands } from "./fittings";
-import { type Depot, depotHere, depotOn, domainOn, inReach, shelve } from "./holdings";
+import { type Depot, depotHere, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
@@ -110,45 +109,72 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   return [];
 }
 
-/**
- * The stores that the whole hold can be put in from the deck: home's, or those of an island of yours
- * with a storehouse. The ship has to be at anchor beside it, as for going ashore.
- */
-export function storesInReach(game: Game): Depot | null {
-  const kept = game.holdings.filter(
-    (h) =>
-      h.buildings.includes("storehouse") ||
-      game.industry.some((w) => w.island === h.island && w.warehouses > 0),
-  );
-  const [here] = [...inReach(game, [{ island: game.home }]), ...inReach(game, kept)];
-  return here ? depotOn(game, here.island) : null;
+/** Only an owned depot at anchor can supply the ship. Prefer home in a narrow channel. */
+export const storesInReach = depotHere;
+
+/** The net transfer for Q. Never unload and buy back the same supplies. */
+export function stowPlan(game: Game, depot: Depot) {
+  const { ship } = game;
+  const { stores, room } = depot;
+  const target = noGoods({ provisions: LOCAL.provisions });
+  if (ship.drive === "steam") {
+    target.coal = Math.min(LOCAL.fuel, ship.hold.coal + stores.coal);
+    target.timber = LOCAL.fuel - target.coal;
+  } else if (ship.drive === "diesel") target.oil = LOCAL.fuel;
+  const after = { ...ship.hold };
+  for (const good of GOOD_IDS) {
+    const change = ship.hold[good] - target[good];
+    const moved =
+      change < 0
+        ? Math.max(change, -stores[good])
+        : Math.min(change, Math.max(0, room - stores[good]));
+    after[good] -= moved;
+  }
+  // With full timber shelves, upgrading can push wood into the cargo hold.
+  let timber = 0;
+  if (ship.drive === "steam") {
+    const test = { ...ship, hold: after, bunkeredTimber: 0 };
+    const limit = capacity(game);
+    while (after.coal > ship.hold.coal && cargoWeight(test) > limit) after.coal--;
+    // Coal already aboard may have to remain as freight when neither shelf has room.
+    while (test.bunkeredTimber < Math.min(LOCAL.fuel, after.timber) && cargoWeight(test) > limit)
+      test.bunkeredTimber++;
+    const fuel = bunker(test);
+    timber = fuel.timber;
+    target.timber = timber;
+    target.coal = fuel.coal;
+  }
+  const stored: Partial<Goods> = {},
+    loaded: Partial<Goods> = {},
+    left: Partial<Goods> = {};
+
+  for (const good of GOOD_IDS) {
+    const n = ship.hold[good] - after[good];
+    if (n > 0) stored[good] = n;
+    if (n < 0) loaded[good] = -n;
+    if (after[good] > target[good]) left[good] = after[good] - target[good];
+  }
+  return {
+    stored,
+    loaded,
+    left,
+    timber,
+    can: Object.keys(stored).length + Object.keys(loaded).length > 0,
+  };
 }
 
-/** What there is aboard to put in them: everything but the food and what is on the fire. */
-export function toStow({ ship }: Pick<Game, "ship">): [Good, number][] {
-  const cargo = freight(ship);
-  const stays = [...STAYS_ABOARD, ship.drive === "steam" ? null : fuelAboard(ship)];
-  return GOOD_IDS.flatMap((good): [Good, number][] => {
-    const n = cargo[good];
-    return !stays.includes(good) && n > 0 ? [[good, n]] : [];
-  });
-}
-
-/** Put the whole hold in the stores in reach, or as much of each good as there is room for. */
 export function stow(game: Game): GameEvent[] {
   const depot = storesInReach(game);
   if (!depot) return refuse("not-in-port");
-  const cargo = toStow(game);
-  if (cargo.length === 0) return refuse("short");
-  const [stored, left]: [Partial<Goods>, Partial<Goods>] = [{}, {}];
-  for (const [good, n] of cargo) {
-    const moved = shelve(depot, good, n);
-    game.ship.hold[good] -= moved;
-    if (moved > 0) stored[good] = moved;
-    if (moved < n) left[good] = n - moved;
+  const { stored, loaded, left, timber, can } = stowPlan(game, depot);
+  if (!can) return refuse(Object.keys(left).length ? "no-room" : "short");
+  for (const good of GOOD_IDS) {
+    const change = (stored[good] ?? 0) - (loaded[good] ?? 0);
+    game.ship.hold[good] -= shelve(depot, good, change);
   }
-  if (Object.keys(stored).length === 0) return refuse("no-room");
-  return [{ type: "stowed", stored, left }];
+  game.ship.bunkeredTimber = timber;
+  settleFuel(game.ship);
+  return [{ type: "stowed", stored, left, ...(Object.keys(loaded).length ? { loaded } : {}) }];
 }
 
 /** Whether this makes a fitting the ship has already. */

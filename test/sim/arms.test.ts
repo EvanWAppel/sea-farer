@@ -29,7 +29,7 @@ import {
   startBattle,
   takeSpoils,
 } from "../../src/sim/battle";
-import { capacity, noGoods, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods } from "../../src/sim/cargo";
 import type { Facing } from "../../src/sim/hex";
 import { next } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
@@ -314,9 +314,9 @@ describe("a ship with no hull left", () => {
   });
 
   it("leaves no more than there is room for", () => {
-    const game = sinking({}, { hold: noGoods({ provisions: HULLS.cutter.hold - 3 }) });
+    const game = sinking({}, { hold: noGoods({ provisions: HULLS.cutter.hold + 18 - 3 }) });
     fight(game, FIRE);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     expect(game.ship.hold.salvage).toBeGreaterThan(0);
     expect(game.ship.hold.salvage).toBeLessThan(Math.floor(4 * LOST_WRECKAGE) + 1);
   });

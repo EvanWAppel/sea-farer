@@ -358,8 +358,10 @@ describe("storing the hold from the deck", () => {
     const { game, holding } = gameAtHolding();
     const s = new Session(game);
     game.ship.hold.ore = 3;
+    game.ship.anchored = false;
     s.order({ type: "stow" });
     expect(said(s)).toEqual([STOW_BARS.stow["not-in-port"]]);
+    game.ship.anchored = true;
     holding.buildings = ["storehouse"];
     holding.stores.ore = SUPPLY.storehouse;
     s.order({ type: "stow" });

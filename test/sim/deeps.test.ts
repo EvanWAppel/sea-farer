@@ -155,7 +155,11 @@ describe("what is said of it", () => {
 });
 
 describe("the warning", () => {
-  const isWarned = (kind: HullId, by: number) => depthRisk(pastEdge(by, kind)) === "ahead";
+  const isWarned = (kind: HullId, by: number) => {
+    const game = pastEdge(by, kind);
+    game.ship.speed = HULLS[kind].speed;
+    return depthRisk(game) === "ahead";
+  };
 
   it("comes as many seconds ahead whatever the hull, so farther off for a faster one", () => {
     const reach = (kind: HullId) => HULLS[kind].speed * TOO_DEEP.warning;
@@ -171,12 +175,18 @@ describe("the warning", () => {
     const { world, ship } = game;
     const home = islandById(world, game.home);
     const shelf = watersOf(world).shelves.find((s) => s.region === home.region) as Outline;
-    // Just inside its edge, across a bay in it.
-    const off = polar(0, (shelf.coast[0] as number) * 0.97);
-    const heading = (18 / 72) * TAU;
-    Object.assign(ship, { x: shelf.x + off.x, y: shelf.y + off.y, heading, anchored: false });
+    // A narrow notch in the shelf. Cross its tip one third of the way through the warning.
+    shelf.coast[0] = shelf.reach - 200;
+    shelf.coast[1] = shelf.coast[shelf.coast.length - 1] = shelf.reach;
+    const heading = TAU / 4;
+    Object.assign(ship, {
+      x: shelf.x + shelf.coast[0] + 1,
+      y: shelf.y - 20,
+      heading,
+      anchored: false,
+    });
     ship.speed = 60;
-    const past = polar(heading, HULLS.skiff.speed * TOO_DEEP.warning);
+    const past = polar(heading, ship.speed * TOO_DEEP.warning);
     expect(depthAt(world, { x: ship.x + past.x, y: ship.y + past.y })).toBe("shallow");
     expect(depthHere(game)).toBe("shallow");
     expect([depthRisk(game), depthAhead(game)]).toEqual(["ahead", "deep"]);

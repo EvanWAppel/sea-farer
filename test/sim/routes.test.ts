@@ -6,7 +6,7 @@ import { HULLS } from "../../src/content/hulls";
 import { CREWED } from "../../src/content/standing";
 import { CREW, DAY_SECONDS } from "../../src/content/tuning";
 import { captainRoom, captainStrength } from "../../src/sim/captains";
-import { noGoods, weightOf } from "../../src/sim/cargo";
+import { cargoWeight, noGoods } from "../../src/sim/cargo";
 import { sailDays } from "../../src/sim/convoy";
 import { playersMight } from "../../src/sim/dealings";
 import { wayTo } from "../../src/sim/fleets";
@@ -217,12 +217,12 @@ describe("a supply run", () => {
     );
     passFor(game, HOUR);
     const { hold: aboard } = captain.ship;
-    expect(captainRoom(captain) - weightOf(aboard)).toBeLessThan(GOODS.ore.weight);
+    expect(captainRoom(captain) - cargoWeight(captain.ship)).toBeLessThan(GOODS.ore.weight);
     const { perDay, grows } = appetiteOf(game, holding);
     expect(aboard.provisions).toBeGreaterThanOrEqual(
       Math.min(captainRoom(captain), Math.ceil((perDay - grows) * SUPPLY.fills)),
     );
-    expect(weightOf(aboard)).toBeLessThanOrEqual(captainRoom(captain));
+    expect(cargoWeight(captain.ship)).toBeLessThanOrEqual(captainRoom(captain));
   });
 
   it("leaves a workshop at home what it could use itself", () => {

@@ -132,7 +132,7 @@ const within = (n: number, { least = n, most = n }: Span): boolean => n >= least
 function isSo(game: Game, when: When): boolean {
   const { rings, night, role, talks, view = {}, sails, war, hub, follows } = when;
   const { ring } = game.world.regions[game.region] ?? {};
-  const standing = game.powers.filter((p) => p.seat !== null);
+  const standing = game.powers.filter((p) => p.seat !== null && p.terms.kind !== "unaware");
   const atWar = standing.filter((p) => p.terms.kind === "war").map((p) => p.id);
   const facts = Object.keys(FACTS) as Fact[];
   return (
@@ -141,7 +141,9 @@ function isSo(game: Game, when: When): boolean {
     (night === undefined || night === isNight(game)) &&
     (!role || game.people.some((p) => p.role === role)) &&
     (!talks || (standing.some((p) => p.id === talks) && !atWar.includes(talks))) &&
-    game.powers.every((p) => within(p.view, view[p.id] ?? {})) &&
+    game.powers.every(
+      (p) => !view[p.id] || (p.terms.kind !== "unaware" && within(p.view, view[p.id] ?? {})),
+    ) &&
     (!sails || isSailing(game.ship)) &&
     (!war || atWar.length > 0) &&
     (!hub || (hub === "settled" ? game.hub.stage === "settled" : game.hub.answer === hub)) &&

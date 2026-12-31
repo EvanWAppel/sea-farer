@@ -130,6 +130,10 @@ function before14(game: Loose): Loose {
     ...old
   } = structuredClone(game) as Loose;
   expect(player).toBeNull();
+  // Reconstruct the old unsigned peace for the exact comparison with the original save.
+  for (const { terms } of old.powers) {
+    if (terms.kind === "neutral") terms.kind = "peace";
+  }
   const called = new Set([old, ...old.captains, ...old.laidUp].map((s) => s.ship.logbook.port));
   for (const h of old.holdings) called.add(h.island);
   expect(visitedMarkets).toEqual(
@@ -289,6 +293,21 @@ describe("the sea an older game was begun on", () => {
 });
 
 describe("saves from older versions", () => {
+  it("version 21 keeps agreements, wars and progress, and treats unsigned peace as neutral", () => {
+    const file = JSON.parse(writeSave(newGame("treaty")));
+    file.version = 21;
+    const [one, two, three, four] = file.game.powers;
+    one.terms.kind = "peace";
+    one.view = 45;
+    two.terms.kind = "peace";
+    two.terms.tribute = { by: "you", coin: 2, until: ticksIn(1) };
+    three.terms.kind = "pact";
+    four.terms.kind = "war";
+    const after = parseSave(JSON.stringify(file));
+    one.terms.kind = "neutral";
+    expect(after).toEqual(file.game);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
     const game = parseSave(fixture(name));
     expect(game).toMatchObject({ coin: START.coin, boats: [], meeting: null, battle: null });

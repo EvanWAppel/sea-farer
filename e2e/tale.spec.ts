@@ -60,8 +60,8 @@ test("read a card with the mouse, and a double click answers it once", async ({ 
 
 test("with the keyboard, and the focus goes back to where it was", async ({ page }) => {
   await open(page, beside("stairs", false));
-  const speed = page.getByRole("button", { name: "1×" });
-  await speed.focus();
+  const pause = page.getByTestId("pause");
+  await pause.focus();
   // Whatever is being pressed when it comes up isn't an answer. In the page, as from here it can be too late.
   const pressed = page.evaluate(async () => {
     while (!document.querySelector("dialog .choices")) await new Promise(requestAnimationFrame);
@@ -85,7 +85,7 @@ test("with the keyboard, and the focus goes back to where it was", async ({ page
   await settled(page);
   await page.keyboard.press("Enter");
   await expect(dialog).toBeHidden();
-  await expect(speed).toBeFocused();
+  await expect(pause).toBeFocused();
 });
 
 test("a second press doesn't put the answer away unread, wherever it lands", async ({ page }) => {

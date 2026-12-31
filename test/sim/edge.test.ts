@@ -12,7 +12,7 @@ import {
 } from "../../src/content/rim";
 import { DISC, HULL, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { passBeasts, swim } from "../../src/sim/beasts";
-import { capacity, weightOf } from "../../src/sim/cargo";
+import { roomFor } from "../../src/sim/cargo";
 import { findFault } from "../../src/sim/faults";
 import { clearWaterNear, fieldAround } from "../../src/sim/field";
 import { type Game, newGame, step } from "../../src/sim/game";
@@ -212,7 +212,7 @@ describe("the follower", () => {
   it("brings nothing there is no room for", () => {
     const game = outThere();
     fond(game);
-    game.ship.hold.provisions += Math.floor(capacity(game) - weightOf(game.ship.hold));
+    game.ship.hold.provisions += roomFor(game, "provisions");
     const full = { ...game.ship.hold };
     expect(ofType(passBeasts(game, 0), "beast-brought")).toEqual([]);
     expect(game.ship.hold).toEqual(full);

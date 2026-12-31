@@ -76,6 +76,11 @@ async function arrive(page: Page, want: Seen): Promise<Seen> {
 }
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function inMenu(page: Page, check: () => Promise<void>) {
+  await page.keyboard.press("Escape");
+  await check();
+  await page.keyboard.press("Escape");
+}
 const zoomOut = (page: Page) => button(page, VIEW_WORDS.zoomOut.label);
 const zoomIn = (page: Page) => button(page, VIEW_WORDS.zoomIn.label);
 const toShip = (page: Page) => button(page, VIEW_WORDS.toShip.label);
@@ -128,7 +133,7 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   test.slow();
   const { ship } = await atHome(page);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
-  await expectSpent(toShip(page));
+  await inMenu(page, () => expectSpent(toShip(page)));
 
   // Close in, the ship stays in the middle wherever the pointer is.
   await wheel(page, { x: 200, y: 650 }, 30, (v) => v.zoom < (start + free) / 2);
@@ -140,8 +145,10 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await wheel(page, MIDDLE, 400, (v) => v.zoom <= WHOLE * 1.0001);
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await expect(button(page, "Close chart")).toBeVisible();
-  await expectSpent(zoomOut(page));
-  await expectReady(toShip(page));
+  await inMenu(page, async () => {
+    await expectSpent(zoomOut(page));
+    await expectReady(toShip(page));
+  });
   await page.screenshot({ path: "shots/zoom-whole.png" });
 
   // Zoomed out, what is under the pointer stays under it.
@@ -154,7 +161,7 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   // To the pixel, which this far out is a good many world units.
   expect(Math.abs(part.x + dx / part.zoom - under.x)).toBeLessThan(1 / part.zoom + 0.5);
   expect(Math.abs(part.y + dy / part.zoom - under.y)).toBeLessThan(1 / part.zoom + 0.5);
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await expect(page.locator("canvas")).toHaveClass(/loose/);
   await page.screenshot({ path: "shots/zoom-loose.png" });
 
@@ -162,11 +169,13 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await wheel(page, pointer, -150, (v) => v.zoom >= free);
   const back = (await seen(page)) as Seen;
   await arrive(page, { x: under.x - dx / back.zoom, y: under.y - dy / back.zoom, zoom: back.zoom });
+  await page.keyboard.press("Escape");
   await expectReady(toShip(page));
   await expect(page.locator("canvas")).toHaveClass(/loose/);
   await toShip(page).click();
   await arrive(page, ship);
   await expectSpent(toShip(page));
+  await page.keyboard.press("Escape");
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
 });
 
@@ -243,7 +252,7 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
   await expect(button(page, "Close chart")).toBeVisible();
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await page.keyboard.press("KeyM");
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await arrive(page, helm);
 
   // The same from a view left loose.
@@ -262,7 +271,7 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
   await page.keyboard.press("KeyM");
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await wheel(page, MIDDLE, -150, (v) => v.zoom > WHOLE * 1.5);
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await page.keyboard.press("KeyM");
   await expect(button(page, "Close chart")).toBeVisible();
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
@@ -271,10 +280,13 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
 test("the buttons zoom all the way out and in, and go back to the ship", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  await page.keyboard.press("Escape");
   for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await zoomOut(page).click();
   await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
-  await expect(button(page, "Close chart")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Close chart", exact: true }),
+  ).toBeVisible();
 
   await toShip(page).click();
   await arrive(page, ship);
@@ -284,18 +296,22 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
   for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) await zoomIn(page).click();
   await expectSpent(zoomIn(page));
   await arrive(page, { ...ship, zoom: max });
+  await page.keyboard.press("Escape");
   await page.screenshot({ path: "shots/zoom-deck.png" });
+  await page.keyboard.press("Escape");
   await zoomOut(page).click();
   await arrive(page, { ...ship, zoom: max / VIEW.step });
   await expectReady(zoomIn(page));
 
   // A key held down goes on zooming.
-  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await page.keyboard.down("Minus");
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 40 && !(await button(page, "Close chart").isVisible()); i++)
+    await page.keyboard.down("Minus");
   await page.keyboard.up("Minus");
+  await page.keyboard.press("Escape");
   await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
 
-  await page.keyboard.press("Escape");
   const menu = page.getByRole("dialog");
   for (const key of ["+ / −", "R", "M"]) {
     const does = KEYS.find(([k]) => k === key)?.[1];
@@ -307,6 +323,7 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
 test("a button pressed at its limit by keyboard keeps the keyboard's place", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  await page.keyboard.press("Escape");
   // All the way in, a press at a time, and then once more for luck.
   await zoomIn(page).focus();
   for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) {
@@ -444,9 +461,11 @@ test("plus and minus zoom wherever the keyboard has them", async ({ page }) => {
 
   // A key with a job of its own keeps it. On a Czech keyboard the 1 types a plus.
   await page.keyboard.press("Digit2");
-  await expect(button(page, "2×")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("clock-speed")).toHaveText("2×");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
   await type(page, "Digit1", "+");
-  await expect(button(page, "1×")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("clock-speed")).toHaveText("1×");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
   await type(page, "Space", "-");
   await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
   await type(page, "Space", "_");
@@ -632,7 +651,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   expect(Math.abs(near.x - before.x)).toBeLessThan(40);
   expect(Math.abs(near.y - before.y)).toBeLessThan(40);
   await expect(page.locator("canvas")).toHaveClass(/loose/);
-  await expectReady(toShip(page));
+  await inMenu(page, () => expectReady(toShip(page)));
   await page.screenshot({ path: "shots/zoom-far-home.png" });
   const built = await drawnAt(page, near, PATCH * near.zoom);
   expect(built).toBeGreaterThan(bare + 0.15);
@@ -640,7 +659,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   await page.keyboard.press("KeyR");
   await arrive(page, ship);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
-  await expectSpent(toShip(page));
+  await inMenu(page, () => expectSpent(toShip(page)));
 });
 
 test("an island pointed out is shown on the whole chart, for as long as that is open", async ({
@@ -656,7 +675,7 @@ test("an island pointed out is shown on the whole chart, for as long as that is 
   // Pointing puts what is said out of the way. Zooming in is done with it.
   await expect(page.locator(".notices")).toBeHidden();
   await page.keyboard.press("Equal");
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await expect(page.locator(".notices")).toBeVisible();
 });
 

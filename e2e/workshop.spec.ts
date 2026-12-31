@@ -1002,3 +1002,52 @@ test("the stores of an island with no workshop are one list, with one set of hea
     expect(await edges(cell), cell).toHaveLength(1);
   await page.screenshot({ path: "shots/stores-one-list.png", ...STILL });
 });
+
+test("queue slips take one line, drag by their actual heights and refund on release outside", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  await toWorkshop(page, busy());
+  const list = waiting(page);
+  await queue(page)
+    .getByTestId("waiting")
+    .evaluate((el) => el.scrollIntoView({ block: "center" }));
+  const heights = await list.evaluateAll((rows) =>
+    rows.map((row) => row.getBoundingClientRect().height),
+  );
+  const unit = heights[2] ?? 0;
+  expect(unit).toBeGreaterThan(0);
+  expect(heights[0]).toBeCloseTo(2 * unit, 1);
+  expect(heights[1]).toBeCloseTo(3 * unit, 1);
+  for (const slip of await list.all()) {
+    const line = slip.locator(".queue-line");
+    await expect(line).toHaveCSS("white-space", "nowrap");
+    expect(await line.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
+  }
+  const centre = async (el: Locator) => {
+    const box = await el.boundingBox();
+    if (!box) throw Error("Missing queue row");
+    return { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+  };
+  const from = await centre(list.last().locator(".queue-line"));
+  const to = await centre(list.first().locator(".queue-line"));
+  await page.mouse.move(from.x, from.y);
+  await page.mouse.down();
+  await page.mouse.move(to.x, to.y - 2, { steps: 8 });
+  await expect(list.first()).toHaveAttribute("data-drop", "before");
+  await page.mouse.up();
+  expect(await names(list)).toEqual(["Weave canvas", "Muskets", "Cutter “Plain Kettle”"]);
+  const fibre = stores(page, "fibre");
+  const before = Number(await fibre.textContent());
+  const task = list.first().locator(".queue-line");
+  await task.scrollIntoViewIfNeeded();
+  const begin = await centre(task);
+  await page.mouse.move(begin.x, begin.y);
+  await page.mouse.down();
+  await page.mouse.move(begin.x - 400, begin.y, { steps: 8 });
+  await expect(list.first()).toHaveAttribute("data-drop", "off");
+  await expect(list).toHaveCount(3);
+  await page.mouse.up();
+  expect(await names(list)).toEqual(["Muskets", "Cutter “Plain Kettle”"]);
+  await expect(fibre).toHaveText(String(before + (RECIPES.canvas.needs.fibre ?? 0)));
+});

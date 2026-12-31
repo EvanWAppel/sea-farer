@@ -586,6 +586,7 @@ describe("what they are good for", () => {
       if (!island) throw new Error("no island");
       game.world.islands = [island, islandById(game.world, game.home)];
       game.world.ports = [];
+      game.domains = []; // No foreign coasts remain on the two-island chart.
       game.people = people;
       Object.assign(island, { x: SIGHT.island * 1.04 + island.reach, y: 0, seen: false });
       run(game, STEP);

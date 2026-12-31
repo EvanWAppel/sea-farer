@@ -154,6 +154,7 @@ test("a neglected island gives warning, says why, and is lost", async ({ page })
 
 test("with nothing held, the empire screen says how to begin", async ({ page }) => {
   await open(page, newGame("Trivet Major"));
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Empire", exact: true }).click();
   const empire = page.getByRole("dialog", { name: "Your islands" });
   await expect(empire).toContainText("6 planks, 3 canvas, 4 provisions");

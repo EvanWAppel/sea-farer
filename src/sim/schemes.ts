@@ -184,7 +184,8 @@ export interface Target {
 export function targetsAmong(game: Game, power: Power): Target[] {
   const { kind, tribute } = power.terms;
   const grasping = POWERS[power.id].temper.prey >= SCHEMES.preys;
-  const preys = kind === "peace" && !tribute && grasping && power.view < SCHEMES.spares;
+  const preys =
+    (kind === "peace" || kind === "neutral") && !tribute && grasping && power.view < SCHEMES.spares;
   if (game.holdings.length < REALM.modest || !(kind === "war" || preys)) return [];
   const mine = ownIslands(game, power);
   const free = game.holdings.filter((h) => !h.raid && game.tick >= h.rested);

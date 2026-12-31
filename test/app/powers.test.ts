@@ -139,6 +139,7 @@ describe("what the page says of a power", () => {
   it("warns about holding too many regions, and only then", () => {
     const { free, each } = OPINION.crowd;
     const game = bareGame();
+    powerOf(game, "bureau").terms.kind = "neutral";
     const homes = regionOf(game, game.home);
     const others = game.world.regions.filter((r) => r.ring !== "hub" && r.id !== homes);
     const take = (region: number) => {

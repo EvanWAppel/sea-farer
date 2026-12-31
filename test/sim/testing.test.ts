@@ -444,6 +444,7 @@ describe("the mark", () => {
       "sign-on": { type: "sign-on" },
       dismiss: { type: "dismiss", role: null },
       abandon: { type: "abandon", island },
+      introduce: { type: "introduce", to: "salvage" },
       gift: { type: "gift", to: "salvage", coin: 1 },
       propose: { type: "propose", to: "salvage", what: "truce" },
       answer: { type: "answer", to: "salvage", yes: true },

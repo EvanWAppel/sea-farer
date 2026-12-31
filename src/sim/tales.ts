@@ -148,13 +148,18 @@ function stow(game: Game, goods: Partial<Goods>): Pick<Came, "goods" | "left"> {
 /** Change what the powers think. One with nothing left has nobody to think it. */
 function impress(game: Game, view: NonNullable<Outcome["view"]>): Came["view"] {
   const said: Came["view"] = {};
-  if (view.all) {
+  if (view.all && game.powers.some((p) => p.terms.kind !== "unaware")) {
     dismay(game, -view.all);
     said.all = view.all;
   }
   for (const id of POWER_IDS) {
     const by = view[id];
-    if (!by || !game.domains.some((d) => d.by === id)) continue;
+    if (
+      !by ||
+      game.powers.some((p) => p.id === id && p.terms.kind === "unaware") ||
+      !game.domains.some((d) => d.by === id)
+    )
+      continue;
     please(game, id, by);
     said[id] = by;
   }

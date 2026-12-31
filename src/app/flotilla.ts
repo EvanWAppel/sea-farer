@@ -7,7 +7,7 @@ import { SHIPPING } from "../content/shipping-words";
 import { GAUGE, HUD, SHIP } from "../content/text";
 import { HULL, RIG } from "../content/tuning";
 import { captainRoom } from "../sim/captains";
-import { bunker, capacity, cargoWeight, freight } from "../sim/cargo";
+import { bunker, capacity, cargoWeight, diesel, freight } from "../sim/cargo";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
@@ -50,6 +50,15 @@ function fuel(ship: Ship): Reading {
       hint: W.noFuel,
     };
   const { name, alarm, says: hint } = gauge;
+  if (ship.drive === "diesel")
+    return {
+      spot: "gauge",
+      name,
+      alarm,
+      hint,
+      value: W.ratio(diesel(ship), LOCAL.fuel),
+      share: diesel(ship) / LOCAL.fuel,
+    };
   if (ship.drive === "steam") {
     const { coal, timber } = bunker(ship);
     const used = coal + timber;

@@ -5,7 +5,7 @@ import { HARBOUR_LEVELS, type HarbourLevel } from "../content/harbour";
 import { HULL_IDS, HULLS, type HullClass, type HullId } from "../content/hulls";
 import { CATEGORIES, type Category, LEVELS, QUEUE } from "../content/levels";
 import { newShip } from "./berth";
-import { capacity, cargoWeight, weightOf } from "./cargo";
+import { capacity, cargoWeight } from "./cargo";
 import { gain, levelOf } from "./experience";
 import { barToFit } from "./fittings";
 import { barToBuild } from "./fleet";
@@ -250,7 +250,7 @@ export function collect(game: Game): GameEvent[] {
     if ("drive" in job) {
       const { ship, called } = game;
       if (job.for !== called || ship.drive === job.drive) continue;
-      if (ship.drive === "steam" && weightOf(ship.hold) > capacity(game)) continue;
+      if (cargoWeight({ ...ship, drive: job.drive }) > capacity(game)) continue;
       const saved = fitDrive(game, job.drive);
       depot.jobs.splice(depot.jobs.indexOf(job), 1);
       events.push({ type: "refitted", called, drive: job.drive }, ...saved, ...learn(game, job));

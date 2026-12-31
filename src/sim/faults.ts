@@ -897,7 +897,8 @@ function faultInPowers(game: Rec): Fault {
     ) &&
     POWER_IDS.every((_, other) => atWar(i, other) === atWar(other, i)) &&
     okTerms(p.terms, now) &&
-    (p.wants === null || okDemand(p.wants, now)) &&
+    (p.wants === null ||
+      (isRecord(p.terms) && p.terms.kind !== "unaware" && okDemand(p.wants, now))) &&
     soon(p.thinks, now, 1) &&
     soon(p.hears, now, TREATY.sore);
   if (!powers.every(okPower)) return "powers";
@@ -915,7 +916,11 @@ function okTerms(terms: unknown, now: number): boolean {
     t.coin > 0 &&
     soon(t.until, now, TREATY.tribute);
   // Nobody pays somebody they are fighting.
-  return okUntil && (terms.tribute === null || (terms.kind !== "war" && okTribute(terms.tribute)));
+  return (
+    okUntil &&
+    (terms.tribute === null ||
+      (terms.kind !== "unaware" && terms.kind !== "war" && okTribute(terms.tribute)))
+  );
 }
 
 const okDemand = (wants: unknown, now: number) =>

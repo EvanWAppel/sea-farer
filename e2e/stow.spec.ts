@@ -26,22 +26,27 @@ test("one key stores the hold from the deck at home, and keeps the food", async 
   await expect(said(page)).toContainText(NOTICE.stowed("4 timber and 2 ore", ""));
   await showFlagship(page);
   await expect(page.getByTestId("hold-ore")).toHaveCount(0);
-  await expect(page.getByTestId("hold-provisions")).toBeVisible();
+  await expect(page.getByTestId("provisions-hold")).toBeVisible();
+  await expect(page.getByTestId("hold-provisions")).toHaveCount(0);
   await expect(button(page)).toHaveAttribute("aria-disabled", "true");
   await page.screenshot({ path: "shots/stow-after.png" });
   await page.keyboard.press("KeyQ");
   await expect(said(page)).toContainText(STOW_BARS.stow.short);
 });
 
-test("an island of yours takes the hold once it has a storehouse, by the button too", async ({
-  page,
-}) => {
+test("an island of yours takes the hold with or without a storehouse", async ({ page }) => {
   const { game, holding } = gameAtHolding();
   game.ship.hold.ore = 3;
+  await open(page, game);
+  await expect(button(page)).toBeVisible();
+  await page.keyboard.press("KeyQ");
+  await expect(said(page)).toContainText(NOTICE.stowed("3 ore", ""));
+  game.ship.anchored = false;
   await open(page, game);
   await expect(button(page)).toHaveCount(0);
   await page.keyboard.press("KeyQ");
   await expect(said(page)).toContainText(STOW_BARS.stow["not-in-port"]);
+  game.ship.anchored = true;
   holding.buildings = ["storehouse"];
   await open(page, game);
   await button(page).click();

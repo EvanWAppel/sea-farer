@@ -114,7 +114,8 @@ function PowerLine({ report }: { report: PowerReport }) {
       ) : (
         <>
           <small class={kind === "war" ? "alarm" : ""}>
-            <b>{terms}</b>. {thinks}
+            <b>{terms}</b>
+            {thinks && `. ${thinks}`}
           </small>
           <small>{might}</small>
           {waiting && <small class="alarm">{POWER_WORDS.waiting}</small>}
@@ -186,9 +187,24 @@ function Power({ game, report, said, orders, act }: PowerProps) {
             <dd data-testid="wars">{wars}</dd>
           </dl>
         )}
-        {!gone && <View report={report} />}
+        {!gone && report.kind !== "unaware" && <View report={report} />}
       </section>
-      {!gone && <Dealings game={game} id={id} orders={orders} act={act} onWar={settle} />}
+      {!gone &&
+        (report.kind === "unaware" ? (
+          <div class="choices">
+            <Choice
+              name={DEALING.introduce}
+              says={DEALING.introduction}
+              can={true}
+              onChoose={() => {
+                panel.current?.focus();
+                act({ type: "introduce", to: id });
+              }}
+            />
+          </div>
+        ) : (
+          <Dealings game={game} id={id} orders={orders} act={act} onWar={settle} />
+        ))}
     </div>
   );
 }

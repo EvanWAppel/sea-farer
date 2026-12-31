@@ -98,8 +98,8 @@ export const TOO_DEEP = {
   wears: [0, 2.5, 4.5],
   /** Share of that at anchor. */
   anchored: 0.4,
-  /** Seconds of warning, at top speed, before a heading leads into it, */
-  warning: 6,
+  /** Seconds of warning at the current sailing speed, */
+  warning: 1,
   /** looking at this many places on the way there, evenly spaced, */
   looks: 3,
   /** once the ship is going at least this fast. */

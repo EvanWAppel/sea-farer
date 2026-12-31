@@ -275,6 +275,7 @@ test("the screen opens on whoever has had an offer", async ({ page }) => {
   await screen(page).getByRole("option", { name: bo.name }).click();
   await button(page, /^Escort/).click();
   await page.keyboard.press("KeyK");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: CAPTAIN_WORDS.open, exact: true })).toBeVisible();
 });
 

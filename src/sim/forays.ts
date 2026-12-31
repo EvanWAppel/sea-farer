@@ -1,10 +1,9 @@
 import { RAIDING, SUPPLY } from "../content/captains";
 import { COMPANY, FORAY } from "../content/company";
-import { GOODS } from "../content/goods";
 import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
-import { cargoWeight } from "./cargo";
+import { fitsOn } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { offend } from "./dealings";
@@ -186,9 +185,7 @@ function provision(game: Game, captain: Captain, { stores, holding }: Depot): vo
   const { hold } = captain.ship;
   const wants = Math.ceil(mealsFor(captain.ship, COMPANY.packs)) - hold.provisions;
   const keeps = holding ? Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps) : 0;
-  const room = Math.floor(
-    (captainRoom(captain) - cargoWeight(captain.ship)) / GOODS.provisions.weight,
-  );
+  const room = fitsOn(captain.ship, captainRoom(captain), "provisions");
   const n = Math.max(0, Math.min(wants, room, stores.provisions - keeps));
   stores.provisions -= n;
   hold.provisions += n;

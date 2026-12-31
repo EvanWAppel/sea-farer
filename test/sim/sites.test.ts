@@ -13,7 +13,7 @@ import {
   TICKS_PER_SECOND,
   UNEASE,
 } from "../../src/content/tuning";
-import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods, roomFor } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
@@ -523,12 +523,12 @@ describe("working a site", () => {
 
   it("stops when the hold is full, without going over", () => {
     const { game } = working("ore");
-    game.ship.hold.planks = HULLS.skiff.hold - weightOf(game.ship.hold) - 7;
+    game.ship.hold.planks = HULLS.skiff.hold - cargoWeight(game.ship) - 7;
     const events = run(game, S * 30);
     expect(ofType(events, "hold-full")).toHaveLength(1);
     expect(game.ship.hold.ore).toBe(2);
     expect(roomFor(game, "ore")).toBe(0);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(HULLS.skiff.hold);
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(HULLS.skiff.hold);
     expect(game.work).toBeNull();
   });
 
@@ -708,7 +708,7 @@ describe("pushing your luck", () => {
       game.ship.hold = noGoods({ timber: HULLS.skiff.hold / GOODS.timber.weight - 1 });
       run(game, 1, [{ type: "work", on: true }]);
       while (game.work) run(game, 1);
-      expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+      expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
       if (roomFor(game, "salvage") === 0) full++;
     }
     expect(full).toBeGreaterThan(50);

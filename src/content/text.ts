@@ -195,7 +195,7 @@ export const SITE = {
   portAbout: "It has a harbour, a price for most things, and a shitty opinion of your boat.",
   arrive: (trade: string) => `${trade}: this is the place.`,
   ashore: "Go ashore",
-  stow: "Store cargo",
+  stow: "Store cargo and resupply",
 } as const;
 
 /**
@@ -288,7 +288,7 @@ export const KEYS: readonly (readonly [string, string])[] = [
   ["E", "Anchor, and get to work"],
   ["G", "Stop or start work"],
   ["F", "Go ashore, in port or on your island"],
-  ["Q", "Store the hold, but not food or fuel"],
+  ["Q", "Store cargo and resupply"],
   ["C", "Claim the island alongside"],
   ["T", "Your islands"],
   ["O", "The other powers"],
@@ -376,10 +376,14 @@ export const NOTICE = {
   trade: (story: string, gift: string, cost: string, ending: string) =>
     `${story} ${gift}. ${cost}. ${ending}`,
   /** What went in the stores, and what there was no room for. */
-  stowed: (stored: string, left: string) =>
-    left === ""
-      ? `Into the stores: ${stored}. Nobody dropped a damn thing.`
-      : `Into the stores: ${stored}. No room for ${left}, so that shit is still aboard.`,
+  stowed: (stored: string, left: string, loaded = "") =>
+    [
+      stored && `Stored ${stored}.`,
+      loaded && `Took aboard ${loaded}.`,
+      left && `No room ashore for ${left}.`,
+    ]
+      .filter(Boolean)
+      .join(" "),
   jobDone: (what: string) => `The workshop has finished: ${what.toLowerCase()}.`,
   anchorDragged:
     "The current is too strong here. The anchor can't find anything willing to be held on to.",
@@ -462,9 +466,8 @@ export const REFUSED = {
 /** Why the hold can't be stored from the deck, as `BARS` has the others. */
 export const STOW_BARS = {
   stow: {
-    "not-in-port":
-      "Too far from any stores. Anchor at home, or at an island of yours with a storehouse.",
-    short: "There is nothing in the hold to store. The food stays aboard, or the crew gets ideas.",
+    "not-in-port": "Anchor at home or at an island you hold.",
+    short: "No cargo to store or supplies to load here.",
     "no-room": "Those stores are full of everything you brought. It's all still aboard, sulking.",
   },
 } as const;

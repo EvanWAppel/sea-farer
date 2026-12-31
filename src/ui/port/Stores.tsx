@@ -6,7 +6,7 @@ import { SUPPLY } from "../../content/holdings";
 import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
 import { SITE_KINDS } from "../../content/sites";
 import { PORT, SHIP } from "../../content/text";
-import { bunker, capacity, cargoWeight, roomFor } from "../../sim/cargo";
+import { bunker, capacity, cargoWeight, diesel, rations, roomFor } from "../../sim/cargo";
 import { depotHere } from "../../sim/holdings";
 import { localIsland } from "../../sim/industry";
 import { toHand } from "../../sim/port";
@@ -122,6 +122,15 @@ export function Stores({ game, order }: Section) {
           </Press>
         </p>
       </div>
+      <p>
+        {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
+        {game.ship.drive === "diesel" && (
+          <>
+            {" "}
+            · {GOODS.oil.name} {diesel(game.ship)} / {LOCAL.fuel}
+          </>
+        )}
+      </p>
       {game.ship.drive === "steam" && (
         <p>
           {LOCAL_WORDS.bunker} · {fuel.coal + fuel.timber} / {LOCAL.fuel} · {GOODS.coal.name}{" "}

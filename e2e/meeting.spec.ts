@@ -87,8 +87,10 @@ test("hail a trader, buy and sell, talk, and leave", async ({ page }) => {
   await page.keyboard.press("Escape");
   await expect(dialog).toBeHidden();
   await expect(page.getByTestId("status")).toHaveText("Sails furled");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Chart", exact: true })).toBeVisible();
   await expect(page.getByRole("button", { name: "1×" })).toHaveAttribute("aria-pressed", "true");
+  await page.keyboard.press("Escape");
   // Having said goodbye, they mean it.
   await page.keyboard.press("KeyH");
   await expect(page.locator(".notices")).toContainText("They've seen you already");

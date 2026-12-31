@@ -20,7 +20,6 @@ import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { VIEW } from "../content/view";
 import {
-  isClose,
   isWhole,
   namesRegions,
   newView,
@@ -29,7 +28,6 @@ import {
   toShip,
   type View,
   zoomBy,
-  zoomOf,
 } from "../render/view";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
@@ -58,6 +56,7 @@ import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
 import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
+import { SeaControls } from "./SeaControls";
 import "./powers/powers.css";
 import { PlayerRecord } from "./record/Record";
 import "./record/record.css";
@@ -460,14 +459,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
             settling={settling}
             chartOpen={isWhole(view.current)}
             legend={namesRegions(view.current)}
-            zoomed={{
-              in: zoomOf(view.current) >= VIEW.zoom.max,
-              out: isWhole(view.current),
-              close: isClose(view.current),
-            }}
             onChart={toggleChart}
-            onZoom={zoom}
-            onShip={backToShip}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
             onClaim={() => show("claim")}
@@ -479,7 +471,6 @@ export function Sea({ game, keeper, onLeave }: Props) {
             onShow={pointOut}
             onOrder={order}
             lesson={lessons.card}
-            onSpeed={(speed) => session.setSpeed(speed)}
             refresh={() => refresh(undefined)}
           />
           {meeting && (
@@ -599,7 +590,28 @@ export function Sea({ game, keeper, onLeave }: Props) {
           onLeave={() => {
             if (problem || save()) onLeave();
           }}
-        />
+        >
+          {!fighting && !meeting && !card && !page && !levelled && (
+            <SeaControls
+              session={session}
+              view={view.current}
+              onChart={() => {
+                toggleChart();
+                show(null);
+              }}
+              onZoom={zoom}
+              onShip={backToShip}
+              onClock={(speed) => {
+                if (speed === null) session.togglePause();
+                else session.setSpeed(speed);
+                show(null);
+              }}
+              onEmpire={() => show("empire")}
+              onPowers={() => show("powers")}
+              onCaptains={() => showCaptain(null)}
+            />
+          )}
+        </Menu>
       )}
     </div>
   );

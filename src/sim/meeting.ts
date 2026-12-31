@@ -13,7 +13,7 @@ import { gain, levelOf } from "./experience";
 import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
-import { powerOf } from "./powers";
+import { meet, powerOf } from "./powers";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
 import {
@@ -47,6 +47,7 @@ export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
   if (isShy(game, boat)) return refuse("shy");
   if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
     return refuse("slow-hail");
+  if (boat.flag) meet(game, boat.flag);
   // It was coming to say something of its own.
   if (!via && boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
     return confront(game, boat);

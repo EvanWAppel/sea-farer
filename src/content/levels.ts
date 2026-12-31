@@ -129,7 +129,7 @@ export const QUEUE_WORDS = {
   up: { on: "↑", label: (place: number, name: string) => `Move item ${place}, ${name}, up` },
   down: { on: "↓", label: (place: number, name: string) => `Move item ${place}, ${name}, down` },
   takeOff: {
-    on: "Take off",
+    on: "×",
     label: (place: number, name: string) => `Take item ${place}, ${name}, off`,
     /** What is made has no place in it any more. */
     made: (name: string) => `Take ${name} off`,
@@ -141,9 +141,15 @@ export const QUEUE_WORDS = {
     ask: "Nothing comes back of what it cost.",
     keep: "Keep at it",
   },
+  drag: {
+    distance: 6,
+    scrollEdge: 40,
+    scrollStep: 7,
+    remove: "Release to take off",
+  },
   /** Under the queue, once there is anything on it. */
   rules:
-    "Taking something off gives back everything it cost. " +
+    "Drag waiting items to change their order. Drag one out of the queue to take it off and get everything back. " +
     "Something in hand can only be abandoned, for nothing.",
   /** Said in the page's own line when the queue changes. */
   queued: (name: string, room: string) => `${name} is on the queue. ${room}.`,

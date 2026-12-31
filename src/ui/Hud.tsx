@@ -1,19 +1,19 @@
 import type { ComponentChildren } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
 import { idlers, knowsCaptains } from "../app/captains";
+import { compassTrouble } from "../app/compass";
 import { helmWords } from "../app/drives";
 import { levelOnHud } from "../app/levels";
 import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
-import type { Session, Speed } from "../app/session";
+import type { Session } from "../app/session";
 import { bearing } from "../app/words";
 import { CAPTAIN_WORDS } from "../content/captain-words";
-import { EMPIRE } from "../content/empire-words";
+import { HELM_WORDS as W } from "../content/helm";
 import { HULLS } from "../content/hulls";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { LOCAL_WORDS } from "../content/reasonable";
 import { DEPTH_NAMES, HUD, SITE } from "../content/text";
-import { VIEW, VIEW_WORDS } from "../content/view";
 import { depthHere } from "../sim/deeps";
 import { draftOf } from "../sim/depths";
 import { isSailing } from "../sim/drives";
@@ -25,6 +25,7 @@ import { effectiveSail, offWind } from "../sim/sailing";
 import { islandById } from "../sim/world";
 import { wreckHere } from "../sim/wrecks";
 import { BoatCard } from "./BoatCard";
+import { Compass } from "./Compass";
 import { Bar } from "./Condition";
 import { Offer } from "./captains/Offer";
 import { EdgeCard } from "./EdgeCard";
@@ -33,8 +34,7 @@ import { NoticeTag, Said } from "./empire/Said";
 import { Flotilla } from "./Flotilla";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
-import { Key } from "./keys";
-import { Press } from "./Press";
+import { Key, useKeys } from "./keys";
 import { paper } from "./paper";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
@@ -52,13 +52,7 @@ interface Props {
   chartOpen: boolean;
   /** Whether the chart is of regions and who holds them, which the legend explains. */
   legend: boolean;
-  /** Where the zoom has got to: all the way in, all the way out, or close enough to be the ship's. */
-  zoomed: { in: boolean; out: boolean; close: boolean };
   onChart: () => void;
-  /** Zoom by this factor. */
-  onZoom: (factor: number) => void;
-  /** Bring the view back to the ship. */
-  onShip: () => void;
   onMenu: () => void;
   onPort: () => void;
   onClaim: () => void;
@@ -71,7 +65,6 @@ interface Props {
   /** Point these islands out on the chart. */
   onShow: (islands: number[]) => void;
   onOrder: (command: Command) => void;
-  onSpeed: (speed: Speed) => void;
   /** Draw what has just been put aside as gone now, and not at the next look. */
   refresh: () => void;
   /** Whatever the player is being taught, if anything. */
@@ -85,7 +78,8 @@ function wordsUpTo(degrees: number, noSail: number): string {
 }
 
 export function Hud(props: Props) {
-  const { session, chartOpen, legend, zoomed } = props;
+  const { session, chartOpen, legend } = props;
+  const { shown } = useKeys();
   const { settle, ignoreSoon } = props.settling;
   const { game } = session;
   const { ship } = game;
@@ -105,6 +99,7 @@ export function Hud(props: Props) {
         : effectiveSail(game.world, ship) !== ship.sail
           ? LOCAL_WORDS.slow
           : helmWords(ship);
+  const menu = useRef<HTMLButtonElement>(null);
   const powers = useRef<HTMLButtonElement>(null);
   const captains = useRef<HTMLButtonElement>(null);
   const notices = useRef<HTMLDivElement>(null);
@@ -154,7 +149,7 @@ export function Hud(props: Props) {
 
   const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
   const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
-  const compass = HUD.compass(bearing(ship.heading), home, others);
+  const danger = compassTrouble(game);
   const fleet = (
     <Flotilla session={session} game={game} selected={props.selected} onSelect={props.onSelect} />
   );
@@ -175,71 +170,50 @@ export function Hud(props: Props) {
       <div class="top">
         <header>
           <div class="card" style={paper("where")}>
-            <strong data-testid="region">{officialRegion(game, game.region)}</strong>
-            <span data-testid="day">
-              {HUD.day} {dayOf(game)}
-              {isNight(game) && `, ${HUD.night}`}
-            </span>
-            {game.world.depths && <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>}
             <Level game={game} onOpen={props.onRecord} />
             <EmpireLine game={game} onOpen={props.onEmpire} />
           </div>
-          <nav class="card" style={paper("toolbar")} aria-label="Time and menus">
+          <nav class="card" style={paper("toolbar")} aria-label={W.controls}>
             <button
               type="button"
+              class="quick-clock"
+              aria-label={HUD.pause}
               aria-pressed={session.paused}
-              onClick={() => session.togglePause()}
+              onClick={() => {
+                session.togglePause();
+                props.refresh();
+              }}
               data-testid="pause"
             >
-              {HUD.pause}
+              {session.paused ? W.paused : HUD.pause}{" "}
+              <span data-testid="clock-speed">{W.speed(session.speed)}</span>
             </button>
-            {([1, 2, 4] as const).map((s) => (
-              <button
-                type="button"
-                key={s}
-                aria-pressed={!session.paused && session.speed === s}
-                onClick={() => props.onSpeed(s)}
-              >
-                {s}×
+            {chartOpen && (
+              <button type="button" onClick={props.onChart} data-spot="chart">
+                {HUD.closeMap}
               </button>
-            ))}
-            <button type="button" onClick={props.onChart} data-spot="chart">
-              {chartOpen ? HUD.closeMap : HUD.map}
-            </button>
-            <Press
-              label={VIEW_WORDS.zoomOut.label}
-              can={!zoomed.out}
-              onPress={() => props.onZoom(1 / VIEW.step)}
-            >
-              {VIEW_WORDS.zoomOut.on}
-            </Press>
-            <Press
-              label={VIEW_WORDS.zoomIn.label}
-              can={!zoomed.in}
-              onPress={() => props.onZoom(VIEW.step)}
-            >
-              {VIEW_WORDS.zoomIn.on}
-            </Press>
-            <Press label={VIEW_WORDS.toShip.label} can={!zoomed.close} onPress={props.onShip}>
-              {VIEW_WORDS.toShip.on}
-            </Press>
-            <button type="button" onClick={props.onEmpire}>
-              {EMPIRE.open}
-            </button>
-            <button type="button" onClick={props.onPowers} ref={powers} data-spot="powers">
-              {asked && !session.envoy ? POWER_WORDS.envoy : POWER_WORDS.open}
-            </button>
-            {knowsCaptains(game) && (
+            )}
+            {asked && !session.envoy && (
+              <button type="button" onClick={props.onPowers} ref={powers} data-spot="powers">
+                {POWER_WORDS.envoy}
+              </button>
+            )}
+            {knowsCaptains(game) && ((session.offers > 0 && !session.offer) || idle > 0) && (
               <button type="button" onClick={props.onCaptains} ref={captains} data-spot="captains">
                 {session.offers > 0 && !session.offer
                   ? CAPTAIN_WORDS.openOffer
-                  : idle > 0
-                    ? CAPTAIN_WORDS.openIdle(idle)
-                    : CAPTAIN_WORDS.open}
+                  : CAPTAIN_WORDS.openIdle(idle)}
               </button>
             )}
-            <button type="button" onClick={props.onMenu}>
-              {HUD.menu}
+            <button
+              type="button"
+              aria-haspopup="dialog"
+              aria-label={HUD.menu}
+              onClick={props.onMenu}
+              ref={menu}
+              data-spot="menu"
+            >
+              {HUD.menu} <kbd>{shown(W.escape)}</kbd>
             </button>
           </nav>
         </header>
@@ -258,7 +232,7 @@ export function Hud(props: Props) {
                 session.setAside();
                 props.refresh();
               }}
-              onLost={() => powers.current?.focus()}
+              onLost={() => queueMicrotask(() => (powers.current ?? menu.current)?.focus())}
             />
           )}
           {offer && (
@@ -275,7 +249,7 @@ export function Hud(props: Props) {
                 session.putOffer();
                 props.refresh();
               }}
-              onLost={() => captains.current?.focus()}
+              onLost={() => queueMicrotask(() => (captains.current ?? menu.current)?.focus())}
             />
           )}
           {(offer || envoy) && (
@@ -325,37 +299,30 @@ export function Hud(props: Props) {
               draft={game.world.depths ? draftOf(game.ship) : "ocean"}
             />
           )}
-          <div class="card helm" style={paper("helm")}>
-            <svg viewBox="-50 -50 100 100" role="img" aria-label={compass}>
-              <circle r="46" class="dial" />
-              {isSailing(ship) && (
-                <path
-                  class="no-sail"
-                  d={wedge(noSail)}
-                  transform={`rotate(${bearing(wind.to + Math.PI)})`}
-                />
-              )}
-              {[0, 45, 90, 135, 180, 225, 270, 315].map((a) => (
-                <line key={a} y1="-46" y2={a % 90 ? -40 : -35} transform={`rotate(${a})`} />
-              ))}
-              <g transform={`rotate(${bearing(wind.to)})`} class="wind">
-                <path d="M0 -30 L6 -17 L2 -18 L2 30 L-2 30 L-2 -18 L-6 -17 Z" />
-              </g>
-              <g transform={`rotate(${bearing(ship.heading)})`} class="heading">
-                <path d="M0 -33 L8 14 L0 8 L-8 14 Z" />
-              </g>
-              {home !== null && (
-                <path class="to-home" d="M0 -48 L5 -39 L-5 -39 Z" transform={`rotate(${home})`} />
-              )}
-              {others.map((to) => (
-                <path
-                  key={to}
-                  class="to-trade"
-                  d="M0 -49 L4.5 -43 L0 -37 L-4.5 -43 Z"
-                  transform={`rotate(${to})`}
-                />
-              ))}
-            </svg>
+          <div class="card helm" style={paper("helm")} data-trouble={danger || undefined}>
+            <div class="position">
+              <strong data-testid="region">{officialRegion(game, game.region)}</strong>
+              <span data-testid="day">
+                {HUD.day} {dayOf(game)}
+                {isNight(game) && `, ${HUD.night}`}
+              </span>
+            </div>
+            <Compass
+              heading={bearing(ship.heading)}
+              wind={bearing(wind.to)}
+              arc={isSailing(ship) ? noSail : 0}
+              home={home}
+              others={others}
+              trouble={danger}
+              stopped={
+                session.paused ||
+                session.held ||
+                !!session.card ||
+                !!session.page ||
+                !!session.levelled ||
+                !!game.meeting
+              }
+            />
             <dl>
               <dt>{HUD.heading}</dt>
               <dd data-testid="heading">{bearing(ship.heading)}°</dd>
@@ -371,6 +338,14 @@ export function Hud(props: Props) {
                 <Bar share={ship.speed / HULLS[ship.kind].speed} />
               </dd>
             </dl>
+            {(game.world.depths || danger) && (
+              <div class="depth-line">
+                {game.world.depths && (
+                  <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
+                )}
+                {danger && <strong class="alarm">{W.troubled}</strong>}
+              </div>
+            )}
           </div>
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
@@ -428,11 +403,4 @@ function Level({ game, onOpen }: { game: Session["game"]; onOpen: () => void }) 
       )}
     </button>
   );
-}
-
-/** The part of the compass the sails can't use, pointing up. */
-function wedge(degrees: number): string {
-  const a = (degrees * Math.PI) / 180;
-  const [x, y] = [45 * Math.sin(a), -45 * Math.cos(a)];
-  return `M0 0 L${-x} ${y} A45 45 0 0 1 ${x} ${y} Z`;
 }

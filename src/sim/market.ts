@@ -12,6 +12,7 @@ import { gain } from "./experience";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
 import { atHome, noPort, openPortHere } from "./port";
+import { meet } from "./powers";
 import { int, next, pick, type Rng, seedRng } from "./rng";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
@@ -254,7 +255,10 @@ function thank(game: Game, port: Port, good: Good, way: Way, coin: number): void
   warm(port, coin * rate * (liked ? 1 : -1));
   // Whoever holds the place feels the same, a little.
   const theirs = domainOn(game, port.island);
-  if (theirs) please(game, theirs.by, coin * OPINION.trade * (liked ? 1 : -1));
+  if (theirs) {
+    meet(game, theirs.by);
+    please(game, theirs.by, coin * OPINION.trade * (liked ? 1 : -1));
+  }
 }
 
 /** Same prices, cargo, goodwill and experience whether the player or a captain is at the pier. */

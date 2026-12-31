@@ -242,8 +242,8 @@ describe("changing ships", () => {
     game.ship.hold = noGoods({ timber: 40, provisions: 25, ore: 5 });
     layUp(game, "skiff", { hold: noGoods({ glow: 5 }) });
     expectDone(game, take());
-    expect(game.ship.hold).toEqual(noGoods({ glow: 5, provisions: 25, timber: 5 }));
-    expect(game.laidUp[0]?.ship.hold).toEqual(noGoods({ timber: 35, ore: 5 }));
+    expect(game.ship.hold).toEqual(noGoods({ glow: 5, provisions: 25, timber: 14 }));
+    expect(game.laidUp[0]?.ship.hold).toEqual(noGoods({ timber: 26, ore: 5 }));
   });
 
   it("counts the room that fittings, trades and people give or take there", () => {

@@ -22,6 +22,7 @@ import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
 import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
+import { CaptainShip } from "./CaptainShip";
 import { Offer } from "./Offer";
 import { Ordering } from "./Ordering";
 
@@ -67,7 +68,7 @@ export function Captains({ session, at, order, onClose }: Props) {
       {/* With nobody left, the keyboard is on its button. */}
       <header onClickCapture={report ? undefined : ignoreSoon} onKeyDownCapture={ignoreRepeats}>
         <h2>{CAPTAIN_WORDS.title}</h2>
-        <p>
+        <p class="retinue">
           <span data-testid="payroll">{CAPTAIN_WORDS.payroll(payroll(game), game.coin)}</span>{" "}
           <span data-testid="allowed">{captainsAllowed(game)}</span>
         </p>
@@ -148,6 +149,7 @@ function CaptainLine({ report }: { report: CaptainReport }) {
   return (
     <>
       <strong>{name}</strong>
+      <small class="commanded-ship">{report.ship}</small>
       <small>{order}</small>
       <small>{where}</small>
       <small class={mood.is === "content" ? "" : "alarm"}>
@@ -171,6 +173,7 @@ interface CaptainProps {
 
 function Captain({ game, report, orders, act, actAndGo, settle }: CaptainProps) {
   const { id, name, habit, about, good, bad, mood, offer } = report;
+  const captain = captainById(game, id);
   const facts = [
     [CAPTAIN_WORDS.where, report.where],
     [CAPTAIN_WORDS.order, report.order],
@@ -184,13 +187,19 @@ function Captain({ game, report, orders, act, actAndGo, settle }: CaptainProps) 
       {offer && (
         <Offer offer={offer} others={0} onMatch={() => actAndGo({ type: "match-offer", id })} />
       )}
-      <section aria-label={name}>
+      <section aria-label={name} class="captain-profile">
         <h3>
-          {name} <small>{habit}</small>
+          <CaptainShip captain={captain} />
+          <span>
+            {name}
+            <small>{habit}</small>
+          </span>
         </h3>
-        <p>
-          {about} {CAPTAIN_WORDS.good(good)} {CAPTAIN_WORDS.bad(bad)}
-        </p>
+        <p>{about}</p>
+        <div class="habit">
+          <span>{CAPTAIN_WORDS.good(good)}</span>
+          <span>{CAPTAIN_WORDS.bad(bad)}</span>
+        </div>
         <dl>
           {facts.map(([label, says]) => (
             <Fact key={label} label={label} says={says} />
@@ -204,7 +213,7 @@ function Captain({ game, report, orders, act, actAndGo, settle }: CaptainProps) 
       </section>
       <Ordering
         game={game}
-        captain={captainById(game, id)}
+        captain={captain}
         orders={orders}
         onOrder={(order) => act({ type: "order-captain", id, order })}
         settle={settle}
@@ -225,10 +234,12 @@ const Fact = ({ label, says }: { label: string; says: string }) => (
 function Mood({ mood }: { mood: MoodReport }) {
   return (
     <>
-      <h4>{CAPTAIN_WORDS.mood}</h4>
-      <p data-testid="mood">
-        <strong>{mood.name}</strong>: {MOOD_WORDS.scale(mood.at)}
-      </p>
+      <div class="mood-line">
+        <h4>{CAPTAIN_WORDS.mood}</h4>
+        <p data-testid="mood">
+          <strong>{mood.name}</strong>: {MOOD_WORDS.scale(mood.at)}
+        </p>
+      </div>
       <div class="bar" data-bad={mood.is !== "content"}>
         <div class="filled" style={{ width: `${(mood.at / LOYALTY.most) * 100}%` }} />
       </div>

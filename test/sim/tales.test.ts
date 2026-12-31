@@ -14,7 +14,7 @@ import {
   type TaleChoice,
 } from "../../src/content/tales";
 import { HULL, RIG, UNEASE } from "../../src/content/tuning";
-import { capacity, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight } from "../../src/sim/cargo";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { next } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -155,7 +155,7 @@ describe("every choice", () => {
     sound(game);
     const told = ofType(obey(game, { type: "choose", choice: at }), "told");
     expect(told).toMatchObject([{ id, choice: at, other }]);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     sound(game);
     run(game, 60);
     sound(game);
@@ -226,12 +226,12 @@ describe("what a choice does", () => {
   it("leaves behind what there is no room for, and says so", () => {
     const { game, came } = get({ goods: { glow: 5, metal: 9 } }, (g) => {
       for (const good of GOOD_IDS) g.ship.hold[good] = 0;
-      g.ship.hold.provisions = capacity(g) - 6;
+      g.ship.hold.provisions = capacity(g) + 18 - 6;
     });
     expect(came.goods.metal ?? 0).toBeLessThan(9);
     for (const good of ["glow", "metal"] as const)
       expect((came.goods[good] ?? 0) + (came.left[good] ?? 0)).toBe(good === "glow" ? 5 : 9);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
   });
 
   it("never takes more than there is", () => {
@@ -273,12 +273,16 @@ describe("what a choice does", () => {
 
   it("changes what powers think, one by one or all of them, but not the fallen", () => {
     const view = (g: Game, id: string) => g.powers.find((p) => p.id === id)?.view ?? Number.NaN;
-    const one = get({ view: { bureau: -3 } });
+    const introduced = (game: Game) => {
+      for (const power of game.powers) power.terms.kind = "neutral";
+    };
+    const one = get({ view: { bureau: -3 } }, introduced);
     expect(view(one.game, "bureau")).toBe(view(one.before, "bureau") - 3);
     expect(view(one.game, "salvage")).toBe(view(one.before, "salvage"));
-    const all = get({ view: { all: 2 } });
+    const all = get({ view: { all: 2 } }, introduced);
     for (const { id } of all.game.powers) expect(view(all.game, id)).toBe(view(all.before, id) + 2);
     const gone = get({ view: { bureau: 3 } }, (g) => {
+      introduced(g);
       g.domains = g.domains.filter((d) => d.by !== "bureau");
     });
     expect(gone.came.view).toEqual({});

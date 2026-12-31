@@ -16,7 +16,7 @@ export function siteBerth(game: Game, at: Vec, radius: number, site: Site): Vec 
     ? Math.atan2(site.y - island.y, site.x - island.x)
     : Math.atan2(at.y - site.y, at.x - site.x);
   // Leave a unit beyond clearWaterNear’s four radii so rounding can’t turn that berth into land.
-  const off = island ? Math.max(SITES.reach / 2, 4 * radius + 1) : 0;
+  const off = island ? Math.max(SITES.reach - radius * 2, 4 * radius + 1) : 0;
   return clearWaterNear(game.world, site, radius, off, angle);
 }
 

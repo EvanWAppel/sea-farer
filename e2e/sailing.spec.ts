@@ -186,6 +186,7 @@ test("an old tab can't overwrite newer progress", async ({ page, context }) => {
 
 test("the menu stops the world and takes the keyboard", async ({ page }) => {
   await setSail(page);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "4×" }).click();
   await page.keyboard.press("KeyW");
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(0.5);

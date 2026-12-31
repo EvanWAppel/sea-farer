@@ -23,7 +23,7 @@ import {
 import { noGoods, settleFuel } from "./cargo";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
-import { answer, declare, gift, passTerms, propose } from "./dealings";
+import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
 import { depthRisk, passDepth, tooDeepAt } from "./deeps";
 import { passDrive } from "./drives";
 import { heed, passEvents, rest } from "./events";
@@ -44,7 +44,7 @@ import { passNews } from "./news";
 import { dismiss, freshName, passPeople, signOn, walkOut } from "./people";
 import { choosePerk } from "./perks";
 import { craft, hire, inPort, isLeaking, load, repair, settle, store, stow } from "./port";
-import { passPowers, type Realms, seatPowers } from "./powers";
+import { meetNeighbours, passPowers, type Realms, seatPowers } from "./powers";
 import { abandonJob, collect, moveJob, passQueues, unqueue } from "./queue";
 import { assault, passRaids, settleStake } from "./raids";
 import { firstDrive, orderRefit } from "./refits";
@@ -270,6 +270,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       if (!canAnchor(game.world, ship, anchorOf(game))) return [{ type: "anchor-dragged" }];
       // It stops the boat there and then. Kept speed would make a stop in port free.
       Object.assign(ship, { anchored: true, sail: 0, speed: 0 });
+      meetNeighbours(game);
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
       return [...collect(game), ...(siteInReach(game)?.shutUntil === null ? startWork(game) : [])];
@@ -363,6 +364,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return dismiss(game, command.role);
     case "abandon":
       return abandon(game, command.island);
+    case "introduce":
+      return introduce(game, command.to);
     case "gift":
       return gift(game, command.to, command.coin);
     case "propose":
@@ -481,6 +484,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
     events.push(...passHoldings(game, days), ...passRaids(game, days));
     events.push(...passPeople(game, days), ...passFleet(game));
     events.push(...passCaptains(game, days), ...passCompany(game));
+    meetNeighbours(game);
     events.push(...passPowers(game, days), ...passTerms(game, days), ...passNews(game, days));
     const seen = lookAround(game);
     const { sighted, found } = LEVELS.earns;
@@ -498,6 +502,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   const region = regionAt(world, game.ship).id;
   if (region !== game.region) {
     game.region = region;
+    meetNeighbours(game);
     events.push({ type: "entered-region", region });
   }
   // Last, because being hailed stops time. A raid may have stopped it already.

@@ -62,10 +62,14 @@ describe("the other powers, to begin with", () => {
     expect(new Set(Object.values(VIEW.starts)).size).toBe(POWER_IDS.length);
   });
 
-  it("think the same of each other both ways, and are at peace", () => {
+  it("have no wars with each other and are unaware of the player", () => {
     const { powers } = newGame("views");
     for (const one of powers) {
-      expect(one).toMatchObject({ wars: [], wants: null, terms: { kind: "peace", tribute: null } });
+      expect(one).toMatchObject({
+        wars: [],
+        wants: null,
+        terms: { kind: "unaware", tribute: null },
+      });
       expect(one.toward[one.id]).toBe(0);
       for (const other of powers) expect(one.toward[other.id]).toBe(other.toward[one.id]);
     }

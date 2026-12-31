@@ -21,6 +21,8 @@ orchestrator's brief: stop and report the question instead.
 - `src/sim` stays pure and seeded: no DOM, clock or `Math.random`. See "Boundaries" in `CLAUDE.md`.
 - Numbers and words go in `src/content`.
 - Headless Playwright is allowed here; driving Evan's Chrome is not.
+- Evan wants regular local commits. Commit each coherent, checked group on the working branch
+  with its PRD, task and decision updates. Keep pushes and merges subject to explicit approval.
 - A milestone closes only when Evan has played it and says so.
 - `IDEAS.md` holds proposals, not approved work. Check with Evan and get his go-ahead before
   implementing any idea in it.

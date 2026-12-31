@@ -28,7 +28,7 @@ import {
   startBattle,
   takeSpoils,
 } from "../../src/sim/battle";
-import { capacity, noGoods, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods } from "../../src/sim/cargo";
 import { newGame, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import {
@@ -804,27 +804,27 @@ describe("the beaten ship", () => {
       expect(fits).toBeLessThanOrEqual(n);
     }
     expect(game.ship.hold.salvage).toBe(4);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     expect(game.boats).toEqual([]);
     expect(game.battle).toBeNull();
     expect(game.coin).toBe(10);
 
-    const full = beat({ hold: noGoods({ provisions: 37 }) });
+    const full = beat({ hold: noGoods({ provisions: 55 }) });
     takeSpoils(full, "sink", {});
     expect(full.ship.hold.salvage).toBe(1);
-    expect(weightOf(full.ship.hold)).toBeLessThanOrEqual(capacity(full));
+    expect(cargoWeight(full.ship)).toBeLessThanOrEqual(capacity(full));
   });
 
   it("can take fuel into an empty bunker with a full hold, but never a ninth unit", () => {
     const game = beat(
-      { drive: "steam", hold: noGoods({ provisions: 40 }) },
+      { drive: "steam", hold: noGoods({ provisions: 58 }) },
       { hold: noGoods({ timber: 6, coal: 3 }) },
     );
     expect(takeSpoils(game, "loot", { timber: 6, coal: 3 })).toMatchObject([
       { type: "refused", why: "hold-full" },
     ]);
     expect(takeSpoils(game, "loot", { timber: 5, coal: 3 })).toMatchObject([{ type: "spoils" }]);
-    expect(game.ship.hold).toMatchObject({ provisions: 40, timber: 5, coal: 3 });
+    expect(game.ship.hold).toMatchObject({ provisions: 58, timber: 5, coal: 3 });
   });
 
   it("gives up its coin and what is chosen from its hold, and sails off", () => {
@@ -902,7 +902,7 @@ describe("the beaten ship", () => {
   });
 
   it("can't be asked for more than it has, or than there is room for", () => {
-    const game = beat({ hold: noGoods({ provisions: 38 }) });
+    const game = beat({ hold: noGoods({ provisions: 56 }) });
     const before = copy(game);
     expect(spoilsRoom(game, "loot")).toBe(2);
     expect(spoilsRoom(game, "commandeer")).toBe(HULLS.cutter.hold - 20);
@@ -910,7 +910,7 @@ describe("the beaten ship", () => {
     expect(why(takeSpoils(game, "loot", { glow: 3 }))).toBe("short");
     expect(why(takeSpoils(game, "loot", { ore: 1 }))).toBe("hold-full");
     expect(why(takeSpoils(game, "release", { glow: 1 }))).toBe("hold-full");
-    expect(why(takeSpoils(game, "commandeer", { provisions: 39 }))).toBe("short");
+    expect(why(takeSpoils(game, "commandeer", { provisions: 57 }))).toBe("short");
     expect(game).toEqual(before);
     expect(why(takeSpoils(game, "loot", { glow: 2 }))).toBeUndefined();
   });

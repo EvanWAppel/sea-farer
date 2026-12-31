@@ -329,6 +329,7 @@ test("an offer matched with a key", async ({ page }) => {
 test("an offer isn't answered by whatever was meant for the envoy before it", async ({ page }) => {
   const game = wanted(1.5);
   const until = game.tick + Math.round(ticksIn(1.5));
+  powerOf(game, "salvage").terms.kind = "neutral";
   powerOf(game, "salvage").wants = { what: "tribute", coin: 20, until };
   await open(page, game);
   await expect(page.getByTestId("envoy")).toBeVisible();
