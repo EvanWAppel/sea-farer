@@ -226,9 +226,7 @@ describe("a course", () => {
 
 describe("the way", () => {
   /** A sea with nothing in it but round clusters of the same size at these places. */
-  function sea(
-    ...places: Vec[]
-  ): Pick<World, "regions" | "islands" | "sites" | "hazards" | "depths"> {
+  function sea(...places: Vec[]): Pick<World, "regions" | "islands" | "sites" | "hazards"> {
     const like = generateWorld("depths-0");
     const [region, island] = [like.regions[1], like.islands[1]];
     if (!region || !island) throw new Error("nothing to copy");
@@ -240,7 +238,6 @@ describe("the way", () => {
       ),
       sites: [],
       hazards: [],
-      depths: true,
     };
   }
 

@@ -328,7 +328,7 @@ describe("home's own sites", () => {
     const home = islandById(world, world.home);
     const own = world.sites.filter((s) => s.home);
     expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
-    // After everything else, so that the others keep the numbers an older planet gave them.
+    // Home's sites come after all the others.
     expect(own.map((s) => s.id)).toEqual([4, 3, 2, 1, 0].map((n) => world.sites.length - 1 - n));
     for (const site of own) {
       expect(site).toMatchObject({ region: home.region, known: true, unease: 0, shutUntil: null });

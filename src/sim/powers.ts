@@ -51,7 +51,7 @@ export type Realms = Record<PowerId, readonly number[]>;
 
 /**
  * Where the powers begin. It belongs to the planet, not to chance, and leaves alone whatever the
- * player already has, so that a game begun before there were powers can have them too. With `realms`
+ * player already has. With `realms`
  * they have been told where, and only how strong they are there and what they think is left to draw.
  */
 export function seatPowers(
@@ -112,7 +112,7 @@ export function seatPowers(
 
 /**
  * One of the places farthest from everybody already seated: the largest island in its region. Null
- * if there is nowhere, as on the small planets that saves from version 1 have.
+ * if there is nowhere.
  */
 function seatFor(rng: Rng, places: readonly Island[], others: readonly Island[]): Island | null {
   const largest = new Map<number, Island>();

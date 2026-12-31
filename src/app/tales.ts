@@ -12,7 +12,6 @@ import {
   type TaleChoice,
 } from "../content/tales";
 import { TRADES } from "../content/trades";
-import { markOn } from "../sim/landmarks";
 import type { Ship } from "../sim/sailing";
 import type { Came, Game, GameEvent, TaleId } from "../sim/state";
 import { barToChoose, wayOut } from "../sim/tales";
@@ -42,7 +41,7 @@ export interface CardChoice {
 export type Told = Extract<GameEvent, { type: "told" }>;
 
 export function cardOf(game: Game, id: TaleId): Card {
-  const place: Mark | null = id in MARKS ? markOn(game.world, id as MarkId) : null;
+  const place: Mark | null = id in MARKS ? MARKS[id as MarkId] : null;
   const tale = place ?? TALES[id];
   const { title, text, choices } = tale;
   const out = wayOut(tale);
@@ -107,9 +106,9 @@ function offered({ ship }: Game, { goods, coin, hull, rig, hands, charts }: Outc
 
 /** What was said when the choice was made. */
 export function afterOf(game: Game, { id, choice, other }: Told): string {
-  const chosen: TaleChoice | undefined = (
-    id in MARKS ? markOn(game.world, id as MarkId) : TALES[id]
-  ).choices[choice];
+  const chosen: TaleChoice | undefined = (id in MARKS ? MARKS[id as MarkId] : TALES[id]).choices[
+    choice
+  ];
   const after = other ? chosen?.or?.after : chosen?.after;
   if (after === undefined) throw new Error(`nothing was said about choice ${choice} of ${id}`);
   return named(game, id, after);

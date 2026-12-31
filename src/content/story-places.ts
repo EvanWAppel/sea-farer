@@ -37,28 +37,6 @@ export interface StoryPlace extends Mark {
   nick: string;
 }
 
-/** Original wording for a saved chart that still has the bench. */
-export const BENCH_NICK = "The Ass Rest";
-export const PUBLIC_BENCH: Mark = {
-  name: "The Public Bench",
-  note: "seats four",
-  title: "The Public Bench",
-  text: "There's a bench on the beach, facing the water. A plate on it says it was paid for by the people who wore out the last one.",
-  choices: [
-    {
-      says: "Sit down",
-      after:
-        "You sit for a while. It's a damn good bench. There's some coin down the back of it, the way there always is.",
-      gives: { coin: 2 },
-    },
-    {
-      says: "Leave it",
-      after: "You've got shit to do. The bench has seen people like you before.",
-    },
-  ],
-};
-
-/** The statue keeps the original landmark ID so existing visits still count. */
 export const STORY_PLACES = [
   {
     id: "bench",

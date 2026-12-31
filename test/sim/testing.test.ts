@@ -490,7 +490,7 @@ describe("the mark", () => {
     expect(given).toBeGreaterThan(50);
   });
 
-  it("is written by nothing in the rules but the beginning of a game and the opening of an old save", () => {
+  it("is written by nothing in the rules but the beginning of a game", () => {
     const writes = readdirSync("src/sim", { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".ts"))
       .flatMap((file) =>
@@ -508,8 +508,6 @@ describe("the mark", () => {
       "game.ts: return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);",
       'game.ts: export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {',
       "game.ts: testing,",
-      "save.ts: testing: old.testing ?? false,",
-      "save.ts: return isRecord(old) ? { ...old, testing: false } : old;",
     ]);
   });
 
@@ -529,11 +527,10 @@ describe("the mark", () => {
     expect(() => parseSave(writeSave(real), true)).toThrow(/isn't a test game/);
   });
 
-  it("is not something an older save can have", () => {
-    const old = JSON.parse(readFileSync("test/fixtures/save-v11.json", "utf8"));
-    old.game.testing = true;
-    // The mark came with version 12, so this one is given the answer every older game gets.
-    expect(parseSave(JSON.stringify(old)).testing).toBe(false);
-    expect(() => parseSave(JSON.stringify(old), true)).toThrow(SaveError);
+  it("rejects a missing test mark in either place", () => {
+    const file = JSON.parse(writeSave(realGame()));
+    delete file.game.testing;
+    for (const asTest of [true, false])
+      expect(() => parseSave(JSON.stringify(file), asTest)).toThrow(/damaged \(test mark\)/);
   });
 });

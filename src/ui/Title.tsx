@@ -62,7 +62,7 @@ interface Props {
   /** Where the game that was just left is kept, if one was. */
   left: Slot | null;
   /** Without anywhere to keep it, it can't be saved. */
-  onPlay: (game: Game, slot: Slot | null) => void;
+  onPlay: (game: Game, slot: Slot | null, intent?: "replace") => void;
 }
 
 export function Title({ left, onPlay }: Props) {
@@ -175,7 +175,9 @@ export function Title({ left, onPlay }: Props) {
     attempt(() => {
       const game = freshGame("sail", ships, true);
       if (was === null) return onPlay(game, null);
-      settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
+      settleOn(TEST_PLACE, was, () =>
+        onPlay(game, TEST_PLACE, was.is === "empty" ? undefined : "replace"),
+      );
     });
 
   /** The test game goes, if it is still the one that was asked about. No place is touched. */
@@ -249,7 +251,7 @@ export function Title({ left, onPlay }: Props) {
                     onRead={(text, then) => attempt(() => then(parseSave(text)))}
                     onDelete={(was) => remove(place, was)}
                     onReplace={(was, by) =>
-                      attempt(() => settleOn(place, was, () => onPlay(by, place)))
+                      attempt(() => settleOn(place, was, () => onPlay(by, place, "replace")))
                     }
                   />
                 ),

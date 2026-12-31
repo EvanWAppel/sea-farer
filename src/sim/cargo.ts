@@ -20,7 +20,7 @@ export function weightOf(goods: Goods): number {
 
 export { roomIn } from "./fittings";
 
-/** Count the three holds from the same inventory, including older saves. */
+/** Count the three holds from the same inventory. */
 export const rations = (ship: Ship) => Math.min(LOCAL.provisions, ship.hold.provisions);
 export const diesel = (ship: Ship) =>
   ship.drive === "diesel" ? Math.min(LOCAL.fuel, ship.hold.oil) : 0;

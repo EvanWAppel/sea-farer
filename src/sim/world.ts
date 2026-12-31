@@ -1,8 +1,8 @@
 import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
 import type { ThemeId } from "../content/themes";
-import { DISC, ISLANDS, LANDING, OLD_SITES, REGIONS } from "../content/tuning";
+import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { dealContinents, type Landmark, nameLandmarks, placeLandmarks, ringOf } from "./landmarks";
+import { dealContinents, type Landmark, placeLandmarks, ringOf } from "./landmarks";
 import { bringOil, makePorts, type Port } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
@@ -55,11 +55,6 @@ export interface World {
   landmarks: Landmark[];
   hazards: Hazard[];
   relics: Relic[];
-  /**
-   * Whether its sea has depths, which are in `depths.ts`. A game from before there were any keeps the
-   * sea it was begun on, or a ship that got somewhere could never get home again.
-   */
-  depths: boolean;
 }
 
 const CENTRE: Vec = { x: 0, y: 0 };
@@ -296,31 +291,18 @@ function drawWorld(seed: string, from: string): World | null {
   islands.forEach((island, i) => {
     island.nick = nicks.islands[i] as string;
   });
-  const world = { ...land, wind, sites, ports, slack: 1, ...odd, depths: true };
+  const world = { ...land, wind, sites, ports, slack: 1, ...odd };
   enrich(seedRng(`riches:${seed}`), world);
   layFuel(seed, world);
   return world;
-}
-
-/**
- * What makes one part of the sea unlike another, for a planet from an old save. Somebody lives there
- * already: `held` are the islands that are taken, and no land moves.
- */
-export function makeOddities(
-  seed: string,
-  land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
-  held: ReadonlySet<number>,
-): Pick<World, "landmarks" | "hazards" | "relics"> {
-  const landmarks = nameLandmarks(seedRng(`landmarks:${seed}`), land, held);
-  return { landmarks, ...makeWaters(seed, land, OLD_SITES.spread) };
 }
 
 /** What is in the water: hazards, each beside a site at sea if it can be, and relics clear of both. */
 function makeWaters(
   seed: string,
   land: Pick<World, "regions" | "islands" | "home" | "sites" | "ports">,
-  spread: number = REGIONS.waters,
 ): Pick<World, "hazards" | "relics"> {
+  const spread = REGIONS.waters;
   const hazards = makeHazards(seedRng(`hazards:${seed}`), land, spread);
   return { hazards, relics: makeRelics(seedRng(`relics:${seed}`), { ...land, hazards }, spread) };
 }

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { EARLY_LESSONS, type LessonId } from "../../src/content/lessons";
+import type { LessonId } from "../../src/content/lessons";
 import { type Game, newGame } from "../../src/sim/game";
-import { learntBefore, mastered } from "../../src/sim/lessons";
+import { mastered } from "../../src/sim/lessons";
 import { command } from "../helpers/captains";
 import { addBeast, addHazard, addRelic } from "../helpers/edge";
 import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
@@ -56,25 +56,15 @@ describe("what a game shows somebody to have learnt", () => {
   });
 });
 
-describe("what somebody from before there were lessons has learnt", () => {
-  it("is the early ones, however little they have done", () => {
-    expect(learntBefore(newGame("green"))).toEqual(EARLY_LESSONS);
-    expect(EARLY_LESSONS).toContain("sail");
-    expect(EARLY_LESSONS).not.toContain("claim");
-  });
-
-  it("is what they have come across, which isn't the same as having mastered it", () => {
-    const game = newGame("green");
-    const met: LessonId[] = ["hazards", "machinery", "creatures", "landmarks", "raids", "hub"];
-    for (const id of met) expect(learntBefore(game)).not.toContain(id);
-    game.world.hazards = [];
-    addHazard(game, "wave", 0, 0, { met: true });
-    addRelic(game, "ear", { known: true });
-    addBeast(game, "hush", 200, { known: true });
-    for (const l of game.world.landmarks) l.told = true;
-    game.hub.tries = 1;
-    hold(game, emptyIslands(game)[0]?.id ?? -1, { raid: { lands: 99, strength: 2 } });
-    expect(learntBefore(game)).toEqual(expect.arrayContaining(met));
-    for (const id of met) expect(mastered(game)).not.toContain(id);
-  });
+it("does not count an encounter as mastery", () => {
+  const game = newGame("green");
+  const met: LessonId[] = ["hazards", "machinery", "creatures", "landmarks", "raids", "hub"];
+  game.world.hazards = [];
+  addHazard(game, "wave", 0, 0, { met: true });
+  addRelic(game, "ear", { known: true });
+  addBeast(game, "hush", 200, { known: true });
+  for (const l of game.world.landmarks) l.told = true;
+  game.hub.tries = 1;
+  hold(game, emptyIslands(game)[0]?.id ?? -1, { raid: { lands: 99, strength: 2 } });
+  for (const id of met) expect(mastered(game)).not.toContain(id);
 });

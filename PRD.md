@@ -16,7 +16,7 @@ machinery nobody understands.
 ## 1. What the player does
 
 **Local play.** Dev and stable share a browser library, with one writer per game.
-Version 21 keeps market visits alongside character names, service records and first claims.
+Saves keep market visits alongside character names, service records and first claims.
 Keep stable pinned to the fleet
 build until the first passing PR, then follow passing release tags. Ask before stable takes over a dev game.
 Keep dev orders parked across that visit unless the player replaces them.
@@ -84,9 +84,8 @@ is what opens up fighting, and winning fights is what opens up territory.
   about the future of weaving. Lewis watches the only tree on the Island of the Old Man
   return each morning. Lisa and the farmers of Widow’s Kettle make gold jewellery.
   Dark mine runoff streams from Lignite Mountain. Logs drift from two river mouths at
-  Birch Landing. Both effects leave yields and sailing unchanged. On loading an older
-  game on this planet, update the old default names and the monument while preserving
-  visits, ownership and completed stories (D-124).
+  Birch Landing. Both effects leave yields and sailing unchanged. Saved games keep their chart names,
+  visits, ownership and completed stories.
 - **Flagship identity** (D-125). Label the flagship with its ship name and, underneath,
   the character’s name and title. Five levels each give the wanderer, peregrine and boss.
   Level 12 remains the cap. Reserve Baron, Count, Duke, Prince, King and Emperor in that
@@ -399,7 +398,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   each other, and take holdings that look weak, including yours.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its
   border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
-  still start war. Preserve agreements when loading older games (D-131).
+  still start war. Preserve agreements when reopening a game (D-131).
 - Each has an attitude to you, driven by what you do to them and their enemies.
 - **Independent islands**, traders and pirates fill the gaps. Independent islands trade, repair ships
   and can be talked or forced into joining you. They arrive in M3, before the factions do.
@@ -506,7 +505,9 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   In the Reasonable Sea it checks home supplies before fetching another load for an
   outpost. It delivers a small crew's full food requirement even on a partly laden ship.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
-  Character names label slots and exports. Older games retain their ship labels and island names.
+  Character names label slots and exports. The oldest supported format is 23. Earlier saves stay
+  in place for the stable copy. The player sees why they need a new game. Later changes to the
+  saved state require a migration.
 - **Versions** follow semver (D-119, amends D-077). Keep 0.12.0 as the package
   baseline. Count new commits on the development branch as patches. A merged PR
   on main advances the minor and resets the patch to zero. The first such PR is
@@ -534,7 +535,7 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   follows the latest passing merged PR. CI checks the exact merge on main and tags it
   after both the unit and interface jobs pass. A direct push cannot issue a release.
   Show the semantic version beside **Dev** or **Stable**
-  on the start screen. Share one browser library across both builds. Bring over older
+  on the start screen. Share one browser library across both builds. Bring over supported
   dev saves only into free places and keep the originals. Only the latest playing tab
   saves to a given place. Warn before stable takes over a dev save. Pause unsupported
   harvesting, pursuit and market orders in stable. Resume them in dev unless replaced.

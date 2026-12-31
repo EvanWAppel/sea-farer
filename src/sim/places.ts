@@ -8,7 +8,7 @@ import type { Ring } from "./world";
 /**
  * What a planet has beyond its shape: what each region is like, and what the crew calls everything.
  * Both come from generators of their own, made from the seed, so that giving them to a planet moves
- * nothing else on it, and an older planet gets exactly what a new one of the same seed would.
+ * nothing else on it.
  */
 
 /** A theme for each region, in order, and none for the hub. No ring gets too much of one. */

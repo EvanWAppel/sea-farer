@@ -5,16 +5,7 @@ import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
-import {
-  DISC,
-  OLD_SITES,
-  REGIONS,
-  SIGHT,
-  SITES,
-  TICKS_PER_SECOND,
-  UNEASE,
-  WORK,
-} from "../content/tuning";
+import { DISC, REGIONS, SIGHT, SITES, TICKS_PER_SECOND, UNEASE, WORK } from "../content/tuning";
 import { captainRoom } from "./captains";
 import { fitsOn, roomFor, settleFuel } from "./cargo";
 import { gain } from "./experience";
@@ -117,56 +108,6 @@ export function layFuel(seed: string, { regions, sites }: Pick<World, "regions" 
 export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean =>
   beasts.some((b) => b.site === site.id);
 
-/**
- * How sites were scattered before version 10 (see `OLD_SITES`). A version 1 save still gets its
- * sites this way.
- */
-export function oldSites(rng: Rng, world: Land): Site[] {
-  const sites: Site[] = [];
-  const add = (region: Region, ring: OuterRing, kind: SiteKind, at: Vec, island: number | null) => {
-    const [min, max] = SITES.stock[ring];
-    sites.push(fresh(sites, kind, at, int(rng, min, max), { region: region.id, island }));
-  };
-
-  const home = world.islands.find((i) => i.id === world.home);
-  if (!home) throw new Error("no home island");
-  // In home's own region first. Planets from version 1 can have too few islands there.
-  const handy = world.islands
-    .filter((i) => i.id !== home.id && world.regions[i.region]?.ring !== "hub")
-    .sort((a, b) => {
-      const own = Number(b.region === home.region) - Number(a.region === home.region);
-      return own || dist(a, home) - dist(b, home);
-    });
-  const starters = new Map(OLD_SITES.starters.map((kind, i) => [handy[i]?.id, kind as SiteKind]));
-  for (const region of world.regions) {
-    const { ring } = region;
-    if (ring === "hub") continue;
-    for (const island of handy.filter((i) => i.region === region.id)) {
-      const start = starters.get(island.id);
-      if (!start && next(rng) > OLD_SITES.share) continue;
-      const angle = next(rng) * TAU;
-      add(
-        region,
-        ring,
-        start ?? weighted<SiteKind>(rng, SITES.onLand[ring]),
-        shore(island, angle),
-        island.id,
-      );
-    }
-    const wanted = int(rng, OLD_SITES.atSea[0], OLD_SITES.atSea[1]);
-    for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
-      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * OLD_SITES.spread);
-      const at = { x: region.x + off.x, y: region.y + off.y };
-      if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
-      if (regionAt(world, at).id !== region.id) continue;
-      if (world.islands.some((i) => dist(i, at) - i.reach < OLD_SITES.offshore)) continue;
-      add(region, ring, weighted<SiteKind>(rng, SITES.inWater[ring]), at, null);
-      placed++;
-    }
-  }
-  return sites;
-}
-
 /** The point on an island's coast in this direction. */
 function shore(island: Island, angle: number): Vec {
   const out = polar(angle, coastRadius(island, angle));
@@ -189,21 +130,14 @@ function roomAround(spots: readonly Vec[], others: readonly Vec[]): number {
   }, Number.POSITIVE_INFINITY);
 }
 
-/**
- * Spots around an island's coast for it to have `most` sites, spread evenly from one it has, or
- * from anywhere if it has none. Null if what it has leaves too few gaps for that.
- */
-function spread(rng: Rng, island: Island, mine: readonly Site[], most: number): Vec[] | null {
-  const [first, ...rest] = mine;
-  const from = first ? Math.atan2(first.y - island.y, first.x - island.x) : next(rng) * TAU;
+/** Spots spread evenly around an island's coast, starting in a random direction. */
+function spread(rng: Rng, island: Island, most: number): Vec[] {
+  const from = next(rng) * TAU;
   const spots: Vec[] = [];
-  for (let i = first ? 1 : 0; i < most; i++) {
-    const spot = shore(island, from + ((i + range(rng, -SITES.jitter, SITES.jitter)) / most) * TAU);
-    // A place one of its others is already near counts as that one's.
-    if (gapTo(spot, rest) >= SITES.apart) spots.push(spot);
+  for (let i = 0; i < most; i++) {
+    spots.push(shore(island, from + ((i + range(rng, -SITES.jitter, SITES.jitter)) / most) * TAU));
   }
-  const wanted = most - mine.length;
-  return spots.length < wanted ? null : spots.slice(0, wanted);
+  return spots;
 }
 
 /** A few tries at this, keeping the first with room enough around it, or failing that the roomiest. */
@@ -275,54 +209,34 @@ function put(survey: Survey, site: Site): void {
   survey.placed.add(site);
 }
 
-/**
- * Put on a planet whatever sites it should have and hasn't: one to four on every island but home
- * and the hub, by size, and home's own. What is there already stays exactly as it is, and the rest
- * is added after it. Every island, sea and home draws from a generator of its own, made from the
- * seed, so the same planet is always given the same ones.
- */
-function addSites(
-  seed: string,
-  world: Land,
-  sites: Site[],
-  sea: boolean,
-  leave: ReadonlySet<unknown> = new Set(),
-): void {
+/** Each island, sea and home draws its sites from a generator of its own. */
+export function makeSites(seed: string, world: Land): Site[] {
+  const sites: Site[] = [];
   const widest = Math.max(...world.islands.map((i) => i.reach));
   const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
-  const own = new Map<number, Site[]>();
-  for (const site of sites)
-    if (site.island !== null) own.set(site.island, [...(own.get(site.island) ?? []), site]);
   for (const region of world.regions) {
     const { ring } = region;
     if (ring === "hub") continue;
     for (const island of world.islands) {
       if (island.region !== region.id || island.id === world.home) continue;
-      if (leave.has(island.id)) continue;
       const rng = seedRng(`land:${seed}:${island.id}`);
-      settle(rng, survey, region, ring, island, own.get(island.id) ?? []);
+      settle(rng, survey, region, ring, island);
     }
-    if (sea) scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, ring);
+    scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, ring);
   }
-  if (!sites.some((s) => s.home)) settleHome(seedRng(`home:${seed}`), survey);
+  settleHome(seedRng(`home:${seed}`), survey);
+  return sites;
 }
 
 /** Bring one island up to the number of sites its size calls for, or as near as there is room for. */
-function settle(
-  rng: Rng,
-  survey: Survey,
-  region: Region,
-  ring: OuterRing,
-  island: Island,
-  mine: readonly Site[],
-): void {
+function settle(rng: Rng, survey: Survey, region: Region, ring: OuterRing, island: Island): void {
   const near = survey.placed.around(island, island.reach + SITES.apart);
-  // A small island gets fewer, not sites so close that a ship is beside two of them.
-  for (let most = sitesFor(island); most > mine.length; most--) {
-    const found = roomiest(SITES.tries.island, near, () => spread(rng, island, mine, most));
+  // A small island gets fewer sites so a ship can anchor beside one at a time.
+  for (let most = sitesFor(island); most > 0; most--) {
+    const found = roomiest(SITES.tries.island, near, () => spread(rng, island, most));
     // Every island has one, all the same, however hemmed in it is.
     if (!found || (found.room < SITES.apart && most > 1)) continue;
-    const had = mine.map((s) => s.kind);
+    const had: SiteKind[] = [];
     for (const spot of found.spots) {
       const kind = weighted<SiteKind>(rng, chancesIn(region, SITES.onLand[ring], had));
       const [min, max] = SITES.stock[ring];
@@ -388,7 +302,7 @@ function settleHome(rng: Rng, survey: Survey): void {
   };
   const near = () => placed.around(home, home.reach + SITES.homeOff + SITES.apart);
   const kinds: readonly SiteKind[] = SITES.homeLand;
-  const land = roomiest(SITES.tries.home, near(), () => spread(rng, home, [], kinds.length));
+  const land = roomiest(SITES.tries.home, near(), () => spread(rng, home, kinds.length));
   land?.spots.forEach((spot, i) => {
     add(kinds[i] as SiteKind, spot, home.id);
   });
@@ -401,27 +315,6 @@ function settleHome(rng: Rng, survey: Survey): void {
   // Nowhere clear of the other islands is not a planet this game makes. Off home's east coast, then.
   const [at] = shoal?.spots ?? [{ x: home.x + coastRadius(home, 0) + SITES.homeOff, y: home.y }];
   add(SITES.homeSea, at as Vec, null);
-}
-
-/** Everything there is to gather on a new planet. */
-export function makeSites(seed: string, world: Land): Site[] {
-  const sites: Site[] = [];
-  addSites(seed, world, sites, true);
-  return sites;
-}
-
-/**
- * Give an older planet the sites a new one has and it hasn't. Its seas are left as they are, and
- * so are the islands in `leave`, by id: what the player holds grows and makes by the sites it has,
- * shared among them, so one more site there would change what a holding gives.
- */
-export function moreSites(
-  seed: string,
-  world: Land,
-  sites: Site[],
-  leave: ReadonlySet<unknown>,
-): void {
-  addSites(seed, world, sites, false, leave);
 }
 
 export function siteById(world: World, id: number): Site {

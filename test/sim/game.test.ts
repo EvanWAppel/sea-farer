@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -172,44 +171,32 @@ describe("replay and saves", () => {
   });
 });
 
-describe("a game saved by M1", () => {
-  const old = readFileSync(new URL("../fixtures/save-v1.json", import.meta.url), "utf8");
+describe("a saved new game", () => {
+  const text = writeSave(newGame("home"));
 
-  it("opens as the same planet, bigger, with somewhere to work and food aboard", () => {
-    const before = JSON.parse(old).game;
-    const game = parseSave(old);
+  it("keeps the same planet, with somewhere to work and food aboard", () => {
+    const before = JSON.parse(text).game;
+    const game = parseSave(text);
     expect(game.tick).toBe(before.tick);
-    expect(game.ship).toMatchObject({ x: before.ship.x * 1.4, heading: before.ship.heading });
-    // Landmarks have names of their own.
-    const marks = new Set(game.world.landmarks.map((l) => l.island));
-    const names = (islands: { id: number; name: string }[]) =>
-      islands.filter((i) => !marks.has(i.id)).map((i) => i.name);
-    expect(names(game.world.islands)).toEqual(names(before.world.islands));
-    // Everything on it, by the same amount: the disc is the same planet, 1.4 times bigger.
-    const bigger = (n: number) => n * 1.4;
-    type Old = { x: number; y: number; reach: number; coast: number[] };
-    expect(game.ship.y).toBe(bigger(before.ship.y));
-    expect(game.world.regions.map(({ x, y }) => [x, y])).toEqual(
-      before.world.regions.map((r: Old) => [bigger(r.x), bigger(r.y)]),
-    );
-    expect(game.world.islands.map(({ x, y, reach, coast }) => [x, y, reach, ...coast])).toEqual(
-      before.world.islands.map((i: Old) => [i.x, i.y, i.reach, ...i.coast].map(bigger)),
-    );
+    expect(game.ship).toEqual(before.ship);
+    expect(game.world).toEqual(before.world);
     expect(game.ship.hold.provisions).toBeGreaterThan(0);
     expect(islandById(game.world, game.home).seen).toBe(true);
     expect(parseSave(writeSave(game))).toEqual(game);
     expect(() => run(game, 2000, [{ type: "sail", set: 2 }])).not.toThrow();
   });
 
-  it("has the basics at home, even if home's own waters have no other island", () => {
-    const file = JSON.parse(old);
-    const { world, home } = file.game;
-    const at = world.islands.find((i: { id: number }) => i.id === home);
-    // Leave home alone in its region, as some M1 planets nearly did.
-    world.islands = world.islands.filter(
-      (i: { id: number; region: number }) => i.id === home || i.region !== at.region,
-    );
-    const { sites } = parseSave(JSON.stringify(file)).world;
+  it("has the basics at home even with no other island in its region", () => {
+    const game = newGame("alone");
+    const { home, world } = game;
+    const here = islandById(world, home).region;
+    const other = world.regions.find((r) => r.ring === "inner" && r.id !== here);
+    if (!other) throw Error("Missing neighbouring sea");
+    for (const island of world.islands)
+      if (island.region === here && island.id !== home) island.region = other.id;
+    for (const site of world.sites) if (site.region === here && !site.home) site.region = other.id;
+    const { sites, islands } = parseSave(writeSave(game)).world;
+    expect(islands.filter((i) => i.region === here)).toHaveLength(1);
     const own = sites.filter((s) => s.home);
     expect(own.map((s) => s.kind).toSorted()).toEqual(
       [...SITES.homeLand, SITES.homeSea].toSorted(),
@@ -227,7 +214,7 @@ describe("a game saved by M1", () => {
       (g) => (g.home = 999),
     ];
     for (const change of cases) {
-      const file = JSON.parse(old);
+      const file = JSON.parse(text);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(/damaged/);
     }

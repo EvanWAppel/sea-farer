@@ -817,3 +817,10 @@ is for sale.
 Amends D-118. The island pays between orders only while its captain sails a skiff.
 In a larger hull the player pays the usual wage. Island captains remain outside
 the hiring limit.
+
+## D-135 · 2026-12-31 · Start saves afresh *(Evan's choice)*
+
+The new disc starts at save version 23. Carrying old planets forward would mean
+keeping the old geography through the redraw. Tell the player to start again
+and leave the save in place, since stable can still open version 22. Later
+changes to the saved state need a migration.

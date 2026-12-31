@@ -31,7 +31,6 @@ import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
-import { isLost } from "../content/planet";
 import {
   ERRANDS,
   NEWS,
@@ -68,7 +67,7 @@ import { type Game, type Supply, ticksIn } from "./state";
  * checked here once, so that nothing else has to. Each function names the first fault, or null.
  */
 
-export type Rec = Record<string, unknown>;
+type Rec = Record<string, unknown>;
 type Fault = string | null;
 
 /** No list in a save needs to be longer than this, whatever becomes of the planet. */
@@ -152,7 +151,6 @@ export function findFault(game: unknown): Fault {
       /[\r\n]/.test(name))
   )
     return "player name";
-  if (isLost(game.seed)) return "a planet there isn't";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
@@ -403,8 +401,8 @@ function faultInPeople({ people, ship }: Rec): Fault {
 /** The ids of every island, once `faultInLand` has passed them. */
 const islandIds = (world: Rec) => (world.islands as Rec[]).map((i) => i.id);
 
-/** Regions, islands and home, which have kept their shape since version 1. */
-export function faultInLand(world: unknown, home: unknown): Fault {
+/** Regions, islands and home. */
+function faultInLand(world: unknown, home: unknown): Fault {
   if (!isRecord(world) || !Array.isArray(world.regions) || !Array.isArray(world.islands))
     return "world";
   const { regions, islands } = world;
@@ -435,8 +433,8 @@ export function faultInLand(world: unknown, home: unknown): Fault {
   return null;
 }
 
-/** Whether the places on sound land are. The edge is laid out around them, so an old save has to answer first. */
-export const faultInPlaces = (game: Rec, world: Rec): Fault =>
+/** Check sites and ports once the land is sound. */
+const faultInPlaces = (game: Rec, world: Rec): Fault =>
   faultInSites(game, world) ?? faultInPorts(game, world);
 
 function faultInWorld(game: Rec): Fault {
@@ -452,7 +450,7 @@ function faultInWorld(game: Rec): Fault {
   );
 }
 
-/** What regions are like, and what the crew calls every place, which a planet has had since version 10. */
+/** Region themes and the names the crew gives places. */
 function faultInNames(world: Rec): Fault {
   const { regions, islands } = world as { islands: Rec[]; regions: Rec[] };
   // Every region has a theme but the hub, which has none.
@@ -472,7 +470,6 @@ function faultInNames(world: Rec): Fault {
 function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const { landmarks, hazards, relics, slack, regions } = world;
   if (!share(slack)) return "current";
-  if (!flag(world.depths)) return "depths";
   const ids = islandIds(world);
   const each = (of: Rec[], what: string) =>
     distinct(

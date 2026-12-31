@@ -9,7 +9,7 @@ import { islandById } from "../sim/world";
 export function contactOn(game: Game, island: number) {
   const { name } = islandById(game.world, island);
   if (island === game.home && name === ARCADIA) return CLARA;
-  return CONTACTS.find((c) => c.island === name || c.previous === name) ?? null;
+  return CONTACTS.find((c) => c.island === name) ?? null;
 }
 
 export function moodOn(game: Game, island: number): Welcome {

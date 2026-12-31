@@ -24,14 +24,14 @@ export interface About {
   hull: Game["ship"]["kind"];
   called: string;
   settled: boolean;
-  /** When, by the browser's clock. Null if it was saved before anybody wrote that down. */
+  /** When, by the browser's clock. Null if the file has no timestamp. */
   played: number | null;
 }
 
 export type Found =
   | { is: "empty" }
   | { is: "game"; about: About }
-  /** Damaged, or from a newer version of the page. */
+  /** Damaged or from an unsupported version of the game. */
   | { is: "bad"; why: string };
 
 /** Read off the front of a save, where `writeSave` puts it, without reading all of it again. */
@@ -128,20 +128,16 @@ export type Kept = "saved" | "elsewhere" | "replaced" | "deleted";
 export class Keeper {
   /** The proof that this tab is the one that may save there. */
   private owner: string | null = null;
-  private readonly was: string | null;
+  private expected: string | null;
+  readonly fromDev: boolean;
 
-  constructor(readonly place: Slot | null) {
-    this.was = place === null ? null : localStorage.getItem(named("save", place));
-  }
-
-  /** Read only the header here. Earlier v18 autosaves were all made in dev. */
-  get fromDev(): boolean {
-    if (!this.was) return false;
-    const header = this.was.slice(0, this.was.indexOf(',"game":'));
-    return (
-      header.includes('"edition":"dev"') ||
-      (header.includes('"version":18,') && !header.includes('"edition":'))
-    );
+  constructor(
+    readonly place: Slot | null,
+    private readonly intent?: "replace",
+  ) {
+    const text = place === null ? null : localStorage.getItem(named("save", place));
+    this.expected = text;
+    this.fromDev = !!text && text.slice(0, text.indexOf(',"game":')).includes('"edition":"dev"');
   }
 
   /** Throws if the browser refuses, for example when storage is full or switched off. */
@@ -156,14 +152,20 @@ export class Keeper {
       );
     if (this.owner === null) {
       // It can be refused the first time, and somebody else can have been here since.
-      if (localStorage.getItem(named("save", place)) !== this.was) return this.lost(place, game);
+      if (localStorage.getItem(named("save", place)) !== this.expected)
+        return this.lost(place, game);
+      if (this.intent !== "replace" && lookAt(place).is === "bad") return "elsewhere";
       this.owner = claim(place);
     }
-    if (localStorage.getItem(named("owner", place)) !== this.owner) return this.lost(place, game);
-    localStorage.setItem(
-      named("save", place),
-      writeSave(forSaving(game), Date.now(), import.meta.env.DEV ? "dev" : "stable"),
-    );
+    const text = writeSave(forSaving(game), Date.now(), import.meta.env.DEV ? "dev" : "stable");
+    // An import can fill an empty place without changing its owner, even after a failed write.
+    if (
+      localStorage.getItem(named("owner", place)) !== this.owner ||
+      localStorage.getItem(named("save", place)) !== this.expected
+    )
+      return this.lost(place, game);
+    localStorage.setItem(named("save", place), text);
+    this.expected = text;
     // The game to go on with is the last real one, whatever has been tried out since.
     if (place !== TEST_PLACE) remember(place);
     return "saved";

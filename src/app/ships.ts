@@ -190,15 +190,12 @@ export function compare(game: Game, ship: Fitted): Compared[] {
   });
   const [ours, its] = [draftOf(game.ship), draftOf(ship)];
   const deeper = DEPTHS.indexOf(its) - DEPTHS.indexOf(ours);
-  // An old game's sea is as good as shallow everywhere, so there it says nothing.
-  const water = game.world.depths
-    ? [row(WATER.name, WATER.says[ours], WATER.says[its], deeper)]
-    : [];
+  const water = row(WATER.name, WATER.says[ours], WATER.says[its], deeper);
   const slots = SLOTS.map((slot) => {
     const [ours, its] = [slotsIn(game.ship, slot), slotsIn(ship, slot)];
     return row(PLACES(SLOT_NAMES[slot]), `${ours}`, `${its}`, its - ours);
   });
-  const all = [...figures, ...water, ...slots];
+  const all = [...figures, water, ...slots];
   if (ship.xp === undefined) return all;
   const [was, is] = [standingOf(game.ship), standingOf({ xp: ship.xp })];
   return [...all, row(YARD.crew, was.name, is.name, is.from - was.from)];

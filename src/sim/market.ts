@@ -95,12 +95,9 @@ function usualFor(makes: readonly Good[], lacks: readonly Good[]): Goods {
   return { ...Object.fromEntries(usual), oil: 0 } as Goods;
 }
 
-/** What an ordinary port keeps of the fuel every port sells. */
-export const USUAL_COAL: number = usualFor([], []).coal;
-
 /**
  * Have some ports deal in oil, by the ring they are in. Each draws from a generator of its own, made
- * from the seed, so that it moves nothing else on any planet, and an old one gets it in the same places.
+ * from the seed, so that it moves nothing else on the planet.
  */
 export function bringOil(seed: string, { regions, islands }: Land, ports: Port[]): void {
   for (const port of ports) {

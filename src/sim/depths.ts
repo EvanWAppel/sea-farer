@@ -6,9 +6,8 @@ import { isRich, type Site } from "./sites";
 import { coastRadius, type Island, type World } from "./world";
 
 /**
- * How deep the sea is. It follows from where the land is, so nothing of it is saved but whether it has
- * any depths at all. Every cluster of islands stands on a shelf of shallows. Between those it is deep,
- * and toward the rim it is ocean. On a planet from before there was deep water it is one shelf all over.
+ * Every cluster of islands stands on a shelf of shallows. Between those it is deep,
+ * and toward the rim it is ocean. The land determines the depths.
  */
 
 /** A closed line round a place, as an island's coast is: how far off it is at evenly spaced angles. */
@@ -22,7 +21,7 @@ export interface Shelf extends Outline {
   region: number;
 }
 
-type Land = Pick<World, "regions" | "islands" | "sites" | "hazards" | "depths">;
+type Land = Pick<World, "regions" | "islands" | "sites" | "hazards">;
 
 /** Water that can be sailed all through without leaving it. Every one can be crossed by way of its middle. */
 type Pool = Outline;
@@ -138,22 +137,11 @@ function oceanOf(world: Land, shelves: readonly Shelf[]): Outline {
   return { x: 0, y: 0, coast, reach: Math.max(...coast) };
 }
 
-/**
- * The sea with no depths to it: shallows all over, and past the rim as well, for whoever looks ahead.
- * Everybody goes by these lines, so with them any hull goes anywhere, and nothing has an edge.
- */
-const ALL_SHALLOW: Waters = (() => {
-  const reach = 2 * DISC.radius;
-  const whole = { x: 0, y: 0, coast: new Array<number>(POINTS).fill(reach), reach };
-  return { shelves: [{ ...whole, region: 0 }], ocean: whole, charts: {} };
-})();
-
 /** What was worked out for each planet, by its list of islands, which never changes in play. */
 const known = new WeakMap<readonly Island[], Waters>();
 
 /** The lines on the sea of this planet: every shelf, and where the ocean begins. For drawing, too. */
 export function watersOf(world: Land): Waters {
-  if (!world.depths) return ALL_SHALLOW;
   const before = known.get(world.islands);
   if (before) return before;
   const shelves = world.regions.map((region) => shelfOf(world, region));

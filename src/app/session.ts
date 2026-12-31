@@ -167,7 +167,7 @@ const keyOf = ({ id, offer }: Pick<Captain, "id" | "offer">): string => `${id} $
 const isOwnDoing = (e: IslandEvent): boolean =>
   e.type === "claimed" || (e.type === "holding-lost" && e.why === null);
 
-/** Nothing gathered or made yet: a new game, or one from before there was anything to gather. */
+/** Nothing gathered or made yet. */
 function isFresh({ stores, ship, jobs }: Game): boolean {
   const idle = GOOD_IDS.every((g) => g === "provisions" || stores[g] + ship.hold[g] === 0);
   return idle && jobs.length === 0 && ship.gear.length === 0;
