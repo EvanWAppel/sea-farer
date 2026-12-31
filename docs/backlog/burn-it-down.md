@@ -5,15 +5,17 @@
 
 ## What the player sees
 
-About once a sea, at a wildly unsuitable moment, a flashing **BURN IT DOWN** button turns up among the ordinary
-choices. Pressing it gets an excuse, a new one each time, and nothing burns. In Kopekiya it is stamped:
+About once a sea, a flashing button turns up among the ordinary choices. It offers the most chaotic, bold or desperate
+thing the character could do about the sea's conflict. The words on it change from sea to sea, and burning is only where
+the idea started. Sometimes it settles everything, sometimes it kills the player, and in Kopekiya it reads **BURN IT
+DOWN** and is stamped:
 
 > DENIED: SUBMIT IN TRIPLICATE
 
 ## Why
 
-Evan wants it over and over as a running gag. In [Ur-Gamesh](ur-gamesh.md) the button works, so every later one
-is a temptation.
+Evan wants it over and over as a running gag. The player never knows whether this one will work, so every one is a
+temptation.
 
 ## Canon
 
@@ -23,31 +25,42 @@ plain.
 
 ## Decided
 
-- It shows about once a sea, starting with Kopekiya.
-- It works in Ur-Gamesh, and in [Greenwood](greenwood.md), where it reads **I'M GOING FIRST!** and kills the player. Evan added
-  Greenwood on 2026-12-31. Everywhere else it fails, with a new excuse each time.
-- Each later sea's entry names its own moment and excuse.
+- It shows about once a sea.
+- It isn't literal, and it needn't settle anything. It is an option. (Evan, 2026-12-31. This replaces the rule that it fails
+  nearly everywhere.)
+- What it does so far:
+
+| Sea | The button | What happens |
+|---|---|---|
+| [The Reasonable Sea](reasonable-sea.md) | CARVE MY NAME ON IT | It works, and settles the sea |
+| [Ur-Gamesh](ur-gamesh.md) | Burn the fucker to the ground! | It works, on the first temple. That entry has it. |
+| [Tena](tena.md) | I AM TENGIS | The player claims to be the dead emperor. The sea's entry says what comes of it. |
+| [Kopekiya](kopekiya.md) | BURN IT DOWN | Refused, with the stamp above |
+| [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
+| [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |
+
+- Each later sea's entry names its own moment, its own words and what happens.
 
 ## Settled while drafting
 
 Small gaps Claude filled. Evan can overrule any of them.
 
 - In Kopekiya it shows when the player hands back the folder that defines shoes.
-- Outside those two seas it fails, whichever way round the rim the player went, even if they have never been there.
-- Pressing it costs nothing and changes nothing, except in Greenwood. The ordinary choices stay open.
+- Where it is refused, pressing it costs nothing and changes nothing. Where it kills the player, it costs what dying costs
+  anywhere. Either way the ordinary choices stay open.
 - Each appearance comes once in a game, pressed or not.
 - It pulses gently, as in Ur-Gamesh, and holds still when motion is off.
 
 ## Out of scope
 
-- Adding it to Ur-Gamesh, which has its own button, or to Tena or Arcadia.
-- Whether it ever works again.
+- Each sea's own moment, lines and effects, which are built with that sea.
+- Adding a second one to Ur-Gamesh.
 
 ## Done when
 
 - It shows in Kopekiya at its moment, once, and pressing it shows the stamp.
-- Pressing it changes nothing else, and the ordinary choice can still be made.
-- A later sea can add its own moment and excuse in `src/content`.
+- Pressing it there changes nothing else, and the ordinary choice can still be made.
+- A later sea can add its own moment, words and result in `src/content`, whether it works, fails or kills.
 - It can be reached and read without relying on the flash, and nothing moves when motion is off.
 - That it has been seen survives save and load.
 - Evan has played it.
