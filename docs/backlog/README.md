@@ -12,6 +12,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 4 | [The trade network](trade-network.md), after the new disc | Ready |
 | 5 | [The player's gender](player-gender.md) | Ready |
 | 6 | [Tena](tena.md), after the new disc and the player's gender | Ready |
+| 7 | [BURN IT DOWN](burn-it-down.md), after the new disc | Ready |
+| 8 | [Kopekiya](kopekiya.md), after the new disc, the player's gender and BURN IT DOWN | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
