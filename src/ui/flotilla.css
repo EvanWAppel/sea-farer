@@ -21,6 +21,7 @@
 }
 .card.flotilla ol {
   overflow-y: auto;
+  scroll-padding-block: 0.35rem;
 }
 .flotilla ol > li {
   border-top: 1px solid var(--rule);
@@ -163,6 +164,7 @@
 }
 .flotilla .manifest {
   display: grid;
+  padding-block-end: 0.35rem;
   gap: 0.45rem;
 }
 .manifest dd {

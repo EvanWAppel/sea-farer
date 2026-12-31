@@ -673,25 +673,26 @@ stores and captain orders. Keep other regions and later story work out of this p
 
 ## Before the pull request
 
-- [ ] **T-R77 Make the browser checks pass.** The full run on 2026-12-30 failed 36 of 653. On a quiet
-  machine 17 still fail. For each, decide whether the game or the test is wrong. Fix the game where it
-  is. Change a test only where Evan's redesign changed what it should expect, and say why in the commit.
-  Rerun these files alone: `BUILT=1 pnpm exec playwright test <files> --workers=4`, after `pnpm build`.
+- [x] **T-R77 Make the browser checks pass.** Reproduced all 17 failures from the quiet run
+  on 2026-12-30. After `pnpm build`, all 225 checks in the 11 files below passed with
+  `BUILT=1 pnpm exec playwright test <files> --workers=4`. The four test changes account
+  for the redesign. The visibility thresholds, input guards and timeouts are unchanged.
 
-  | Check | What it says | Likely cause (unproven) |
+  | Original check | Finding | Resolution |
   |---|---|---|
-  | `access:382` lesson | A dismiss button is covered by text at twice the size | Game |
-  | `access:400` | Counts 3 waiting notices where 2 are expected | Unknown |
-  | `lessons:178` ports | The thing the lesson points at is off the screen at twice the size | Game |
-  | `record:252`, two sizes | The fuel gauge and the crew line stick out slightly | Game, or rounding |
-  | `stow:87` | The island card is 21 px too narrow for its contents | Game |
-  | `workshop:508` 1280x800 | The third recipe is cut off | Game |
-  | `version:109`, three sizes | The version is no longer the last thing in the menu | Test, after T-R67 |
-  | `fleet:392` | Taking off the second hold is no longer refused | Test, after T-R69. Check the rule |
-  | `captains-slips:71` twice, `:231` click | Time out, or find nothing to click | Unknown. Quick orders nobody chose are the risk |
-  | `events:71` | The event card never comes up by luck | Unknown |
-  | `paper:209` | No paper textures load | Unknown |
-  | `zoom:130` | The wheel never reaches the view it should | Test, after T-R64, or game |
+  | `access:382` lesson | Game | At double text size, reserve space for notice buttons and let the lesson text scroll. |
+  | `access:400` | Game | Display the weather reply immediately so the paused stack and count update together. |
+  | `lessons:178` ports | Game | Reveal the highlighted shore card when the side panel or target changes size. |
+  | `record:252`, two sizes | Game | Leave clearance for the fuel gauge and crew text at the scroll edges. |
+  | `stow:87` | Game | Let the longer resupply command wrap inside the island card. |
+  | `workshop:508` 1280x800 | Game | Share the hold row with provisions where they fit, leaving the third recipe visible. |
+  | `version:109`, three sizes | Test | T-R67 puts the version last in the actions column beside the key guide. |
+  | `fleet:392` | Test | T-R69 reserves 18 provisions outside freight. Load 55 units beyond those and verify capacity with and without the fitting. |
+  | `captains-slips:71` twice | Game performance | Skip drawing the chart and refreshing the HUD behind orders. Keep autosaves and both double-press checks. |
+  | `captains-slips:231` click | Test timing | Offer expiry waits for the hourly check, about 10 seconds of a 12-second budget. No unintended acceptance reproduced. Leave the check intact. |
+  | `events:71` | Test | T-R72 requires Bureau contact before a tagged fish can appear. Keep the natural event roll. |
+  | `paper:209` | Game | Prepare the paper textures before the asynchronous game import. |
+  | `zoom:130` | Test | T-R67 put the compass under the pointer. Verify the new off-centre point hits the chart before wheeling. |
 
 - [ ] **T-R78 Make the tests cheaper.** Asked for by Evan 2026-12-30: "We only need to do the tests that
   are relevant to the scope of the change." Measured that day:

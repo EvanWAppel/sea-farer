@@ -115,12 +115,12 @@ for (const [name, width, height, text] of [
     await open(page, newGame("Trivet Major"));
     await page.keyboard.press("Escape");
     await expect(menu(page)).toBeVisible();
-    // It comes after everything else, so nothing there is to press has moved.
+    // The command page ends its action column with the version, beside the key guide.
     if (name === "1024x700")
       for (const button of await menu(page).getByRole("button").all())
         await expect(button).toBeInViewport({ ratio: 1 });
     expect(await trouble(menu(page).getByText(WORDS, { exact: true }))).toEqual([]);
-    await expect(menu(page).locator(":scope > :last-child")).toHaveText(WORDS);
+    await expect(menu(page).locator(".menu-actions > :last-child")).toHaveText(WORDS);
     await page.screenshot({ path: `shots/version-menu-${name}.png` });
   });
 }

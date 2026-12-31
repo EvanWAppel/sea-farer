@@ -36,14 +36,15 @@ const find = (spot: Spot): Element | null => {
 };
 
 /** Mark what a lesson is about, and nothing else. What was marked may have been drawn again since. */
-export function pointAt(spot: Spot | null): void {
+export function pointAt(spot: Spot | null): Element | null {
   const at = spot && find(spot);
   for (const old of document.querySelectorAll("[data-pointed]"))
     if (old !== at) old.removeAttribute("data-pointed");
-  if (!at || at.hasAttribute("data-pointed")) return;
+  if (!at || at.hasAttribute("data-pointed")) return at;
   at.setAttribute("data-pointed", "");
   // The key to the chart can be longer than it has room for. `scrollIntoView` would move the page too.
   const box = at.closest(".legend");
   if (box)
     box.scrollTop += at.getBoundingClientRect().bottom - box.getBoundingClientRect().bottom + 8;
+  return at;
 }

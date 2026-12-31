@@ -251,7 +251,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     s.hud += ms;
     s.save += ms;
     // A fight that begins by itself doesn't wait its turn.
-    if (s.hud > HUD_MS || session.scene) {
+    if ((screen !== "captains" && s.hud > HUD_MS) || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
@@ -287,7 +287,11 @@ export function Sea({ game, keeper, onLeave }: Props) {
       Digit3: () => session.setSpeed(4),
       KeyG: () => session.toggleWork(),
       KeyP: () => session.order({ type: "patch" }),
-      KeyX: () => session.waitOut(),
+      KeyX: () => {
+        session.waitOut();
+        // The reply changes the stack of notices even when the clock is paused.
+        refresh(undefined);
+      },
       KeyF: () => {
         if (canLand(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
@@ -442,6 +446,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       ) : (
         <>
           <Chart
+            coveredByOrders={screen === "captains"}
             session={session}
             view={view}
             onFrame={onFrame}

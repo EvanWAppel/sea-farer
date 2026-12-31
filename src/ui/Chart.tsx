@@ -33,6 +33,7 @@ const PAST = 1;
 
 type Focus = { id: number | null; outside?: boolean; folded?: boolean } | null;
 interface Props {
+  coveredByOrders: boolean;
   focus: Focus;
   setFocus: (focus: Focus) => void;
   onPort: (island: number) => void;
@@ -43,7 +44,7 @@ interface Props {
 }
 
 /** The sea, and the loop that sails and draws it. Nothing runs while this isn't on the page. */
-export function Chart({ session, view, onFrame, focus, setFocus, onPort }: Props) {
+export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus, onPort }: Props) {
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
   const chosen = useRef<number | null | undefined>(undefined);
   const { game } = session;
@@ -59,6 +60,8 @@ export function Chart({ session, view, onFrame, focus, setFocus, onPort }: Props
   }, [focus, shipUnderOrders]);
   const canvas = useRef<HTMLCanvasElement>(null);
   const each = useRef(onFrame);
+  const covered = useRef(false);
+  covered.current = coveredByOrders;
   each.current = onFrame;
   /** The press that may turn into a drag: whose it is, where it was last, and whether it has yet. */
   const held = useRef<{ id: number; x: number; y: number; dragged: boolean } | null>(null);
@@ -79,6 +82,11 @@ export function Chart({ session, view, onFrame, focus, setFocus, onPort }: Props
       const ms = now - last;
       last = now;
       session.frame(ms);
+      // The captains page holds time still. Skip drawing behind it, but keep autosaves running.
+      if (covered.current) {
+        each.current(ms);
+        return;
+      }
 
       const v = view.current as View;
       const dpr = window.devicePixelRatio || 1;

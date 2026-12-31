@@ -121,16 +121,16 @@ export function Stores({ game, order }: Section) {
             {PORT.allAshore}
           </Press>
         </p>
+        <p>
+          {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
+          {game.ship.drive === "diesel" && (
+            <>
+              {" "}
+              · {GOODS.oil.name} {diesel(game.ship)} / {LOCAL.fuel}
+            </>
+          )}
+        </p>
       </div>
-      <p>
-        {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
-        {game.ship.drive === "diesel" && (
-          <>
-            {" "}
-            · {GOODS.oil.name} {diesel(game.ship)} / {LOCAL.fuel}
-          </>
-        )}
-      </p>
       {game.ship.drive === "steam" && (
         <p>
           {LOCAL_WORDS.bunker} · {fuel.coal + fuel.timber} / {LOCAL.fuel} · {GOODS.coal.name}{" "}

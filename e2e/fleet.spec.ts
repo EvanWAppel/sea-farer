@@ -4,6 +4,8 @@ import { BARS, CUT_OFF, WATER, YARD } from "../src/content/fleet-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { QUEUE_WORDS } from "../src/content/levels";
+import { LOCAL } from "../src/content/reasonable";
+import { cargoWeight, roomIn } from "../src/sim/cargo";
 import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
@@ -391,7 +393,10 @@ test.describe("why not, in words", () => {
 
   test("a fitting with nowhere to go, or that something depends on", async ({ page }) => {
     const game = richHome({ gear: ["sails", "hold"], hands: 3 });
-    Object.assign(game.ship.hold, { provisions: 55 });
+    // Keep the same 55 units of freight beyond the separate larder.
+    game.ship.hold.provisions = LOCAL.provisions + 55;
+    expect(cargoWeight(game.ship)).toBeGreaterThan(HULLS[game.ship.kind].hold);
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(roomIn(game.ship));
     game.locker = ["lateen", "guns"];
     await goTo(page, game, /^Ship /);
     const line = (id: string) => page.getByTestId(`fitting-${id}`);

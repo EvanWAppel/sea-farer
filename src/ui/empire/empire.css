@@ -99,7 +99,8 @@
 
 .brief .ways > button {
   padding-inline: 0.4rem;
-  white-space: nowrap;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .modal.claim {

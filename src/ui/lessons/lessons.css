@@ -173,6 +173,16 @@
     overflow-y: auto;
   }
 
+  /* Keep the right column free for notices, including their dismiss buttons. */
+  .hud:has(.notices .notice-tag) .low .lesson:is([data-about="helm"], [data-about="region"]) {
+    width: min(15rem, 44cqw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .hud:has(.notices .notice-tag) .low .lesson:is([data-about="helm"], [data-about="region"]) p {
+    grid-area: auto;
+  }
+
   .low .lesson:is([data-about="helm"], [data-about="region"]) img {
     width: 2rem;
     height: 2rem;

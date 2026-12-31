@@ -904,6 +904,7 @@ button:disabled {
 
   .hud .side {
     grid-area: 3 / 3;
+    scroll-padding-block: 0.35rem;
     pointer-events: auto;
   }
   .hud .side .card.flotilla ol {

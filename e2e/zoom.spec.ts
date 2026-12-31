@@ -136,7 +136,12 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await inMenu(page, () => expectSpent(toShip(page)));
 
   // Close in, the ship stays in the middle wherever the pointer is.
-  await wheel(page, { x: 200, y: 650 }, 30, (v) => v.zoom < (start + free) / 2);
+  // The taller compass now covers the old point in the lower left. Use open water beside it.
+  const water = { x: 420, y: 650 };
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, water)).toBe(
+    "CANVAS",
+  );
+  await wheel(page, water, 30, (v) => v.zoom < (start + free) / 2);
   const close = (await seen(page)) as Seen;
   expect(close.zoom).toBeLessThan(start);
   expect(close.zoom).toBeGreaterThan(free);
