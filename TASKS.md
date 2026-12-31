@@ -670,3 +670,37 @@ stores and captain orders. Keep other regions and later story work out of this p
   portraits. Test market goodwill, non-market stability and Clara’s welcome.
 - [ ] T-R76 Play through Beth’s changing welcome, Herschel’s handover and a return
   to Clara. Check the picture and text together on a small display.
+
+## Before the pull request
+
+- [ ] **T-R77 Make the browser checks pass.** The full run on 2026-12-30 failed 36 of 653. On a quiet
+  machine 17 still fail. For each, decide whether the game or the test is wrong. Fix the game where it
+  is. Change a test only where Evan's redesign changed what it should expect, and say why in the commit.
+  Rerun these files alone: `BUILT=1 pnpm exec playwright test <files> --workers=4`, after `pnpm build`.
+
+  | Check | What it says | Likely cause (unproven) |
+  |---|---|---|
+  | `access:382` lesson | A dismiss button is covered by text at twice the size | Game |
+  | `access:400` | Counts 3 waiting notices where 2 are expected | Unknown |
+  | `lessons:178` ports | The thing the lesson points at is off the screen at twice the size | Game |
+  | `record:252`, two sizes | The fuel gauge and the crew line stick out slightly | Game, or rounding |
+  | `stow:87` | The island card is 21 px too narrow for its contents | Game |
+  | `workshop:508` 1280x800 | The third recipe is cut off | Game |
+  | `version:109`, three sizes | The version is no longer the last thing in the menu | Test, after T-R67 |
+  | `fleet:392` | Taking off the second hold is no longer refused | Test, after T-R69. Check the rule |
+  | `captains-slips:71` twice, `:231` click | Time out, or find nothing to click | Unknown. Quick orders nobody chose are the risk |
+  | `events:71` | The event card never comes up by luck | Unknown |
+  | `paper:209` | No paper textures load | Unknown |
+  | `zoom:130` | The wheel never reaches the view it should | Test, after T-R64, or game |
+
+- [ ] **T-R78 Make the tests cheaper.** Asked for by Evan 2026-12-30: "We only need to do the tests that
+  are relevant to the scope of the change." Measured that day:
+  - `pnpm check` starts the unit tests and the browser at once. The load reached 200 on 16 cores, it took
+    17 minutes, and 19 browser checks and one unit test failed only for that reason.
+  - Changing one rule or one word affects 202 of 227 test files, since most load the whole game.
+  - Twelve files take half the time. The longest are `test/bot/hunting`, `test/sim/tales`,
+    `test/bot/pace` and `test/sim/orders-a`, `-b` and `-c`.
+  - `test/bot/hunting` takes 190 to 255 seconds alone, against a limit of 300.
+
+  Done when the browser and unit tests don't starve each other, no file comes near its limit alone, and a
+  change of words runs a small part of the suite. No rule loses the test that would notice it breaking.

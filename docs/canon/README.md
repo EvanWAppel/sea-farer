@@ -38,9 +38,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
   *(Evan, 2026-12-30)*
 - **G5. The deep seas.** Mostly open deep water, with a few strange islands. *(Evan, 2026-12-30)*
-- **G6. The inner seas.** The factions other than the Unmoored are based here and control them heavily,
-  which is what keeps a player in the deep out. *(Evan, 2026-12-30. That the rest stay hubward is a
-  reading.)*
+- **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
+  keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
+  and the nobles under High Lord Ribbersheath. *(Evan, 2026-12-30)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -55,10 +55,11 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   *(Evan, 2026-12-30)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
-  warlord goes the other way round and wins over a different one. With enough behind them they can
-  enter the deep from any rim sea. *(Evan, 2026-12-30)*
-- **O4. The inner seas come third.** The player effectively goes all the way round the deep before
-  they can break into the inner seas, and can then do it from any side. *(Evan, 2026-12-30)*
+  warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
+  then they can enter the deep from any rim sea. *(Evan, 2026-12-30)*
+- **O4. The inner seas come third.** Each of the eight deep seas has one strange place with one problem to
+  settle. The player settles all eight, in any order, and can then break into the inner seas from any
+  side. *(Evan, 2026-12-30)*
 - **O5. The hub comes last.** It takes the defeat of at least one faction to get in, which should be
   very difficult. To explore it undisturbed the player has to weaken several or all of them.
   *(Evan, 2026-12-30)*
@@ -99,8 +100,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **P5. The Unmoored are the Rim Warlords.** They live on the rim, not near the hub, and are the first
   faction a player meets on the way round it. All they can open is the deep: beating them doesn't count
   for H2 or O5. *(Evan, 2026-12-30)*
-- **P6. A warlord holds each of the harder rim seas,** and can be won over by a deal or a beating. Loosi
-  Fatwad holds The Audible Edge. *(Evan agreed, 2026-12-30)*
+- **P6. Warlords hold the seven rim seas farthest from Arcadia,** one each, and can be won over by a deal or
+  a beating. Loosi Fatwad holds The Audible Edge. *(Evan agreed, 2026-12-30)*
 - **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 
@@ -112,7 +113,5 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 
 Ask Evan. Don't build past these.
 
-- Who holds the fourth inner sea. With the Unmoored on the rim, only the Bureau, the Company and the
-  Attendants are left to go hubward.
-- How many warlords are enough for O3.
-- What going round the deep's eight seas involves, and what is settled in each.
+- The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1).
