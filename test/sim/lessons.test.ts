@@ -6,7 +6,6 @@ import { command } from "../helpers/captains";
 import { addBeast, addHazard, addRelic } from "../helpers/edge";
 import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { tended } from "../helpers/offices";
-import { islandsOut } from "../helpers/upkeep";
 
 /** One game that shows somebody has learnt each of these, and what was done to it. */
 const DONE: [string, LessonId[], (game: Game) => void][] = [
@@ -20,7 +19,7 @@ const DONE: [string, LessonId[], (game: Game) => void][] = [
   ["an island", ["claim"], (g) => hold(g, emptyIslands(g)[0]?.id ?? -1)],
   ["a pact", ["envoys", "powers"], (g) => pact(g)],
   ["a captain with orders", ["captains"], (g) => command(g, {}, { order: { kind: "escort" } })],
-  ["an island on the rim", ["edge"], (g) => hold(g, islandsOut(g, "rim")[0] as number)],
+
   ["the wardens beaten", ["machine"], (g) => Object.assign(g.hub, { settled: 5 })],
 ];
 function pact(game: Game): void {
@@ -29,6 +28,18 @@ function pact(game: Game): void {
 }
 
 describe("what a game shows somebody to have learnt", () => {
+  it.each([0, 5])(
+    "does not count owning a rim island at difficulty %i as having learnt the edge",
+    (difficulty) => {
+      const g = newGame("green");
+      hold(
+        g,
+        emptyIslands(g).find((i) => g.world.regions[i.region]?.difficulty === difficulty)?.id ?? -1,
+      );
+      expect(mastered(g)).not.toContain("edge");
+    },
+  );
+
   it("is nothing at the very start", () => {
     expect(mastered(newGame("green"))).toEqual([]);
   });

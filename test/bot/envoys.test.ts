@@ -198,7 +198,7 @@ describe("an island a power could come for", () => {
       Object.assign(game.ship, { kind: "sloop", hands: 14, gear: ["muskets"] });
       const [holding] = game.holdings as [Holding];
       const { x, y } = landOf(game, holding.island);
-      Object.assign(game.ship, { x: x + 5000, y });
+      Object.assign(game.ship, { x: x + 6000, y });
       const sail = daysBetween(game, game.ship, { x, y });
       expect(sail).toBeGreaterThan(0.3);
       expect(sail).toBeLessThan(0.8);

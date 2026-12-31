@@ -18,7 +18,7 @@ const DT = 1 / TICKS_PER_SECOND;
 /** Tries at finding a place for one to turn up. */
 const TRIES = 12;
 
-const outOf = (at: Vec) => Math.hypot(at.x, at.y) / DISC.radius;
+const outOf = (at: Vec) => Math.hypot(at.x, at.y);
 
 const beastOf = (game: Pick<Game, "beasts">, kind: BeastKind): Beast | undefined =>
   game.beasts.find((b) => b.kind === kind);
@@ -62,7 +62,7 @@ function wander(game: Game, hush: Beast): void {
   const bend = Math.sin(secondsOf(game) / 40 + hush.id) * 0.05 * DT;
   let heading = hush.heading + bend;
   if (game.tick >= hush.until) heading = awayFrom(game, hush);
-  if (out > far) heading = inward;
+  if (out > DISC.radius - far) heading = inward;
   if (out < near) heading = inward + Math.PI;
   go(hush, heading, HUSH.pace * DT);
 }
@@ -223,7 +223,8 @@ function beyondSight(game: Game, kind: BeastKind): Vec | null {
     const off = polar(next(rng) * TAU, range(rng, ...RIM_SEA.appears));
     const at = { x: ship.x + off.x, y: ship.y + off.y };
     const out = outOf(at);
-    if (out < near || out > far || bandOrHub(regionAt(world, at)) === "easy") continue;
+    if (out < near || out > DISC.radius - far || bandOrHub(regionAt(world, at)) === "easy")
+      continue;
     if (kind !== "visitor" || isOpen(game, at)) return at;
   }
   return null;

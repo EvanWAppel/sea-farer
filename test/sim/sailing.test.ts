@@ -76,6 +76,7 @@ describe("sailing", () => {
 
   it("turns with the rudder, both ways, and stops turning when released", () => {
     const g = sea();
+    g.world.wind.heading -= windAt(g.world.wind, g.ship, 0).to;
     run(g, S * 4, [{ type: "sail", set: 2 }]);
     const before = g.ship.heading;
     run(g, S, [{ type: "rudder", to: 1 }]);
@@ -153,7 +154,7 @@ describe("sailing", () => {
   });
 
   it("refuses to anchor where the rim current is too strong", () => {
-    const g = openSea(gameAt({ x: DISC.radius * 0.97, y: 0 }));
+    const g = openSea(gameAt({ x: DISC.radius - 504, y: 0 }));
     const events = run(g, 1, [{ type: "anchor", down: true }]);
     expect(events).toContainEqual({ type: "anchor-dragged" });
     expect(g.ship.anchored).toBe(false);

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HULLS, type HullId } from "../../src/content/hulls";
-import { DISC, HULL, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning";
+import { DISC, HULL, RADIUS, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning";
 import { keepCompany } from "../../src/sim/boats";
 import { barToOrder } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
@@ -47,7 +47,7 @@ describe("water too deep for the ship", () => {
     expect(tooDeepAt(game)).toBe(1);
     game.ship.kind = "sloop";
     expect(tooDeepAt(game)).toBe(0);
-    const rim = polar(0, DISC.radius * 0.86);
+    const rim = polar(0, RADIUS.deep + 4000);
     expect(tooDeepAt(game, rim)).toBe(1);
     game.ship.kind = "cutter";
     expect(tooDeepAt(game, rim)).toBe(2);
@@ -206,8 +206,8 @@ describe("the rim, for a ship out of its depth", () => {
   function limit(game: Game): number {
     const { wind } = calmWind(game).world;
     for (let share = 0.6; share < 1; share += 0.005) {
-      // Where there is ocean, not some cluster's shallows, on this planet.
-      const at = polar(2, DISC.radius * share);
+      // Where there is deep water, not some cluster's shallows, on this planet.
+      const at = polar(2, DISC.radius - 16800 * (1 - share));
       wind.heading -= windAt(wind, at, 0).to;
       if (!canReturn(game, at)) return share;
     }
@@ -303,7 +303,7 @@ describe("what others tell the player of", () => {
     const home = islandById(game.world, game.home);
     expect(canGetTo(game, home)).toBe(true);
     expect(hullFor(game, home)).toBe("skiff");
-    const rim = game.world.regions.find((r) => r.ring === "rim") as Vec;
+    const rim = game.world.regions.find((r) => r.ring === "deep") as Vec;
     expect(canGetTo(game, rim)).toBe(false);
     expect(hullFor(game, rim)).toBe("frigate");
     // Nor is anything delivered to where it can't.

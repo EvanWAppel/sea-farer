@@ -9,6 +9,7 @@ import {
   TEACHING,
 } from "../../src/content/lessons";
 import { ACTIONS } from "../../src/content/settings-words";
+import { DISC } from "../../src/content/tuning";
 import { xpFor } from "../../src/sim/experience";
 import { type Game, newGame } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
@@ -42,6 +43,13 @@ function under(heading = 0): Game {
   const game = calmWind(openSea(gameAt({ x: 0, y: -2000 }, heading)));
   game.ship.sail = 2;
   return game;
+}
+
+// Head back across the shelf, so there is no depth warning ahead of the lesson.
+function acrossShelf(game: Game) {
+  const sea = game.world.regions[game.region];
+  if (!sea) throw Error("no home sea");
+  game.ship.heading = Math.atan2(sea.y - game.ship.y, sea.x - game.ship.x);
 }
 
 const armed = (game: Game): Game => {
@@ -89,12 +97,24 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
   ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
   ["depths", pastEdge(-700), (g) => (g.ship.heading += Math.PI)],
-  ["edge", outThere(), (g) => (g.region = 1)],
+  ["edge", gameAt({ x: 0, y: -DISC.radius + 2600 }), (g) => (g.ship.y += 4000)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],
   ["hazards", withHazard(), (g) => (g.world.hazards = [])],
   ["hub", hubGame(), (g) => (g.hub.stage = "sealed")],
 ];
+
+it("teaches the edge on approach in every rim sea, including home", () => {
+  const g = outThere();
+  for (const sea of g.world.regions.filter((r) => r.ring === "rim")) {
+    g.region = sea.id;
+    Object.assign(g.ship, { x: sea.x, y: sea.y });
+    expect(dueAlone(g, "edge")).toBeNull();
+    const scale = (DISC.radius - 2600) / Math.hypot(sea.x, sea.y);
+    Object.assign(g.ship, { x: sea.x * scale, y: sea.y * scale });
+    expect(dueAlone(g, "edge")).toBe("edge");
+  }
+});
 
 function steaming(coal: number): Game {
   const game = under();
@@ -187,6 +207,7 @@ describe("which lesson is due at sea", () => {
 
   it("is what to do, once the ship is under way", () => {
     const game = newGame("green");
+    acrossShelf(game);
     game.taught = ["sail"];
     expect(lessonDue(game, SEA)).toBeNull();
     Object.assign(game.ship, { anchored: false, sail: 1 });
@@ -338,6 +359,7 @@ describe("giving them", () => {
     expect(rest).toBeGreaterThanOrEqual(30 * S);
     const game = newGame("green");
     Object.assign(game.ship, { anchored: false, sail: 1 });
+    acrossShelf(game);
     const teacher = new Teacher(0);
     teacher.look(game, SEA, first);
     game.taught = ["sail"];

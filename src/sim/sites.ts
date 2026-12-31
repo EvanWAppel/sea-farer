@@ -291,7 +291,7 @@ function openWater(
   but: number | null,
   clear: number = SITES.offshore,
 ): boolean {
-  if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) return false;
+  if (Math.hypot(at.x, at.y) >= DISC.radius - DISC.landLimit) return false;
   return islands.every((i) => i.id === but || dist(i, at) - i.reach >= clear);
 }
 

@@ -100,27 +100,32 @@ describe("regions", () => {
   it("announces crossing a border once", () => {
     const g = openSea(gameAt({ x: 0, y: 0 }));
     run(g, 1);
-    const inner = g.world.regions[1];
+    const inner = g.world.regions.find((r) => r.ring === "inner");
     if (!inner) throw new Error("no region");
     Object.assign(g.ship, { x: inner.x, y: inner.y });
-    expect(run(g, 30)).toEqual([{ type: "entered-region", region: 1 }]);
+    expect(run(g, 30)).toEqual([{ type: "entered-region", region: inner.id }]);
   });
 });
 
 describe("replay and saves", () => {
-  // Recorded before T-N02. Stage 3 replaces these hashes when the land moves.
+  it("remembers which way round an island the pilot is going and rejects invalid sides", () => {
+    const game = newGame("rounding");
+    game.ship.rounding = { island: game.home, side: -1 };
+    expect(parseSave(writeSave(game)).ship.rounding).toEqual(game.ship.rounding);
+    Object.assign(game.ship.rounding, { side: 0 });
+    expect(() => parseSave(writeSave(game))).toThrow(/damaged/);
+  });
+  // Recorded on the new disc (D-136).
   it.each([
-    ["trade-winds", "111e2fb581f76a2bfc075a31824b7bb161ed70c007b87c3be20c1d937f4d69a5"],
-    ["spring-tide", "21c58f87fa5a4e2218896c372451a7acbcfbc7b2daa908d1a6779fecccb9429d"],
-  ])("plays three days on the old disc unchanged on %s", (seed, expected) => {
+    ["trade-winds", "64b14a325021f0e577fa2f671c83c1bd327f49ade06b64a0029a120a6c397320"],
+    ["spring-tide", "4fdc2530acaf6788fe11cd406787ba2461faae29d27076c63795ef146378271a"],
+  ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
     const ticks = ticksIn(3);
     for (let i = 0; i < ticks; i++)
       step(game, game.tale ? [{ type: "choose", choice: 0 }] : orders(i));
     expect(game.tick).toBe(ticks);
-    const regions = game.world.regions.map(({ difficulty: _, ...region }) => region);
-    const before = { ...game, world: { ...game.world, regions } };
-    expect(createHash("sha256").update(JSON.stringify(before)).digest("hex")).toBe(expected);
+    expect(createHash("sha256").update(JSON.stringify(game)).digest("hex")).toBe(expected);
   });
 
   it("the same seed and orders give exactly the same game", () => {

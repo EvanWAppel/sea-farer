@@ -166,6 +166,7 @@ describe("strange trades", () => {
   it("feed a passenger as well", () => {
     const eaten = (...ids: (typeof TRADE_IDS)[number][]) => {
       const game = having(openSea(gameAt({ x: 0, y: 3000 })), ...ids);
+      game.ship.anchored = true;
       game.ship.hold.provisions = 30;
       run(game, DAY * 3);
       return 30 - game.ship.hold.provisions;
@@ -206,8 +207,8 @@ describe("dealing with them", () => {
       const island = islandById(game.world, to);
       expect(island.seen).toBe(true);
       expect(island.region).not.toBe(0);
-      expect(dist(game.ship, island)).toBeGreaterThan(2000);
-      expect(dist(game.ship, island)).toBeLessThan(9000);
+      expect(dist(game.ship, island)).toBeGreaterThan(6000);
+      expect(dist(game.ship, island)).toBeLessThan(27000);
       expect(ofType(run(game, 5), "trade-over")).toEqual([]);
       anchorBy(game, island);
       game.ship.anchored = false;

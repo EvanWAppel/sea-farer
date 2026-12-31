@@ -22,7 +22,7 @@ const TICKS = 30;
 
 /** Under way in open water, where this comes up by itself in three to seven seconds. */
 function soon(id: EventId): Game {
-  const game = atSea(newGame("events"), "middle");
+  const game = atSea(newGame("events"), "middling");
   // A tagged fish can only turn up after contact with the Bureau.
   const { when }: Happening = EVENTS[id];
   if (when?.talks) meet(game, when.talks);

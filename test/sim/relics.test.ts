@@ -1,14 +1,16 @@
 import { describe, expect, it } from "vitest";
 import { MACHINERY, RELIC_KINDS, RELICS, RIM_SEA } from "../../src/content/rim";
-import { TICKS_PER_SECOND } from "../../src/content/tuning";
+import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { fieldAround } from "../../src/sim/field";
-import { currentAt } from "../../src/sim/fields";
+import { currentAt, windAt } from "../../src/sim/fields";
 import { dist, wrap } from "../../src/sim/geometry";
 import { anchorOf, handlingAt, handlingOf } from "../../src/sim/handling";
 import { canReturn, sailToward } from "../../src/sim/pilot";
+import { bandOf, bandOrHub } from "../../src/sim/regions";
 import { currentShare, windIn } from "../../src/sim/relics";
 import { secondsOf, ticksIn } from "../../src/sim/state";
 import { generateWorld, regionAt } from "../../src/sim/world";
+import { seaOf } from "../helpers/difficulty";
 import { addHazard, addRelic, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { ofType, run } from "../helpers/game";
@@ -26,10 +28,10 @@ describe("where the old machinery is", () => {
       const world = generateWorld(`relics-${seed}`);
       for (const { id, ring } of world.regions) {
         const here = world.relics.filter((r) => r.region === id);
-        const most = { hub: 0, inner: 0, middle: 1, rim: 1 }[ring];
+        const most = ring === "hub" ? 0 : RIM_SEA.relics[bandOf(seaOf(world.regions, id))][1];
         expect(here.length).toBeLessThanOrEqual(most);
       }
-      const atRim = world.regions.filter((r) => r.ring === "rim").length;
+      const atRim = world.regions.filter((r) => bandOrHub(r) === "hard").length;
       expect(world.relics.length).toBeGreaterThan(atRim - 2);
       expect(new Set(world.relics.map((r) => r.kind)).size).toBe(RELIC_KINDS.length);
       for (const r of world.relics) {
@@ -112,7 +114,10 @@ describe("the stiller", () => {
   it("lets an anchor hold where the water has mostly stopped, and brings a ship back", () => {
     const { game, relic } = fed("stiller");
     const out = Math.hypot(relic.x, relic.y);
-    const at = { x: (relic.x / out) * 15_700, y: (relic.y / out) * 15_700 };
+    const at = {
+      x: (relic.x / out) * (DISC.radius - 700),
+      y: (relic.y / out) * (DISC.radius - 700),
+    };
     if (regionAt(game.world, at).id !== relic.region) throw new Error("another region");
     expect(anchorOf(game, at)).toBeCloseTo(1 / MACHINERY.still);
     expect(canReturn(game, at)).toBe(true);
@@ -126,7 +131,10 @@ describe("the stiller", () => {
   it("stills the water that a fight is fought on", () => {
     const { game, relic } = fed("stiller");
     const out = Math.hypot(relic.x, relic.y);
-    const at = { x: (relic.x / out) * 15_700, y: (relic.y / out) * 15_700 };
+    const at = {
+      x: (relic.x / out) * (DISC.radius - 700),
+      y: (relic.y / out) * (DISC.radius - 700),
+    };
     // How many turns it takes to be carried a hex.
     const every = () => fieldAround(game, at, at).drift?.every ?? Number.POSITIVE_INFINITY;
     const still = every();
@@ -138,7 +146,7 @@ describe("the stiller", () => {
     const { game, relic } = fed("stiller");
     const { x, y } = relic;
     const out = Math.hypot(x, y);
-    const far = { x: (-x / out) * 16_400, y: (-y / out) * 16_400 };
+    const far = { x: (-x / out) * (DISC.radius - 400), y: (-y / out) * (DISC.radius - 400) };
     // From inside, a place in another region on the way over the edge is no safer than it was.
     const inside = canReturn(game, far);
     game.world.relics = [];
@@ -189,11 +197,16 @@ describe("the bellows", () => {
     // Blowing straight out, as they do behind a ship on its way out.
     relic.toward = Math.atan2(relic.y, relic.x);
     let share = 0.8;
-    const at = () => ({ x: (relic.x / out) * share * 16_800, y: (relic.y / out) * share * 16_800 });
+    const at = () => ({
+      x: (relic.x / out) * (DISC.radius - (1 - share) * 16800),
+      y: (relic.y / out) * (DISC.radius - (1 - share) * 16800),
+    });
     while (canReturn(game, at())) share += 0.005;
     const led = share;
     relic.until = null;
     game.world.wind = { heading: relic.toward, phases: [0, 0, 0, 0] };
+    share = 0.9;
+    game.world.wind.heading += relic.toward - windAt(game.world.wind, at(), secondsOf(game)).to;
     share = 0.8;
     while (canReturn(game, at())) share += 0.005;
     expect(led).toBeGreaterThan(share + 0.02);

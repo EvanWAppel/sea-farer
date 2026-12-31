@@ -4,7 +4,7 @@ import { toPatrol, toRaid } from "../../src/app/passage";
 import { officialName } from "../../src/app/places";
 import { RAIDING } from "../../src/content/captains";
 import { FORAY } from "../../src/content/company";
-import { days as inDays } from "../../src/content/empire-words";
+import { days as inDays, inside } from "../../src/content/empire-words";
 import { captainStrength } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { passCompany } from "../../src/sim/forays";
@@ -23,7 +23,7 @@ function realm() {
   const { islands, regions, ports } = game.world;
   const taken = [...game.domains, ...ports, ...game.holdings].map((d) => d.island);
   const near = regionOf(game, game.home);
-  const free = islands.filter((i) => regions[i.region]?.ring === "inner" && !taken.includes(i.id));
+  const free = islands.filter((i) => regions[i.region]?.ring === "rim" && !taken.includes(i.id));
   const other = free.find((i) => i.region !== near);
   const nobodys = free.find((i) => i !== other && i.id !== game.home);
   if (!other || !nobodys) throw new Error("not enough islands");
@@ -108,7 +108,7 @@ describe("what a captain sees to before going where they are told", () => {
     const said = () => patrolsFor(game, captain).find((p) => p.region === far);
     holding.raid = { lands: game.tick + ticksIn(days - 0.1), strength: 8 };
     expect(said()?.raids).toEqual([
-      `Too far to be in time for the raid on ${officialName(game, other)}.`,
+      `Too far to be in time for the raid on ${inside(officialName(game, other))}.`,
     ]);
     expect(said()?.says).toContain(`There in ${inDays(days)}`);
     expect(said()?.says).toContain("mended first");

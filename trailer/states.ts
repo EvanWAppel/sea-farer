@@ -414,7 +414,9 @@ function clearRun(game: Game, zoom: number, at: Vec): Vec & { heading: number } 
   let least = Number.POSITIVE_INFINITY;
   for (let x = -500; x <= 500; x += 25)
     for (let y = -300; y <= 300; y += 25)
-      for (let heading = 1; heading <= 2.2; heading += 0.1) {
+      // Search the full downward half of the compass. The prevailing
+      // wind can rule out every heading close to due south.
+      for (let heading = 0; heading <= Math.PI; heading += 0.1) {
         const from = { x: town.x - x / zoom, y: town.y - y / zoom };
         const off = Math.hypot(x - at.x, y - at.y);
         // Not into the wind.

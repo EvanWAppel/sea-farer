@@ -10,6 +10,7 @@ import {
 } from "../../src/content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../../src/content/tuning";
 import { dist, TAU, wrap } from "../../src/sim/geometry";
+import { bandOf } from "../../src/sim/regions";
 import { coastRadius, generateWorld, islandById, regionAt, type World } from "../../src/sim/world";
 
 /** Every one here comes from the generator, and none was put there by hand. */
@@ -29,7 +30,16 @@ function faults(world: World): string[] {
   check(new Set(islands.map((i) => i.name)).size === islands.length, "two of one name");
   for (const { id, island, told } of landmarks) {
     const land = islandById(world, island);
-    check(regions[land.region]?.ring === drawn(id).ring, `${id} in the wrong ring`);
+    const sea = regions[land.region];
+    if (!sea) throw Error("missing sea");
+    if (id === "mainland") check(sea.ring === "inner", "mainland outside the inner seas");
+    else {
+      check(sea.ring === "rim" || sea.ring === "deep", `${id} outside rim or deep`);
+      check(
+        drawn(id).band === (sea.ring === "deep" ? "middling" : bandOf(sea)),
+        `${id} in wrong band`,
+      );
+    }
     check(land.name === drawn(id).name, `${id} is called ${land.name}`);
     check(island !== home && !ports.some((p) => p.island === island), `${id} on a harbour`);
     check(!told, `${id} told already`);
@@ -52,7 +62,7 @@ function faults(world: World): string[] {
   for (const a of islands) {
     check(regionAt(world, a).id === a.region, `${a.name} strayed`);
     check(
-      dist(a, { x: 0, y: 0 }) + a.reach <= DISC.radius * DISC.landLimit + 1,
+      dist(a, { x: 0, y: 0 }) + a.reach <= DISC.radius - DISC.landLimit + 1,
       `${a.name} is off`,
     );
     check(Math.max(...a.coast) <= a.reach + 1e-9, `${a.name} is past its reach`);

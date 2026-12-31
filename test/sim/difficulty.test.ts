@@ -4,7 +4,7 @@ import { thePlanet } from "../../src/sim/frozen";
 import { newGame } from "../../src/sim/game";
 import { bandOf, bandOrHub, easyAtHub } from "../../src/sim/regions";
 import { generateWorld, islandById } from "../../src/sim/world";
-import { OLD_BAND } from "../helpers/difficulty";
+import { expectedBand } from "../helpers/difficulty";
 
 describe("a sea's difficulty", () => {
   it("changes band at three and five even in the same ring", () => {
@@ -28,17 +28,19 @@ describe("a sea's difficulty", () => {
     }
   });
 
-  it("matches the old rings on both generated and thawed planets", () => {
+  it("follows the route on both generated and thawed planets", () => {
     for (const world of [generateWorld("bands"), thePlanet().world]) {
       const home = islandById(world, world.home).region;
       for (const region of world.regions) {
         const { id, ring } = region;
         expect(region.difficulty).toBe(
-          id === home ? 0 : { inner: 1, middle: 3, rim: 5, hub: 9 }[ring],
+          ring === "rim"
+            ? Math.min(Math.abs(id - home), 12 - Math.abs(id - home))
+            : { inner: 8, deep: 7, hub: 9 }[ring],
         );
-        expect(bandOf(region)).toBe(ring === "hub" ? "hard" : OLD_BAND[ring]);
-        expect(bandOrHub(region)).toBe(OLD_BAND[ring]);
-        expect(easyAtHub(bandOrHub(region))).toBe(ring === "hub" ? "easy" : OLD_BAND[ring]);
+        expect(bandOf(region)).toBe(ring === "hub" ? "hard" : expectedBand(region));
+        expect(bandOrHub(region)).toBe(ring === "hub" ? "hub" : expectedBand(region));
+        expect(easyAtHub(bandOrHub(region))).toBe(ring === "hub" ? "easy" : expectedBand(region));
       }
     }
   });

@@ -123,7 +123,7 @@ describe("news", () => {
   it("is mostly of the war near anybody who is in one, and the player counts", () => {
     const isWar = (what: NewsId) => what === "war";
     const game = emptyRealm();
-    const [front] = islandsWith(game, "middle", true) as [Island];
+    const [front] = islandsWith(game, "middling", true) as [Island];
     give(game, "bureau", front.id);
     expect(rate(game, front, isWar)).toEqual({ near: 0, far: 0 });
     war(game, "bureau", "salvage");

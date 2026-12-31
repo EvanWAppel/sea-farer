@@ -53,7 +53,7 @@ describe("a bot with as many captains as its level allows", () => {
     const game = atLevel(1);
     anchorHome(game);
     for (const good of GOOD_IDS) game.stores[good] = 60;
-    for (const id of islandsOut(game, "inner").slice(0, CAPTAINS.islands)) hold(game, id);
+    for (const id of islandsOut(game, "easy").slice(0, CAPTAINS.islands)) hold(game, id);
     commission(game, game.home);
     expect(layDown(game, 8)).toMatchObject({ type: "build-ship" });
     while (game.captains.length < mostCaptains(game)) commission(game, game.home);

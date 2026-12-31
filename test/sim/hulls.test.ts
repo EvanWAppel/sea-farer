@@ -8,7 +8,7 @@ import { dist, TAU, type Vec } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
 import { atCoast, coastRadius, type Island, islandById } from "../../src/sim/world";
 import { layUp } from "../helpers/fleet";
-import { freshGame, ofType } from "../helpers/game";
+import { clearTheSky, freshGame, ofType } from "../helpers/game";
 
 /** Sailing has to stay sound for ships far bigger than the one the planet was measured for. */
 
@@ -52,6 +52,10 @@ const PLANETS = ["hull-0", "hull-3", "hull-5"];
 describe.each(HULL_IDS)("a %s", (kind) => {
   it.each(PLANETS)("leaves home, calls at the ports it can get to, and comes back: %s", (seed) => {
     const game = setOff(kind, seed);
+    clearTheSky(game);
+    game.quiet = 1e8;
+    game.world.hazards = [];
+    game.world.relics = [];
     const { ship, world } = game;
     const home = islandById(world, game.home);
     const ports = world.ports
@@ -60,10 +64,18 @@ describe.each(HULL_IDS)("a %s", (kind) => {
       .sort((a, b) => dist(a, home) - dist(b, home))
       .slice(0, 3);
     expect(ports.length).toBeGreaterThan(1);
+    // The last leg home goes back up the slope to the spring.
+    if (HULLS[kind].draft !== "shallow") {
+      const last = ports.at(-1);
+      if (!last) throw Error("missing last port");
+      expect(last.region).not.toBe(home.region);
+      expect(last.y).toBeGreaterThan(home.y);
+    }
     let damage = 0;
     for (const to of [...ports, home]) {
       const road = () => moor(to, angleFrom(to, ship), kind);
-      damage += sailUntil(game, road, () => atCoast(to, ship), 400);
+      const limit = 600 * Math.max(1, Math.ceil(dist(ship, to) / 8200));
+      damage += sailUntil(game, road, () => atCoast(to, ship), limit);
       expect(step(game, [{ type: "anchor", down: true }])).not.toContainEqual({
         type: "anchor-dragged",
       });

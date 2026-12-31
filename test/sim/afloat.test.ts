@@ -39,7 +39,7 @@ function moor(game: Game, island: Island, off = 900): void {
 /** The player moored beside an island of a power's, one of `count` near each other. */
 function nearby(by: PowerId = "bureau", count = 4, seed = "realm") {
   const game = emptyRealm(seed);
-  const [first] = islandsWith(game, "middle", false) as [Island];
+  const [first] = islandsWith(game, "middling", false) as [Island];
   const near = game.world.islands
     .filter((i) => i.region !== 0 && i.id !== game.home)
     .sort((a, b) => dist(a, first) - dist(b, first))
@@ -75,7 +75,7 @@ describe("whose boats they are", () => {
 
   it("is that of the power with the nearest island, for patrols and some traders", () => {
     const { game, first } = nearby("bureau", 3);
-    const [other] = islandsWith(game, "middle", false).sort(
+    const [other] = islandsWith(game, "middling", false).sort(
       (a, b) => dist(b, first) - dist(a, first),
     ) as [Island];
     give(game, "salvage", other.id);
@@ -163,15 +163,15 @@ describe("whose boats they are", () => {
 function outWith(kind: BoatKind, off = 1000, some: Partial<Boat> = {}, ship: Partial<Ship> = {}) {
   const { game, first } = nearby();
   game.domains = game.domains.filter((d) => d.island !== first.id);
-  Object.assign(game.ship, { x: 0, y: 6000, anchored: false });
+  Object.assign(game.ship, { x: 0, y: 0, anchored: false });
   game.world.islands = game.world.islands.map((i) => ({ ...i }));
   // Nothing in the way, and nobody else coming.
   for (const i of game.world.islands) if (dist(i, game.ship) < 4000) i.y -= 5000;
   game.region = regionAt(game.world, game.ship).id;
   const gear: Ship["gear"] = ["muskets", "guns"];
-  const theirs = { x: off, y: 6000, kind: "cutter" as const, hands: 12, gear, ...ship };
+  const theirs = { x: off, y: 0, kind: "cutter" as const, hands: 12, gear, ...ship };
   const boat = addBoat(game, kind, theirs, { flag: "bureau", ...some });
-  boat.bound = { x: off, y: 9000, island: null };
+  boat.bound = { x: off, y: 3000, island: null };
   return { game, boat };
 }
 
@@ -239,7 +239,7 @@ describe("a patrol", () => {
       const { game, boat } = outWith("pirate", 1000, {});
       delete boat.flag;
       if (off !== null)
-        addBoat(game, "patrol", { x: 1000 + off, y: 6000, anchored: true }, { flag: "bureau" });
+        addBoat(game, "patrol", { x: 1000 + off, y: 0, anchored: true }, { flag: "bureau" });
       thinkOnce(game);
       return boat.mood;
     };

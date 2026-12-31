@@ -10,10 +10,30 @@ export const PLAYER_NAME_LENGTH = 40;
 /** How many games the browser keeps. With fewer, whatever is in the last ones would be out of reach. */
 export const PLACES = 5;
 
+export const RADIUS = { rim: 46_500, deep: 28_750, inner: 12_450 };
+/** Fair-weather survey of the approaches between shelves. */
+export const CROSSING = {
+  days: 23,
+  departures: 41,
+  steerEvery: 6,
+  refreshSeconds: 5,
+  nearby: 4000,
+  timeoutSeconds: 1800,
+} as const;
+
 export const DISC = {
-  radius: 16_800,
-  /** No land beyond this share of the radius: past it is only current and edge. */
-  landLimit: 0.88,
+  radius: RADIUS.rim + 5000,
+  /** Water left between land and the edge. */
+  landLimit: 2016,
+  /** Clearances from the edge for the pilot and for choosing a destination. */
+  brink: 2688,
+  /** Close enough to see the fall, with time to turn before the pull begins. */
+  edge: 3360,
+  cautious: 3696,
+  swift: 3024,
+  lull: 336,
+  duel: 2520,
+  survey: 3360,
 };
 
 export type Band = "easy" | "middling" | "hard";
@@ -23,23 +43,22 @@ export const DIFFICULTY = {
   middlingThrough: 4,
   hub: 9,
   home: 0,
-  oldDisc: { inner: 1, middle: 3, rim: 5 },
+  deep: 7,
+  inner: 8,
 } as const;
 
 export const REGIONS = {
   rings: [
-    { ring: "inner", count: 5, at: 0.28 },
-    { ring: "middle", count: 8, at: 0.54 },
-    { ring: "rim", count: 10, at: 0.78 },
+    { ring: "inner", count: 4, turn: 1 / 6 },
+    { ring: "deep", count: 8, turn: -1 / 6 },
+    { ring: "rim", count: 12, turn: 0 },
   ],
-  /** How far in or out of its ring a region can be pushed to make room, as a share of the disc's radius. */
-  give: 0.05,
-  /** How far apart the middles of two regions would like to be: half of it each, and more for a continent's. */
-  room: { usual: 2750, continent: 3300, hub: 1900 },
-  /** Rounds of pushing them apart. */
-  rounds: 80,
+  audible: 3,
+  /** Bring the long diagonal from this rim sea to its deep neighbour into sailing range. */
+  inset: { step: 8, by: 3400 },
   minIslands: 8,
-  maxIslands: 11,
+  maxIslands: 10,
+  deep: [1, 2],
   /** Open water guaranteed between any two coasts, */
   minChannel: 320,
   /** and between two in different regions, which is what makes each region's islands a cluster. */
@@ -59,15 +78,16 @@ export const ISLANDS = {
 } as const;
 
 export const CURRENT = {
-  base: 4.2,
+  base: 14,
   rim: 175,
+  high: 145,
+  width: 16800,
+  fade: [1600, 2600],
   /** Higher keeps the inner sea calm and the edge abrupt. */
   steepness: 12,
-  /** Sideways share, so the sea spirals out instead of running straight. */
-  swirl: 0.35,
   /** An anchor drags in anything faster. */
   anchorLimit: 63,
-};
+} as const;
 
 /** The sea by how deep it is, shallowest first. What each hull can sail is its `draft` in `hulls.ts`. */
 export const DEPTHS = ["shallow", "deep", "ocean"] as const;
@@ -81,17 +101,17 @@ export const SHELF = {
   /** A shelf comes in between its islands no closer than this share of the farthest it gets anywhere. */
   least: 0.6,
   /** A region with next to nothing in it, which only an edited save has, is shallow this far out. */
-  bare: 6000,
+  bare: 18000,
   /** How many points its outline has, and how many to either side each is smoothed over. */
   points: 72,
   smooth: 4,
   /** How far its edge wanders, on top of that. */
   wobble: 60,
-  /**
-   * The ocean begins this far short of the shelves at the rim, but never nearer the hub or farther
-   * from it than these shares of the disc's radius.
-   */
-  ocean: { short: 1500, between: [0.55, 0.68] },
+  ocean: {
+    short: 1500,
+    inner: (RADIUS.inner + RADIUS.deep) / 2,
+    outer: (RADIUS.deep + RADIUS.rim) / 2,
+  },
 } as const;
 
 /**
@@ -127,7 +147,7 @@ export const WIND = {
   min: 0.6,
   max: 1,
   /** Two slow waves turn it: how far in radians, how fast by the day, and over what distance. */
-  swing: { wide: [1.1, 1.3, 7300], quick: [0.7, 2.9, 5500] },
+  swing: { wide: [2.6, 0.55, 17300], quick: [0.7, 2.9, 5500] },
   /** Two more change its strength, by this share of the way from min to max. */
   gust: { wide: [0.3, 2.1, 6400], quick: [0.2, 5.3, 3800] },
 } as const;
@@ -146,6 +166,36 @@ export const SAIL_POWER: readonly (readonly [number, number])[] = [
   [0.66, 0.93],
   [1, 1],
 ];
+
+export const PILOT = {
+  /** Seconds ahead to allow for a loaded ship to turn away from the fall. */
+  turnAway: 6,
+  /** Change sides only for a saving of at least this share of the time left. */
+  saving: 0.7,
+  /** Allow for turns and lost speed on each stretch along the coast. */
+  arcTime: 1.5,
+  headStart: 0.3,
+  /** Range and precision of the search for a pair of balanced tacks. */
+  driftWeight: 4,
+  refinements: 6,
+  /** Leave room for the slower helms when beating along a coast. */
+  closeLook: 300,
+  slowLook: 350,
+  slowTurn: 1,
+  /** At low speed a sluggish helm needs extra warning to get the bow round. */
+  slowSpeed: 20,
+  slowStartLook: 400,
+  crawl: 4,
+  minDrive: 0.3,
+  /** Near the wind, favour a course that can also make good the return tack. */
+  beating: 1,
+  aim: 0.3,
+  /** Units per second lost for each radian of turn. */
+  turnCost: 7,
+  closeTurnCost: 12,
+  tolerance: 0.08,
+  closeTolerance: 0.04,
+};
 
 /** How every ship handles. What differs between hulls is in `hulls.ts`. */
 export const HELM = {
@@ -260,7 +310,7 @@ export const BERTH = {
    * When every side that leans downwind is beside one, it looks all the way round, this far apart
    * in radians: under two degrees, so that a gap a few degrees wide between two sites is found.
    */
-  fine: 0.03,
+  fine: 0.009,
 };
 
 /** How near an island's coast counts as being at it, when anchored. */

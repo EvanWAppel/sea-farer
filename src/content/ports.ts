@@ -6,7 +6,6 @@ import type { Works } from "./fight-words";
 import type { Good, Goods } from "./goods";
 import type { Band } from "./tuning";
 
-type OuterRing = "inner" | "middle" | "rim";
 /** How likely each good is to be drawn. */
 type Chances = Partial<Goods>;
 
@@ -64,9 +63,9 @@ export const PORTS = {
 
 export const PORT_WORDS = {
   title: (island: string) => `Harbour at ${island}`,
-  /** What the place is like, by ring. `harbourLine` chooses. */
+  /** What the place is like, by band. `harbourLine` chooses. */
   harbours: {
-    inner: [
+    easy: [
       "A harbour wall, a bell, and a man who's paid to argue with the bell.",
       "The harbour master has been expecting you, or some other asshole, for a while now.",
       "Moorings are free. The rope sure as shit isn't.",
@@ -75,7 +74,7 @@ export const PORT_WORDS = {
       "There's a line for the harbour office, and nobody at the front of it.",
       "A tidy quay. The sea has been asked to wipe its feet.",
     ],
-    middle: [
+    middling: [
       "They keep extending the quay to reach the sea. The sea keeps leaving. Take a hint.",
       "The lighthouse points inland. Nobody has complained from that direction.",
       "The harbour clock is right. Everything else gets adjusted until it damn well agrees.",
@@ -84,7 +83,7 @@ export const PORT_WORDS = {
       "The harbour was here first. The island was brought in later, to go with it.",
       "All the boats here face the same way. Yours has started to, the little suck-up.",
     ],
-    rim: [
+    hard: [
       "The jetty is tied on. So is the harbour master.",
       "They ask which way you came from, and write down the other one.",
       "The harbour bell rings by itself. Keeping in practice, they say. For what, they don't.",
@@ -93,7 +92,7 @@ export const PORT_WORDS = {
       "The tide goes out here. Nobody likes to ask it about the rest.",
       "There's a visitors' book. Mostly first names, and mostly the same one. Don't sign it.",
     ],
-  } satisfies Record<OuterRing, readonly string[]>,
+  } satisfies Record<Band, readonly string[]>,
   /** Given names of goods, already joined: "timber and ore". */
   makes: (goods: string) => `They're up to their asses in ${goods}. It's cheap.`,
   lacks: (goods: string) => `They're short of ${goods}, and done pretending they aren't.`,
@@ -107,7 +106,7 @@ export const PORT_WORDS = {
 } as const;
 
 /** The line for a harbour: always the same one for the same island. */
-export function harbourLine(ring: OuterRing, island: number): string {
-  const lines = PORT_WORDS.harbours[ring];
+export function harbourLine(band: Band, island: number): string {
+  const lines = PORT_WORDS.harbours[band];
   return lines[island % lines.length] as string;
 }

@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { shelter } from "../../src/bot/shelter";
+import { DISC } from "../../src/content/tuning";
 import type { Command, Game } from "../../src/sim/game";
 import { gameAt, openSea } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
@@ -35,7 +36,7 @@ it("doesn't stop for a storm with somebody after it, or where no anchor holds", 
   game.boats = [{ id: 1, kind: "pirate", ship, mood: "chasing", ...usual }];
   expect(shelter(game, SAIL)).toBe(SAIL);
   game.boats = [];
-  Object.assign(game.ship, { x: 16_000, y: 0 });
-  Object.assign(game.sky.systems[0] ?? {}, { x: 16_000, y: 0 });
+  Object.assign(game.ship, { x: DISC.radius - 800, y: 0 });
+  Object.assign(game.sky.systems[0] ?? {}, { x: DISC.radius - 800, y: 0 });
   expect(shelter(game, SAIL)).toBe(SAIL);
 });

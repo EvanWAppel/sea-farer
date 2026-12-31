@@ -109,8 +109,8 @@ export const HUSH = {
   /** Units a second. */
   pace: 16,
   days: [1, 2.5],
-  /** It wanders between these shares of the disc's radius: near neither home nor the edge. */
-  between: [0.44, 0.74],
+  /** It wanders at least these distances from hub and edge: near neither home nor the edge. */
+  between: [7392, 4368],
 } as const;
 
 export const VISITOR = {
@@ -193,8 +193,8 @@ export const RIM_SEA = {
   clear: { coast: 60, port: 250, other: 120 },
   /** and around a relic, to a coast, a site or another relic. */
   apart: { coast: 260, site: 450, relic: 900 },
-  /** All of it keeps between these shares of the disc's radius. */
-  between: [0.41, 0.88],
+  /** All of it keeps at least these distances from hub and edge. */
+  between: [6888, 2016],
 } as const satisfies {
   hazards: Record<Band, readonly [number, number]>;
   relics: Record<Band, readonly [number, number]>;

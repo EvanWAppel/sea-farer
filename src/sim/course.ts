@@ -52,9 +52,9 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
       const { from } = c.course;
       delete c.course;
       // Rejoin the interrupted leg. The cargo still belongs at the same port of call.
-      const nearest = nearestIsland(game, ship);
+      const nearest = nearestIsland(game, ship, ship);
       setOut(game, c, c.island, nearest);
-      if (c.leg && from !== undefined) c.leg.from = from;
+      if (c.leg && from !== undefined && from !== nearest) c.leg.loaded = from;
       if (boat) {
         boat.bound = null;
         boat.ship.anchored = false;
@@ -105,7 +105,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     game.boats.push(afloat);
   }
   // A diversion during turnround starts at a stop already served.
-  course.from = c.leg?.from ?? c.course?.from ?? c.island;
+  course.from = c.leg?.loaded ?? c.leg?.from ?? c.course?.from ?? c.island;
   c.leg = null;
   c.course = course;
   afloat.bound = null;

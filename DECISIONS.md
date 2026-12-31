@@ -824,3 +824,38 @@ The new disc starts at save version 23. Carrying old planets forward would mean
 keeping the old geography through the redraw. Tell the player to start again
 and leave the save in place, since stable can still open version 22. Later
 changes to the saved state need a migration.
+
+## D-136 · 2026-12-31 · The wind and the passages on the new disc *(Evan's choices, implementation details for review)*
+
+Let the prevailing wind wander all the way round. A fixed prevailing direction
+made the same crossing take two minutes on one side and twelve on the other.
+G2 allows the swing and G3c calls for three to five minutes. Widen and slow
+the long wave together so the wind still changes at the same rate locally.
+Measure the middle crossing over 41 departures in 23 game days.
+
+Give the pilot the next sea as its destination. A short moving target hid
+the risk of a long outward tack. Every helm allows for the current and room
+to turn. On a big coast, reckon the time on both tacks and keep the chosen
+side until it closes or the other saves seven tenths of the remaining time.
+A captain out of sight follows tangents and an arc round the ocean where
+the ship's draft requires it. This keeps the chart, pay and food on the
+same clock without sailing every ship tick by tick. Powers can cross the ocean.
+
+A damaged ship can take longer than the twelve days allowed a fleet. Save
+its pace at departure so a change in its cargo cannot invalidate its arrival
+date. After a diversion, the nearest reachable island starts the new leg.
+Keep the port that loaded the cargo separately so it still gets delivered.
+On a beat to a shore site, aim four hull radii inside working range where
+there is room. The shallows still have to give the ship a clear berth.
+
+Danger follows difficulty. Keep the gentle seas near Arcadia, the rich rim
+landmarks in hard water and the Mainland in the inner ring. An event about
+the fall needs the edge nearby as well as a hard rim sea. Teach the edge
+on approach even at home. Hearsay, hiring and passenger deliveries reach
+28,000 units to cover the next sea.
+
+Of 64 names, Brim Proper scored highest among the 14 that qualified.
+Keep the Reasonable Sea and the name on the chart. At a deep radius of
+29,750 the shortest median was 159.1 seconds. Moving the deep seas in to
+28,750 puts all 36 crossings within the agreed tolerance. See the
+[survey](docs/new-disc-survey.md).

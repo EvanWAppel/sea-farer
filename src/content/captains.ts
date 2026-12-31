@@ -89,7 +89,7 @@ export const CAPTAINS = {
   stays: 8,
   give: 0.5,
   /** Nobody is looked for in ports farther off than this. */
-  near: 7500,
+  near: 28_000,
   /** Coin a day by the hull they command, before habits, and to sign on, as days of that. */
   wage: { skiff: 2, cutter: 3, sloop: 4, brig: 6, frigate: 10, leviathan: 15 },
   signOn: 8,

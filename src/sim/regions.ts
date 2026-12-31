@@ -1,18 +1,16 @@
 import { BONUS_IDS, BONUSES, type BonusId, REGION } from "../content/holdings";
 import type { PowerId } from "../content/powers";
-import { type Band, DIFFICULTY } from "../content/tuning";
+import { type Band, DIFFICULTY, REGIONS } from "../content/tuning";
 import type { Game } from "./state";
 import { type Island, islandById, type Region, type Ring } from "./world";
 
-/** Both drawing and thawing the old disc assign difficulty once home is known. */
+/** Rim ids are consecutive in turnwise order, starting with the spring. */
 export function withDifficulty(region: Omit<Region, "difficulty">, homeRegion: number): Region {
-  const { id, ring } = region;
+  const steps = Math.abs(region.id - homeRegion);
   const difficulty =
-    id === homeRegion
-      ? DIFFICULTY.home
-      : ring === "hub"
-        ? DIFFICULTY.hub
-        : DIFFICULTY.oldDisc[ring];
+    region.ring === "rim"
+      ? Math.min(steps, REGIONS.rings[2].count - steps)
+      : DIFFICULTY[region.ring];
   return { ...region, difficulty };
 }
 
@@ -32,7 +30,7 @@ export function bandOrHubHere({ world, region }: Pick<Game, "world" | "region">)
   return bandOrHub(sea);
 }
 
-/** On the old disc the hub shares easy hulls, cargo, gossip and protection for the unarmed. */
+/** The hub shares easy hulls, cargo, gossip and protection for the unarmed. */
 export const easyAtHub = (waters: BandOrHub): Band => (waters === "hub" ? "easy" : waters);
 
 /** What controlling this region gives. It belongs to the planet, not to chance. */

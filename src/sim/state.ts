@@ -251,7 +251,12 @@ export interface Captain {
 }
 
 /** A way between two islands, and the ticks somebody left and gets there. */
-export type Leg = Pick<Fleet, "from" | "left" | "lands">;
+export type Leg = Pick<Fleet, "from" | "left" | "lands"> & {
+  /** World units per day at departure, before eating into the cargo. */
+  pace?: number;
+  /** The cargo's origin, if a diversion brought the ship to another island. */
+  loaded?: number;
+};
 
 export interface Manifest {
   out: readonly Good[];

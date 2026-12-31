@@ -295,6 +295,7 @@ describe("changing ships", () => {
     const game = gameAtHome();
     const home = islandById(game.world, game.home);
     game.ship.x = home.x + coastRadius(home, 0) + 150;
+    game.ship.y = home.y;
     game.ship.heading = 2;
     game.work = { site: 0, progress: 0.5 };
     const { x, y } = game.ship;
@@ -627,7 +628,9 @@ describe("losing the ship you are in", () => {
     // At one a skiff could get home from.
     const { game } = gameAtYard();
     const { region } = islandById(game.world, game.home);
-    const { id: island } = emptyIslands(game).find((i) => i.region === region) as Island;
+    const { id: island } = emptyIslands(game).find(
+      (i) => i.region === region && !game.holdings.some((h) => h.island === i.id),
+    ) as Island;
     hold(game, island, { buildings: ["harbour", "yard"] });
     anchorBy(game, islandById(game.world, island));
     game.people = crew("cook", "pilot");

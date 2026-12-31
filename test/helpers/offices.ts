@@ -20,7 +20,7 @@ export const idle: Partial<Holding> = {
 export function region(coin = 1000, some: Partial<Holding> = guarded, count: number = REGION.hold) {
   const game = bareGame();
   // Every tick a fresh one, or the first day would be over at once.
-  const islands = islandsOut(game, "inner");
+  const islands = islandsOut(game, "easy");
   const holdings = islands.slice(0, count).map((id) => hold(game, id, some));
   const [seat, ...others] = holdings as [Holding, Holding, ...Holding[]];
   seat.buildings.push("office");
@@ -40,7 +40,7 @@ export function tended(...given: Parameters<typeof region>) {
 export function realm(regions: number): Game {
   const game = bareGame();
   const outer = game.world.regions.filter(
-    (r) => r.ring !== "hub" && r.id !== regionOf(game, game.home),
+    (r) => r.ring === "rim" && r.id !== regionOf(game, game.home),
   );
   for (const { id } of outer.slice(0, regions)) {
     const near = game.world.islands.filter((i) => i.region === id).slice(0, REGION.hold);

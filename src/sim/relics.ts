@@ -34,10 +34,10 @@ export function makeRelics(
   const { apart, between } = RIM_SEA;
   const relics: Relic[] = [];
   const isClear = (at: Vec, region: number) => {
-    const out = Math.hypot(at.x, at.y) / DISC.radius;
+    const out = Math.hypot(at.x, at.y);
     return (
       out >= between[0] &&
-      out <= between[1] &&
+      out <= DISC.radius - between[1] &&
       regionAt(land, at).id === region &&
       land.islands.every((i) => dist(i, at) - i.reach >= apart.coast) &&
       land.sites.every((s) => dist(s, at) >= apart.site) &&

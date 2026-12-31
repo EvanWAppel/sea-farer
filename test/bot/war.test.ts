@@ -28,7 +28,7 @@ function crowded(strength = 5): { game: Game; me: Landlord; theirs: number[] } {
   Object.assign(game, { coin: 2000 });
   for (const land of game.world.islands) land.seen = true;
   const [first, second, next] = game.world.regions
-    .filter((r) => r.ring !== "hub" && r.id !== regionOf(game, game.home))
+    .filter((r) => r.ring === "rim" && r.id !== regionOf(game, game.home))
     .map((r) => r.id) as [number, number, number];
   for (const region of [first, second])
     for (const [i, id] of islandsIn(game, region).slice(0, REGION.hold).entries())
@@ -76,7 +76,7 @@ describe("whether to go to war", () => {
       const away = (region: number) => dist(game.world.regions[region] as Region, home);
       const its = regionOf(game, theirs[0] as number);
       const [last] = game.world.regions
-        .filter((r) => r.ring === "middle" && r.id !== its)
+        .filter((r) => r.ring === "rim" && r.id !== its)
         .sort((a, b) => away(b.id) - away(a.id));
       for (const d of game.domains) {
         const region = regionOf(game, d.island);

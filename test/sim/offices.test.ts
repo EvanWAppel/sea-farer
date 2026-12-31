@@ -43,7 +43,7 @@ describe("building an office", () => {
   /** At anchor beside the first of so many islands held in one region, with the goods for an office. */
   function ready(count: number) {
     const game = bareGame();
-    const islands = islandsOut(game, "inner");
+    const islands = islandsOut(game, "easy");
     const holdings = islands.slice(0, count).map((id) => hold(game, id));
     const [first] = holdings as [Holding];
     anchorBy(game, islandById(game.world, first.island));
@@ -137,7 +137,7 @@ describe("a region with an open office", () => {
 
   it("does nothing for an island anywhere else", () => {
     const { game } = tended();
-    const far = islandsOut(game, "middle")
+    const far = islandsOut(game, "middling")
       .slice(0, REGION.hold)
       .map((id) => hold(game, id));
     pass(game, STABILITY.lately + 1);
@@ -252,7 +252,7 @@ describe("paying for an office", () => {
 
   it("a second one takes a day's pay for both", () => {
     const { game } = tended(1000, idle);
-    const far = islandsOut(game, "middle")
+    const far = islandsOut(game, "middling")
       .slice(0, REGION.hold)
       .map((i) => hold(game, i));
     (far[0] as Holding).buildings.push("office");
@@ -302,7 +302,7 @@ describe("paying for an office", () => {
     const paid = payLasts(game);
     expect(paid).toBeLessThan(300 / OFFICE.coin);
     game.captains = [];
-    const [island] = islandsOut(game, "rim");
+    const [island] = islandsOut(game, "hard");
     hold(game, island as number);
     game.world.ports = newGame("upkeep").world.ports.slice(0, 1);
     Object.assign(game.world.ports[0] ?? {}, { island });
@@ -377,7 +377,7 @@ describe("an office that stops", () => {
     pass(game, 0.2);
     const from = game.tick;
     // Beside it, one that the player has really just left, with as much to eat.
-    const twin = hold(game, islandsOut(game, "inner")[REGION.hold] as number, {
+    const twin = hold(game, islandsOut(game, "easy")[REGION.hold] as number, {
       ...{ garrison: left.garrison, stability: left.stability, visited: left.visited },
       ...{ meal: left.meal, since: left.since, warned: left.warned },
     });

@@ -192,7 +192,7 @@ describe("Session", () => {
     const s = new Session(openSea(newGame("warn")));
     const told = (text: string) => s.notices.filter((n) => n.text === text).length;
     // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
-    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.ship, { x: DISC.radius - 2016, y: 0, anchored: true });
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
     play(s, 1);
@@ -202,7 +202,7 @@ describe("Session", () => {
     expect(s.notices).toEqual([]);
 
     // Farther out the anchor has nothing to hold, so it must not be the advice.
-    Object.assign(s.game.ship, { x: DISC.radius * 0.95, y: 0 });
+    Object.assign(s.game.ship, { x: DISC.radius - 840, y: 0 });
     play(s, 1);
     expect([s.adrift, told(NOTICE.rim.lost)]).toEqual([NOTICE.rim.lost, 1]);
     Object.assign(s.game.ship, { x: 2500, y: 0 });
@@ -447,7 +447,7 @@ describe("pointing out islands on the chart", () => {
     noPowers(s.game);
     Object.assign(s.game.world, { sites: [], ports: [], landmarks: [], hazards: [], relics: [] });
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
-    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.ship, { x: DISC.radius - 2016, y: 0, anchored: true });
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
     s.pointOut([1]);
@@ -532,7 +532,7 @@ describe("the rim warning", () => {
     const s = new Session(freshGame(seed));
     const { ship, world } = s.game;
     const out = (windOff * 1.7) % 6.28;
-    const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };
+    const at = { x: Math.cos(out) * (DISC.radius - 5040), y: Math.sin(out) * (DISC.radius - 5040) };
     Object.assign(ship, at, {
       heading: out,
       anchored: false,
@@ -592,7 +592,7 @@ describe("the rim warning", () => {
     noPowers(s.game);
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     const put = (share: number, inward: boolean) => {
-      const at = { x: DISC.radius * share, y: 0 };
+      const at = { x: DISC.radius - 16800 * (1 - share), y: 0 };
       Object.assign(s.game.ship, at, { anchored: false, sail: 2, speed: 100 });
       s.game.ship.heading = inward ? Math.PI : 0;
       // The wind that helps, whichever way it is going.

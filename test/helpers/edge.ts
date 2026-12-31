@@ -1,6 +1,7 @@
 import type { BeastKind, HazardKind, RelicKind } from "../../src/content/rim";
 import { SITES } from "../../src/content/tuning";
 import { type Game, newGame } from "../../src/sim/game";
+import { bandOrHub } from "../../src/sim/regions";
 import type { Relic } from "../../src/sim/relics";
 import type { Hazard } from "../../src/sim/rim";
 import type { Site } from "../../src/sim/sites";
@@ -10,15 +11,17 @@ import { calmWind, openSea } from "./game";
 let blank: string | null = null;
 
 /** Open water in the middle of a region at the rim, or another ring, with nothing in it and nobody about. */
-export function outThere(ring: "inner" | "middle" | "rim" = "rim"): Game {
+export function outThere(ring: "easy" | "middling" | "hard" = "hard"): Game {
   blank ??= JSON.stringify(calmWind(openSea(newGame("edge"))));
   const game = JSON.parse(blank) as Game;
   const { world, ship } = game;
   Object.assign(world, { hazards: [], relics: [] });
   Object.assign(game, { boats: [], beasts: [], quiet: 7000 });
-  const region = world.regions.find((r) => r.ring === ring);
+  const region = world.regions.find((r) => r.ring === "rim" && bandOrHub(r) === ring);
   if (!region) throw new Error(`no region in the ${ring} ring`);
-  const { x, y } = region;
+  // Leave room for a chase and a turn away from land before the fall.
+  const x = region.x * 0.95,
+    y = region.y * 0.95;
   Object.assign(ship, { x, y, heading: 0, speed: 0, turn: 0, sail: 0, anchored: false });
   game.region = region.id;
   return game;

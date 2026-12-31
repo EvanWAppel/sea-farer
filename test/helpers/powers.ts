@@ -1,12 +1,14 @@
 import { POWER_IDS, type PowerId } from "../../src/content/powers";
+import type { Band } from "../../src/content/tuning";
 import type { Game } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
-import { landOf } from "../../src/sim/regions";
+import { bandOrHub, landOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import { think } from "../../src/sim/schemes";
 import type { Domain, Fleet, GameEvent, Power } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
-import type { Island, Ring } from "../../src/sim/world";
+import type { Island } from "../../src/sim/world";
+import { seaOf } from "../helpers/difficulty";
 import { freshGame, noPowers } from "./game";
 
 /** A planet where nobody has anything yet, well into the game, with everybody of one mind. */
@@ -36,13 +38,13 @@ export function war(game: Game, a: PowerId, b: PowerId): void {
   powerOf(game, b).wars.push(a);
 }
 
-/** Islands in a ring, away from the player's home region, with a harbour or without. */
-export function islandsWith(game: Game, ring: Ring, port: boolean): Island[] {
+/** Islands in a difficulty band, away from the player's home region, with a harbour or without. */
+export function islandsWith(game: Game, ring: Band, port: boolean): Island[] {
   const { regions, islands, ports } = game.world;
   const home = landOf(game, game.home).region;
   return islands.filter(
     (i) =>
-      regions[i.region]?.ring === ring &&
+      bandOrHub(seaOf(regions, i.region)) === ring &&
       i.region !== home &&
       ports.some((p) => p.island === i.id) === port,
   );

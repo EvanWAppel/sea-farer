@@ -1,0 +1,148 @@
+# T-N03 · A survey of the new disc
+
+Of 64 candidates, 14 met every limit. **Brim Proper** scored highest (64).
+Its narrowest gap from home measures 15,416 units, and the narrowest anywhere
+measures 8,983. The limits are 10,000 and 8,000 respectively. A sloop can
+reach the other eleven rim seas. The name on the chart stays Brim Adjacent Again.
+
+## Sailing times
+
+**32 of 36** outward medians fall between 180 and 300 seconds. The other
+four are within the agreed 15 seconds. Strait of Borrowed Weather to The Long
+Pause takes 178.2 seconds, Thursday Water to The Damp Quarter 173.0 and The
+Audible Edge to Gulf of Second Opinions 172.2. The Reasonable Sea to The Last
+Dry Thought takes 301.7. The four hub routes are for information only.
+
+Run `pnpm planets 64 3` for the shortlist and `node scripts/crossings.mjs` for
+the frozen planet. To survey a generated planet, pass its name to the script.
+The table gives game seconds. P90 is the 37th time in order, where the slowest
+tenth begins. A loss or a crossing still unfinished after 30 minutes counts
+as infinite, so it stays in the sample.
+
+The pilot starts on the shelf edge facing the next sea and stops on first entering
+its shelf. Each pair comes from the planet survey's neighbour test, sailing toward
+the higher difficulty. There are 41 starts spread evenly over 23 game days,
+a little over two swings of the prevailing wind. The pilot steers every six ticks
+for the centre of the next sea. It allows six seconds to turn away before a
+tack would take it within 2,688 units of the edge, current included. Ships
+have their minimum crew, starting supplies and full repair. Wind and current
+act normally. The measure leaves out storms, encounters and wear, and lets
+the cutter cross deep water in advance of T-N04.
+
+| From | To | Ship | Median | P90 |
+| --- | --- | --- | ---: | ---: |
+| The Reasonable Sea | Sea of Final Notices | cutter | 244.1 | 506.6 |
+| Sea of Final Notices | What the Tide Kept | sloop | 256.6 | 499.3 |
+| What the Tide Kept | The Patient Water | sloop | 270.1 | 451.0 |
+| The Patient Water | The Unlit Engine | sloop | 208.7 | 404.3 |
+| The Unlit Engine | The Long Downward | sloop | 219.1 | 366.6 |
+| Where It Goes | The Place It Breathes Out | sloop | 244.1 | 593.9 |
+| The Long Downward | The Place It Breathes Out | sloop | 276.8 | 366.9 |
+| It Knows the Way | Where It Goes | sloop | 227.7 | 447.5 |
+| The Audible Edge | It Knows the Way | sloop | 249.6 | 441.1 |
+| Nobody's Turn | The Audible Edge | sloop | 216.1 | 380.6 |
+| The Last Dry Thought | Nobody's Turn | sloop | 228.7 | 444.8 |
+| The Reasonable Sea | The Last Dry Thought | cutter | 301.7 | 429.4 |
+| What the Tide Kept | Thursday Water | frigate | 232.0 | 374.2 |
+| Sea of Final Notices | Thursday Water | frigate | 282.0 | 495.0 |
+| The Unlit Engine | The Unminuted Deep | frigate | 255.0 | 588.0 |
+| The Patient Water | The Unminuted Deep | frigate | 213.6 | 357.9 |
+| The Long Downward | Sound of Someone Else | frigate | 246.1 | 599.5 |
+| The Unlit Engine | Sound of Someone Else | frigate | 222.0 | 381.6 |
+| Where It Goes | The Leaning Sea | frigate | 278.3 | 997.3 |
+| The Place It Breathes Out | The Leaning Sea | frigate | 226.5 | 544.8 |
+| It Knows the Way | Waters Previously Mentioned | frigate | 208.8 | 613.9 |
+| Where It Goes | Waters Previously Mentioned | frigate | 268.9 | 839.0 |
+| Nobody's Turn | Gulf of Second Opinions | frigate | 258.9 | 463.0 |
+| The Audible Edge | Gulf of Second Opinions | frigate | 172.2 | 556.4 |
+| The Last Dry Thought | Bay of Accepted Losses | frigate | 220.9 | 398.8 |
+| Nobody's Turn | Bay of Accepted Losses | frigate | 268.5 | 607.6 |
+| The Reasonable Sea | Strait of Borrowed Weather | frigate | 227.0 | 395.5 |
+| Sea of Final Notices | Strait of Borrowed Weather | frigate | 281.4 | 472.4 |
+| The Unminuted Deep | The Damp Quarter | frigate | 241.2 | 386.6 |
+| Thursday Water | The Damp Quarter | frigate | 173.0 | 371.6 |
+| The Leaning Sea | Lower Paperwork | frigate | 221.5 | 653.3 |
+| Sound of Someone Else | Lower Paperwork | frigate | 275.7 | 445.1 |
+| Gulf of Second Opinions | Sea of Adequate Tranquility | frigate | 192.5 | 399.4 |
+| Waters Previously Mentioned | Sea of Adequate Tranquility | frigate | 188.4 | 604.9 |
+| Strait of Borrowed Weather | The Long Pause | frigate | 178.2 | 341.4 |
+| Bay of Accepted Losses | The Long Pause | frigate | 192.7 | 408.7 |
+| The Long Pause | The Middle of Things | leviathan | 150.5 | 304.7 |
+| Sea of Adequate Tranquility | The Middle of Things | leviathan | 139.8 | 451.5 |
+| Lower Paperwork | The Middle of Things | leviathan | 197.5 | 571.1 |
+| The Damp Quarter | The Middle of Things | leviathan | 184.9 | 376.4 |
+
+## Rim passages both ways
+
+With eight departures on each of the 24 directed passages, both hulls finished
+all 192 shelf crossings apiece. A second check went from island to island.
+All 384 voyages finished and none came within 1,600 units of the edge.
+These times are in minutes and include the sail across the shelves.
+
+| Ship | Outward median | Outward P90 | Homeward median | Homeward P90 |
+| --- | ---: | ---: | ---: | ---: |
+| Sloop | 5.3 | 9.0 | 5.6 | 11.7 |
+| Frigate | 5.8 | 9.3 | 6.1 | 12.7 |
+
+## Distances
+
+Rim neighbours are about 24,000 units apart, up from about 8,200. Most ranges
+between seas triple. A power needs to reach the next sea from an island it
+already holds. Its reach covers the 24,070 units between centres plus about
+900 for a start or finish away from the centre. Hearsay, hiring and passenger
+deliveries allow nearly 4,000 units beyond the next centre. Rivalries, tribute
+and local news depend on how close the two parties are within those waters.
+
+| Measure | Before | Now |
+| --- | ---: | ---: |
+| Disc radius | 16,800 | 51,500 |
+| Rim centres | 13,104 nominal | 46,500, with The Unlit Engine at 43,100 |
+| Middle, now deep, centres | 9,072 nominal | 28,750 |
+| Inner centres | 4,704 nominal | 12,450 |
+| Ocean boundary from hub | 55–68% of radius, one line | 20,600 and 37,625 |
+| Shelf fallback on a cleared map | 6,000 | 18,000 |
+| Power separation from home | 6,500 | 19,500 |
+| Power reach | 5,500 | 25,000 |
+| Rivalry proximity | 3,200 | 9,600 |
+| Tribute demand proximity | 5,500 | 16,500 |
+| War news at a port | 1,800 | 5,400 |
+| Power news within earshot | 3,200 | 9,600 |
+| Trader hearsay | 7,000 | 28,000 |
+| Ports checked for crew or captains | 7,500 | 28,000 |
+| Passenger delivery | 3,000–8,000 | 9,000–28,000 |
+| Engine delivery | 4,000–10,000 | 12,000–30,000 |
+| Planet search grid spacing | 400 | 1,000 |
+| Minimum home gap | 1,250 | 10,000 |
+| Minimum gap anywhere | 1,100 | 8,000 |
+| Empty water scoring range | 2,800–2,000 | 13,500–11,000 |
+| Hub gap scoring range | 1,640–1,920 | 42,000–46,000 |
+| Nearest power scoring range | 6,500–8,000 | 30,000–47,000 |
+| Wide wind wave, spatial scale | 7,300 | 17,300 |
+
+The next table converts old positions measured from the hub into clearances
+from the edge. The fall uses the old 16,800-unit scale and exponent 12. Its
+strength tapers to zero between 1,600 and 2,600 units inland. The underlying
+current starts at the Reasonable Sea and reaches 14 units per second opposite it.
+
+| Measure | Before, share of old radius | Now, units from edge |
+| --- | ---: | ---: |
+| Land, story places, battle and escort limits | 0.88 | 2,016 |
+| Traffic destinations and ordinary bot trips | 0.78 | 3,696 |
+| Faster bot trips | 0.82 | 3,024 |
+| Duel positions | 0.85 | 2,520 |
+| Survey of empty water, edge lesson and events at the fall | 0.80 | 3,360 |
+| Pilot and campaign turn back | 0.84 | 2,688 |
+| Bot checks for a lull | 1.02 times distance out | 336 farther out |
+| Distant boats and fleet appearances | 0.90 | 1,680 |
+| Visible boats | 0.97 | 504 |
+| Hush | 0.44–0.74 | 7,392 from hub, 4,368 from edge |
+| Hazards and relics | 0.41–0.88 | 6,888 from hub, 2,016 from edge |
+
+Local distances stay in world units. Island and site sight stay at 1,500 and
+750, boat and fleet sight at 2,000, boat appearances at 2,100–5,200, and
+boat disappearance by distance at 7,500. Storm radii stay at 700–1,600 and
+cloud radii at 700–1,800. Landing and site reach stay at 190. Berths retain
+50 units off the coast, a 3,000-unit look ahead and 750 units of clear water.
+The angular search step shrinks from 0.03 to 0.009 radians to find narrow
+gaps on the fixed coast. Island sizes, channels, hazard radii, battle and
+formation distances, and rates per mile stay as they were.

@@ -74,11 +74,19 @@ export function seatPowers(
   const powers = POWER_IDS.map((id): Power => {
     const { ring, islands, coin, walls } = POWERS[id];
     const given = realms?.[id].map((island) => islandById(world, island));
-    const places = [...free].filter((i) => outerRing(game, i.region) === ring);
+    const places = [...free].filter(
+      (i) =>
+        outerRing(game, i.region) === ring &&
+        outerBand(game, i.region) === "hard" &&
+        !seats.some((s) => s.region === i.region),
+    );
     const seat = given ? (given[0] ?? null) : seatFor(rng, places, [home, ...seats]);
     if (seat) seats.push(seat);
     const nearest = (to: Island) =>
-      [...free].sort((a, b) => dist(a, to) - dist(b, to)).slice(0, islands);
+      [...free]
+        .filter((i) => i.region === to.region)
+        .sort((a, b) => dist(a, to) - dist(b, to))
+        .slice(0, islands);
     const near = given ?? (seat ? nearest(seat) : []);
     for (const island of near) {
       free.delete(island);

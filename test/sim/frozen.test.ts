@@ -39,7 +39,7 @@ describe("keeping a planet", () => {
   });
 
   it("is refused for one that breaks a limit", () => {
-    expect(() => dataOf("Colander Proper Again")).toThrow("breaks wreck");
+    expect(() => dataOf("test")).toThrow("breaks seats");
   });
 });
 

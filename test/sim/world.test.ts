@@ -12,27 +12,32 @@ describe("the disc", () => {
     expect(generateWorld("brim")).not.toEqual(generateWorld("brine"));
   });
 
-  it("has 24 regions in rings around one hub", () => {
+  it("has 25 regions in rings around one hub", () => {
     const { regions } = generateWorld("rings");
     const count = (ring: string) => regions.filter((r) => r.ring === ring).length;
-    expect(regions).toHaveLength(24);
-    expect([count("hub"), count("inner"), count("middle"), count("rim")]).toEqual([1, 5, 8, 10]);
+    expect(regions).toHaveLength(25);
+    expect([count("hub"), count("inner"), count("deep"), count("rim")]).toEqual([1, 4, 8, 12]);
   });
 
   it.each(SEEDS)("is well formed: %s", (seed) => {
     const world = generateWorld(seed);
     const { islands, regions } = world;
-    expect(islands.length).toBeGreaterThanOrEqual(185);
-    expect(islands.length).toBeLessThanOrEqual(254);
+    expect(islands.length).toBeGreaterThanOrEqual(137);
+    expect(islands.length).toBeLessThanOrEqual(175);
 
     for (const region of regions) {
       const own = islands.filter((i) => i.region === region.id);
       if (region.ring === "hub") expect(own).toHaveLength(1);
-      else expect(own.length).toBeGreaterThanOrEqual(REGIONS.minIslands);
+      else {
+        const [least, most] =
+          region.ring === "deep" ? REGIONS.deep : [REGIONS.minIslands, REGIONS.maxIslands];
+        expect(own.length).toBeGreaterThanOrEqual(least);
+        expect(own.length).toBeLessThanOrEqual(most);
+      }
     }
     for (const a of islands) {
       expect(regionAt(world, a).id).toBe(a.region);
-      expect(dist(a, { x: 0, y: 0 }) + a.reach).toBeLessThan(DISC.radius * DISC.landLimit + 1);
+      expect(dist(a, { x: 0, y: 0 }) + a.reach).toBeLessThan(DISC.radius - DISC.landLimit + 1);
       expect(Math.max(...a.coast)).toBeLessThanOrEqual(a.reach + 1e-9);
       expect(Math.min(...a.coast)).toBeGreaterThan(20);
       // One assertion on the tightest gap: an expect per pair is a million of them.
@@ -44,7 +49,7 @@ describe("the disc", () => {
     expect(new Set(regions.map((r) => r.name)).size).toBe(regions.length);
 
     const home = islands.find((i) => i.id === world.home);
-    expect(home && regions[home.region]?.ring).toBe("inner");
+    expect(home && regions[home.region]?.ring).toBe("rim");
   });
 
   it("coastRadius follows the coast smoothly all the way round", () => {
@@ -75,7 +80,7 @@ describe("the disc", () => {
   });
 
   it("is drawn again if there is no room for its continents, and given up in the end", () => {
-    const usual = generateWorld("again");
+    const usual = generateWorld("bands");
     /** How much bigger than any other island a continent has to be, by how often it has been asked. */
     const asking = (over: (asked: number) => number) => {
       let asked = 0;
@@ -84,14 +89,14 @@ describe("the disc", () => {
     const { over } = CONTINENT;
     try {
       asking((asked) => (asked === 0 ? 1000 : over));
-      const other = generateWorld("again");
+      const other = generateWorld("bands");
       expect(other.islands).not.toEqual(usual.islands);
       expect(other.landmarks).toHaveLength(usual.landmarks.length);
       asking(() => 1000);
-      expect(() => generateWorld("again")).toThrow("no land fits on again");
+      expect(() => generateWorld("bands")).toThrow("no land fits on bands");
     } finally {
       Object.defineProperty(CONTINENT, "over", { value: over, configurable: true });
     }
-    expect(generateWorld("again")).toEqual(usual);
+    expect(generateWorld("bands")).toEqual(usual);
   });
 });

@@ -14,10 +14,10 @@ import { AT_SEA } from "../../src/content/captain-words";
 import { GOODS, type Good } from "../../src/content/goods";
 import { NEWS, type NewsId } from "../../src/content/powers";
 import { type Game, newGame, obey } from "../../src/sim/game";
-import { landOf } from "../../src/sim/regions";
+import { bandOrHub, landOf } from "../../src/sim/regions";
 import type { Boat } from "../../src/sim/state";
 import { command } from "../helpers/captains";
-import { OLD_BAND } from "../helpers/difficulty";
+import { seaOf } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { gameInPort } from "../helpers/ports";
 
@@ -79,12 +79,12 @@ describe("what is said alongside", () => {
     const game = alongside("trader");
     const { regions } = game.world;
     const inRing = (ring: string) => {
-      game.region = regions.findIndex((r) => r.ring === ring);
+      game.region = regions.findIndex((r) => bandOrHub(r) === ring);
       return heard(game, gossipLine);
     };
     const { gossip } = MEETING_WORDS;
-    for (const ring of ["inner", "middle", "rim"] as const)
-      expect(inRing(ring)).toEqual(new Set(gossip[OLD_BAND[ring]]));
+    for (const ring of ["easy", "middling", "hard"] as const)
+      expect(inRing(ring)).toEqual(new Set(gossip[ring]));
     expect(inRing("hub")).toEqual(new Set(gossip.easy));
   });
 
@@ -105,7 +105,9 @@ describe("what is said alongside", () => {
 
   it("says so of a place across water too deep for the ship, and which hull it takes", () => {
     const game = alongside("trader");
-    const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "rim");
+    const far = game.world.islands.find(
+      (i) => bandOrHub(seaOf(game.world.regions, i.region)) === "hard",
+    );
     if (!far) throw new Error("no land at the rim");
     const news = { what: "blight", good: "fibre", times: 1.8 } as const;
     const lines = (island: number) => [

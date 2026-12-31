@@ -389,8 +389,8 @@ const HAZARD_BEDS: Record<HazardKind, (hazard: Hazard, near: number, game: Game)
 /** The sea leaving over the edge, as a share of the fastest it goes anywhere. */
 function pullAt(game: Game): number {
   const { x, y } = currentAt(game.world, game.ship);
-  const most = (CURRENT.base + CURRENT.rim) * Math.hypot(1, CURRENT.swirl);
-  return share((Math.hypot(x, y) * currentShare(game, game.ship)) / most);
+  const fall = Math.max(0, Math.hypot(x, y) - CURRENT.base);
+  return share((fall * currentShare(game, game.ship)) / CURRENT.rim);
 }
 
 /** How the sea sounds from here. */

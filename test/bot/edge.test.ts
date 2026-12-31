@@ -8,7 +8,7 @@ import { addHazard, outThere } from "../helpers/edge";
 // `node scripts/edge.mjs` measures what trips to the rim pay.
 describe("the bot and the hazards", () => {
   it("steers round one it knows about, on the side it is nearer to", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const { ship } = game;
     const to = { x: ship.x + 3000, y: ship.y };
     const hazard = addHazard(game, "light", 1500, 200);
@@ -23,16 +23,16 @@ describe("the bot and the hazards", () => {
     const game = outThere();
     const { ship } = game;
     // Due east of the middle, sailing south, with the hazard a little nearer home than its way.
-    Object.assign(ship, { x: DISC.radius * 0.75, y: -1500 });
+    Object.assign(ship, { x: DISC.radius - 4200, y: -1500 });
     const to = { x: ship.x, y: 1500 };
     const hazard = addHazard(game, "light", -100, 1500);
     const by = wayRound(game, to);
     expect(by.x).toBeLessThan(hazard.x);
-    expect(Math.hypot(by.x, by.y)).toBeLessThan(DISC.radius * 0.78);
+    expect(Math.hypot(by.x, by.y)).toBeLessThan(DISC.radius - 3696);
   });
 
   it("goes straight if there is nothing in the way, or if it is where it is going", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const { ship } = game;
     const to = { x: ship.x + 3000, y: ship.y };
     addHazard(game, "light", 1500, 900);
@@ -43,7 +43,7 @@ describe("the bot and the hazards", () => {
   });
 
   it("doesn't work inside one", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const { x, y } = game.ship;
     const at = {
       region: game.region,

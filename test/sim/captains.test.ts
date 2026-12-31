@@ -447,7 +447,7 @@ describe("an offer from somebody else", () => {
   /** A captain with little left to keep them, and one power that would like a word. */
   function wavering(view = -10, loyalty = 10) {
     const { game } = archipelago(1);
-    const seat = islandsWith(game, "rim", false)[0]?.id as number;
+    const seat = islandsWith(game, "hard", false)[0]?.id as number;
     const domain = give(game, "salvage", seat, 4);
     for (const power of game.powers) power.view = 50;
     powerOf(game, "salvage").terms.kind = "neutral";

@@ -17,7 +17,13 @@ describe("what the panels say", () => {
     game.trades = [...trades];
     const promised = foodDays(game);
     game.nextEvent = 1e9;
-    while (!game.ship.hungry) step(game, []);
+    // An encounter pauses the clock until someone answers it.
+    game.quiet = game.nextEvent;
+    while (!game.ship.hungry) {
+      const before = game.tick;
+      step(game, []);
+      if (game.tick === before) throw Error("clock stopped before the next meal");
+    }
     const lasted = game.tick / TICKS_PER_SECOND / DAY_SECONDS;
     // The crew goes hungry when the next meal is due and isn't there: up to one meal later.
     expect(lasted).toBeGreaterThanOrEqual(promised - 0.02);

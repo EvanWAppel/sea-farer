@@ -91,7 +91,13 @@ export function anchorHome(game: Game): void {
 
 /** The first site of a kind out in the world: not one of home's own, which never mind being worked. */
 export function siteOf(game: Game, kind: SiteKind): Site {
-  const site = game.world.sites.find((s) => s.kind === kind && !s.home);
+  const site = game.world.sites
+    .filter((s) => s.kind === kind && s.region !== islandById(game.world, game.home).region)
+    .sort(
+      (a, b) =>
+        (game.world.regions[a.region]?.difficulty ?? 0) -
+        (game.world.regions[b.region]?.difficulty ?? 0),
+    )[0];
   if (!site) throw new Error(`no ${kind} on this planet`);
   return site;
 }
