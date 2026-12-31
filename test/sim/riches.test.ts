@@ -2,10 +2,12 @@ import { describe, expect, it } from "vitest";
 import { SITES, UNEASE } from "../../src/content/tuning";
 import { newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
+import { bandOrHub } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { enrich, isRich, type Site } from "../../src/sim/sites";
 import { generateWorld } from "../../src/sim/world";
+import { seaOf } from "../helpers/difficulty";
 import { outThere } from "../helpers/edge";
 import { ofType, run } from "../helpers/game";
 
@@ -30,14 +32,14 @@ describe("rich sites", () => {
 
   it("hold four to six times what a site near home does, of something worth having", () => {
     for (const { sites, regions } of worlds) {
-      const ringOf = (s: Site) => regions[s.region]?.ring;
-      const inner = mean(sites.filter((s) => ringOf(s) === "inner").map((s) => s.max));
-      const rich = sites.filter((s) => isRich(s) && ringOf(s) === "rim");
+      const ringOf = (s: Site) => bandOrHub(seaOf(regions, s.region));
+      const inner = mean(sites.filter((s) => ringOf(s) === "easy").map((s) => s.max));
+      const rich = sites.filter((s) => isRich(s) && ringOf(s) === "hard");
       const times = mean(rich.map((s) => s.max)) / inner;
       expect(times).toBeGreaterThan(4);
       expect(times).toBeLessThan(6);
       for (const s of rich) expect(["glow", "wreck"]).toContain(s.kind);
-      expect(sites.some((s) => ringOf(s) === "inner" && isRich(s))).toBe(false);
+      expect(sites.some((s) => ringOf(s) === "easy" && isRich(s))).toBe(false);
     }
   });
 

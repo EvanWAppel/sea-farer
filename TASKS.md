@@ -765,8 +765,8 @@ From [the backlog](docs/backlog/new-disc.md), which has the decisions and the st
   whatever only they used.
 - [x] **T-N02 Give every sea a difficulty** and read that in place of `ring`, on the old disc, with nothing
   playing any differently.
-- [ ] **T-N03 Make the land.** Twelve rim seas, eight deep, four inner and the hub, at the new size, with
-  Arcadia's sea moved whole. Depth and current turned round. Freeze it.
+- [x] **T-N03 Make the land.** Twelve rim seas, eight deep, four inner and the hub, at the new size, with
+  Arcadia's sea moved whole. Depth and current turned round. Freeze it. [Survey](docs/new-disc-survey.md).
 - [ ] **T-N04 Make the water.** Crossings by O2b, the deep open to a frigate, and the Reasonable Sea safe
   with the wind behind a sail.
 - [ ] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.

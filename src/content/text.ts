@@ -474,7 +474,7 @@ export const STOW_BARS = {
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */
 export const SURVEY = {
-  inner: [
+  easy: [
     "mud",
     "fine sand",
     "good holding",
@@ -484,7 +484,7 @@ export const SURVEY = {
     "mostly water",
     "please initial",
   ],
-  middle: [
+  middling: [
     "warm here",
     "deeper than yesterday",
     "it hums",
@@ -493,7 +493,7 @@ export const SURVEY = {
     "do not measure at night",
     "was an island",
   ],
-  rim: [
+  hard: [
     "bottom declined",
     "it measured us",
     "line came back knotted",

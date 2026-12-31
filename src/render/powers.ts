@@ -1,6 +1,8 @@
 import { REGION } from "../content/holdings";
 import { HEARD } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+import type { Depth } from "../content/tuning";
+import { trackOf } from "../sim/fleets";
 import { dist, type Vec } from "../sim/geometry";
 import { placeOf, powerOf } from "../sim/powers";
 import { landOf } from "../sim/regions";
@@ -55,12 +57,12 @@ const STEPS = 12;
 export function courseOf(
   game: Pick<Game, "world" | "tick">,
   fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
+  draft?: Depth,
 ): Vec[] {
   const { lands } = fleet;
-  const { world, tick } = game;
-  return Array.from({ length: STEPS + 1 }, (_, i) =>
-    placeOf({ world, tick: tick + ((lands - tick) * i) / STEPS }, fleet),
-  );
+  const { tick } = game;
+  const at = trackOf(game, fleet, draft);
+  return Array.from({ length: STEPS + 1 }, (_, i) => at(tick + ((lands - tick) * i) / STEPS));
 }
 
 /** Whether any of the line between two places could be on the screen. */

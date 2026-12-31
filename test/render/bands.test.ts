@@ -36,6 +36,19 @@ function overlapping(seed: string) {
   const { world } = game;
   const [first, second] = world.regions.slice(1, 3);
   if (!first || !second) throw Error("Missing regions");
+  // Bring the clusters within the old overlap fixture's distance first.
+  const dx = (first.x - second.x) * 0.6,
+    dy = (first.y - second.y) * 0.6;
+  for (const at of [
+    second,
+    ...world.islands,
+    ...world.sites,
+    ...world.hazards,
+    ...world.relics,
+  ].filter((at) => !("region" in at) || at.region === second.id)) {
+    at.x += dx;
+    at.y += dy;
+  }
   const x = (first.x + second.x) / 2;
   const y = (first.y + second.y) / 2;
   for (const region of [first, second]) {
@@ -100,13 +113,13 @@ describe("where the depths meet", () => {
   });
 
   it.each(WORLDS)("is drawn close to where the rules have it: %s", (name, world) => {
-    const { shelves, ocean } = bandsOf(world);
+    const { shelves, ocean, outer } = bandsOf(world);
     const placeOn = (line: Outline, i: number, count: number) => {
       const step = polar((i / count) * TAU, coastRadius(line, (i / count) * TAU));
       return { x: line.x + step.x, y: line.y + step.y };
     };
     let most = 0;
-    for (const { rule, drawn } of [...shelves, ocean]) {
+    for (const { rule, drawn } of [...shelves, ocean, outer]) {
       const round = drawn.coast.length;
       // The rule's line, finely enough that the nearest of its places is the nearest of all, or almost.
       const ruled = Array.from({ length: round * 8 }, (_, i) => placeOn(rule, i, round * 8));
@@ -303,7 +316,7 @@ describe("on the whole chart", () => {
       }
       const broken = lines.filter((l) => l.broken).length;
       if (kind === "skiff") expect(broken).toBeGreaterThan(20);
-      if (kind === "sloop") expect(broken).toBe(10);
+      if (kind === "sloop") expect(broken).toBe(8 + 4 + 1);
       if (kind === "frigate") expect(broken).toBe(0);
     },
   );

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { FITTINGS } from "../../src/content/fittings";
 import { DISC } from "../../src/content/tuning";
+import { windAt } from "../../src/sim/fields";
 import { barToFit } from "../../src/sim/fittings";
 import { TAU } from "../../src/sim/geometry";
 import { handlingOf } from "../../src/sim/handling";
@@ -12,8 +13,12 @@ import { ofType, run } from "../helpers/game";
 /** Off by itself, this far out, in a cutter with or without the keel. */
 function cutter(share: number, keel: boolean, way = 0) {
   const game = outThere();
-  const at = { x: DISC.radius * share * Math.cos(way), y: DISC.radius * share * Math.sin(way) };
+  const at = {
+    x: (DISC.radius - 16800 * (1 - share)) * Math.cos(way),
+    y: (DISC.radius - 16800 * (1 - share)) * Math.sin(way),
+  };
   Object.assign(game.ship, at, { kind: "cutter", hands: 6, gear: keel ? ["keel"] : [] });
+  game.world.wind.heading -= windAt(game.world.wind, game.ship, 0).to;
   return game;
 }
 
@@ -61,13 +66,14 @@ describe("a deeper keel", () => {
 
   it("is warned later, by the same rule, and can still go over", () => {
     const risks = (keel: boolean) => {
-      const game = cutter(0.8, keel);
-      Object.assign(game.ship, { sail: 2, heading: 0, speed: 110 });
+      const game = cutter(0.8, keel, Math.PI / 2);
+      Object.assign(game.ship, { sail: 2, heading: Math.PI / 2, speed: 110 });
+      game.world.wind.heading += Math.PI / 2;
       const seen: Record<string, number> = {};
       const events = [];
-      for (let s = 0; s < 45 && game.losses === 0; s++) {
+      for (let s = 0; s < 45 * 30 && game.losses === 0; s++) {
         seen[edgeRisk(game)] ??= Math.hypot(game.ship.x, game.ship.y) / DISC.radius;
-        events.push(...run(game, 30));
+        events.push(...run(game, 1));
       }
       expect(ofType(events, "lost-over-rim")).toHaveLength(1);
       return seen;

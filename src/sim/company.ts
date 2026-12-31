@@ -94,7 +94,7 @@ export function keepStation(game: Game, boat: Boat, world: World): void {
 
 /** The nearest place to this that there is any coming back from. */
 function withinReach(at: Vec): Vec {
-  const share = Math.min(1, (DISC.radius * DISC.landLimit) / Math.hypot(at.x, at.y));
+  const share = Math.min(1, (DISC.radius - DISC.landLimit) / Math.hypot(at.x, at.y));
   return { x: at.x * share, y: at.y * share };
 }
 

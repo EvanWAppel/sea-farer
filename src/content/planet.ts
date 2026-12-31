@@ -9,7 +9,7 @@ export const PLANET = {
    */
   name: "Brim Adjacent Again",
   /** How the seed of a game on it begins. The rest is that game's luck. Never change it: saves have it. */
-  mark: "planet#1:",
+  mark: "planet#2:",
 } as const;
 
 /** Generated planets are called by their seed. */

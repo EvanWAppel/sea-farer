@@ -70,7 +70,7 @@ export function archipelago(count = 2, some: Partial<Holding> = {}) {
   const game = bareGame("archipelago");
   noPowers(game);
   Object.assign(game, { coin: 1000, tick: ticksIn(20) });
-  const islands = islandsOut(game, "inner").slice(0, count);
+  const islands = islandsOut(game, "easy").slice(0, count);
   const holdings = islands.map((id) => hold(game, id, { garrison: 2, ...some }));
   return { game, islands, holdings };
 }

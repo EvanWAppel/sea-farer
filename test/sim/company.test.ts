@@ -25,7 +25,7 @@ import { hexDistance } from "../../src/sim/hex";
 import { sailToward } from "../../src/sim/pilot";
 import { powerOf } from "../../src/sim/powers";
 import { guardOff } from "../../src/sim/raids";
-import { landOf } from "../../src/sim/regions";
+import { bandOrHub, landOf } from "../../src/sim/regions";
 import { next, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf } from "../../src/sim/stability";
@@ -34,7 +34,8 @@ import { ticksIn } from "../../src/sim/state";
 import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { agreed, atWar, neighbours, viewOf } from "../helpers/dealings";
-import { anchorBy, anchorHome, gameAt, ofType, openSea } from "../helpers/game";
+import { seaOf } from "../helpers/difficulty";
+import { anchorBy, anchorHome, calmWind, gameAt, ofType, openSea } from "../helpers/game";
 import { afloat, emptyRealm, give, islandsWith } from "../helpers/powers";
 import { luckyRng } from "../helpers/rng";
 import { hold } from "../helpers/upkeep";
@@ -149,6 +150,7 @@ describe("an escort", () => {
 
   it("catches up when it has been left", () => {
     const { game, captain, boat } = together();
+    calmWind(game);
     Object.assign(boat.ship, { x: game.ship.x - 2000 });
     for (let i = 0; i < 1800; i++) {
       leaveAlone(game);
@@ -181,7 +183,7 @@ describe("an escort", () => {
     const game = newGame("follow");
     const home = landOf(game, game.home);
     const [far] = game.world.islands
-      .filter((i) => game.world.regions[i.region]?.ring === "middle")
+      .filter((i) => bandOrHub(seaOf(game.world.regions, i.region)) === "middling")
       .sort((a, b) => dist(b, home) - dist(a, home));
     if (!far) throw new Error("nowhere far");
     anchorBy(game, far);
@@ -615,13 +617,15 @@ describe("the computer, with several a side", () => {
 });
 
 describe("packs", () => {
-  /** What turns up in the middle ring, over many tries. */
-  function turnUp(captains: number, ring = "middle") {
+  /** What turns up in middling waters, over many tries. */
+  function turnUp(captains: number, ring = "middling") {
     let [packs, mates] = [0, 0];
     for (let seed = 0; seed < 12; seed++) {
       const game = newGame("packs");
       game.rng = seedRng(`pack ${seed}`);
-      const at = game.world.islands.find((i) => game.world.regions[i.region]?.ring === ring);
+      const at = game.world.islands.find(
+        (i) => bandOrHub(seaOf(game.world.regions, i.region)) === ring,
+      );
       if (!at) throw new Error("no such ring");
       Object.assign(game.ship, { x: at.x + at.reach + 400, y: at.y, anchored: false });
       game.region = at.region;
@@ -649,7 +653,7 @@ describe("packs", () => {
   });
 
   it("don't come close to home", () => {
-    expect(turnUp(2, "inner").mates).toBe(0);
+    expect(turnUp(2, "easy").mates).toBe(0);
   });
 
   it("break up when their leader goes, and when there is nobody to outnumber", () => {
@@ -696,7 +700,11 @@ describe("raiding", () => {
     const game = neighbours();
     atWar(game, "bureau");
     game.stores = noGoods({ provisions: 200 });
-    const captain = command(game, ship, { order: { kind: "raid", on: "bureau" } });
+    const captain = command(
+      game,
+      { kind: "frigate", hands: HULLS.frigate.minHands, ...ship },
+      { order: { kind: "raid", on: "bureau" } },
+    );
     return { game, captain };
   }
 
@@ -790,7 +798,7 @@ describe("raiding", () => {
     captain.island = at;
     pass(game, 0.01);
     expect(captain.island).toBe(game.home);
-    const [island] = islandsWith(game, "middle", true);
+    const [island] = islandsWith(game, "middling", true);
     const holding = hold(game, island?.id ?? -1, { garrison: 10, buildings: ["harbour"] });
     const keeps = Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps);
     holding.stores = noGoods({ provisions: keeps + 2 });
@@ -904,7 +912,7 @@ describe("who would join in", () => {
     const seen = new Set<number>();
     for (let n = 0; n < 24; n++) {
       const game = emptyRealm();
-      const island = islandsWith(game, "middle", n % 2 === 0)[0];
+      const island = islandsWith(game, "middling", n % 2 === 0)[0];
       const flag = game.powers[0]?.id;
       if (!island || !flag) throw new Error("nowhere to attack");
       anchorBy(game, island);

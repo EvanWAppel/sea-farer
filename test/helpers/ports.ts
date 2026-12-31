@@ -11,7 +11,9 @@ import { anchorClear, freshGame } from "./game";
  */
 export function gameInPort(seed = "harbour"): { game: Game; port: Port } {
   const game = freshGame(seed);
-  const [port] = game.world.ports;
+  const port = game.world.ports.find(
+    (p) => islandById(game.world, p.island).region === islandById(game.world, game.home).region,
+  );
   if (!port) throw new Error("no ports");
   if (!anchorClear(game, islandById(game.world, port.island)))
     throw new Error("the first port has a site on every side");

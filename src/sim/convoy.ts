@@ -2,11 +2,10 @@ import { TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABITS, type Habit } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
-import { REALM } from "../content/powers";
 import { DAY_SECONDS, DISC } from "../content/tuning";
 import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
 import { hasSailed } from "./crews";
-import { canReach, draftOf } from "./depths";
+import { canReach, draftOf, reachedFrom, watersOf } from "./depths";
 import { clearWaterNear } from "./field";
 import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
@@ -100,45 +99,54 @@ export function loseFleet(game: Game, boat: Boat): void {
 export const boatOfCaptain = (game: Game, { id }: Captain): Boat | null =>
   game.boats.find((b) => b.captain === id) ?? null;
 
-/** Days it would take a captain to get to an island, with the ship as it is. */
-export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
-  const { ship, habit } = captain;
+function dailyPace({ ship, habit }: Captain): number {
   const { pace = 1 }: Habit = HABITS[habit];
   const how = handlingFor(ship, false);
   const speed = HULLS[ship.kind].speed * Math.max(how.speed, how.thrust) * CAPTAINS.pace * pace;
-  return Math.min(REALM.voyage, wayTo(game, from, to) / (speed * DAY_SECONDS));
+  return speed * DAY_SECONDS;
+}
+
+/** Days it would take a captain to get to an island, with the ship as it is. */
+export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
+  return wayTo(game, from, to, draftOf(captain.ship)) / dailyPace(captain);
 }
 
 /** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
 export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
-  const days = sailDays(game, captain, to, from);
+  const pace = dailyPace(captain);
+  const days = wayTo(game, from, to, draftOf(captain.ship)) / pace;
   // Never there already, so that there is a way to be on.
   const lands = game.tick + Math.max(2 * TRAFFIC.think, ticksIn(days));
-  Object.assign(captain, { island: to, leg: { from, left: game.tick, lands } });
+  Object.assign(captain, { island: to, leg: { from, left: game.tick, lands, pace } });
 }
 
 /** The end of a captain's way, if they are on one. The crew has learnt what there was to learn on it. */
 export function endLeg(game: Game, captain: Captain): void {
   const { ship, leg, island } = captain;
-  if (leg) hasSailed(ship, wayTo(game, leg.from, island));
+  if (leg) hasSailed(ship, wayTo(game, leg.from, island, draftOf(ship)));
   captain.leg = null;
 }
 
 /** Where a captain is, by the numbers. */
 export const whereabouts = (game: Game, { leg, island, course, ship }: Captain): Vec =>
-  course ? ship : leg ? placeOf(game, { ...leg, to: island }) : landOf(game, island);
+  course ? ship : leg ? placeOf(game, { ...leg, to: island }, draftOf(ship)) : landOf(game, island);
 
 /** The island nearest a place, leaving out the hub, where nobody goes. */
-export function nearestIsland({ world }: Game, at: Vec): number {
+export function nearestIsland({ world }: Pick<Game, "world">, at: Vec, ship?: Ship): number {
+  const draft = ship && draftOf(ship);
+  const reachable = draft && draft !== "ocean" ? reachedFrom(world, at, draft) : null;
+  const shelves = reachable && watersOf(world).shelves;
   let best = -1;
   let nearest = Number.POSITIVE_INFINITY;
   for (const island of world.islands) {
     const d = dist(island, at);
     if (d >= nearest || world.regions[island.region]?.ring === "hub") continue;
+    const shelf = shelves?.[island.region];
+    if (reachable && (!shelf || !reachable.has(shelf))) continue;
     best = island.id;
     nearest = d;
   }
-  return best;
+  return best < 0 && ship ? nearestIsland({ world }, at) : best;
 }
 
 /** Every island of the player's, home first. */
@@ -152,7 +160,7 @@ export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
   const draft = draftOf(captain.ship);
   const boat = boatOfCaptain(game, captain);
   // On the way somewhere they go there first, but in company they are where their boat is.
-  const from = landOf(game, boat ? nearestIsland(game, boat.ship) : captain.island);
+  const from = landOf(game, boat ? nearestIsland(game, boat.ship, captain.ship) : captain.island);
   const canGet = (id: number) => canReach(game.world, from, landOf(game, id), draft);
   switch (order.kind) {
     case "supply":
@@ -178,13 +186,13 @@ export function harbourNear(game: Game, island: number, ship?: Ship): number {
     ? all.filter((id) => canReach(game.world, from, landOf(game, id), draftOf(ship)))
     : all;
   const harbours = open.length > 0 ? open : all;
-  const far = (id: number) => wayTo(game, island, id);
+  const far = (id: number) => wayTo(game, island, id, ship && draftOf(ship));
   return harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
 }
 
 /** Make for the nearest harbour of the player's, from wherever they are. */
 export function goHome(game: Game, captain: Captain): void {
-  const island = nearestIsland(game, whereabouts(game, captain));
+  const island = nearestIsland(game, whereabouts(game, captain), captain.ship);
   setOut(game, captain, harbourNear(game, island, captain.ship), island);
 }
 
@@ -204,7 +212,7 @@ export function callCaptains(game: Game): void {
     if (!isOut(game, captain)) continue;
     const at = whereabouts(game, captain);
     // They go wherever there is land, which is farther out than other people think wise.
-    if (dist(at, game.ship) > near || Math.hypot(at.x, at.y) > DISC.radius * TRAFFIC.lost) continue;
+    if (dist(at, game.ship) > near || Math.hypot(at.x, at.y) > DISC.radius - TRAFFIC.lost) continue;
     const met = boatFor(game, captain, at);
     Object.assign(captain.ship, { x: met.ship.x, y: met.ship.y });
     game.boats.push(met);
@@ -270,7 +278,13 @@ function keepPlace(game: Game, captain: Captain, boat: Boat): void {
   const depot = depotHere(game);
   if (depot?.harbour && dist(boat.ship, game.ship) <= COMPANY.beside)
     Object.assign(captain, { island: depot.island, leg: null });
-  else setOut(game, captain, nearestIsland(game, game.ship), nearestIsland(game, boat.ship));
+  else
+    setOut(
+      game,
+      captain,
+      nearestIsland(game, game.ship, captain.ship),
+      nearestIsland(game, boat.ship, captain.ship),
+    );
 }
 
 /** A captain of the player's no more, and nor is the boat, if there was one. */

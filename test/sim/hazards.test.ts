@@ -6,9 +6,10 @@ import { DISC, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { type Game, step } from "../../src/sim/game";
 import { dist, polar, TAU } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
+import { bandOf } from "../../src/sim/regions";
 import { beamAt, tideAt, weather } from "../../src/sim/rim";
 import { generateWorld, regionAt } from "../../src/sim/world";
-import { OLD_BAND } from "../helpers/difficulty";
+import { seaOf } from "../helpers/difficulty";
 import { addHazard, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { ofType, run } from "../helpers/game";
@@ -36,7 +37,7 @@ describe("where the hazards are", () => {
         .map((l) => islands[l.island]?.region);
       for (const { id, ring } of regions) {
         const count = hazards.filter((h) => h.region === id).length;
-        const [least, most] = ring === "hub" ? [0, 0] : RIM_SEA.hazards[OLD_BAND[ring]];
+        const [least, most] = ring === "hub" ? [0, 0] : RIM_SEA.hazards[bandOf(seaOf(regions, id))];
         expect(count).toBeLessThanOrEqual(most);
         // Now and then there is no room for one, but never for none, unless a continent has it all.
         if (!filled.includes(id)) expect(count).toBeGreaterThanOrEqual(Math.min(least, 1));
@@ -57,7 +58,7 @@ describe("where the hazards are", () => {
         }
         for (const o of world.hazards)
           if (o !== h) expect(dist(o, h) - o.reach - h.reach).toBeGreaterThanOrEqual(clear.other);
-        expect(Math.hypot(h.x, h.y) + h.reach).toBeLessThanOrEqual(DISC.radius * between[1]);
+        expect(Math.hypot(h.x, h.y) + h.reach).toBeLessThanOrEqual(DISC.radius - between[1]);
         expect(regionAt(world, h).id).toBe(h.region);
       }
     }
@@ -227,7 +228,7 @@ describe("a tide engine", () => {
 
   it("never keeps a cutter with way on, even halfway out while it pulls hardest", () => {
     for (let way = 0; way < 8; way++) {
-      const game = outThere("middle");
+      const game = outThere("middling");
       const engine = addHazard(game, "engine", 0, 0, { reach: 900 });
       const [near, to] = [polar((way / 8) * TAU, 450), polar((way / 8) * TAU, 2500)];
       const { ship } = game;

@@ -27,7 +27,7 @@ afterEach(() => {
 /** A game holding four islands, one of them with raiders on the way. */
 function empire() {
   const game = bareGame();
-  const ids = islandsOut(game, "inner").slice(0, 4) as [number, number, number, number];
+  const ids = islandsOut(game, "easy").slice(0, 4) as [number, number, number, number];
   for (const island of ids) hold(game, island, { meal: 1 });
   const raid = { lands: game.tick + ticksIn(1.2), strength: 4 };
   for (const holding of game.holdings.slice(0, 2)) holding.raid = raid;

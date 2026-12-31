@@ -11,7 +11,7 @@ import { PERKS } from "../../src/content/perks";
 import { PORTS } from "../../src/content/ports";
 import { REALM, TREATY } from "../../src/content/powers";
 import { TRADES } from "../../src/content/trades";
-import { RIG, SITES, START } from "../../src/content/tuning";
+import { DISC, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { SKY } from "../../src/content/weather";
 import { mostCaptains } from "../../src/sim/captains";
@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 23 without a switch for all-shallow seas", () => {
+  it("writes version 24 without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(23);
+    expect(file.version).toBe(24);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 
@@ -65,7 +65,9 @@ describe("saved games", () => {
 
   it("keeps the rim out of reach of a skiff", () => {
     const { world, home, ship } = parseSave(writeSave(newGame("rich")));
-    const away = world.regions.find((r) => r.ring === "rim") as (typeof world.regions)[number];
+    const away = world.regions.find(
+      (r) => r.ring === "rim" && r.difficulty > 0,
+    ) as (typeof world.regions)[number];
     expect(canReach(world, islandById(world, home), away, draftOf(ship))).toBe(false);
   });
 
@@ -383,7 +385,7 @@ describe("saved games", () => {
     expect(dealers.length).toBeGreaterThan(0);
     expect(dealers.length).toBeLessThan(ports.length);
     for (const { island } of dealers)
-      expect(regions[islands[island]?.region ?? 0]?.ring).toMatch(/middle|rim/);
+      expect(regions[islands[island]?.region ?? 0]?.difficulty).toBeGreaterThanOrEqual(3);
   });
 
   it("rejects damaged cargo, fleets and markets", () => {
@@ -922,7 +924,7 @@ const AT_SEA: Damage[] = [
   ["boats", (g) => (g.boats[0].name = 7)],
   ["boats", (g) => (g.boats[0].coin = -3)],
   ["boats", (g) => (g.boats[0].bound = {})],
-  ["boats", (g) => (g.boats[0].bound.x = 16_800)],
+  ["boats", (g) => (g.boats[0].bound.x = DISC.radius)],
   ["boats", (g) => (g.boats[0].bound.island = 99_999)],
   ["boats", (g) => (g.boats[0].mood = "cross")],
   ["boats", (g) => (g.boats[0].shy = null)],

@@ -2,7 +2,7 @@ import { CLAIM, GUARD, REGION } from "../content/holdings";
 import { LESSON_IDS, type LessonId } from "../content/lessons";
 import { START } from "../content/tuning";
 import { officesOf } from "./offices";
-import { controlled, outerBand, outerRing, regionOf } from "./regions";
+import { controlled, outerBand, regionOf } from "./regions";
 import type { Game } from "./state";
 import { isArmed } from "./strength";
 
@@ -44,7 +44,7 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   envoys: ({ powers }) =>
     powers.some(({ terms }) => terms.tribute || terms.kind === "truce" || terms.kind === "pact"),
   captains: ({ captains }) => captains.some((c) => c.order),
-  edge: (game) => game.holdings.some((h) => outerRing(game, regionOf(game, h.island)) === "rim"),
+  // A claim anywhere on the rim tells us nothing about having seen the fall.
   hub: ({ hub }) => hub.cleared,
   machine: ({ hub }) => hub.settled !== null,
 };

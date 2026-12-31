@@ -12,6 +12,7 @@ import {
 import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
 import { isSailing } from "./drives";
+import { nearEdge } from "./fields";
 import { dist } from "./geometry";
 import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
@@ -85,7 +86,8 @@ export function placesNow(game: Game): Place[] {
     (b) => b.kind === "trader" && b.mood === "sailing" && dist(b.ship, ship) <= HAPPENS.near,
   );
   const places: Place[] = ["sea"];
-  if (world.regions[region]?.ring === "rim") places.push("rim");
+  const sea = world.regions[region];
+  if (sea?.ring === "rim" && bandOrHub(sea) === "hard") places.push("rim");
   if (isNear) places.push("ship");
   return places;
 }
@@ -138,6 +140,7 @@ function isSo(game: Game, when: When): boolean {
   const facts = Object.keys(FACTS) as Fact[];
   return (
     facts.every((f) => within(FACTS[f](game), when[f] ?? {})) &&
+    (!when.edge || nearEdge(game.ship)) &&
     (!bands || bands.some((band) => band === waters)) &&
     (night === undefined || night === isNight(game)) &&
     (!role || game.people.some((p) => p.role === role)) &&

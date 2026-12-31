@@ -64,6 +64,7 @@ import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
+import { wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
 import { validRun } from "./itinerary";
@@ -349,6 +350,15 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
+  const { rounding } = ship;
+  if (
+    rounding !== undefined &&
+    (!isRecord(rounding) ||
+      !count(rounding.island) ||
+      !oneOf(rounding.side, [-1, 1]) ||
+      (rounding.bearing !== undefined && !num(rounding.bearing, Math.PI)))
+  )
+    return "ship orders";
   if (!oneOf(ship.rudder, [-1, 0, 1]) || !oneOf(ship.sail, [0, 1, 2])) return "ship orders";
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
@@ -423,7 +433,7 @@ function faultInLand(world: unknown, home: unknown): Fault {
     point(r) &&
     text(r.name) &&
     count(r.difficulty, DIFFICULTY.hub) &&
-    oneOf(r.ring, ["hub", "inner", "middle", "rim"]);
+    oneOf(r.ring, ["hub", "inner", "deep", "rim"]);
   if (!regions.every(okRegion)) return "regions";
   const okIsland = (i: unknown) =>
     isRecord(i) &&
@@ -1030,12 +1040,35 @@ function faultInCaptains(game: Rec): Fault {
   if (captains.filter((c) => c.local).length > 1) return "captains";
   const islands = islandIds(world as Rec);
   const { regions } = world as { regions: Rec[] };
-  const okLeg = (l: unknown) =>
-    isRecord(l) &&
-    oneOf(l.from, islands) &&
-    count(l.left, now) &&
-    soon(l.lands, now, REALM.voyage) &&
-    l.lands >= (l.left as number);
+  const okLeg = (l: unknown, to: number, ship: unknown) => {
+    if (
+      !isRecord(l) ||
+      !oneOf(l.from, islands) ||
+      (l.loaded !== undefined && !oneOf(l.loaded, islands)) ||
+      !count(l.left, now) ||
+      !count(l.lands, AGES) ||
+      l.lands < l.left
+    )
+      return false;
+    if (l.pace === undefined) return soon(l.lands, now, REALM.voyage);
+    // A damaged ship going round the ocean may need longer than a power's
+    // fleet. Check its actual voyage at the pace it made when it left.
+    if (!num(l.pace, RICH) || l.pace <= 0 || !isRecord(ship) || !oneOf(ship.kind, HULL_IDS))
+      return false;
+    const distance = wayTo(
+      game as unknown as Game,
+      l.from as number,
+      to,
+      HULLS[ship.kind as HullId].draft,
+    );
+    // The saved dates still govern position and landfall after the route is tuned.
+    const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    const duration = l.lands - l.left;
+    return (
+      duration >= expected / CAPTAINS.routeTolerance &&
+      duration <= expected * CAPTAINS.routeTolerance
+    );
+  };
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
     if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply, true);
@@ -1076,7 +1109,7 @@ function faultInCaptains(game: Rec): Fault {
       upTo(c.owed, 1000) &&
       oneOf(c.island, islands) &&
       soon(c.ready, now, REALM.voyage) &&
-      (c.leg === null || okLeg(c.leg)) &&
+      (c.leg === null || okLeg(c.leg, c.island as number, c.ship)) &&
       (c.order === null || okOrder(c.order)) &&
       (c.offer === null || okOffer(c.offer));
     if (!ok) return "captains";

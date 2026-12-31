@@ -121,8 +121,8 @@ function isClear({ land, region, coasts, hazards }: Waters, at: Vec, reach: numb
   const { clear, between } = RIM_SEA;
   const out = Math.hypot(at.x, at.y);
   return (
-    out - reach >= DISC.radius * between[0] &&
-    out + reach <= DISC.radius * between[1] &&
+    out - reach >= between[0] &&
+    out + reach <= DISC.radius - between[1] &&
     coasts.every((c) => dist(c, at) - c.room >= reach) &&
     hazards.every((o) => dist(o, at) - o.reach - reach >= clear.other) &&
     regionAt(land, at).id === region.id

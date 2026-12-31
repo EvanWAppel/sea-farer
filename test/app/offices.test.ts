@@ -122,7 +122,7 @@ describe("news of offices", () => {
 describe("why an office can't be built", () => {
   it("is said in words", () => {
     const game = bareGame();
-    const islands = islandsOut(game, "inner");
+    const islands = islandsOut(game, "easy");
     const holdings = islands.slice(0, REGION.hold).map((i) => hold(game, i));
     const [first, second] = holdings as [Holding, Holding];
     anchorBy(game, islandById(game.world, first.island));
@@ -145,7 +145,7 @@ describe("a supply run", () => {
     expect(holdings.map((h) => h.island)).toContain(run?.to);
     expect(suggestionWords(game, run)).toContain("for instance");
     // It feeds itself as well, and still wants visits, however far it is.
-    const far = hold(game, islandsOut(game, "rim").at(-1) as number, { garrison: 0 });
+    const far = hold(game, islandsOut(game, "hard").at(-1) as number, { garrison: 0 });
     far.stores.provisions = 80;
     expect(suggested(game, captain)?.to).toBe(far.island);
     // Somebody is seeing to it, and that is still where another would be more use.

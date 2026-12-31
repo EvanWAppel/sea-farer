@@ -14,12 +14,12 @@ import { dist, TAU, type Vec, wrap } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { depotOn } from "../sim/holdings";
 import { fullness } from "../sim/industry";
-import { controlled } from "../sim/regions";
+import { bandOf, controlled } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
-import { coastRadius, type Island, islandById, type World } from "../sim/world";
+import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
 import { drawBoatFlags, drawBoatNames, drawBoats, drawFlagshipName, drawShip } from "./boats";
@@ -630,11 +630,12 @@ function drawSoundings(
       if (ornaments.some((o) => dist(o, at) < o.radius + 30 * px)) continue;
       if (isByEdge(bands, at, EDGE_ART.clear * px)) continue;
       const noted = scatter(i, j, 14) < 0.09;
-      const notes = SURVEY[out < 0.4 ? "inner" : out < 0.65 ? "middle" : "rim"];
       const depth = depthAt(game.world, at);
-      const text = noted
-        ? (notes[Math.floor(scatter(i, j, 16) * notes.length)] as string)
-        : soundingAt(depth, scatter(i, j, 15));
+      let text = soundingAt(depth, scatter(i, j, 15));
+      if (noted) {
+        const notes = SURVEY[bandOf(regionAt(game.world, at))];
+        text = notes[Math.floor(scatter(i, j, 16) * notes.length)] as string;
+      }
       ctx.globalAlpha = noted ? 0.62 : SOUNDINGS[depth].ink;
       ctx.font = lettering((noted ? 14 : 12) * px);
       ctx.fillText(text, at.x, at.y);

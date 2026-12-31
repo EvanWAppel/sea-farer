@@ -207,11 +207,11 @@ export const TRAFFIC = {
   shunned: 2600,
   /** This much open water around the place they appear, or are bound for. */
   clear: 150,
-  /** They only go to places within this share of the disc's radius, and are dropped past `lost`. */
-  safe: 0.78,
-  lost: 0.9,
+  /** They only go to places at least this far from the edge, and are dropped past `lost`. */
+  safe: 3696,
+  lost: 1680,
   /** In sight of the player, they are kept until this near the rim. */
-  over: 0.97,
+  over: 504,
   /** How far off a boat can be made out. */
   sight: 2000,
   /** Alongside: close enough to talk. */
@@ -256,7 +256,7 @@ export const HAGGLE = {
   sure: 2.2,
   never: 0.7,
   /** Other boats have heard of islands up to this far away, and mention one of the nearest few. */
-  hearsay: 7000,
+  hearsay: 28_000,
   mentions: 3,
   /** How often a trader with news of a port tells that, rather than of an island nobody has charted. */
   newsy: 0.5,

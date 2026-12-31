@@ -9,11 +9,12 @@ import { roomFor } from "../../src/sim/cargo";
 import { type Game, newGame, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { type Port, passPorts, priceOf, quote } from "../../src/sim/market";
+import { bandOrHub } from "../../src/sim/regions";
 import { int, next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
-import { OLD_BAND } from "../helpers/difficulty";
+import { seaOf } from "../helpers/difficulty";
 import { gameAt, noPowers } from "../helpers/game";
 import { gameInPort, plainPort as plain } from "../helpers/ports";
 import { give } from "../helpers/powers";
@@ -43,7 +44,7 @@ describe("where the ports are", () => {
         expect(here).toEqual([]);
         continue;
       }
-      const [fewest, most] = PORTS.harbours[OLD_BAND[region.ring]];
+      const [fewest, most] = PORTS.harbours[bandOrHub(region) as "easy" | "middling" | "hard"];
       expect(here.length).toBeGreaterThanOrEqual(fewest);
       expect(here.length).toBeLessThanOrEqual(most);
       // On the larger islands.
@@ -53,7 +54,7 @@ describe("where the ports are", () => {
         .sort((a, b) => b - a);
       for (const p of here)
         expect(islandById(world, p.island).reach).toBeGreaterThanOrEqual(
-          sizes[PORTS.largest - 1] as number,
+          sizes[Math.min(sizes.length, PORTS.largest) - 1] as number,
         );
     }
     for (const { makes, lacks, stock, usual } of ports) {
@@ -81,19 +82,19 @@ describe("where the ports are", () => {
   });
 
   it("raw goods are made near the hub, salvage and glow near the rim", () => {
-    const made = { inner: [] as Good[], middle: [] as Good[], rim: [] as Good[] };
+    const made = { easy: [] as Good[], middling: [] as Good[], hard: [] as Good[] };
     for (const seed of SEEDS) {
       const world = generateWorld(seed);
       for (const p of world.ports) {
-        const ring = world.regions[islandById(world, p.island).region]?.ring;
+        const ring = bandOrHub(seaOf(world.regions, islandById(world, p.island).region));
         if (ring && ring !== "hub") made[ring].push(...p.makes);
       }
     }
     const share = (goods: Good[], of: Good[]) =>
       goods.filter((g) => of.includes(g)).length / goods.length;
-    expect(share(made.inner, ["timber", "fibre", "ore", "provisions"])).toBeGreaterThan(0.6);
-    expect(share(made.inner, ["salvage", "glow"])).toBe(0);
-    expect(share(made.rim, ["salvage", "glow"])).toBeGreaterThan(0.6);
+    expect(share(made.easy, ["timber", "fibre", "ore", "provisions"])).toBeGreaterThan(0.6);
+    expect(share(made.easy, ["salvage", "glow"])).toBe(0);
+    expect(share(made.hard, ["salvage", "glow"])).toBeGreaterThan(0.6);
   });
 
   it("leaves the land of a planet in play where it was, whatever a new one of its name is like", () => {
@@ -251,11 +252,11 @@ describe("buying and selling", () => {
 
 describe("oil", () => {
   it("is dealt in by some ports, by their ring, and by none near the hub", () => {
-    const share = { inner: [0, 0], middle: [0, 0], rim: [0, 0] };
+    const share = { easy: [0, 0], middling: [0, 0], hard: [0, 0] };
     for (const seed of SEEDS) {
       const world = generateWorld(seed);
       for (const { island, usual, stock } of world.ports) {
-        const ring = world.regions[islandById(world, island).region]?.ring;
+        const ring = bandOrHub(seaOf(world.regions, islandById(world, island).region));
         if (!ring || ring === "hub") throw new Error("a port at the hub");
         expect(stock.oil).toBe(usual.oil);
         expect([0, PORTS.keeps.oil]).toContain(usual.oil);
@@ -263,9 +264,9 @@ describe("oil", () => {
         share[ring] = [all + 1, some + (usual.oil > 0 ? 1 : 0)];
       }
     }
-    for (const ring of ["inner", "middle", "rim"] as const) {
+    for (const ring of ["easy", "middling", "hard"] as const) {
       const [all = 0, some = 0] = share[ring];
-      expect(Math.abs(some / all - PORTS.oil[OLD_BAND[ring]])).toBeLessThan(0.1);
+      expect(Math.abs(some / all - PORTS.oil[ring])).toBeLessThan(0.1);
     }
   });
 
@@ -485,12 +486,12 @@ describe("time", () => {
 });
 
 describe("harbour words", () => {
-  it("has a steady line for every harbour, and several for each ring", () => {
-    for (const ring of ["inner", "middle", "rim"] as const) {
-      const lines = new Set(Array.from({ length: 200 }, (_, id) => harbourLine(ring, id)));
+  it("has a steady line for every harbour, and several for each band", () => {
+    for (const band of ["easy", "middling", "hard"] as const) {
+      const lines = new Set(Array.from({ length: 200 }, (_, id) => harbourLine(band, id)));
       expect(lines.size).toBeGreaterThanOrEqual(6);
-      expect(lines.size).toBe(PORT_WORDS.harbours[ring].length);
-      expect(harbourLine(ring, 41)).toBe(harbourLine(ring, 41));
+      expect(lines.size).toBe(PORT_WORDS.harbours[band].length);
+      expect(harbourLine(band, 41)).toBe(harbourLine(band, 41));
     }
   });
 });

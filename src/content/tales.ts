@@ -6,11 +6,9 @@ import type { Band } from "./tuning";
 
 export { type Mark, type Outcome, TALE_LEAVES, type Tale, type TaleChoice } from "./talk";
 
-type LandmarkRing = "inner" | "middle" | "rim";
-
 /** Hand-made places. Each planet has some of them, each on an island of its own. */
 export interface Landmark extends Mark {
-  ring: LandmarkRing;
+  band: Band;
   /**
    * Distance to the coast at evenly spaced angles, as shares of the farthest. Any number of them. A
    * continent's begins on the side toward the hub, which is where its bays have to be: nobody gets out
@@ -39,7 +37,7 @@ export const LANDMARKS = {
   complaints: {
     name: "The Complaints Desk",
     note: "open",
-    ring: "inner",
+    band: "easy",
     title: "The Complaints Desk",
     text: "There's a desk on the beach where you can complain about the sea. It has a chair on each side. There's nobody in the clerk's chair, but it's still warm.",
     choices: [
@@ -65,7 +63,7 @@ export const LANDMARKS = {
   bell: {
     name: "The Courtesy Bell",
     note: "please ring",
-    ring: "inner",
+    band: "easy",
     coast: [1, 0.82, 0.7, 0.78, 0.9, 0.76, 0.62, 0.7, 0.84, 0.7, 0.6, 0.78],
     title: "The Courtesy Bell",
     text: "There's a bell on a frame, hanging over the water. A notice asks you to ring it if you need anything. It doesn't say who comes.",
@@ -98,7 +96,7 @@ export const LANDMARKS = {
   daylight: {
     name: "The Day Light",
     note: "lit, days only",
-    ring: "inner",
+    band: "easy",
     title: "The Day Light",
     text: "It's a lighthouse, and it's lit at high noon. The keeper puts it out every night, to save oil. Nobody's had the heart to say anything.",
     choices: [
@@ -125,7 +123,7 @@ export const LANDMARKS = {
   model: {
     name: "The Scale Model",
     note: "1 : 200",
-    ring: "inner",
+    band: "easy",
     title: "The Scale Model",
     text: "Somebody built a model of this island, on this island. There's a little boat at anchor next to it, and it's your boat, down to the patches.",
     choices: [
@@ -167,7 +165,7 @@ export const LANDMARKS = {
   stairs: {
     name: "The Stairs",
     note: "goes down",
-    ring: "middle",
+    band: "middling",
     coast: LONG,
     title: "The Stairs",
     text: "A flight of stairs comes up out of the sea, gets to the top, and goes right back down the other side.",
@@ -196,7 +194,7 @@ export const LANDMARKS = {
   orchard: {
     name: "The Dated Orchard",
     note: "in season",
-    ring: "middle",
+    band: "middling",
     title: "The Dated Orchard",
     text: "Fruit trees in rows, and every tree has a year on its label. This year's tree is ripe. So is next year's, which is a little early.",
     choices: [
@@ -228,7 +226,7 @@ export const LANDMARKS = {
   property: {
     name: "Lost Property",
     note: "enquire within",
-    ring: "middle",
+    band: "middling",
     coast: SQUARE,
     title: "Lost Property",
     text: "A long shed, open at the front. Everything anybody ever dropped overboard is on the shelves, with a ticket on it. The clerk has your pile ready.",
@@ -263,7 +261,7 @@ export const LANDMARKS = {
   loom: {
     name: "The Long Loom",
     note: "in use",
-    ring: "middle",
+    band: "middling",
     coast: LONG,
     title: "The Long Loom",
     text: "There's a loom as long as the beach, weaving away with nobody running it. It's making a picture of everything that happens at sea. It's up to last week.",
@@ -287,7 +285,7 @@ export const LANDMARKS = {
   bridge: {
     name: "The Rest of the Bridge",
     note: "toll",
-    ring: "middle",
+    band: "middling",
     coast: [
       1, 0.86, 0.68, 0.56, 0.52, 0.56, 0.6, 0.62, 0.62, 0.62, 0.6, 0.56, 0.52, 0.56, 0.68, 0.86,
     ],
@@ -325,7 +323,7 @@ export const LANDMARKS = {
   waiting: {
     name: "The Waiting Room",
     note: "now serving you",
-    ring: "rim",
+    band: "hard",
     coast: SQUARE,
     title: "The Waiting Room",
     text: "Four walls, some chairs, and no roof. A voice calls a number. You look down, and you're holding it.",
@@ -360,7 +358,7 @@ export const LANDMARKS = {
   drain: {
     name: "The Small Drain",
     note: "do not",
-    ring: "rim",
+    band: "hard",
     title: "The Small Drain",
     text: "Just off the beach there's a hole in the sea about the size of a hat, and the sea is going down it. The plug is right there, on a chain.",
     choices: [
@@ -388,7 +386,7 @@ export const LANDMARKS = {
   choir: {
     name: "The Held Breath",
     note: "forty voices",
-    ring: "rim",
+    band: "hard",
     coast: [1, 0.8, 0.7, 0.8, 0.96, 0.8, 0.68, 0.78, 0.94, 0.78, 0.68, 0.8, 0.98, 0.82, 0.7, 0.82],
     title: "The Held Breath",
     text: "Forty standing stones in four rows, every one with its mouth open. They're about to sing. They've been about to sing for a thousand years or so.",
@@ -427,7 +425,7 @@ export const LANDMARKS = {
   museum: {
     name: "The Museum of Today",
     note: "closes at five",
-    ring: "rim",
+    band: "hard",
     title: "The Museum of Today",
     text: "Everything in here is from this morning. In the last room there's a glass case the size of your boat. The label already has your boat's name on it.",
     choices: [
@@ -466,7 +464,7 @@ export const LANDMARKS = {
   remains: {
     name: "The Previous Attempt",
     note: "looks familiar",
-    ring: "rim",
+    band: "hard",
     title: "The Previous Attempt",
     text: "Your own ship is pulled up on the beach, with grass growing in it. Right name, right patches, dead for years. Nobody in the crew wants to say it first.",
     choices: [
@@ -496,7 +494,7 @@ export const LANDMARKS = {
   mainland: {
     name: "The Mainland",
     note: "size on request",
-    ring: "middle",
+    band: "middling",
     continent: true,
     coast: [
       0.88, 0.72, 0.52, 0.38, 0.33, 0.36, 0.5, 0.72, 0.9, 1, 0.97, 0.84, 0.74, 0.7, 0.72, 0.78,
@@ -526,7 +524,7 @@ export const LANDMARKS = {
   overdue: {
     name: "The Overdue Country",
     note: "on loan",
-    ring: "rim",
+    band: "hard",
     continent: true,
     coast: [
       0.33, 0.34, 0.4, 0.52, 0.68, 0.84, 0.95, 1, 0.96, 0.86, 0.8, 0.82, 0.78, 0.74, 0.76, 0.84,
@@ -561,7 +559,7 @@ export const LANDMARKS = {
   inland: {
     name: "The Inland",
     note: "coast not included",
-    ring: "rim",
+    band: "hard",
     continent: true,
     coast: [
       0.8, 0.78, 0.68, 0.54, 0.4, 0.34, 0.36, 0.48, 0.66, 0.84, 0.95, 1, 0.94, 0.84, 0.78, 0.8,

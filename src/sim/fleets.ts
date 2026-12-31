@@ -8,7 +8,7 @@ import {
   RIVALRY,
   VIEW,
 } from "../content/powers";
-import { DAY_SECONDS } from "../content/tuning";
+import { DAY_SECONDS, type Depth, SHELF } from "../content/tuning";
 import { dist, polar, type Vec, wrap } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
 import { powerOf } from "./powers";
@@ -19,51 +19,72 @@ import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
-/** The way from one place to another: straight, or along a tangent to the hub and round it. */
+/** The way from one place to another: straight, or tangent to the hub or ocean. */
 interface Course {
   length: number;
   /** Where a fleet is after going this far. */
   at: (gone: number) => Vec;
 }
 
-function courseFrom(a: Vec, b: Vec): Course {
-  const { hub } = REALM;
+function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Depth): Course {
+  const a = landOf(game, from);
+  const b = landOf(game, to);
   const straight = dist(a, b);
   const along = (from: Vec, to: Vec, share: number): Vec => ({
     x: from.x + (to.x - from.x) * share,
     y: from.y + (to.y - from.y) * share,
   });
   const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
+  // Only a rim-to-rim voyage in a deep-draft ship has to skirt the ocean.
+  // Use the pilot's offing, so the chart's chords also clear the boundary.
+  const { outer, short } = SHELF.ocean;
+  const radius =
+    draft === "deep" && Math.min(ra, rb) >= outer ? Math.min(ra, rb, outer + short) : REALM.hub;
   const start = Math.atan2(a.y, a.x);
   const turn = wrap(Math.atan2(b.y, b.x) - start);
   // Seen from the hub, how far round each tangent point is from its end of the way.
-  const [out, back] = [Math.acos(Math.min(1, hub / ra)), Math.acos(Math.min(1, hub / rb))];
+  const [out, back] = [Math.acos(Math.min(1, radius / ra)), Math.acos(Math.min(1, radius / rb))];
   const round = Math.abs(turn) - out - back;
   if (round <= 0) return { length: straight, at: (gone) => along(a, b, gone / (straight || 1)) };
   const side = Math.sign(turn);
-  const tangent = (r: number) => Math.sqrt(Math.max(0, r * r - hub * hub));
-  const [first, arc, last] = [tangent(ra), round * hub, tangent(rb)];
+  const tangent = (r: number) => Math.sqrt(Math.max(0, r * r - radius * radius));
+  const [first, arc, last] = [tangent(ra), round * radius, tangent(rb)];
   const at = (gone: number): Vec => {
-    if (gone < first) return along(a, polar(start + side * out, hub), gone / first);
-    if (gone < first + arc) return polar(start + side * (out + (gone - first) / hub), hub);
-    return along(polar(start + turn - side * back, hub), b, (gone - first - arc) / last);
+    if (gone < first) return along(a, polar(start + side * out, radius), gone / first);
+    if (gone < first + arc) return polar(start + side * (out + (gone - first) / radius), radius);
+    return last === 0
+      ? b
+      : along(polar(start + turn - side * back, radius), b, (gone - first - arc) / last);
   };
   return { length: first + arc + last, at };
 }
 
-/** How far it is from one island to another by sea, going round the hub. */
-export const wayTo = (game: Pick<Game, "world">, from: number, to: number): number =>
-  courseFrom(landOf(game, from), landOf(game, to)).length;
+/** How far by sea. A power can sail any water and only skirts the hub. */
+export const wayTo = (
+  game: Pick<Game, "world">,
+  from: number,
+  to: number,
+  draft: Depth = "ocean",
+): number => courseFrom(game, from, to, draft).length;
+
+type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
+
+/** Work out the way once, even when the chart needs a dozen points along it. */
+export function trackOf(
+  game: Pick<Game, "world">,
+  { from, to, left, lands }: Voyage,
+  draft: Depth = "ocean",
+): (tick: number) => Vec {
+  const { length, at } = courseFrom(game, from, to, draft);
+  return (tick) => {
+    const share = lands > left ? (tick - left) / (lands - left) : 1;
+    return at(length * Math.min(1, Math.max(0, share)));
+  };
+}
 
 /** Where a fleet is now. */
-export function placeOf(
-  game: Pick<Game, "world" | "tick">,
-  fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
-): Vec {
-  const { from, to, left, lands } = fleet;
-  const { length, at } = courseFrom(landOf(game, from), landOf(game, to));
-  const share = lands > left ? (game.tick - left) / (lands - left) : 1;
-  return at(length * Math.min(1, Math.max(0, share)));
+export function placeOf(game: Pick<Game, "world" | "tick">, fleet: Voyage, draft?: Depth): Vec {
+  return trackOf(game, fleet, draft)(game.tick);
 }
 
 /** The coin this much strength costs a power, whether it sails or stays. */

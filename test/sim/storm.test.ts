@@ -13,7 +13,7 @@ import { secondsLeft } from "../../src/sim/drives";
 import { isInTrouble } from "../../src/sim/events";
 import { xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
-import { currentAt } from "../../src/sim/fields";
+import { currentAt, windAt } from "../../src/sim/fields";
 import { type Game, handlingOf, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
@@ -244,6 +244,7 @@ describe("what is learnt from a storm", () => {
 
   it.each(DRIVE_IDS)("is learnt whatever drives the ship, even stopped dead by it: %s", (drive) => {
     const game = atSea({ drive, charge: 1 });
+    game.world.slack = 0;
     game.ship.hold.coal = 9;
     game.ship.hold.oil = 9;
     addWeather(game, { strength: 2 });
@@ -531,9 +532,10 @@ describe("what the player is told of it", () => {
 
   it("goes by the current too, for a ship under way, and not for one at anchor", () => {
     const at = (some: object) => {
-      const game = calmWind(openSea(gameAt({ x: 0, y: 14_000 })));
+      const game = calmWind(openSea(gameAt({ x: 36000, y: 0 })));
+      game.world.wind.heading -= windAt(game.world.wind, game.ship, 0).to;
       Object.assign(game.ship, { sail: 0, speed: 0, ...some });
-      return { game, storm: addWeather(game, { x: -1600, y: 14_000 }) };
+      return { game, storm: addWeather(game, { x: 34400, y: 0 }) };
     };
     const [adrift, still] = [at({ anchored: false }), at({ anchored: true })];
     const pull = currentAt(adrift.game.world, adrift.game.ship).x;
@@ -558,15 +560,15 @@ describe("what the player is told of it", () => {
 
   it("goes on being on its way for a while after there would be no warning of it", () => {
     const game = atSea();
+    game.world.slack = 0;
     // Straight after it, so fast that it is well off and still soon reached.
-    const storm = addWeather(game, { x: game.ship.x + 9000, told: true });
-    const { to, pace } = aheadOf(game, storm);
+    const storm = addWeather(game, { told: true });
     const seconds = (STORM.forgets + STORM.warning) / 2;
     const gap = STORM.leaves + 500;
-    const far = storm.reach + gap;
+    Object.assign(storm, { x: game.ship.x + storm.reach + gap, y: game.ship.y });
+    game.world.wind.heading -= aheadOf(game, storm).to;
+    const { to, pace } = aheadOf(game, storm);
     Object.assign(game.ship, { heading: to, speed: gap / seconds + pace });
-    storm.x = game.ship.x + Math.cos(to) * far;
-    storm.y = game.ship.y + Math.sin(to) * far;
     expect(comesIn(game, storm, STORM.warning)).toBeNull();
     watchSky(game);
     expect([storm.told, stormOn(game)]).toEqual([true, storm]);

@@ -189,7 +189,7 @@ function driftAt(game: Game, at: Vec): { to: Facing; every: number } | null {
  * farther out than the place itself once past the last of the land, where there is no way back.
  */
 export function clearWaterNear(world: World, at: Vec, radius: number, off = 0, toward = 0): Vec {
-  const outermost = Math.max(Math.hypot(at.x, at.y), DISC.radius * DISC.landLimit);
+  const outermost = Math.max(Math.hypot(at.x, at.y), DISC.radius - DISC.landLimit);
   for (let far = off; far <= DISC.radius; far += FIELD.hex / 2)
     for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
       const step = polar(toward + (turn * Math.PI) / 6, far);

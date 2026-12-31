@@ -128,7 +128,10 @@ export function settleBy(
 
 /** Hold enough of so many regions, home's among them, to control them. */
 export function control(game: Game, regions: number): void {
-  const outer = game.world.regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  const outer = game.world.regions
+    .filter((r) => islandsIn(game, r.id).length >= REGION.hold)
+    .sort((a, b) => a.difficulty - b.difficulty)
+    .map((r) => r.id);
   for (const region of outer) {
     if (regionsHeld(game) >= regions) return;
     for (const island of islandsIn(game, region).slice(0, REGION.hold)) {

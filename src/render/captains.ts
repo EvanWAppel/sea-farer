@@ -1,5 +1,7 @@
+import type { Depth } from "../content/tuning";
 import { VIEW } from "../content/view";
 import { whereabouts } from "../sim/convoy";
+import { draftOf } from "../sim/depths";
 import type { Vec } from "../sim/geometry";
 import { calls } from "../sim/itinerary";
 import type { Boat, Captain, Course, Game, Supply } from "../sim/state";
@@ -80,10 +82,12 @@ export function drawCaptains(
   const met = new Set(boats.map((b) => b.captain));
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const { id, leg, island, order, course } of game.captains) {
+  for (const { id, leg, island, order, course, ship } of game.captains) {
     // An escort who is in sight is only ever on the way to the player.
     if (!leg || course || (order?.kind === "escort" && met.has(id))) continue;
-    const points = courseOf(game, { ...leg, to: island }).map((at) => toScreen(camera, at));
+    const points = courseOf(game, { ...leg, to: island }, draftOf(ship)).map((at) =>
+      toScreen(camera, at),
+    );
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2;
     // The line of a supply run is there already, on the whole chart, and dashes take long to draw.
@@ -162,10 +166,12 @@ const RUNG = 3.5;
 /** Every supply run as a line between its two ends, crossed all the way along like a ladder. One for each pair. */
 export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Camera): void {
   const { world } = game;
-  const runs = new Map<string, { from: number; to: number }>();
-  for (const { order } of game.captains)
+  const runs = new Map<string, { from: number; to: number; draft: Depth }>();
+  for (const { order, ship } of game.captains)
     if (order?.kind === "supply") {
-      for (const leg of legs(order)) runs.set(`${leg.from} ${leg.to}`, leg);
+      const draft = draftOf(ship);
+      for (const leg of legs(order))
+        runs.set([leg.from, leg.to, draft].join(" "), { ...leg, draft });
     }
   if (runs.size === 0) return;
   ctx.strokeStyle = RED;
@@ -174,8 +180,8 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
   ctx.globalAlpha = 0.7;
   ctx.beginPath();
   for (const run of runs.values()) {
-    const points = courseOf({ world, tick: 0 }, { ...run, left: 0, lands: 1 }).map((at) =>
-      toScreen(camera, at),
+    const points = courseOf({ world, tick: 0 }, { ...run, left: 0, lands: 1 }, run.draft).map(
+      (at) => toScreen(camera, at),
     );
     points.forEach((p, i) => {
       const last = points[i - 1];

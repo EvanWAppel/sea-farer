@@ -67,7 +67,7 @@ export function turnBack(game: Game, captain: Captain): GameEvent[] {
 function follow(game: Game, captain: Captain): void {
   if (boatOfCaptain(game, captain) || game.tick < (captain.leg?.lands ?? captain.ready)) return;
   endLeg(game, captain);
-  const to = nearestIsland(game, game.ship);
+  const to = nearestIsland(game, game.ship, captain.ship);
   if (to !== captain.island) setOut(game, captain, to);
 }
 
@@ -113,7 +113,7 @@ export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | n
   const all = game.domains
     .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);
-  const far = (q: Quarry) => wayTo(game, captain.island, q.island);
+  const far = (q: Quarry) => wayTo(game, captain.island, q.island, draftOf(captain.ship));
   return all.sort((a, b) => a.strength - b.strength || far(a) - far(b))[0] ?? null;
 }
 

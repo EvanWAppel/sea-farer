@@ -1,17 +1,18 @@
-import { HUB, ISLAND_NAMES, REGION_NAMES } from "../content/names";
+import { HOME_SEA } from "../content/home-sea";
+import { AUDIBLE, HUB, ISLAND_NAMES, OPPOSITE, REGION_NAMES } from "../content/names";
+import { type LandmarkId, PLACED } from "../content/tales";
 import type { ThemeId } from "../content/themes";
-import { DISC, ISLANDS, LANDING, REGIONS } from "../content/tuning";
+import { DISC, ISLANDS, LANDING, RADIUS, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { dealContinents, type Landmark, placeLandmarks, ringOf } from "./landmarks";
-import { bringOil, makePorts, type Port } from "./market";
+import { dealContinents, fitsLandmark, type Landmark, placeLandmarks } from "./landmarks";
+import { bringOil, makePorts, openPort, type Port, sellOil } from "./market";
 import { nicksFor, themesFor } from "./places";
-import { withDifficulty } from "./regions";
+import { bandOrHub, withDifficulty } from "./regions";
 import { type Hazard, makeHazards, makeRelics, type Relic } from "./rim";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { enrich, layFuel, makeSites, type Site } from "./sites";
 
-export type Ring = "hub" | "inner" | "middle" | "rim";
-type Outer = Exclude<Ring, "hub">;
+export type Ring = "hub" | "inner" | "deep" | "rim";
 
 export interface Region extends Vec {
   id: number;
@@ -109,64 +110,45 @@ export function shuffled<T>(rng: Rng, items: readonly T[]): T[] {
 
 type Unrated = Omit<Region, "difficulty">;
 
-/** Where the regions are, with more room round the ones in `wide`, each the only one a continent has. */
-function makeRegions(rng: Rng, wide: readonly Outer[]): { regions: Unrated[]; wide: number[] } {
-  // What they are like and what the crew calls them come afterwards, from generators of their own.
+function makeRegions(rng: Rng, wide: readonly LandmarkId[]) {
   const bare = { nick: "", theme: null };
   const regions: Unrated[] = [{ id: 0, ring: "hub", name: HUB.region, ...bare, ...CENTRE }];
-  for (const { ring, count, at } of REGIONS.rings) {
-    const names = shuffled(rng, REGION_NAMES[ring]);
-    const turn = next(rng) * TAU;
+  let homeRegion = 0;
+  for (const { ring, count, turn } of REGIONS.rings) {
+    const fixed = new Map<number, string>();
+    if (ring === "rim") {
+      homeRegion = regions.length;
+      fixed.set(0, HOME_SEA.region.name);
+      fixed.set(REGIONS.audible, AUDIBLE);
+      fixed.set(count / 2, OPPOSITE);
+    }
+    const names = shuffled(
+      rng,
+      REGION_NAMES[ring].filter((n) => ![...fixed.values()].includes(n)),
+    );
     for (let i = 0; i < count; i++) {
-      const angle = turn + ((i + range(rng, -0.16, 0.16)) / count) * TAU;
-      const r = DISC.radius * (at + range(rng, -0.025, 0.025));
-      const name = names[i];
+      const angle = ((i + turn) / count) * TAU - Math.PI / 2;
+      const name = fixed.get(i) ?? names.pop();
       if (!name) throw new Error("not enough region names");
-      regions.push({ id: regions.length, ring, name, ...bare, ...polar(angle, r) });
+      const inset = ring === "rim" && i === REGIONS.inset.step ? REGIONS.inset.by : 0;
+      const at =
+        i === 0 && ring === "rim" ? { x: 0, y: -RADIUS.rim } : polar(angle, RADIUS[ring] - inset);
+      regions.push({ id: regions.length, ring, name, ...bare, ...at });
     }
   }
+  const rated = regions.map((region) => withDifficulty(region, homeRegion));
   const chosen: number[] = [];
-  for (const ring of wide) {
-    const free = regions.filter((r) => r.ring === ring && !chosen.includes(r.id));
+  for (const id of wide) {
+    const free = rated.filter(
+      (r) => r.id !== homeRegion && fitsLandmark(id, r) && !chosen.includes(r.id),
+    );
     chosen.push(pick(rng, free).id);
   }
-  spreadOut(regions, chosen);
-  return { regions, wide: chosen };
+  return { regions: rated, wide: chosen, homeRegion };
 }
 
-/**
- * Push regions apart until each has room for its islands and for the deep water round them, or as
- * near as there is room for. Each stays about as far from the hub as its ring is.
- */
-function spreadOut(regions: readonly Unrated[], wide: readonly number[]): void {
-  const { room, give, rings, rounds } = REGIONS;
-  const roomOf = ({ id, ring }: Unrated) =>
-    ring === "hub" ? room.hub : wide.includes(id) ? room.continent : room.usual;
-  const outermost = DISC.radius * DISC.landLimit - ISLANDS.spread;
-  for (let round = 0; round < rounds; round++) {
-    for (const [i, a] of regions.entries())
-      for (const b of regions.slice(i + 1)) {
-        const away = dist(a, b);
-        const short = roomOf(a) + roomOf(b) - away;
-        if (short <= 0) continue;
-        // The hub doesn't give way to anybody.
-        const share = a.ring === "hub" ? 0 : 0.5;
-        const [ux, uy] = [(b.x - a.x) / away, (b.y - a.y) / away];
-        a.x -= ux * short * share;
-        a.y -= uy * short * share;
-        b.x += ux * short * (1 - share);
-        b.y += uy * short * (1 - share);
-      }
-    for (const { ring, at } of rings)
-      for (const region of regions) {
-        if (region.ring !== ring) continue;
-        const out = Math.hypot(region.x, region.y);
-        const most = Math.min(outermost, DISC.radius * (at + give));
-        const to = Math.min(most, Math.max(DISC.radius * (at - give), out));
-        region.x *= to / out;
-        region.y *= to / out;
-      }
-  }
+function moved(at: Vec) {
+  return { x: at.x - HOME_SEA.region.x, y: at.y + (-RADIUS.rim - HOME_SEA.region.y) };
 }
 
 /** A closed coast: a circle bent by a few waves of falling size. */
@@ -190,14 +172,16 @@ export const channelTo = (island: Pick<Island, "region">, region: number): numbe
 
 /** Every island there is, or null in the rare case that some region has no room for enough of them. */
 function makeIslands(rng: Rng, regions: Unrated[], wide: readonly number[]): Island[] | null {
-  const namesFor = (ring: "inner" | "middle" | "rim") => {
+  const namesFor = (ring: "inner" | "deep" | "rim") => {
     const { first, last } = ISLAND_NAMES[ring];
     return shuffled(
       rng,
-      first.flatMap((a) => last.map((b) => `${a} ${b}`)),
+      first
+        .flatMap((a) => last.map((b) => `${a} ${b}`))
+        .filter((n) => !HOME_SEA.islands.some((i) => i.name === n || i.nick === n)),
     );
   };
-  const names = { inner: namesFor("inner"), middle: namesFor("middle"), rim: namesFor("rim") };
+  const names = { inner: namesFor("inner"), deep: namesFor("deep"), rim: namesFor("rim") };
   const islands: Island[] = [];
   const add = (region: Unrated, at: Vec, coast: number[], name: string | undefined) => {
     if (!name) throw new Error("not enough island names");
@@ -211,9 +195,14 @@ function makeIslands(rng: Rng, regions: Unrated[], wide: readonly number[]): Isl
       add(region, CENTRE, makeCoast(rng, ISLANDS.hubSize), HUB.island);
       continue;
     }
+    if (region.name === HOME_SEA.region.name) {
+      for (const i of HOME_SEA.islands) add(region, moved(i), [...i.coast], i.name);
+      continue;
+    }
     // A continent will want most of the room there is.
     const most = wide.includes(region.id) ? REGIONS.minIslands : REGIONS.maxIslands;
-    const wanted = int(rng, REGIONS.minIslands, most);
+    const wanted =
+      region.ring === "deep" ? int(rng, ...REGIONS.deep) : int(rng, REGIONS.minIslands, most);
     const { spread: widest, size: sizes } = ISLANDS;
     const farthest = widest + REGIONS.strait + 2 * sizes[1];
     const near = islands.filter((o) => dist(o, region) - o.reach < farthest);
@@ -228,7 +217,7 @@ function makeIslands(rng: Rng, regions: Unrated[], wide: readonly number[]): Isl
       const offset = polar(next(rng) * TAU, Math.sqrt(next(rng)) * spread);
       const at = { x: region.x + offset.x, y: region.y + offset.y };
       const fits = (reach: number) =>
-        dist(at, CENTRE) + reach <= DISC.radius * DISC.landLimit &&
+        dist(at, CENTRE) + reach <= DISC.radius - DISC.landLimit &&
         near.every((o) => dist(o, at) - o.reach - reach >= channelTo(o, region.id));
       // Most places are no good, and a coast, which gets about this far at least, is slow to make.
       if (!fits(size * 0.98)) continue;
@@ -258,29 +247,28 @@ function drawWorld(seed: string, from: string): World | null {
   const rng = seedRng(`world:${from}`);
   const marks = seedRng(`landmarks:${from}`);
   const continents = dealContinents(marks);
-  const { regions: unrated, wide } = makeRegions(rng, continents.map(ringOf));
-  const islands = makeIslands(rng, unrated, wide);
+  const { regions, wide, homeRegion } = makeRegions(rng, continents);
+  const islands = makeIslands(rng, regions, wide);
   if (!islands) return null;
-  const homeRegion = int(rng, 1, REGIONS.rings[0].count);
+
   const home = islands.find((i) => i.region === homeRegion);
   if (!home) throw new Error("the home region has no islands");
   const wind: WindPattern = {
     heading: next(rng) * TAU,
     phases: [next(rng) * TAU, next(rng) * TAU, next(rng) * TAU, next(rng) * TAU],
   };
-  const regions = unrated.map((region) => withDifficulty(region, homeRegion));
   const land = { regions, islands, home: home.id };
   const ports = makePorts(rng, land);
   bringOil(seed, land, ports);
   const rings = regions.map((r) => r.ring);
-  const themes = themesFor(seed, rings);
+  const themes = themesFor(seed, regions.map(bandOrHub), homeRegion);
   regions.forEach((region, i) => {
     region.theme = themes[i] as ThemeId | null;
   });
   // Landmarks reshape the islands they are on, and a continent moves its neighbours. The sites come
   // after, spaced along the coasts as they end up, and hazards after those.
   const landmarks = placeLandmarks(marks, { ...land, ports }, continents, wide);
-  if (!landmarks) return null;
+  if (!landmarks || landmarks.length !== PLACED.landmarks + PLACED.continents) return null;
   const sites = makeSites(seed, land);
   const odd = { landmarks, ...makeWaters(seed, { ...land, sites, ports }) };
   // Landmarks rename their islands too, so the crew's names come last, and keep clear of those names.
@@ -288,17 +276,46 @@ function drawWorld(seed: string, from: string): World | null {
     seed,
     rings,
     islands.map((i) => i.region),
-    [...regions, ...islands].map((place) => place.name),
+    [...regions, ...islands]
+      .map((place) => place.name)
+      .concat(HOME_SEA.region.nick, ...HOME_SEA.islands.map((i) => i.nick)),
   );
   regions.forEach((region, i) => {
-    region.nick = nicks.regions[i] as string;
+    region.nick = i === homeRegion ? HOME_SEA.region.nick : (nicks.regions[i] as string);
   });
   islands.forEach((island, i) => {
-    island.nick = nicks.islands[i] as string;
+    const original = island.region === homeRegion ? HOME_SEA.islands[i - home.id] : undefined;
+    island.nick = original?.nick ?? (nicks.islands[i] as string);
   });
   const world = { ...land, wind, sites, ports, slack: 1, ...odd };
   enrich(seedRng(`riches:${seed}`), world);
   layFuel(seed, world);
+  const index = (island: number) => home.id + island - HOME_SEA.home;
+  world.sites = sites.filter((s) => s.region !== homeRegion);
+  world.sites.forEach((s, id) => {
+    s.id = id;
+  });
+  for (const s of HOME_SEA.sites) {
+    const own = "home" in s && s.home;
+    world.sites.push({
+      ...s,
+      ...moved(s),
+      region: homeRegion,
+      island: s.island === null ? null : index(s.island),
+      id: world.sites.length,
+      stock: s.max,
+      known: own,
+      home: own,
+      shutUntil: null,
+      unease: 0,
+    });
+  }
+  world.ports = ports.filter((p) => islands[p.island]?.region !== homeRegion);
+  for (const p of HOME_SEA.ports) {
+    const port = openPort(index(p.island), [...p.makes], [...p.lacks]);
+    if ("oil" in p && p.oil) sellOil(port);
+    world.ports.push(port);
+  }
   return world;
 }
 

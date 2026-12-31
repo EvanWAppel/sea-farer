@@ -5,7 +5,7 @@
 import type { BoatClass } from "./boats";
 import type { Good } from "./goods";
 
-export type OuterRing = "inner" | "middle" | "rim";
+export type OuterRing = "inner" | "deep" | "rim";
 
 export interface PowerClass {
   name: string;
@@ -56,7 +56,7 @@ export const POWERS = {
     name: "The Perpetual Salvage Company",
     short: "the Company",
     about: "Merchants who figure anything unattended is abandoned. Watch your shit.",
-    ring: "middle",
+    ring: "inner",
     islands: 7,
     coin: 240,
     temper: { settle: 0.95, attack: 0.8, guard: 0.8, trade: 1.8, prey: 1.6 },
@@ -103,7 +103,7 @@ export const POWERS = {
     name: "The Attendants",
     short: "the Attendants",
     about: "A devout order that listens to the machine, and takes minutes.",
-    ring: "middle",
+    ring: "inner",
     islands: 6,
     coin: 420,
     temper: { settle: 1.1, attack: 0.6, guard: 1.2, trade: 1, prey: 0.4 },
@@ -133,7 +133,7 @@ export type Errand = (typeof ERRANDS)[number];
 
 export const REALM = {
   /** Nobody starts with an island nearer than this to the player's home. */
-  clear: 6500,
+  clear: 19500,
   /** Seats are drawn from this many of the places farthest from everybody else. */
   seats: 3,
   /** How strong the defence of an island is to begin with, by band, and at a seat, times that. */
@@ -153,7 +153,7 @@ export const REALM = {
   /** and how wide a berth all of them give the hub. */
   hub: 1700,
   /** How far from its own islands a power will go to take another. Half as keen at half of this. */
-  reach: 5500,
+  reach: 25_000,
   /** The first day anybody takes anything in the player's home region, */
   polite: 25,
   /** and how many islands the player holds before anybody minds, not counting home. */
@@ -224,7 +224,7 @@ export const RIVALRY = {
   fades: 0.03,
   /** what it costs to be close by, if every island is, and how close that is, */
   borders: 4,
-  close: 3200,
+  close: 9600,
   /** what being the largest costs, for each time the average it is above it, */
   envy: 16,
   /** and what an enemy in common is worth. */
@@ -330,7 +330,7 @@ export const DEALS = {
   /** They pay somebody this many times as mighty as they are, this near, */
   bePaid: {
     fear: 2.5,
-    near: 5500,
+    near: 16500,
     /** unless one of the others thinks this well of them, */
     friend: 20,
     /** or they have come to think less of the player than this. */
@@ -446,5 +446,5 @@ export const TIDINGS = {
   usual: 0.05,
   /** The same for news of a war, in ports this near to an island of somebody who is in one. */
   war: 0.12,
-  near: 1800,
+  near: 5400,
 } as const;

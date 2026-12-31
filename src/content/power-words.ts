@@ -9,7 +9,7 @@ import { OPINION, POWERS, type PowerId, TREATY, VIEW } from "./powers";
 /** Who hears of what. *Start values.* */
 export const HEARD = {
   /** News of the powers gets about this far from the ship, and from any island of the player's. */
-  news: 3200,
+  news: 9600,
   /** A fleet can be made out from this far off either. */
   fleets: 2000,
   /** As many things as the page of what has happened goes back, */

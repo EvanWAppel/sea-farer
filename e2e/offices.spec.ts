@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { officialName as nameOf } from "../src/app/places";
+import { officialName as nameOf, officialRegion } from "../src/app/places";
 import { BUILDINGS, OFFICE, REGION } from "../src/content/holdings";
 import { ANSWERS } from "../src/content/hub";
 import { regionOf } from "../src/sim/regions";
@@ -73,10 +73,15 @@ test("an office at work, and the one at home", async ({ page }) => {
     `One region looks after itself. It sends ${REGION.hold * OFFICE.dues} coin a day, and costs ${OFFICE.coin}.`,
   );
   await expect(empire).toContainText(`The machine pays you ${ANSWERS.keep.coin} coin a day`);
-  await expect(empire.getByTestId("office")).toHaveText([
+  const officeIn = (island: number) =>
+    empire
+      .getByRole("listitem")
+      .filter({ hasText: officialRegion(game, regionOf(game, island)) })
+      .getByTestId("office");
+  await expect(officeIn(seat.island)).toHaveText(
     `Looks after itself. Sends ${REGION.hold * OFFICE.dues} coin a day, and costs ${OFFICE.coin}.`,
-    "A regional office would let it look after itself.",
-  ]);
+  );
+  await expect(officeIn(game.home)).toHaveText("A regional office would let it look after itself.");
   await page.keyboard.press("KeyT");
 
   await page.keyboard.press("KeyF");

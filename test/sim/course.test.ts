@@ -59,6 +59,27 @@ it("diverts a captain and freezes deliveries until explicitly resumed", () => {
   expect(copy.captains[0]?.course).toBeUndefined();
   expect(copy.captains[0]?.leg).toBeTruthy();
 });
+it("resumes from the nearest island and keeps the port where the cargo was loaded", () => {
+  const { game, a } = shipping();
+  const c = command(
+    game,
+    {},
+    {
+      island: game.home,
+      order: { kind: "supply", from: game.home, to: a.island },
+      leg: { from: a.island, left: 0, lands: 1 },
+    },
+  );
+  const boat = alongside(game, c);
+  expect(obey(game, { type: "course", id: c.id, to: game.ship, speed: 1 })).toEqual([]);
+  Object.assign(boat.ship, { x: game.ship.x, y: game.ship.y });
+  expect(obey(game, { type: "resume", id: c.id })).toEqual([]);
+  expect(c.leg).toMatchObject({ from: game.home, loaded: a.island });
+  expect(obey(game, { type: "course", id: c.id, to: game.ship, speed: 2 })).toEqual([]);
+  expect(c.course?.from).toBe(a.island);
+  expect(obey(game, { type: "resume", id: c.id })).toEqual([]);
+  expect(c.leg).toMatchObject({ from: game.home, loaded: a.island });
+});
 it("aims off the coast and refuses invalid targets and malformed saved courses", () => {
   const { game, a } = shipping();
   const to = islandById(game.world, a.island);

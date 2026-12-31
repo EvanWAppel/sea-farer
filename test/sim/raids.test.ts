@@ -17,7 +17,7 @@ import { newGame, obey, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, militiaOf, passRaids, raidChance } from "../../src/sim/raids";
-import { bonusOf, regionOf } from "../../src/sim/regions";
+import { bandOf, bonusOf, regionOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -32,20 +32,20 @@ import {
 } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { coastRadius, islandById } from "../../src/sim/world";
-import { OLD_BAND } from "../helpers/difficulty";
+import { seaOf } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, ofType } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
 import { CUTTER, END, nobodySent, order, over, sent, spoils } from "../helpers/stakes";
 import { bareGame, firstOut, hold, islandsIn, pass } from "../helpers/upkeep";
 
-const RINGS = ["inner", "middle", "rim"] as const;
+const RINGS = ["easy", "middling", "hard"] as const;
 type OuterRing = (typeof RINGS)[number];
 
 const BARE = bareGame("raids");
 
 /** An island held far from the ship. */
-function held(some: Partial<Holding> = {}, ring: OuterRing = "middle", seed = "raid") {
+function held(some: Partial<Holding> = {}, ring: OuterRing = "middling", seed = "raid") {
   const game = structuredClone(BARE);
   game.rng = seedRng(seed);
   game.tick = 9000;
@@ -57,7 +57,7 @@ const raid = (strength: number): Holding["raid"] => ({ lands: 9000, strength });
 
 /** The same, with the player at anchor there in a good ship, and raiders due now. */
 function defended(some: Partial<Holding> = {}, ship: Partial<Ship> = CUTTER, seed = "raid") {
-  const all = held({ raid: raid(5), ...some }, "middle", seed);
+  const all = held({ raid: raid(5), ...some }, "middling", seed);
   anchorBy(all.game, islandById(all.game.world, all.island));
   Object.assign(all.game.ship, structuredClone(ship));
   return all;
@@ -115,10 +115,10 @@ describe("a raid gathering", () => {
     });
   }
 
-  it("is as strong as the ring says, from one end of it to the other", () => {
+  it("is as strong as the band says, from one end of it to the other", () => {
     for (const ring of RINGS) {
       const { game, holding } = held({}, ring);
-      const [least, most] = RAIDS.strength[OLD_BAND[ring]];
+      const [least, most] = RAIDS.strength[ring];
       const all = strengths(game, holding);
       const edge = (most - least) / 20;
       expect(Math.min(...all)).toBeGreaterThanOrEqual(least);
@@ -133,12 +133,12 @@ describe("a raid gathering", () => {
     game.holdings = [];
     const watched = game.world.regions.filter((r) => r.ring !== "hub" && bonusOf(r.id) === "watch");
     expect(watched.length).toBeGreaterThan(0);
-    for (const { id, ring } of watched) {
+    for (const { id, difficulty } of watched.filter((r) => islandsIn(game, r.id).length >= 3)) {
       game.holdings = [];
       const [first] = islandsIn(game, id)
         .slice(0, 3)
         .map((i) => hold(game, i));
-      const [least, most] = RAIDS.strength[OLD_BAND[ring as OuterRing]];
+      const [least, most] = RAIDS.strength[bandOf({ difficulty })];
       const all = strengths(game, first as Holding);
       expect(Math.max(...all)).toBeLessThanOrEqual(most * BONUSES.watch.raids);
       expect(Math.max(...all)).toBeGreaterThan(most * BONUSES.watch.raids * 0.95);
@@ -208,8 +208,8 @@ describe("the defence of an island", () => {
 
   it("is enough, with the hands an island wants, to see off most raids", () => {
     for (const ring of RINGS) {
-      const { game, holding } = held({ garrison: GUARD[OLD_BAND[ring]] }, ring);
-      const [least, most] = RAIDS.strength[OLD_BAND[ring]];
+      const { game, holding } = held({ garrison: GUARD[ring] }, ring);
+      const [least, most] = RAIDS.strength[ring];
       const ours = defenceOf(game, holding);
       const odds = Array.from({ length: 50 }, (_, i) =>
         holdOdds(ours, least + ((most - least) * (i + 0.5)) / 50),
@@ -504,15 +504,15 @@ function atPort(ship: Partial<Ship> = CUTTER) {
 const attack = (game: Game) => obey(game, { type: "assault" });
 
 describe("the militia of a free port", () => {
-  it("is as strong as its ring says, on every planet, and is not the same everywhere", () => {
-    const all: Record<string, number[]> = { inner: [], middle: [], rim: [] };
+  it("is as strong as its band says, on every planet, and is not the same everywhere", () => {
+    const all: Record<string, number[]> = { easy: [], middling: [], hard: [] };
     for (const seed of ["one", "two", "three", "four", "five", "six"]) {
       const game = newGame(seed);
       game.domains = [];
       for (const { island } of game.world.ports) {
-        const ring = game.world.regions[regionOf(game, island)]?.ring as OuterRing;
+        const ring = bandOf(seaOf(game.world.regions, regionOf(game, island)));
         const strength = militiaOf(game, island);
-        const [least, most] = ASSAULT.militia[OLD_BAND[ring]];
+        const [least, most] = ASSAULT.militia[ring];
         expect(strength).toBeGreaterThanOrEqual(least - 1e-9);
         expect(strength).toBeLessThanOrEqual(most + 1e-9);
         all[ring]?.push(strength);
@@ -521,7 +521,7 @@ describe("the militia of a free port", () => {
       expect(new Set(here).size).toBeGreaterThan(here.length / 2);
     }
     for (const ring of RINGS) {
-      const [least, most] = ASSAULT.militia[OLD_BAND[ring]];
+      const [least, most] = ASSAULT.militia[ring];
       const found = all[ring] as number[];
       expect(Math.max(...found) - Math.min(...found)).toBeGreaterThan((most - least) * 0.6);
     }
@@ -729,6 +729,17 @@ describe("a save made in the middle of it", () => {
         what === "raid"
           ? defended({ garrison: 2, raid: { lands: 9000 + 45, strength: 8 } }, CUTTER, `lost ${i}`)
           : atPort();
+      // A well-defended port, so that the assault costs hands.
+      if (what === "assault") {
+        const port = game.world.ports.find(
+          (p) =>
+            game.world.regions[regionOf(game, p.island)]?.ring === "inner" &&
+            !game.domains.some((d) => d.island === p.island),
+        );
+        if (!port) throw Error("no independent inner port");
+        anchorBy(game, islandById(game.world, port.island));
+        game.region = regionOf(game, port.island);
+      }
       game.people = ROLE_IDS.map((role) => ({
         name: `The ${role}`,
         role,

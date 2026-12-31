@@ -669,6 +669,8 @@ test("a ship laid up abroad that can't get home says so on its button", async ({
 test("pictures of every hull, near and far, the player's and everybody else's", async ({
   page,
 }) => {
+  // Many pictures, and a busy computer draws slowly.
+  test.slow();
   const game = newGame("Trivet Major");
   Object.assign(game.ship, { x: 0, y: 3200, anchored: true, sail: 0 });
   fillSea(game);

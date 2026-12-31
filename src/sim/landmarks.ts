@@ -9,6 +9,7 @@ import {
 } from "../content/tales";
 import { DISC, ISLANDS, REGIONS } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { bandOf } from "./regions";
 import { next, type Rng } from "./rng";
 import type { Game } from "./state";
 import {
@@ -37,7 +38,7 @@ type Dealt = Landmark & { id: LandmarkId };
 type Land = Pick<World, "regions" | "islands" | "home" | "ports">;
 type Round = Vec & { reach: number };
 
-const RINGS = ["inner", "middle", "rim"] as const;
+const BANDS = ["easy", "middling", "hard"] as const;
 const drawn = (id: LandmarkId): Drawn => LANDMARKS[id];
 
 // ---- Being at one
@@ -65,7 +66,13 @@ export const dealContinents = (rng: Rng): LandmarkId[] =>
     LANDMARK_IDS.filter((id) => drawn(id).continent),
   ).slice(0, PLACED.continents);
 
-export const ringOf = (id: LandmarkId): Drawn["ring"] => drawn(id).ring;
+/** The continents keep their rings. There is nothing to steer by in the deep (G5a). */
+export function fitsLandmark(id: LandmarkId, region: Region): boolean {
+  if (id === "mainland") return region.ring === "inner";
+  const { band, continent } = drawn(id);
+  if (region.ring === "inner") return !continent && band === "hard";
+  return region.ring === "rim" && bandOf(region) === band;
+}
 
 /**
  * Choose islands on a new planet for its landmarks, name them and shape them. Continents come first,
@@ -98,18 +105,21 @@ export function placeLandmarks(
   return [...raised, ...settled];
 }
 
-/** Give each landmark an island in its ring, in a region without one if there is one. */
+/** Give each landmark a sea of its own in its band. */
 function settle(rng: Rng, land: Land, used: Set<number>): Dealt[] {
   const taken = new Set([land.home, ...land.ports.map((p) => p.island)]);
+  const home = islandById(land, land.home).region;
   const landmarks: Dealt[] = [];
   for (const id of deal(rng)) {
     const fit = land.islands.filter(
-      (i) => land.regions[i.region]?.ring === drawn(id).ring && !taken.has(i.id),
+      (i) =>
+        i.region !== home &&
+        fitsLandmark(id, land.regions[i.region] as Region) &&
+        !used.has(i.region) &&
+        !taken.has(i.id),
     );
-    const apart = fit.filter((i) => !used.has(i.region));
-    const [island] = shuffled(rng, apart.length > 0 ? apart : fit);
+    const [island] = shuffled(rng, fit);
     if (!island) continue;
-    taken.add(island.id);
     used.add(island.region);
     island.name = drawn(id).name;
     landmarks.push({ id, island: island.id, told: false });
@@ -117,20 +127,20 @@ function settle(rng: Rng, land: Land, used: Set<number>): Dealt[] {
   return landmarks;
 }
 
-/** Which landmarks a planet gets: as near as can be the same number from each ring. */
+/** Which landmarks a planet gets: as near as can be the same number from each band. */
 function deal(rng: Rng): LandmarkId[] {
-  const rings = RINGS.map((ring) =>
+  const bands = BANDS.map((band) =>
     shuffled(
       rng,
-      LANDMARK_IDS.filter((id) => drawn(id).ring === ring && !drawn(id).continent),
+      LANDMARK_IDS.filter((id) => drawn(id).band === band && !drawn(id).continent),
     ),
   );
-  // The outer rings are bigger, so they come first when it doesn't come out even.
+  // Start with the hard band when the count does not divide evenly.
   const dealt: LandmarkId[] = [];
-  for (let i = rings.length - 1; dealt.length < PLACED.landmarks; i = (i || rings.length) - 1) {
-    const id = rings[i]?.pop();
+  for (let i = bands.length - 1; dealt.length < PLACED.landmarks; i = (i || bands.length) - 1) {
+    const id = bands[i]?.pop();
     if (id) dealt.push(id);
-    else if (rings.every((r) => r.length === 0)) throw new Error("not enough landmarks");
+    else if (bands.every((r) => r.length === 0)) throw new Error("not enough landmarks");
   }
   return dealt;
 }
@@ -165,7 +175,7 @@ function shape(island: Island, shares: readonly number[], reach = island.reach):
 
 const HUB: Vec = { x: 0, y: 0 };
 /** How far out there can be land. */
-const EDGE = DISC.radius * DISC.landLimit;
+const EDGE = DISC.radius - DISC.landLimit;
 /** Places tried for the middle of a continent, and for each thing it moves. */
 const TRIES = { middle: 80, moved: 500 };
 
@@ -181,9 +191,15 @@ function raise(
   least: number,
   used: Set<number>,
 ): number | null {
-  const { ring, coast, name } = drawn(id);
+  const { coast, name } = drawn(id);
   if (!coast) throw new Error(`${name} has no coast`);
-  const others = land.regions.filter((r) => r.ring === ring && r.id !== where && !used.has(r.id));
+  const others = land.regions.filter(
+    (r) =>
+      fitsLandmark(id, r) &&
+      r.id !== islandById(land, land.home).region &&
+      r.id !== where &&
+      !used.has(r.id),
+  );
   for (const region of [land.regions[where] as Region, ...shuffled(rng, others)]) {
     const plan = roomIn(rng, land, region, least);
     if (!plan) continue;

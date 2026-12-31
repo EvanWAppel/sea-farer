@@ -178,7 +178,7 @@ export function scatter(game: Game): void {
 
 // ---- Coming and going
 
-export const isSafe = (at: Vec): boolean => Math.hypot(at.x, at.y) <= DISC.radius * TRAFFIC.safe;
+export const isSafe = (at: Vec): boolean => Math.hypot(at.x, at.y) <= DISC.radius - TRAFFIC.safe;
 
 /**
  * The deepest water a boat goes into. Whoever is sent by a power, or looks after the middle, has a
@@ -208,7 +208,7 @@ export function keepCompany(game: Game): void {
     if (isDone && away > Math.max(TRAFFIC.shunned, sight)) return false;
     // One that strays too near the rim goes unseen if it can, but it can't be let go over.
     const limit = away > sight ? TRAFFIC.lost : TRAFFIC.over;
-    return away <= TRAFFIC.gone && Math.hypot(ship.x, ship.y) <= DISC.radius * limit;
+    return away <= TRAFFIC.gone && Math.hypot(ship.x, ship.y) <= DISC.radius - limit;
   });
   callFleets(game);
   callCaptains(game);
@@ -679,7 +679,7 @@ function wayOut(game: Game, boat: Boat): Vec {
   }
   const off = polar(heading, AWAY);
   const to = { x: ship.x + off.x, y: ship.y + off.y };
-  const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
+  const pull = Math.min(1, (DISC.radius - TRAFFIC.safe) / Math.hypot(to.x, to.y));
   return { x: to.x * pull, y: to.y * pull };
 }
 

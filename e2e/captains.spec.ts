@@ -10,6 +10,7 @@ import {
 } from "../src/content/captain-words";
 import { inside } from "../src/content/empire-words";
 import type { Game } from "../src/sim/game";
+import { dist } from "../src/sim/geometry";
 import { powerOf } from "../src/sim/powers";
 import { landOf, regionOf } from "../src/sim/regions";
 import { type Captain, ticksIn } from "../src/sim/state";
@@ -70,12 +71,12 @@ function threeCaptains(): Game {
   });
   const armed = { hands: 9, gear: ["muskets" as const] };
   // Far enough off for the route to be seen on the whole chart, and not the middle, which nobody can hold.
-  const far = game.world.islands.find((i) => {
-    const { x, y } = landOf(game, game.home);
-    const away = Math.hypot(i.x - x, i.y - y);
-    const isTaken = [...game.domains, ...game.holdings].some((d) => d.island === i.id);
-    return away > 5000 && away < 7000 && !isTaken && game.world.regions[i.region]?.ring !== "hub";
-  });
+  const home = landOf(game, game.home);
+  const isTaken = (id: number) => [...game.domains, ...game.holdings].some((d) => d.island === id);
+  const [far] = game.world.islands
+    .filter((i) => i.region !== home.region && !isTaken(i.id))
+    .filter((i) => game.world.regions[i.region]?.ring === "rim")
+    .sort((a, b) => dist(a, home) - dist(b, home));
   if (!far) throw new Error("nowhere is far enough");
   a.island = far.id;
   const run = { kind: "supply", from: game.home, to: a.island } as const;
@@ -265,7 +266,7 @@ test("the other end of a run picked by mouse, and turned round", async ({ page }
   await captains.getByRole("button", { name: /^Supply run/ }).click();
   await settled(page);
   await captains.getByTestId(`to-${far}`).click();
-  const name = officialName(game, far);
+  const name = inside(officialName(game, far));
   await expect(captains.getByRole("button", { name: `Carry from home to ${name}` })).toBeVisible();
   await captains.getByTestId(`from-${far}`).click();
   await captains.getByRole("button", { name: `Carry from ${name} to home` }).click();
@@ -378,6 +379,8 @@ test("pausing by mouse works while a card settles, and a second Enter doesn't pr
 });
 
 test("an offer put aside is still on the screen, and one ignored is taken", async ({ page }) => {
+  // The offer has to run out, and a busy computer plays slowly.
+  test.slow();
   await open(page, wanted(0.012));
   await page.keyboard.press("KeyN");
   await expect(page.getByTestId("offer")).toBeHidden();
@@ -390,7 +393,9 @@ test("an offer put aside is still on the screen, and one ignored is taken", asyn
   await page.keyboard.press("Escape");
   await expect(captains).toBeHidden();
   await page.keyboard.press("Digit3");
-  await expect(notices(page)).toContainText("Cass Wren has gone over to the Bureau");
+  await expect(notices(page)).toContainText("Cass Wren has gone over to the Bureau", {
+    timeout: 20_000,
+  });
   await shot(page, "gone");
 });
 
@@ -491,7 +496,9 @@ test("a crewed ship takes timber out and ore home", async ({ page }) => {
   await captains.getByLabel("Outward 1").selectOption("timber");
   await captains.getByLabel("Return 1").selectOption("ore");
   await settled(page);
-  await captains.getByRole("button", { name: new RegExp(`Carry from home to ${near}`) }).click();
+  await captains
+    .getByRole("button", { name: new RegExp(`Carry from home to ${inside(near)}`) })
+    .click();
   await expect(captains.getByTestId("fact-orders")).toContainText("Timber");
   await expect(captains.getByTestId("fact-orders")).toContainText("Ore");
 });

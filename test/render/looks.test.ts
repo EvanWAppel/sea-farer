@@ -123,6 +123,8 @@ describe("the chart, as the player wants it", () => {
 
   const calm = () => {
     const game = newGame("Trivet Major");
+    // A moving front can enter or leave the frame between the two samples.
+    game.sky.systems = [];
     for (const i of game.world.islands) i.seen = true;
     for (const s of game.world.sites) s.known = true;
     game.world.hazards = [];

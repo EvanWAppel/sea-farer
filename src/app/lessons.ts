@@ -20,6 +20,7 @@ import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, cargoWeight } from "../sim/cargo";
 import { draftOf, sailableAhead } from "../sim/depths";
 import { burnsFuel, isSailing, secondsLeft } from "../sim/drives";
+import { nearEdge } from "../sim/fields";
 import { mostHands } from "../sim/fittings";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -102,7 +103,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
     isAfloat(game) &&
     sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, draftOf(game.ship)) <
       DUE.deep,
-  edge: (game) => game.world.regions[game.region]?.ring === "rim",
+  edge: ({ ship }) => nearEdge(ship),
   storms: (game) => stormOn(game) !== null,
   cloud: ({ ship, ...game }) => ship.drive === "solar" && weatherAt(game, ship).cloud > 0,
   goal: isAfloat,

@@ -14,7 +14,6 @@ import {
   type TaleChoice,
 } from "../../src/content/tales";
 import { wayOut } from "../../src/sim/tales";
-import { OLD_BAND } from "../helpers/difficulty";
 
 const landmark = (id: (typeof LANDMARK_IDS)[number]): Landmark => LANDMARKS[id];
 const small = LANDMARK_IDS.filter((id) => !landmark(id).continent);
@@ -47,11 +46,11 @@ describe("the cards", () => {
     for (const words of [name, note]) expect(words.trim()).not.toBe("");
   });
 
-  it("are spread over the rings, with more than enough for a planet", () => {
+  it("are spread over the bands, with more than enough for a planet", () => {
     expect(small).toHaveLength(14);
     expect(LANDMARK_IDS.length - small.length).toBe(3);
-    for (const ring of ["inner", "middle", "rim"] as const)
-      expect(small.filter((id) => landmark(id).ring === ring).length).toBeGreaterThanOrEqual(
+    for (const ring of ["easy", "middling", "hard"] as const)
+      expect(small.filter((id) => landmark(id).band === ring).length).toBeGreaterThanOrEqual(
         Math.ceil(PLACED.landmarks / 3),
       );
     expect(new Set(LANDMARK_IDS.map((id) => landmark(id).name)).size).toBe(LANDMARK_IDS.length);
@@ -65,7 +64,7 @@ describe("the cards", () => {
   });
 
   it.each(LANDMARK_IDS)("%s is worth a detour, and no more", (id) => {
-    const [least, most] = LANDMARK_WORTH[OLD_BAND[landmark(id).ring]];
+    const [least, most] = LANDMARK_WORTH[landmark(id).band];
     const best = Math.max(
       ...(landmark(id).choices as readonly TaleChoice[]).map((c) => prospects(c).mean),
     );

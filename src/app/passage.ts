@@ -37,7 +37,7 @@ export function firstStop(game: Game, captain: Captain): Stop {
 }
 
 function toHarbour(game: Game, captain: Captain, { island, leaves }: Stop): Stop {
-  const to = harbourNear(game, island);
+  const to = harbourNear(game, island, captain.ship);
   const comes = onTheHour(game, leaves) + sailDays(game, captain, to, island);
   return { island: to, comes, leaves: comes + CAPTAINS.turnround };
 }
@@ -74,7 +74,9 @@ export function toPatrol(game: Game, captain: Captain, region: number): Passage 
   if (isHarbour(game, stop.island)) {
     const needs = isIn(stop.island) ? RAIDING.mend : HULL.max;
     const mending = Math.max(0, needs - captain.ship.hull) / RAIDING.mends;
-    const done = stop.comes + mending;
+    // Repairs begin on the first hourly visit, which also counts as an
+    // hour's work. On completing the last repair the ship can leave at once.
+    const done = stop.comes + Math.max(0, mending - 1 / 24);
     if (isIn(stop.island))
       return { days: onTheHour(game, done), later: mended(captain, mending), mends: true };
     leaves = Math.max(leaves, done);

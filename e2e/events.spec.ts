@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../src/content/events";
+import { HULLS } from "../src/content/hulls";
 import { LESSON_IDS } from "../src/content/lessons";
 import { TALE_WORDS } from "../src/content/tales";
 import { type Game, newGame, step } from "../src/sim/game";
@@ -21,8 +22,10 @@ test.afterEach(() => expect(errors).toEqual([]));
 const TICKS = 30;
 
 /** Under way in open water, where this comes up by itself in three to seven seconds. */
-function soon(id: EventId): Game {
-  const game = atSea(newGame("events"), "middle");
+function soon(id: EventId, first = 1): Game {
+  const game = atSea(newGame("events"), "middling");
+  // At home in deep water, or warnings about the hull would slow the clock.
+  Object.assign(game.ship, { kind: "frigate", hands: HULLS.frigate.minHands });
   // A tagged fish can only turn up after contact with the Bureau.
   const { when }: Happening = EVENTS[id];
   if (when?.talks) meet(game, when.talks);
@@ -30,7 +33,7 @@ function soon(id: EventId): Game {
   Object.assign(game, { nextEvent: game.tick, quiet: game.tick + ticksIn(1), nextBoat: 1 });
   for (const other of EVENT_IDS) if (other !== id) game.told[other] = { at: game.tick };
   game.ship.sail = 2;
-  for (let s = 1; s < 3000; s++) {
+  for (let s = first; s < 3000; s++) {
     const tried = structuredClone({ ...game, rng: { s } });
     let ticks = 0;
     while (ticks < TICKS * 7 && !tried.tale) {
@@ -72,39 +75,52 @@ const kept = async (page: Page): Promise<Game> => {
   return parseSave(save);
 };
 
-test("comes up by itself, and nothing meant for the boat answers it", async ({ page }) => {
-  await open(page, soon("fish"), "status", LESSON_IDS, true);
-  const dialog = card(page, "fish");
-  await page.keyboard.down("KeyA");
-  await pressAsItComesUp(page);
-  await expect(dialog).toContainText(EVENTS.fish.text);
-  await settled(page);
-  await shot(page, "fish");
-  await page.keyboard.press("Digit1");
-  await expect(dialog).toContainText(EVENTS.fish.choices[0].after);
-  await settled(page);
-  await page.keyboard.press("Enter");
-  await expect(dialog).toBeHidden();
-  // The key is still down, but the rudder was let go of, and stays so.
-  await page.keyboard.down("KeyA");
-  await page.waitForTimeout(200);
-  const { ship } = await kept(page);
-  expect(ship.rudder).toBe(0);
-  await page.keyboard.up("KeyA");
-});
+test.describe("by itself", () => {
+  // Both in one worker, so that the luck is looked for once.
+  test.describe.configure({ mode: "default" });
+  let fish: Game;
+  let rain: Game;
+  test.beforeAll(() => {
+    // Hundreds of games are tried out, which takes a while and none of the tests' own time.
+    test.setTimeout(120_000);
+    rain = soon("rain");
+    fish = soon("fish", rain.rng.s);
+  });
 
-test("the rudder is let go of as soon as the card is up", async ({ page }) => {
-  await open(page, soon("rain"), "status", LESSON_IDS, true);
-  await page.keyboard.down("ArrowRight");
-  const dialog = card(page, "rain");
-  await expect(dialog).toBeVisible({ timeout: 9000 });
-  await settled(page);
-  await page.keyboard.press("Escape");
-  await expect(dialog).toContainText(TALE_WORDS.nothing);
-  const { ship, told } = await kept(page);
-  expect(ship.rudder).toBe(0);
-  expect(told.rain).toBeDefined();
-  await page.keyboard.up("ArrowRight");
+  test("comes up by itself, and nothing meant for the boat answers it", async ({ page }) => {
+    await open(page, fish, "status", LESSON_IDS, true);
+    const dialog = card(page, "fish");
+    await page.keyboard.down("KeyA");
+    await pressAsItComesUp(page);
+    await expect(dialog).toContainText(EVENTS.fish.text);
+    await settled(page);
+    await shot(page, "fish");
+    await page.keyboard.press("Digit1");
+    await expect(dialog).toContainText(EVENTS.fish.choices[0].after);
+    await settled(page);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toBeHidden();
+    // The key is still down, but the rudder was let go of, and stays so.
+    await page.keyboard.down("KeyA");
+    await page.waitForTimeout(200);
+    const { ship } = await kept(page);
+    expect(ship.rudder).toBe(0);
+    await page.keyboard.up("KeyA");
+  });
+
+  test("the rudder is let go of as soon as the card is up", async ({ page }) => {
+    await open(page, rain, "status", LESSON_IDS, true);
+    await page.keyboard.down("ArrowRight");
+    const dialog = card(page, "rain");
+    await expect(dialog).toBeVisible({ timeout: 9000 });
+    await settled(page);
+    await page.keyboard.press("Escape");
+    await expect(dialog).toContainText(TALE_WORDS.nothing);
+    const { ship, told } = await kept(page);
+    expect(ship.rudder).toBe(0);
+    expect(told.rain).toBeDefined();
+    await page.keyboard.up("ArrowRight");
+  });
 });
 
 test("by mouse alone, and what is chosen is written down", async ({ page }) => {

@@ -1,6 +1,7 @@
 // Long, unmocked simulations can use Node's TypeScript loader. The Vite runner's
 // live import wrappers cost time on every tick. Keep the same inputs and assertions.
 export const simulations = [
+  "test/bot/crossings.test.ts",
   // Whole bot campaigns, including the search for two winning planets.
   "test/bot/bot.test.ts",
   "test/bot/empire.test.ts",
@@ -15,6 +16,7 @@ export const simulations = [
   "test/sim/boats.test.ts",
   "test/sim/hulls.test.ts",
   "test/sim/pilot.test.ts",
+  "test/sim/rim-pilot.test.ts",
   "test/sim/schemes.test.ts",
 ];
 
@@ -154,6 +156,7 @@ export const slowTests = [
   "test/render/weather.test.ts",
   "test/sim/beasts.test.ts",
   "test/sim/difficulty.test.ts",
+  "test/sim/disc.test.ts",
   "test/sim/first-contact.test.ts",
   "test/sim/foe.test.ts",
   "test/sim/handling.test.ts",

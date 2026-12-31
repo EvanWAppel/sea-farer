@@ -114,7 +114,7 @@ describe("the map of a fight", () => {
     const game = openSea(gameAt({ x: 0, y: 0 }));
     const drift = (r: number) => fieldAround(game, { x: r - 50, y: 0 }, { x: r + 50, y: 0 }).drift;
     expect(drift(2000)).toBeNull();
-    const out = drift(DISC.radius * 0.87);
+    const out = drift(DISC.radius - 1900);
     expect(out?.to).toBe(0);
     expect(out?.every).toBeGreaterThan(1);
     expect(drift(DISC.radius * 0.98)?.every).toBe(1);

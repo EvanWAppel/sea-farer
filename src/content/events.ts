@@ -13,7 +13,7 @@ import type { Band } from "./tuning";
 export type Place =
   /** Open water, under way or not. */
   | "sea"
-  /** The same, in the outer ring. */
+  /** The same, in a hard sea on the rim. */
   | "rim"
   /** The same, with a trader not far off. */
   | "ship"
@@ -41,6 +41,7 @@ export type Fact =
 /** What has to be so for something to happen. All of it at once. */
 export interface When extends Partial<Record<Fact, Span>> {
   bands?: readonly Band[];
+  edge?: true;
   night?: boolean;
   /** Somebody with this job is aboard. The words can call them {hand}. */
   role?: RoleId;
@@ -662,6 +663,7 @@ export const EVENTS = {
   },
   bucket: {
     at: ["rim"],
+    when: { edge: true },
     again: 60,
     title: "A bucket",
     text: "There's a bucket floating next to the boat, on a rope. The rope runs all the way back to the edge of the planet, and over it. Somebody down there let it out.",
@@ -694,7 +696,11 @@ export const EVENTS = {
   },
   below: {
     at: ["rim"],
-    when: { spare: { least: 1 }, follows: { event: "bucket", as: ["filled"], days: 4 } },
+    when: {
+      edge: true,
+      spare: { least: 1 },
+      follows: { event: "bucket", as: ["filled"], days: 4 },
+    },
     title: "From below",
     text: "The bucket you filled is back, with a letter from the people under the edge. They want to know what it's like up here, and if it's true about the sky.",
     choices: [
@@ -726,6 +732,7 @@ export const EVENTS = {
   },
   painter: {
     at: ["rim"],
+    when: { edge: true },
     again: 80,
     title: "Views of the edge",
     text: "There's a woman anchored out here painting the edge, for people who can't make the trip. She's sold every painting but one, and that one is of you.",

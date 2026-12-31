@@ -3,12 +3,14 @@ import { GOOD_IDS } from "../../src/content/goods";
 import { HUB } from "../../src/content/names";
 import { HUB_NICK, ISLAND_NICKS, type NickForm, REGION_NICKS } from "../../src/content/nicknames";
 import { THEME_IDS, THEME_MOST, THEMES } from "../../src/content/themes";
+import { SITES } from "../../src/content/tuning";
 import { nicksFor, themesFor } from "../../src/sim/places";
+import { type BandOrHub, bandOrHub } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
 import { generateWorld, type Ring, type World } from "../../src/sim/world";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => `place-${i}`);
-const OUTER = ["inner", "middle", "rim"] as const;
+const OUTER = ["easy", "middling", "hard"] as const;
 /** Each planet once, however many tests look at it. None of them changes one. */
 const planets = new Map<string, World>();
 function planet(seed: string): World {
@@ -54,27 +56,27 @@ const land = (w: World) =>
   ).s;
 
 describe("a new planet", () => {
-  // Taken from the generator when islands were gathered into clusters (D-075), which moved everything.
+  // Taken from the generator for the new disc (D-136).
   // If one of these moves again, so has what every seed anybody has shared leads to. A planet in play
   // is in its save, and stays as it is.
   it.each([
-    ["brim", 4227842362],
-    ["test", 1624270794],
-    ["rich", 3979105062],
-    ["seed-7", 3201482579],
-    ["", 2336137819],
+    ["brim", 2013597673],
+    ["test", 3428024758],
+    ["rich", 3123628002],
+    ["seed-7", 3954054476],
+    ["", 3393882667],
   ])("is where it was: %j", (seed, was) => {
     expect(landmarks(generateWorld(seed))).toBe(was);
   });
 
   it.each([
-    ["brim", 3637082863],
-    ["test", 4186528113],
-    ["rich", 3791339422],
-    ["seed-7", 160655687],
-    ["", 4005767429],
-    ["round-3", 3243230913],
-    ["marks-12", 2344288510],
+    ["brim", 2566653429],
+    ["test", 1104037759],
+    ["rich", 2536307347],
+    ["seed-7", 4094153421],
+    ["", 705289816],
+    ["round-3", 980135708],
+    ["marks-12", 1099350539],
   ])("has its land and its landmarks where they were: %j", (seed, was) => {
     expect(land(generateWorld(seed))).toBe(was);
   });
@@ -91,31 +93,41 @@ describe("themes", () => {
     }
   });
 
-  it.each(SEEDS)("give every region but the hub one, and no ring too much of one: %s", (seed) => {
+  it.each(SEEDS)("give every region but the hub one, and no band too much of one: %s", (seed) => {
     const { regions } = planet(seed);
     for (const region of regions) {
       if (region.ring === "hub") expect(region.theme).toBeNull();
-      else expect(THEME_IDS).toContain(region.theme);
+      else {
+        const band = bandOrHub(region);
+        if (band === "hub" || !region.theme) throw Error("missing theme");
+        expect(THEME_IDS).toContain(region.theme);
+        const available = { ...SITES.onLand[band], ...SITES.inWater[band] };
+        for (const kind of Object.keys(THEMES[region.theme].common))
+          expect(available).toHaveProperty(kind);
+      }
     }
     for (const ring of OUTER)
       for (const id of THEME_IDS) {
-        const sharing = regions.filter((r) => r.ring === ring && r.theme === id);
+        const sharing = regions.filter((r) => bandOrHub(r) === ring && r.theme === id);
         expect(sharing.length, `${ring} ${id}`).toBeLessThanOrEqual(THEME_MOST[ring]);
       }
   });
 
-  it("lean by ring: ruins at the rim, pinewood and gardens in the inner sea", () => {
-    const share = (ring: Ring, ids: string[]) => {
-      const all = SEEDS.flatMap((seed) => planet(seed).regions).filter((r) => r.ring === ring);
+  it("lean by difficulty: ruins in hard seas, pinewood and gardens in easy ones", () => {
+    const share = (ring: BandOrHub, ids: string[]) => {
+      const all = SEEDS.flatMap((seed) => planet(seed).regions).filter(
+        (r) => bandOrHub(r) === ring,
+      );
       return all.filter((r) => ids.includes(r.theme ?? "")).length / all.length;
     };
-    expect(share("inner", ["ruins"])).toBe(0);
-    expect(share("rim", ["ruins"])).toBeGreaterThan(share("middle", ["ruins"]) * 2);
-    expect(share("rim", ["ruins"])).toBeGreaterThan(0.25);
+    expect(share("middling", ["ruins"])).toBe(0);
+    expect(share("easy", ["ruins"])).toBe(0);
+    expect(share("hard", ["ruins"])).toBeGreaterThan(share("middling", ["ruins"]) * 2);
+    expect(share("hard", ["ruins"])).toBeGreaterThan(0.25);
     const woods = ["pinewood", "gardens"];
-    expect(share("inner", woods)).toBeGreaterThan(0.5);
-    expect(share("inner", woods)).toBeGreaterThan(share("middle", woods) * 1.4);
-    expect(share("middle", woods)).toBeGreaterThan(share("rim", woods));
+    expect(share("easy", woods)).toBeGreaterThan(0.5);
+    expect(share("easy", woods)).toBeGreaterThan(share("middling", woods) * 1.4);
+    expect(share("middling", woods)).toBeGreaterThan(share("hard", woods));
   });
 
   it("differ between planets, and every one turns up", () => {
@@ -126,7 +138,11 @@ describe("themes", () => {
   });
 
   it("cope with more regions than any planet has, as an edited save might", () => {
-    const rings: Ring[] = ["hub", ...Array<Ring>(60).fill("inner"), ...Array<Ring>(39).fill("rim")];
+    const rings: BandOrHub[] = [
+      "hub",
+      ...Array<BandOrHub>(60).fill("hard"),
+      ...Array<BandOrHub>(39).fill("easy"),
+    ];
     const themes = themesFor("crowded", rings);
     expect(themes).toHaveLength(100);
     expect(themes.slice(1).every((t) => t !== null)).toBe(true);
@@ -170,7 +186,7 @@ describe("what the crew calls places", () => {
     const nicks = [...regions, ...islands].map((p) => p.nick);
     for (const nick of nicks) expect(nick).toMatch(/^[A-Z][A-Za-z' ]+$/);
     expect(new Set(nicks).size).toBe(nicks.length);
-    expect(nicks.length).toBeGreaterThan(200);
+    expect(nicks.length).toBeGreaterThanOrEqual(25 + 1 + 16 * 8 + 8);
     const official = new Set([...regions, ...islands].map((p) => p.name));
     for (const nick of nicks) expect(official.has(nick)).toBe(false);
 
@@ -208,7 +224,7 @@ describe("what the crew calls places", () => {
   });
 
   it("keeps clear of whatever names it is told the chart has", () => {
-    const rings: Ring[] = ["hub", "inner", "middle", "rim"];
+    const rings: Ring[] = ["hub", "inner", "deep", "rim"];
     const homes = Array.from({ length: 300 }, (_, i) => i % rings.length);
     const free = nicksFor("taken", rings, homes, []);
     // Every name it would have used is the chart's now, so none of them will do.

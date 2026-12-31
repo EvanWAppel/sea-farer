@@ -52,7 +52,7 @@ export function barToIsland(world: Land, name: string): string | null {
 /** The same for a rock at a point at sea. It keeps as clear of everything as land does. */
 export function barToRock(world: Land, at: Vec): string | null {
   const where = `${at.x}, ${at.y}`;
-  if (dist(at, { x: 0, y: 0 }) + STORY_ROCK > DISC.radius * DISC.landLimit)
+  if (dist(at, { x: 0, y: 0 }) + STORY_ROCK > DISC.radius - DISC.landLimit)
     return `${where} is too near the edge for land`;
   const region = regionAt(world, at);
   if (region.ring === "hub") return `${where} is in the hub's waters`;

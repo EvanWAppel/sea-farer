@@ -150,7 +150,7 @@ export function flee(game: Game, armed: boolean): Command[] | null {
     AWAY,
   );
   const to = { x: ship.x + off.x, y: ship.y + off.y };
-  const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
+  const pull = Math.min(1, (DISC.radius - TRAFFIC.safe) / Math.hypot(to.x, to.y));
   return sailToward(game, { x: to.x * pull, y: to.y * pull });
 }
 
@@ -205,7 +205,7 @@ function nearestPort(game: Game, but: number | null = null): number | null {
   const near = game.world.ports
     .filter((p) => p.island !== but && !isShut(game, p.island))
     .map((p) => islandById(game.world, p.island))
-    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe && canGetTo(game, i))
+    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius - TRAFFIC.safe && canGetTo(game, i))
     .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
   return near[0]?.id ?? null;
 }

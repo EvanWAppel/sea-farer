@@ -95,6 +95,7 @@ describe("the player's level", () => {
 describe("experience is earned by", () => {
   it("sailing, by the distance, and by nothing at anchor", () => {
     const game = settled(calmWind(openSea(gameAt({ x: 0, y: 0 }, 0.4))));
+    game.world.slack = 0; // No cross current bending the track while the ship gets under way.
     const begun = { x: game.ship.x, y: game.ship.y };
     run(game, 600, [{ type: "sail", set: 2 }]);
     const sailed = dist(begun, game.ship);
