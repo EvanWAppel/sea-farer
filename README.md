@@ -1,6 +1,6 @@
 # Sea Farer
 
-You start with a sailboat and nothing in the hold. The planet is a flat disc whose sea pours off
+You start with a sailboat and a few days' food. The planet is a flat disc whose sea pours off
 the edge, and by the end of the game you own it.
 
 A single-player browser game about sailing, gathering, crafting, fighting on hexes and holding
@@ -25,8 +25,9 @@ Once you claim a local island, go home and open **Ship → Assign route** beside
 amount or top up to a target at each stop. Choose **Build a workshop** to send the missing
 planks and metal and start construction automatically. A suspended loop resumes afterwards.
 
-The boat is fastest with the wind behind it and can't sail within 45° of straight into it: the red
-wedge on the compass. To go that way, zigzag.
+In the Reasonable Sea the wind is always behind a sailboat. Elsewhere it is fastest with the wind
+behind it and can't sail within 45° of straight into it: the red wedge on the compass. To go that
+way, zigzag.
 
 The title page of the dev server also offers a test game, for trying things out: coin and home's
 stores never run short in one, and its menu can raise your level. Any other copy of the game offers
@@ -59,7 +60,8 @@ and retries. If the lockfile changes, sync to the released dependencies and run
 Run `node scripts/releases.ts` to see the current build number. Use full Git history.
 The package version stays at the 0.12.0 baseline. Each first-parent commit since
 `746d0e5` adds a patch. Each PR merged to main after PR #18 gets the next minor,
-starting at 0.13.0. A release resets the patch to zero. Save format 19 is separate.
+starting at 0.13.0. A release resets the patch to zero. The save format has a
+number of its own, in `src/sim/save.ts`.
 
 GitHub Actions checks the exact merge commit. CI looks up merged PRs by commit
 on the main branch, runs lint, type checks, unit tests and the browser suite, then
@@ -74,7 +76,8 @@ access to origin and leaves your branches, tags and checkout alone. Only a newer
 minor tag on main's first-parent history can replace the pin. The game itself
 makes no Git requests. This workflow publishes no website.
 
-Open [dev](http://localhost:5173/) once to bring over older dev saves. It copies them into
+Open [dev](http://localhost:5173/) once to bring over older dev saves. Games from before
+the disc was redrawn (save formats before 23) stay where they are and can't be brought over. It copies the rest into
 empty places, keeps the originals and offers recovery if there is a conflict or no room.
 The address then changes to `localhost:4173/dev.html` so both pages can use the same browser
 storage. Dev still loads its live modules from port 5173. Stable runs on its own. Without

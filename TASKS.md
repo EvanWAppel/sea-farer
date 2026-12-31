@@ -22,7 +22,7 @@ before merge. Evan merges. Work is linear unless a group is marked **[parallel]*
 | M6 | Other Powers | Compete with factions that expand | 60 min | 2 h play |
 | M7 | Captains | Delegate patrols and supply runs | 45 min | 1 to 2 h play |
 | M8 | Rim and Hub | Brave the rim, open the hub, win | 50 min | 2 h play |
-| M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full 15 to 25 h campaign |
+| M9 | Full Campaign | Play start to finish, taught, balanced, with sound | 75 min | One full campaign, 40 to 60 h (L1) |
 | H | Home Waters *(side track)* | Get started without leaving home, zoom from deck to disc, see regions and settlements | 100 min | 45 min play |
 | W | Workshop *(side track)* | Line up work in one queue, sized by your level; build boats and improve home from the same screen | 150 min | 45 min play |
 | M10 | One Planet | Play the one planet everybody plays, held to your home cluster by deep water | 90 min | Pick the planet; 1 h play |
@@ -182,7 +182,7 @@ New:
   (D-054). In six runs on the shared planet on 2026-12-29, three held six regions after
   12.8, 15.1 and 15.9 hours. None held the twelve needed for the hub by day 300, about
   20 hours (`6de52b6`).
-- [ ] T-906 Meet the 15 to 25 hour campaign target across many seeds. Evan to decide
+- [ ] T-906 Meet the 40 to 60 hour campaign target (L1) across many seeds. Evan to decide
   whether the measured results are enough (`BLOCKED.md`).
 - [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
@@ -776,3 +776,5 @@ From [the backlog](docs/backlog/new-disc.md), which has the decisions and the st
   third turnwise.
 - [x] **T-N06 Sail it.** Bots to the next sea each way and back, [the lessons' words](docs/new-disc-words.md)
   and the PRD. The orchestrator runs the full checks once before the merge.
+- [ ] **T-N07 Fix what the review found.** The page half and the simulation half, with tests for the rules that
+  had none.
