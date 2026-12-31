@@ -15,6 +15,9 @@ Every agent checks work against this file, whoever asked for the work.
 5. The game doesn't match all of this yet. Where they differ, this file is where the game is going.
    Don't "fix" the difference unless a task says to.
 
+[`QUOTES.md`](QUOTES.md) is canon too: the disc's writers and warlords, and what their lines tell us about
+the place. Don't explain what an entry there leaves open.
+
 Rules marked **Evan** are Evan's, put in fewer words. Rules marked **reading** are an agent's
 interpretation and wait for Evan. What is still open is at the bottom: don't settle it by building it.
 
@@ -29,8 +32,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   home is upstream. The wind blows any way it likes. *(Evan, 2026-12-30)*
 - **G3. Depth.** Seas are shallow at the rim, deepen toward the middle of the disc, and grow shallow
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
-- **G3a. Four kinds of sea.** Rim, deep, inner and hub, from the edge to the centre. *(Evan,
-  2026-12-30)*
+- **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
+  *(Evan, 2026-12-30)*
 - **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
   by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
   *(Evan, 2026-12-30)*
@@ -50,9 +53,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O2. A better class of ship opens the next sea.** Kinds of power and sizes of hull should give
   more than one good answer. It has to be interesting and never totally frustrating.
   *(Evan, 2026-12-30)*
-- **O3. The deep comes second.** The Unmoored help the player into it, from any rim sea, once they have
-  given their blessing. That takes going all the way round the rim, or at least halfway.
-  *(Evan, 2026-12-30)*
+- **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
+  That takes going all the way round the rim, or at least halfway. A player who can't get past one
+  warlord goes the other way round and wins over a different one. With enough behind them they can
+  enter the deep from any rim sea. *(Evan, 2026-12-30)*
 - **O4. The inner seas come third.** The player effectively goes all the way round the deep before
   they can break into the inner seas, and can then do it from any side. *(Evan, 2026-12-30)*
 - **O5. The hub comes last.** It takes the defeat of at least one faction to get in, which should be
@@ -61,9 +65,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O6. Exploring turns into ruling.** Early on the player explores and gains influence. After
   defeating a faction they can found capitals, and from then on they manage and defend what they
   own, mostly from the world view. *(Evan, 2026-12-30)*
-- **O7. Orders grow with the fleet.** At first the player fetches things in person. With vessels, then
-  flotillas, fleets and armadas, they give broader orders, such as keeping a harbour supplied.
-  *(Evan, 2026-12-30)*
+- **O7. Orders grow with the fleet.** At first the player fetches things in person. Then a ship carries
+  this from here to there, a flotilla keeps a harbour supplied, a fleet looks after a sea, and an
+  armada handles a whole circle of seas. *(Evan, 2026-12-30)*
 
 ## Holding places
 
@@ -93,7 +97,12 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **P4. The next sea makes steam tempting.** For a similar price a bigger sailboat has to tack through
   unfriendlier water, and carries more. *(Evan, 2026-12-30)*
 - **P5. The Unmoored are the Rim Warlords.** They live on the rim, not near the hub, and are the first
-  faction a player meets on the way round it. *(Evan, 2026-12-30)*
+  faction a player meets on the way round it. All they can open is the deep: beating them doesn't count
+  for H2 or O5. *(Evan, 2026-12-30)*
+- **P6. A warlord holds each of the harder rim seas,** and can be won over by a deal or a beating. Loosi
+  Fatwad holds The Audible Edge. *(Evan agreed, 2026-12-30)*
+- **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
+  foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 
 ## Length
 
@@ -103,6 +112,7 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 
 Ask Evan. Don't build past these.
 
-- What earns the Unmoored's blessing, beyond the distance travelled.
-- Whether defeating the Unmoored counts for H2 and O5, or only a faction of the inner seas does.
-- What going round the deep means, and what is settled there.
+- Who holds the fourth inner sea. With the Unmoored on the rim, only the Bureau, the Company and the
+  Attendants are left to go hubward.
+- How many warlords are enough for O3.
+- What going round the deep's eight seas involves, and what is settled in each.

@@ -18,6 +18,17 @@ Instructions for any coding agent working here: Codex, Claude, or others.
 If anything is unclear, stop and ask Evan. Don't guess. Running headless under an
 orchestrator's brief: stop and report the question instead.
 
+## How the work is split
+
+- Claude plans with Evan and fills the backlog. Codex builds. Claude reviews. Evan can ask either for
+  anything.
+- One agent to a worktree. Don't edit another agent's.
+- Run only the tests that bear on the change. The commit hook runs the affected ones. The whole suite
+  runs once, before a merge, and never in two worktrees at the same time.
+- Every pull request ends with **Faster next time**: what cost the most time or tokens, and one thing to
+  change so it costs less.
+- Commits are patches, pull requests are minors and deploys are majors, until beta.
+
 ## Project-specific rules
 
 - TypeScript, not Python: pnpm, Vitest, Biome, `tsc --noEmit`, prek.
