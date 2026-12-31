@@ -1,6 +1,7 @@
 # Greenwood
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
+**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
+problem. This sea's are still to be written. Build it after [the new disc](new-disc.md), which makes the map it
 stands on, and [BURN IT DOWN](burn-it-down.md), which it changes.
 
 ## What the player sees
@@ -13,7 +14,7 @@ The first person they meet is Gary, the Moth Man of Greenwood, who has a warning
 
 > "I foresee terrible events! ...like a cold pizza... and black olives on the pizza!"
 
-When the player holds three islands, the rulers will see them. Agent Mulch believes everything. Agent Skelly
+When the player holds every island but the motel's, the rulers will see them. Agent Mulch believes everything. Agent Skelly
 believes nothing, even with a bigfoot in the room. They share a motel, a warlord's chair and one coin-operated
 vibrating bed, Tingling Hands, and they can't agree on who gets to use it first. They ask the player to decide.
 
@@ -26,7 +27,7 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 
 ## Canon
 
-- **Touches** G3b, G4, H4, O1a, O2b, O3, P1, P5, P6, P8. No rule changes.
+- **Touches** G3b, G4, H4, H6, O1a, O2b, O3, P1, P5, P6, P8. No rule changes.
 - **P6.** The sea has one warlord's seat. Two people are arguing in it until the player settles that. It can be won by a
   deal or a beating, as the rule says. Its crossing is roughness 3 (O2b).
 - **P6, The Audible Edge.** With Greenwood here, Loosi Fatwad's sea is the third one widdershins, past Kopekiya. Evan
@@ -37,7 +38,8 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 
 ## Decided
 
-- **The conflict** is who goes first. Somebody going first settles it (O1a), and with it the sea is finished.
+- **The conflict** is who goes first. Somebody going first settles it (O1a), hands over the
+  Twisted Pines Inn, and with it the sea is finished.
 - **The agents.** Mulch is a man and Skelly is a woman.
 - **The player can work it out,** and nobody ever says it outright. The clues are below.
 - **Mulch survives** and the player gets **Believer**. Cryptids come out of hiding for them, and in later seas the chart shows
@@ -52,6 +54,9 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 - **The bed is never explained.** The survivor has a go straight afterwards, is completely fine, and says it is lovely.
   Now and then, out in deep water, a bed leaps from the sea like a breaching whale.
 - **Clement and Wendell end up together.**
+- **An Iconoclast** from [Ur-Gamesh](ur-gamesh.md) is welcome here. The survivor never asks them for coin. A Devout is asked for
+  a large bag of it before the blessing is given.
+- **Slacks** is Dakku's lost trousers, from Ur-Gamesh, with the same patch on the left knee. Nobody ever mentions it.
 - **Stumpage.** Everybody else gives ominous warnings about "the thing" that lives there. It is Bev, an ordinary woman.
 - **Ramón** is obviously trying not to kill goats. His lines should leave the player wondering whether he wants to
   do something else to them. It stays a suspicion: nothing confirms it, and nothing is shown or described.
@@ -144,10 +149,11 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Gary meets the player wherever they first land. After that he is on Porchlight.
 - The agents were sent years ago to look into a warlord who had vanished. They found an empty chair and stayed. The guest
   book hints at where the warlord went, and nobody remarks on it. Who sent them is unknown.
-- They can be met from the start. Until the player holds three islands they are too busy arguing to deal with them. The
-  choice can be put off, and the player can go on claiming islands meanwhile.
-- The agents can be fought once the player holds three islands. The fight is with both at once, at sea.
-- An island taken by force (H4) counts toward the three.
+- They can be met from the start. Until the player holds the other eight islands they are too busy arguing to deal with them. The
+  choice can be put off.
+- The agents can be fought once the player holds the other eight. The fight is with both at once, at sea.
+- An island taken by force (H4) counts toward the eight.
+- The clues are never part of an island's problem, so a player in a hurry can hold all eight islands and miss every one.
 - "I'M GOING FIRST!" costs what dying costs anywhere, and can be pressed once. The ordinary choices stay open.
 - Clues can be found in any order or not at all, and nothing on screen counts them. Warning the agents is possible once the
   player has found any one.
@@ -164,7 +170,8 @@ Small gaps Claude filled. Evan can overrule any of them.
   Room 6 at the same time. Nobody remarks on it.
 - Fog shortens how far the player can see. Logs show in time for a careful player to steer round them.
 - Admiral Delphine can turn up here if the drink was poured out in [Mai Tai Town](mai-tai-town.md). While she hunts the player,
-  or if they are a Bureaucrat from [Kopekiya](kopekiya.md), the survivor also wants a large bag of coin for the blessing.
+  or if they are a Bureaucrat from [Kopekiya](kopekiya.md), the survivor also wants a large bag of coin for the blessing. An
+  Iconoclast is let off that too.
 - These perks add to those from other seas. None replaces another.
 - Prices, chances and the size of each effect are start values, in `src/content`.
 
@@ -173,7 +180,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - What the bed is, how it kills, and why only the first.
 - What four blessings open, and what the pilot does (O3, G5a). This entry only records that the blessing was given.
 - The Audible Edge and the other warlords' seas.
-- What survivors make of an Iconoclast, a Firebrand or any other earlier perk not named above.
+- What survivors make of a Firebrand or any other earlier perk not named above.
 - Colonies and capitals (H2, H3).
 
 ## Done when
@@ -181,7 +188,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - A new game has Greenwood three seas turnwise of Arcadia, with these nine islands and contacts, and The Audible Edge three
   seas widdershins.
 - Gary's scene plays on the first landing, whichever island it is, and never again.
-- The agents offer the choice at the third island held there, and not before. It can be put off.
+- The agents offer the choice when the player holds every island but theirs, and not before. It can be put off.
+- An Iconoclast is never asked for coin, and a Devout always is. Slacks has the patch on the left knee.
 - Whoever goes first dies. The other is the warlord and gives the blessing and the right perk, never both perks.
 - Warning the agents changes their lines and saves nobody. Beating both gives the blessing and no perk.
 - "I'M GOING FIRST!" kills the player once, at the usual cost, and the choice is still open afterwards.

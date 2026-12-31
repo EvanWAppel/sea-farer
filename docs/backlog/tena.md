@@ -1,6 +1,7 @@
 # Tena
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
+**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
+problem. This sea's are still to be written, with what I AM TENGIS does. Build it after [the new disc](new-disc.md), which makes the map
 it stands on, and [the player's gender](player-gender.md), which one contact's lines need.
 
 ## What the player sees
@@ -14,7 +15,7 @@ first landing the player remarks:
 The Tenerai worship an ancestor, Tengis, who they say was once emperor of the entire disc. Every island
 claims to be his true heir and has something to prove it, including four saddles of different sizes.
 
-When the player holds three islands, Warlord Ogdo formally declares war, with copies to the Bureau of Levels and
+When the player holds every island but his, Warlord Ogdo formally declares war, with copies to the Bureau of Levels and
 the Perpetual Salvage Company. Neither has heard of him. It is one easy fight against his horse-paddled
 flagship. Then the player chooses: declare the Tenerai conquered, or inherit the mandate of God and conquer
 the disc in honour of Tengis.
@@ -27,19 +28,20 @@ thing. His sea asks early what sort of conqueror the player means to be.
 
 ## Canon
 
-- **Touches** G3b, G4, O1a, O2, O2b, H1, H4, P1, P4, P5, P6, P8. No rule changes.
+- **Touches** G3b, G4, O1a, O2, O2b, H1, H4, H6, P1, P4, P5, P6, P8. No rule changes.
 - **P6 stands.** Ogdo calls himself a warlord and isn't one. He isn't Unmoored, and beating him doesn't count
   toward the four blessings in O3.
-- **H4.** Force is still a way to take islands here, but a fourth one waits until Ogdo has been fought.
+- **H4.** Force is still a way to take islands here, except Ordan, which comes with the player's choice.
 - **The name.** Tengis winks at a real conqueror. No real person, people or title is named.
 
 ## Decided
 
-- **The conflict** is who the true heir is. Ogdo beats whoever gets ahead, and at three islands that is the
+- **The conflict** is who the true heir is. Ogdo beats whoever gets ahead, and at eight islands that is the
   player. The player's choice settles it (O1a), and with it the sea is finished.
 - **Nobody learns whether the empire was real,** in words or in effects.
-- **The challenge** can be put off, but no fourth island in Tena can be claimed until the fight. A player who
-  loses it can try again.
+- **The challenge** can be put off. A player who loses the fight can try again.
+- **I AM TENGIS** is this sea's [BURN IT DOWN](burn-it-down.md) button. The player claims to be the dead emperor, back at
+  last, and nobody can prove otherwise.
 - **Ogdo afterwards** stays on as Ordan's contact and tells everybody that he let the player win.
 - **The choice**
   - **Declare them conquered.** Other peoples give in to demands more quickly. The Tenerai obey and resent it, so
@@ -142,8 +144,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 
 - A new game has Tena one sea widdershins of Arcadia, with these nine islands and contacts.
 - The player's remark comes on the first landing in Tena, whichever island it is, and never again.
-- The declaration comes at the third island held there, and not before. A fourth can't be claimed until the
-  fight, and a lost fight can be fought again.
+- The declaration comes when the player holds every island but Ordan, and not before. A lost fight can be fought again.
+- The choice hands over Ordan.
 - A starting player with muskets can beat Ogdo.
 - Beating Ogdo doesn't count as one of the four blessings.
 - The choice comes once, each answer has its own effects and never both, and each contact has the line to match.

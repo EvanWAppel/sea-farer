@@ -1,6 +1,7 @@
 # Kopekiya
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
+**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
+problem. This sea's are still to be written. Build it after [the new disc](new-disc.md), which makes the map it
 stands on, [the player's gender](player-gender.md), which one perk needs, and [BURN IT DOWN](burn-it-down.md).
 
 ## What the player sees
@@ -13,7 +14,7 @@ On the first landing a clerk explains that somebody lost the document that defin
 vanished, all over the sea, the player's crew included. Later, fishing, the player pulls up a folder labelled
 SHOES. They return it, and everyone has shoes again.
 
-When the player holds three islands the head bureaucrat, Odarka, comes to them in distress. The file system is
+When the player holds every island but hers the head bureaucrat, Odarka, comes to them in distress. The file system is
 completely unmanageable. The player can organize it, or forge a document that turns the whole of it into
 heating fuel.
 
@@ -24,7 +25,7 @@ and people who are warm, and either answer follows the player into the seas afte
 
 ## Canon
 
-- **Touches** G3b, G4, G6, H4, O1a, O2b, P1, P5, P6, P8. No rule changes.
+- **Touches** G3b, G4, G6, H4, H6, O1a, O2b, P1, P5, P6, P8. No rule changes.
 - **P5 stands.** The Unmoored are still the first faction a player meets on the way round. The Kopekiyans are a
   wing of one of the others, but the document saying which was lost. They stamp papers for all four, serve "the
   relevant authority", and the player never finds out.
@@ -34,7 +35,7 @@ and people who are warm, and either answer follows the player into the seas afte
 ## Decided
 
 - **The conflict** is the files against the cold. The heating form was never approved, so nobody has any heat. The
-  player's choice settles it (O1a), and with it the sea is finished.
+  player's choice settles it (O1a), hands over Blankograd, and with it the sea is finished.
 - **The paperwork works,** visibly, in this sea only. Nobody explains how.
 - **The shoe folder** always turns up by the third time the player fishes in Kopekiya, so nobody is left barefoot
   by bad luck.
@@ -93,7 +94,7 @@ Other lines:
 | When | Line |
 |---|---|
 | Fenya, on the first landing | "Please do not be alarmed. The document that defines shoes has been lost. Until it is found, there are no shoes. Kindly look at your feet." |
-| Odarka, at three islands | "There are more files than there is building. Yesterday I opened a drawer and there was a corridor in it. Please help me." |
+| Odarka, at eight islands | "There are more files than there is building. Yesterday I opened a drawer and there was a corridor in it. Please help me." |
 | The forged document | "By order of the relevant authority, all files are reclassified as heating fuel, effective immediately, including this one." |
 | An inspector | "Papers. Not those papers." |
 | An inspector, to a player who is neither | "The form has two boxes. You are in neither. Therefore I have not stopped you. Good day." |
@@ -108,8 +109,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The folder can't be fished up before the first landing. There is always somewhere to fish in this sea.
 - Organizing means bringing back missing files from Nakhod, Ochered and Slukh to Blankograd.
 - Forging means Zoya writes the document, the Osips copy it in triplicate, and Grisha approves it without looking.
-- Neither job needs those islands claimed. The player can put the choice off, and can claim other islands
-  meanwhile.
+- The player can put the choice off.
 - A player who takes the islands by force (H4) comes to the same choice.
 - Grisha stamps the player once. It is a joke and does nothing.
 - Inspectors come only in Kopekiya. A player who changes to Neither in Settings is let go from then on.
@@ -132,7 +132,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Fenya's scene plays on the first landing, whichever island it is, and never again.
 - Everybody in the sea is barefoot, the player's crew included, until the folder is returned to her.
 - The folder turns up no later than the third time the player fishes there.
-- Odarka comes at the third island held there, and not before. The choice can be put off.
+- Odarka comes when the player holds every island but Blankograd, and not before. The choice can be put off.
 - Each answer can be carried out, gives its own perk and never both, and each contact has the line to match.
 - After organizing, the islands stay cold. After forging, the towers glow, the snow melts and shoes stay on.
 - Inspectors can be paid, talked round or fought. They let a player who is neither go, and stop after the choice.
