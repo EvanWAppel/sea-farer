@@ -4,6 +4,9 @@ Instructions for any coding agent working here: Codex, Claude, or others.
 
 ## Read first
 
+- **`docs/canon/README.md`** — the rules of the disc. Check every request against it, including
+  Evan's own. If one breaks a rule, name the rule and ask which should change. Working unattended,
+  leave the task and log it in `BLOCKED.md`. Only Evan changes canon.
 - **`CLAUDE.md`** — this project's house rules: tooling, boundaries, conventions. Despite the
   name, they apply to every agent. Lines starting with `@` are Claude imports; open the named
   file yourself if the task needs it (`VOICE.md` matters only when writing prose).
@@ -24,6 +27,9 @@ orchestrator's brief: stop and report the question instead.
 - Evan wants regular local commits. Commit each coherent, checked group on the working branch
   with its PRD, task and decision updates. Keep pushes and merges subject to explicit approval.
 - A milestone closes only when Evan has played it and says so.
+- The queue of approved work is **the backlog**. When Evan adds something to it, interview Evan then and
+  there, and put it in only once nothing is left open. Claude or Codex works through it at night when
+  Evan says so.
 - `IDEAS.md` holds proposals, not approved work. Check with Evan and get his go-ahead before
   implementing any idea in it.
 

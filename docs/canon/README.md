@@ -1,0 +1,108 @@
+# Canon
+
+The rules of the disc: its shape, its seas, its peoples and the order a player meets them in.
+Every agent checks work against this file, whoever asked for the work.
+
+## How to use it
+
+1. Read this file before planning or changing anything about places, peoples, story, progression,
+   ships' access to water, or claims.
+2. If a request breaks a rule, name the rule by number and ask Evan which should change: the rule or
+   the request. Do this even when the request is Evan's own and sounds certain.
+3. Working unattended, don't guess. Leave that task undone, say which rule it breaks in
+   `BLOCKED.md`, and go on to the next one.
+4. Only Evan changes canon. An agent may write the change down once Evan has made it, with the date.
+5. The game doesn't match all of this yet. Where they differ, this file is where the game is going.
+   Don't "fix" the difference unless a task says to.
+
+Rules marked **Evan** are Evan's, put in fewer words. Rules marked **reading** are an agent's
+interpretation and wait for Evan. What is still open is at the bottom: don't settle it by building it.
+
+## Geography
+
+- **G1. Directions.** Hubward is toward the centre and rimward is toward the edge. Turnwise is
+  clockwise on the chart and widdershins is counterclockwise. *(Evan, 2026-12-30: Pratchett's words
+  stay. This is an exception to PRD §10, which otherwise keeps Discworld's names out. Clockwise on
+  the chart is a reading.)*
+- **G2. The tilt.** The disc leans slightly. The Reasonable Sea is on the high side, where the
+  seawater springs, and the water runs down from there to the far side. Going out is easy and coming
+  home is upstream. The wind blows any way it likes. *(Evan, 2026-12-30)*
+- **G3. Depth.** Seas are shallow at the rim, deepen toward the middle of the disc, and grow shallow
+  again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
+- **G3a. Four kinds of sea.** Rim, deep, inner and hub, from the edge to the centre. *(Evan,
+  2026-12-30)*
+- **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
+  by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
+  *(Evan, 2026-12-30)*
+- **G5. The deep seas.** Mostly open deep water, with a few strange islands. *(Evan, 2026-12-30)*
+- **G6. The inner seas.** The factions other than the Unmoored are based here and control them heavily,
+  which is what keeps a player in the deep out. *(Evan, 2026-12-30. That the rest stay hubward is a
+  reading.)*
+- **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
+  are fighting each other for control of it. *(Evan, 2026-12-30)*
+
+## The order of the game
+
+- **O1. The rim comes first.** A player may go round it either way, and each new sea is more difficult
+  until the one opposite. They can turn back at any point and try an easier sea on the other side of
+  Arcadia, to gain the experience for a harder one. *(Evan, 2026-12-30)*
+- **O1a. A sea is finished when its conflict is settled.** *(Evan, 2026-12-30)*
+- **O2. A better class of ship opens the next sea.** Kinds of power and sizes of hull should give
+  more than one good answer. It has to be interesting and never totally frustrating.
+  *(Evan, 2026-12-30)*
+- **O3. The deep comes second.** The Unmoored help the player into it, from any rim sea, once they have
+  given their blessing. That takes going all the way round the rim, or at least halfway.
+  *(Evan, 2026-12-30)*
+- **O4. The inner seas come third.** The player effectively goes all the way round the deep before
+  they can break into the inner seas, and can then do it from any side. *(Evan, 2026-12-30)*
+- **O5. The hub comes last.** It takes the defeat of at least one faction to get in, which should be
+  very difficult. To explore it undisturbed the player has to weaken several or all of them.
+  *(Evan, 2026-12-30)*
+- **O6. Exploring turns into ruling.** Early on the player explores and gains influence. After
+  defeating a faction they can found capitals, and from then on they manage and defend what they
+  own, mostly from the world view. *(Evan, 2026-12-30)*
+- **O7. Orders grow with the fleet.** At first the player fetches things in person. With vessels, then
+  flotillas, fleets and armadas, they give broader orders, such as keeping a harbour supplied.
+  *(Evan, 2026-12-30)*
+
+## Holding places
+
+- **H1. A claim and a colony are different.** A claimed island or sea belongs to the player's
+  character. It brings the island's ship and crew, better prices and a safe harbour. Neglect can lose
+  it, but nobody attacks it. A colony also brings its output, taxes, buildings and a capital. Rivals
+  can attack it, so the player defends it. *(Evan agreed, 2026-12-30)*
+- **H2. Colonising waits for a victory.** It becomes possible once a faction has been defeated.
+  *(Evan, 2026-12-30)*
+- **H3. A capital owns a sea.** It stands on one of the sea's islands. The player owns the sea and
+  has to defend it. *(Evan, 2026-12-30)*
+- **H4. Force is always a way.** With the resources, a player can claim or colonise an island or a
+  sea by force. Colonising by force still waits for H2. *(Evan, 2026-12-30)*
+- **H5. A faction is defeated when its home port is taken.** The player wears it down first: sinking its
+  fleets, cutting its trade, backing its rivals. The first is beaten as an explorer with allies, the
+  rest as an empire. *(Evan agreed, 2026-12-30)*
+
+## Seas and peoples
+
+- **P1. Every sea has a theme and a conflict of its own.** Every island has a character and a contact
+  to talk to. They are written one sea at a time, as Evan plays. *(Evan, 2026-12-30)*
+- **P2. The Reasonable Sea is Eden.** Think provincial France. It is very safe, and has no conflict
+  beyond petty, silly things. *(Evan, 2026-12-30)*
+- **P3. The wind in the Reasonable Sea is always behind a sailboat,** as if by magic. Everyone starts
+  there under sail. Sailing gets harder away from Arcadia. Steam goes on sale on leaving the Reasonable
+  Sea, and solar a sea or two later. *(Evan, 2026-12-30)*
+- **P4. The next sea makes steam tempting.** For a similar price a bigger sailboat has to tack through
+  unfriendlier water, and carries more. *(Evan, 2026-12-30)*
+- **P5. The Unmoored are the Rim Warlords.** They live on the rim, not near the hub, and are the first
+  faction a player meets on the way round it. *(Evan, 2026-12-30)*
+
+## Length
+
+- **L1.** The whole game takes 40 to 60 hours. *(Evan agreed, 2026-12-30. Replaces PRD §11's 15 to 25.)*
+
+## Open
+
+Ask Evan. Don't build past these.
+
+- What earns the Unmoored's blessing, beyond the distance travelled.
+- Whether defeating the Unmoored counts for H2 and O5, or only a faction of the inner seas does.
+- What going round the deep means, and what is settled there.
