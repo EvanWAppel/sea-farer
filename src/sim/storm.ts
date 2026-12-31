@@ -10,6 +10,7 @@ import { gain } from "./experience";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
 import { isLeaking } from "./port";
+import { reasonable } from "./reasonableSea";
 import type { Ship } from "./sailing";
 import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
@@ -85,7 +86,7 @@ export function comesIn(
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
   const far = x * x + y * y;
   // Nothing closes that fast, and most of them are on the other side of the planet.
-  if (far > (reach + HASTE * within) ** 2) return null;
+  if (far > (reach + HASTE * within) ** 2 || reasonable(world, ship)) return null;
   const gap = far - reach * reach;
   if (gap <= 0) return 0;
   // How it moves, as seen from the ship.
@@ -105,8 +106,8 @@ export function comesIn(
 }
 
 /** Whether it is over the ship. */
-export const isUnder = ({ ship, tick }: Game, storm: Weather): boolean =>
-  storm.kind === "storm" && feltAt(storm, ship, tick) > 0;
+export const isUnder = ({ ship, tick, world }: Game, storm: Weather): boolean =>
+  storm.kind === "storm" && feltAt(storm, ship, tick) > 0 && !reasonable(world, ship);
 
 /** How far its edge is from the ship. */
 const gapTo = ({ ship, tick }: Game, storm: Weather): number =>
@@ -218,7 +219,7 @@ function clearUp(game: Game): GameEvent[] {
     const reach = reachAt(s, tick);
     return s.kind === "storm" && reach > 0 && dist(s, ship) < reach + STORM.clears;
   };
-  if (sky.systems.some(isBy)) return [];
+  if (!reasonable(game.world, ship) && sky.systems.some(isBy)) return [];
   sky.took = null;
   // What has gone over the ship isn't still going by. If they run after it, it is news again.
   for (const s of sky.systems) if (s.told && !isDue(game, s)) s.told = false;

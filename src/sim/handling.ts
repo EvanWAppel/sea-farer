@@ -3,13 +3,14 @@ import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
 import type { Effects } from "../content/trades";
-import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, TOO_DEEP } from "../content/tuning";
+import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, ROUGH, TOO_DEEP } from "../content/tuning";
 import { calmAt } from "./beasts";
 import { loadOf } from "./cargo";
-import { bandsPast, depthAt, draftOf } from "./depths";
+import { crossingAt, shortAt } from "./depths";
 import { isSailing, paceNow, paceOf } from "./drives";
 import type { Wind } from "./fields";
 import type { Vec } from "./geometry";
+import { following } from "./reasonableSea";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
@@ -17,6 +18,7 @@ import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
 import { tollOf } from "./storm";
 import { effectsAboard, effectsOf } from "./trades";
+import { accessOf } from "./waterway";
 
 /** Fewer hands than this and the ship can't be sailed properly. */
 export const leastHands = (kind: HullId, { needs }: Pick<Effects, "needs">): number =>
@@ -60,7 +62,7 @@ export function handlingFor(
 /** The same with what is odd about the water where it is: a current held still, or a wind gone quiet. */
 function handlingIn(game: Game, at: Vec, handling: Handling): Handling {
   handling.current *= currentShare(game, at);
-  const calm = calmAt(game, at);
+  const calm = localCalm(game, at);
   if (calm === 1) return handling;
   // With no wind to speak of, they row.
   const thrust = Math.max(handling.thrust, HUSH.oars * (1 - calm));
@@ -79,10 +81,16 @@ function stormed(game: Game, at: Vec, ship: Ship, handling: Handling): Handling 
 export const handlingAt = (game: Game, ship: Ship, night: boolean): Handling =>
   stormed(game, ship, ship, handlingIn(game, ship, handlingFor(ship, night)));
 
+function localCalm(game: Game, at: Vec) {
+  const calm = calmAt(game, at);
+  return calm === 1 ? 1 : calm + (1 - calm) * following(game.world, at);
+}
 /** The wind a ship would have at a place, whatever is living there. */
 export function windOver(game: Game, at: Vec): Wind {
-  const { to, strength } = windIn(game.world, at, secondsOf(game));
-  return { to, strength: strength * calmAt(game, at) };
+  const heading =
+    "heading" in at && typeof at.heading === "number" ? at.heading : game.ship.heading;
+  const { to, strength } = windIn(game.world, at, secondsOf(game), heading);
+  return { to, strength: strength * localCalm(game, at) };
 }
 
 /** How many times the usual current the player's anchor would hold in, at a place. */
@@ -97,7 +105,9 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   if (hasBonus(game, game.region, "pilots"))
     handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
   // Out of its depth it wallows, whether it is sails or an engine that drives it.
-  const share = TOO_DEEP.speed[bandsPast(depthAt(game.world, at), draftOf(ship))] as number;
+  const short = shortAt(game.world, at, accessOf(ship));
+  const share =
+    short === 0 ? 1 : ((crossingAt(game.world, at) ? ROUGH : TOO_DEEP).speed[short] as number);
   handling.speed *= share;
   handling.thrust *= share;
   return stormed(game, at, ship, handling);

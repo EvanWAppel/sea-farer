@@ -1,10 +1,12 @@
+import { CROSSINGS } from "../content/crossings";
 import { GOODS, type Good, type Goods } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
 import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
-import { canGetTo, hullFor } from "../sim/deeps";
+import { canGetTo, crossingTo, hullFor } from "../sim/deeps";
 import type { Game } from "../sim/game";
+import type { Vec } from "../sim/geometry";
 import { toHand } from "../sim/port";
 import { landOf } from "../sim/regions";
 import type { HeldTrade } from "../sim/state";
@@ -65,6 +67,12 @@ export function foodDays(game: Game): number {
 export function hullWanted(game: Game, island: number): string | null {
   const land = landOf(game, island);
   return canGetTo(game, land) ? null : HULLS[hullFor(game, land)].name.toLowerCase();
+}
+
+export function outOfReach(game: Game, at: Vec) {
+  if (canGetTo(game, at)) return null;
+  const n = crossingTo(game, at);
+  return n ? CROSSINGS.needs(n) : CROSSINGS.ocean;
 }
 
 /** Compass degrees, clockwise from the top of the chart. */

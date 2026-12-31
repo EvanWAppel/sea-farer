@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
+import { TALES } from "../../src/content/tales";
 import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
@@ -8,6 +9,7 @@ import { dist, wrap } from "../../src/sim/geometry";
 import { inPort } from "../../src/sim/port";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
+import { barToChoose } from "../../src/sim/tales";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
@@ -126,15 +128,25 @@ describe("replay and saves", () => {
     Object.assign(game.ship.rounding, { bearing: 4 });
     expect(() => parseSave(writeSave(game))).toThrow(/ship orders/);
   });
-  // Recorded on the new disc (D-136).
+  // Recorded after following winds and safe waters (D-137). Take the first affordable choice.
   it.each([
-    ["trade-winds", "38b8043ae6ff4c0f2ecbdb923a23d5d9e70f056f2dcbfd061ac0a2cd9fdb055e"],
-    ["spring-tide", "36d13b69f3828a76f8ee881090f19050806f4ecf41ae73bddbc2a056d8ccfa88"],
+    ["trade-winds", "2407901dad5ddc5ae9049bda345150a5e24fa82e60434d29c98e0da4b3057635"],
+    ["spring-tide", "94d0e92496ae16a459ac019e5649ec61960253e19c74f1cfe3d0b640ad7ae371"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
     const ticks = ticksIn(3);
     for (let i = 0; i < ticks; i++)
-      step(game, game.tale ? [{ type: "choose", choice: 0 }] : orders(i));
+      step(
+        game,
+        game.tale
+          ? [
+              {
+                type: "choose",
+                choice: TALES[game.tale.id].choices.findIndex((c) => !barToChoose(game, c)),
+              },
+            ]
+          : orders(i),
+      );
     expect(game.tick).toBe(ticks);
     expect(createHash("sha256").update(JSON.stringify(game)).digest("hex")).toBe(expected);
   });

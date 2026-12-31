@@ -767,7 +767,7 @@ From [the backlog](docs/backlog/new-disc.md), which has the decisions and the st
   playing any differently.
 - [x] **T-N03 Make the land.** Twelve rim seas, eight deep, four inner and the hub, at the new size, with
   Arcadia's sea moved whole. Depth and current turned round. Freeze it. [Survey](docs/new-disc-survey.md).
-- [ ] **T-N04 Make the water.** Crossings by O2b, the deep open to a frigate, and the Reasonable Sea safe
+- [x] **T-N04 Make the water.** Crossings by O2b, the deep open to a frigate, and the Reasonable Sea safe
   with the wind behind a sail.
 - [ ] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.
 - [ ] **T-N06 Sail it.** Bots to the next sea each way and back, the lessons' words, the PRD, and the full

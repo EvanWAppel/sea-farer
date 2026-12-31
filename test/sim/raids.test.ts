@@ -157,10 +157,12 @@ describe("a raid gathering", () => {
     expect(ofType(passRaids(game, 1000), "raid-coming")).toHaveLength(1);
   });
 
-  it("goes on while the game is played, on every island, at the game's own pace", () => {
+  it("goes on while the game is played, on every island outside the Reasonable Sea, at the game's own pace", () => {
     const { game } = held();
     const islands = game.world.islands.filter(
-      (i) => i.id !== game.home && game.world.regions[i.region]?.ring !== "hub",
+      (i) =>
+        game.world.regions[i.region]?.difficulty !== 0 &&
+        game.world.regions[i.region]?.ring !== "hub",
     );
     game.holdings = [];
     for (const { id } of islands)

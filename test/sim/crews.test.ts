@@ -215,7 +215,7 @@ describe("a crew learns from", () => {
       .filter((i) => bandOrHub(seaOf(game.world.regions, i.region)) === "middling")
       .sort((a, b) => dist(b, home) - dist(a, home));
     anchorBy(game, far as Island);
-    const captain = command(game, { kind: "sloop" });
+    const captain = command(game, { kind: "sloop", drive: "diesel" });
     passCompany(game);
     expect(captain).toMatchObject({ island: far?.id, leg: { from: game.home } });
     expect(captain.ship.xp).toBe(0);

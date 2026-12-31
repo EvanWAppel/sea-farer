@@ -30,6 +30,7 @@ import { loseShip } from "../../src/sim/loss";
 import { canReturn, sailToward } from "../../src/sim/pilot";
 import { isShut } from "../../src/sim/port";
 import { strike } from "../../src/sim/trades";
+import { accessOf } from "../../src/sim/waterway";
 import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { pastEdge } from "../helpers/deeps";
@@ -40,6 +41,13 @@ import { addWeather } from "../helpers/weather";
 
 const S = TICKS_PER_SECOND;
 
+/** Deep water on the hub side of the ocean still goes by draft. */
+function innerDeep() {
+  const game = pastEdge(300);
+  Object.assign(game.ship, { x: 7000, y: 0 });
+  expect(depthHere(game)).toBe("deep");
+  return game;
+}
 describe("water too deep for the ship", () => {
   it("is known by its bands", () => {
     const game = pastEdge(200);
@@ -56,7 +64,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("slows it, and by more the deeper it is", () => {
-    const game = pastEdge(200);
+    const game = innerDeep();
     const inShallows = handlingOf(game, islandById(game.world, game.home)).speed;
     expect(handlingOf(game).speed).toBeCloseTo(inShallows * TOO_DEEP.speed[1]);
     game.ship.kind = "sloop";
@@ -67,7 +75,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("slows an engine as well, and a storm slows it again", () => {
-    const game = pastEdge(200);
+    const game = innerDeep();
     Object.assign(game.ship, { drive: "steam", hold: noGoods({ coal: 4 }) });
     const inShallows = handlingOf(game, islandById(game.world, game.home)).thrust;
     expect(inShallows).toBeGreaterThan(0);
@@ -78,7 +86,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("wears the hull steadily, less at anchor, and the same for any distance whatever sails it", () => {
-    const game = pastEdge(300);
+    const game = innerDeep();
     const was = game.ship.hull;
     run(game, 4 * S);
     expect(was - game.ship.hull).toBeCloseTo(4 * TOO_DEEP.wears[1], 1);
@@ -115,7 +123,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("sinks it in the end, by that name, and they wash up where a skiff can get home from", () => {
-    const game = pastEdge(900);
+    const game = innerDeep();
     game.ship.hull = 2;
     const events = run(game, 2 * S);
     expect(ofType(events, "foundered")).toHaveLength(1);
@@ -157,6 +165,8 @@ describe("what is said of it", () => {
 describe("the warning", () => {
   const isWarned = (kind: HullId, by: number) => {
     const game = pastEdge(by, kind);
+    const shelf = watersOf(game.world).shelves[0] as Outline;
+    Object.assign(game.ship, { x: (shelf.coast[0] as number) + by, y: 0, heading: 0 });
     game.ship.speed = HULLS[kind].speed;
     return depthRisk(game) === "ahead";
   };
@@ -193,7 +203,7 @@ describe("the warning", () => {
   });
 
   it("is followed by word of the hull when that is nearly gone, once", () => {
-    const game = pastEdge(300);
+    const game = innerDeep();
     game.ship.hull = HULL.holed + 1;
     const events = run(game, 3 * S);
     expect(ofType(events, "holed")).toHaveLength(1);
@@ -282,7 +292,15 @@ describe("what others tell the player of", () => {
       expect(inRegion(game, island)).not.toBe(home);
       const land = islandById(game.world, island);
       expect(canGetTo(game, land)).toBe(false);
-      expect(HULLS[hullFor(game, land)].draft).toBe(draftBetween(game.world, game.ship, land));
+      const kind = hullFor(game, land);
+      expect(canReach(game.world, game.ship, land, accessOf({ ...game.ship, kind }))).toBe(true);
+      expect(kind).toBe(
+        draftBetween(game.world, game.ship, land) === "ocean"
+          ? "frigate"
+          : game.world.regions[land.region]?.difficulty === 1
+            ? "cutter"
+            : "sloop",
+      );
     }
   });
 
@@ -456,7 +474,9 @@ describe("captains", () => {
     noPowers(game);
     const home = islandById(game.world, game.home);
     const far = game.world.islands.find(
-      (i) => draftBetween(game.world, home, i) === "deep" && i.region !== 0,
+      (i) =>
+        draftBetween(game.world, home, i) === "deep" &&
+        game.world.regions[i.region]?.difficulty === 2,
     );
     if (!far) throw new Error("nothing across deep water");
     hold(game, far.id);

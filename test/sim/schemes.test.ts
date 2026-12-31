@@ -65,7 +65,7 @@ describe("settling", () => {
     expect(went.some((to) => rest.some((i) => i.id === to))).toBe(true);
   });
 
-  it("stays out of the player's home region at first", () => {
+  it("stays out of the player's home region even after the old grace period", () => {
     const game = empty();
     const home = landOf(game, game.home);
     const [seat] = around(game, home);
@@ -79,7 +79,8 @@ describe("settling", () => {
       return errands(all, "settle") + errands(all, "attack");
     };
     expect(came(REALM.polite - 0.1)).toBe(0);
-    expect(came(REALM.polite)).toBeGreaterThan(10);
+    expect(came(REALM.polite)).toBe(0);
+    expect(came(200)).toBe(0);
   });
 
   it("stops when another island would cost more to run than it brings in", () => {
@@ -552,14 +553,14 @@ describe("the player's islands", () => {
     expect(found(game, "unmoored")).toEqual([]);
   });
 
-  it("don't include home, nor the waters around it at first", () => {
+  it("don't include home, nor the waters around it even at war", () => {
     const { game } = beside("unmoored");
     const home = landOf(game, game.home);
     const close = around(game, home).filter((i) => i.region === home.region && !isPort(game, i.id));
     game.holdings = [];
     for (const { id } of close.slice(0, 3)) hold(game, id, { rested: 0 });
     Object.assign(landOf(game, powerOf(game, "unmoored").seat ?? -1), { x: home.x, y: home.y });
-    expect(found(game, "unmoored").map((t) => t.holding)).toEqual(game.holdings);
+    expect(found(game, "unmoored")).toEqual([]);
     game.tick = ticksIn(REALM.polite) - 1;
     expect(found(game, "unmoored")).toEqual([]);
   });

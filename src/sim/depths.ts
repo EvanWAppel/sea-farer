@@ -1,9 +1,18 @@
 import { HULLS, type HullId } from "../content/hulls";
 import { DEPTHS, type Depth, SHELF } from "../content/tuning";
-import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { dist, polar, TAU, type Vec } from "./geometry";
 import { next, seedRng } from "./rng";
 import { isRich, type Site } from "./sites";
-import { coastRadius, type Island, type World } from "./world";
+import {
+  type Access,
+  crossingIndex,
+  depthLimit,
+  extent,
+  highest,
+  turnBetween,
+  withinRim,
+} from "./waterway";
+import { coastRadius, type Island, type Region, type World } from "./world";
 
 /**
  * Every cluster of islands stands on a shelf of shallows. Between those it is deep,
@@ -28,6 +37,7 @@ type Pool = Outline & { outside?: boolean };
 
 /** The pools a hull can sail, and how to get from each to the ones it runs into. */
 interface Chart {
+  limit: number;
   pools: readonly Pool[];
   /** By pool, and then by neighbour: a place that is well inside both. */
   joins: readonly ReadonlyMap<number, Vec>[];
@@ -40,9 +50,41 @@ export interface Waters {
   /** Where the ocean begins, round the hub. */
   ocean: Outline;
   outer: Pool;
-  charts: Partial<Record<Depth, Chart>>;
+  crossings: readonly Crossing[];
+  charts: Map<string, Chart>;
 }
 
+export interface Crossing {
+  from: Shelf;
+  to: Shelf;
+  start: Vec;
+  end: Vec;
+  length: number;
+  roughness: number;
+}
+function stretches(world: Land, shelves: Shelf[]): Crossing[] {
+  const rim = world.regions.filter((r) => r.ring === "rim");
+  return rim.map((a, i) => {
+    const b = rim[(i + 1) % rim.length] as Region;
+    const from = shelves[a.id] as Shelf,
+      to = shelves[b.id] as Shelf;
+    const heading = Math.atan2(b.y - a.y, b.x - a.x);
+    const shore = (s: Shelf, angle: number) => {
+      const off = polar(angle, coastRadius(s, angle));
+      return { x: s.x + off.x, y: s.y + off.y };
+    };
+    const start = shore(from, heading),
+      end = shore(to, heading + Math.PI);
+    return {
+      from,
+      to,
+      start,
+      end,
+      length: dist(start, end),
+      roughness: Math.max(a.difficulty, b.difficulty),
+    };
+  });
+}
 // ---- Drawing the lines
 
 const { points: POINTS } = SHELF;
@@ -132,7 +174,8 @@ export function watersOf(world: Land): Waters {
     shelves,
     ocean: oceanLine(SHELF.ocean.inner),
     outer: { ...oceanLine(SHELF.ocean.outer), outside: true },
-    charts: {},
+    crossings: stretches(world, shelves),
+    charts: new Map<string, Chart>(),
   };
   known.set(world.islands, waters);
   return waters;
@@ -169,9 +212,23 @@ const rankOf = (depth: Depth): number => DEPTHS.indexOf(depth);
 export const bandsPast = (depth: Depth, draft: Depth): number =>
   Math.max(0, rankOf(depth) - rankOf(draft));
 
+/** Only rim deep water between shelves is a crossing. */
+export function crossingAt(world: Land, at: Vec, depth = depthAt(world, at)): Crossing | undefined {
+  if (depth !== "deep" || at.x * at.x + at.y * at.y < SHELF.ocean.outer ** 2) return;
+  return watersOf(world).crossings.at(crossingIndex(at));
+}
+export function shortAt(world: Land, at: Vec, access: Access): number {
+  if (access === "ocean") return 0;
+  const depth = depthAt(world, at);
+  const crossing = typeof access !== "string" && crossingAt(world, at, depth);
+  return crossing
+    ? Math.max(0, crossing.roughness - extent(access))
+    : bandsPast(depth, depthLimit(access));
+}
+
 /** Whether water this deep, or shallower, is what it is here. */
-export const isSailable = (world: Land, where: Vec, draft: Depth): boolean =>
-  draft === "ocean" || rankOf(depthAt(world, where)) <= rankOf(draft);
+export const isSailable = (world: Land, where: Vec, draft: Access): boolean =>
+  shortAt(world, where, draft) === 0;
 
 export const draftOf = ({ kind }: { kind: HullId }): Depth => HULLS[kind].draft;
 
@@ -184,7 +241,7 @@ export function sailableAhead(
   from: Vec,
   heading: number,
   far: number,
-  draft: Depth,
+  draft: Access,
 ): number {
   if (draft === "ocean") return far;
   const [ux, uy] = [Math.cos(heading), Math.sin(heading)];
@@ -196,12 +253,17 @@ export function sailableAhead(
 }
 
 /** Whether a straight line from here to there stays in water no deeper than `draft`. */
-export function isStraight(world: Land, from: Vec, to: Vec, draft: Depth): boolean {
+export function isStraight(world: Land, from: Vec, to: Vec, draft: Access): boolean {
   const far = dist(from, to);
   if (far === 0) return isSailable(world, to, draft);
   // Most rim passages lie wholly outside the ocean. Test the nearest point
   // on the segment once instead of sounding the entire length every helm change.
-  if (draft === "deep") {
+  if (
+    extent(draft) > 0 &&
+    withinRim(from, extent(draft)) &&
+    withinRim(to, extent(draft)) &&
+    Math.abs(turnBetween(from, to, draft)) <= Math.PI
+  ) {
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const t = Math.max(0, Math.min(1, -(from.x * dx + from.y * dy) / (far * far)));
@@ -251,16 +313,24 @@ function joinOf(a: Pool, b: Pool): Vec | null {
 }
 
 /** The pools there are for a ship of this draft. In the ocean's there is only the one, and no edge to it. */
-function chartOf(world: Land, draft: Depth): Chart {
+function chartOf(world: Land, draft: Access): Chart {
   const waters = watersOf(world);
-  const before = waters.charts[draft];
+  const limit = extent(draft);
+  const key = depthLimit(draft) + limit;
+  const before = waters.charts.get(key);
   if (before) return before;
   const pools: Pool[] = [...waters.shelves];
-  if (draft === "deep") pools.push(waters.ocean, waters.outer);
+  if (depthLimit(draft) === "deep") pools.push(waters.ocean);
+  if (limit > 0) pools.push(waters.outer);
   const joins = pools.map(() => new Map<number, Vec>());
   for (const [i, a] of pools.entries())
     for (let j = i + 1; j < pools.length; j++) {
-      const place = joinOf(a, pools[j] as Pool);
+      const b = pools[j] as Pool;
+      // The fit stretches form one continuous arc through Arcadia. Only
+      // shelves whose centres bound that arc can join it.
+      const sea = world.regions[i];
+      if (b.outside && limit < highest && sea?.ring === "rim" && sea.difficulty > limit) continue;
+      const place = joinOf(a, b);
       if (!place) continue;
       joins[i]?.set(j, place);
       joins[j]?.set(i, place);
@@ -277,16 +347,27 @@ function chartOf(world: Land, draft: Depth): Chart {
           found.push(j);
         }
   }
-  const chart = { pools, joins, parts };
-  waters.charts[draft] = chart;
+  const chart = { pools, joins, parts, limit };
+  waters.charts.set(key, chart);
   return chart;
 }
 
-const poolsAt = ({ pools }: Chart, { x, y }: Vec): number[] =>
-  pools.flatMap((pool, i) => (isWithin(pool, x, y) !== Boolean(pool.outside) ? [i] : []));
+function poolsAt({ pools, limit }: Chart, at: Vec) {
+  const here: number[] = [];
+  for (let i = 0; i < pools.length; i++) {
+    const pool = pools[i] as Pool;
+    if (
+      pool.outside
+        ? !isWithin(pool, at.x, at.y) && withinRim(at, limit)
+        : isWithin(pool, at.x, at.y)
+    )
+      here.push(i);
+  }
+  return here;
+}
 
 /** Whether a ship of this draft can get from here to there without leaving water it can sail. */
-export function canReach(world: Land, from: Vec, to: Vec, draft: Depth): boolean {
+export function canReach(world: Land, from: Vec, to: Vec, draft: Access): boolean {
   if (draft === "ocean") return true;
   const chart = chartOf(world, draft);
   const there = poolsAt(chart, to).map((i) => chart.parts[i]);
@@ -294,17 +375,25 @@ export function canReach(world: Land, from: Vec, to: Vec, draft: Depth): boolean
 }
 
 /** The shallowest draft that can get from here to there. */
-export const draftBetween = (world: Land, from: Vec, to: Vec): Depth =>
-  DEPTHS.find((draft) => canReach(world, from, to, draft)) ?? "ocean";
+export const draftBetween = (world: Land, from: Vec, to: Vec, fitness?: number): Depth =>
+  DEPTHS.find((draft) =>
+    canReach(
+      world,
+      from,
+      to,
+      fitness === undefined || draft === "ocean" ? draft : { draft, fitness },
+    ),
+  ) ?? "ocean";
 
 /** How far in from the edge a ship makes for when it is out of its depth. */
 const ASHORE = 250;
 
 /** The pool with its edge nearest to a ship that is out of all of them. Null only if there are none. */
-function nearestOf(pools: readonly Pool[], from: Vec): Pool | null {
+function nearestOf(pools: readonly Pool[], from: Vec, limit: number): Pool | null {
   let best: Pool | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   for (const pool of pools) {
+    if (pool.outside && !withinRim(from, limit)) continue;
     const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
     const off = (dist(from, pool) - coastRadius(pool, angle)) * (pool.outside ? -1 : 1);
     if (off >= nearest) continue;
@@ -315,10 +404,10 @@ function nearestOf(pools: readonly Pool[], from: Vec): Pool | null {
 }
 
 /** The nearest water it can sail to a ship that is out of it, in a pool with a way to `to` if any has. */
-function wayBack({ pools, parts }: Chart, from: Vec, there: readonly number[]): Vec {
+function wayBack({ pools, parts, limit }: Chart, from: Vec, there: readonly number[]): Vec {
   const good = there.map((i) => parts[i]);
   const some = pools.filter((_, i) => good.includes(parts[i]));
-  const pool = nearestOf(some.length > 0 ? some : pools, from);
+  const pool = nearestOf(some.length > 0 ? some : pools, from, limit);
   if (!pool) return from;
   const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
   const step = polar(
@@ -332,13 +421,13 @@ function wayBack({ pools, parts }: Chart, from: Vec, there: readonly number[]): 
  * The lines, of those in `watersOf`, round all the water that a ship of this draft can get to from here
  * without leaving what it can sail. One that is out of its depth is taken to be in the nearest it can.
  */
-export function reachedFrom(world: Land, from: Vec, draft: Depth): ReadonlySet<Outline> {
+export function reachedFrom(world: Land, from: Vec, draft: Access): ReadonlySet<Outline> {
   const { shelves, ocean, outer } = watersOf(world);
   if (draft === "ocean") return new Set([...shelves, ocean, outer]);
   const chart = chartOf(world, draft);
   const here = poolsAt(chart, from);
   if (here.length === 0) {
-    const near = nearestOf(chart.pools, from);
+    const near = nearestOf(chart.pools, from, chart.limit);
     if (near) here.push(chart.pools.indexOf(near));
   }
   const parts = here.map((i) => chart.parts[i]);
@@ -352,7 +441,7 @@ const PULLS = [0.15, 0.3, 0.45, 0.6, 0.8, 1];
  * Where to steer for to get to a place without leaving water of this draft: the place itself if there
  * is nothing in between, or if there is no way at all.
  */
-export function passageTo(world: Land, from: Vec, to: Vec, draft: Depth): Vec {
+export function passageTo(world: Land, from: Vec, to: Vec, draft: Access): Vec {
   if (draft === "ocean" || isStraight(world, from, to, draft)) return to;
   const chart = chartOf(world, draft);
   const there = poolsAt(chart, to);
@@ -369,11 +458,11 @@ export function passageTo(world: Land, from: Vec, to: Vec, draft: Depth): Vec {
 }
 
 /** In one pool, but not in a straight line: somewhere on the way that is nearer its middle. */
-function bent(world: Land, from: Vec, to: Vec, pool: Pool, draft: Depth): Vec {
+function bent(world: Land, from: Vec, to: Vec, pool: Pool, draft: Access): Vec {
   if (pool.outside) {
-    // Steer along the shorter arc, far enough out that the chord clears the ocean.
+    // Steer along the open arc, far enough out that the chord clears the ocean.
     const angle = Math.atan2(from.y, from.x);
-    const delta = wrap(Math.atan2(to.y, to.x) - angle);
+    const delta = turnBetween(from, to, draft);
     const radius = pool.reach + SHELF.ocean.short;
     const step = Math.acos(pool.reach / radius);
     return polar(angle + Math.sign(delta) * Math.min(step, Math.abs(delta)), radius);

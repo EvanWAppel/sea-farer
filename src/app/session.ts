@@ -1,5 +1,6 @@
 import { OFFER } from "../content/captain-words";
 import { TOGETHER } from "../content/company-words";
+import { CROSSINGS } from "../content/crossings";
 import { ISLAND_NEWS, inside, POINTS_FOR } from "../content/empire-words";
 import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
@@ -15,7 +16,8 @@ import { HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
-import { depthAhead, depthHere, depthRisk } from "../sim/deeps";
+import { dangerAhead, depthRisk, tooDeepAt } from "../sim/deeps";
+import { crossingAt, depthAt } from "../sim/depths";
 import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
@@ -431,8 +433,11 @@ export class Session {
     const { ship } = this.game;
     const risk = depthRisk(this.game);
     if (risk === "none") return null;
-    const depth = risk === "in" ? depthHere(this.game) : depthAhead(this.game);
-    if (!depth) return null;
+    const at = risk === "in" ? ship : dangerAhead(this.game);
+    if (!at) return null;
+    const crossing = crossingAt(this.game.world, at);
+    if (crossing) return CROSSINGS.rough(risk, crossing.roughness, tooDeepAt(this.game, at));
+    const depth = depthAt(this.game.world, at);
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
   }
 
@@ -1281,7 +1286,7 @@ export class Session {
     for (const event of events) {
       if (event.type === "refused") {
         const broke = this.#isBroke(command, event.why);
-        this.#report(event, broke ? MEETING.broke : whyRefused(command, event.why));
+        this.#report(event, broke ? MEETING.broke : whyRefused(command, event.why, this.game));
       } else this.#report(event);
     }
     this.#recall(events, command, aboutIsland);

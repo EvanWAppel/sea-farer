@@ -28,6 +28,7 @@ import { type Command, type Game, obey } from "../../src/sim/game";
 import { barToQueue } from "../../src/sim/queue";
 import { writeSave } from "../../src/sim/save";
 import { type Person, ticksIn } from "../../src/sim/state";
+import { command } from "../helpers/captains";
 import { goAbroad } from "../helpers/deeps";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
@@ -47,6 +48,41 @@ const ada = (more: Partial<Person> = {}): Person => ({
 });
 
 describe("trying an order out", () => {
+  it("shows the effect of fittings and names the crossing on refused orders", () => {
+    const game = gameAtHome();
+    Object.assign(game.ship, { kind: "cutter", drive: "steam", gear: ["strakes"] });
+    expect(ownFigures(game)).toContainEqual({ name: "Rim crossings", says: "1 to 3" });
+    expect(compare(game, { kind: "sloop", gear: [] })).toContainEqual({
+      name: "Rim crossings",
+      yours: "1 to 3",
+      theirs: "1 to 2",
+      is: "worse",
+    });
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 3);
+    if (!far) throw Error("no third crossing");
+    hold(game, far.id);
+    const captain = command(game, { kind: "sloop", gear: [], drive: "sail" });
+    const id = captain.id;
+    const needs = "Crossing 3. Needs a brig, or a sloop with an engine or iron strakes.";
+    for (const order of [
+      { kind: "supply", from: game.home, to: far.id },
+      { kind: "patrol", region: far.region },
+    ] as const)
+      expect(barWords(game, { type: "order-captain", id, order })).toBe(needs);
+    expect(barWords(game, { type: "course", id, to: far, speed: 1 })).toBe(needs);
+    Object.assign(game.ship, { x: far.x, y: far.y });
+    const nation = game.powers[0];
+    if (!nation) throw Error("no power");
+    nation.terms.kind = "war";
+    game.domains = [{ island: far.id, by: nation.id, strength: 5, since: 0 }];
+    const raid = { type: "order-captain", id, order: { kind: "raid", on: nation.id } } as const;
+    expect(barWords(game, raid)).toBe(needs);
+    const escort = { type: "order-captain", id, order: { kind: "escort" } } as const;
+    expect(barWords(game, escort)).toBe(needs);
+    captain.ship.gear.push("strakes");
+    expect(barWords(game, escort)).toBeNull();
+    expect(barWords(game, raid)).toBeNull();
+  });
   it("says what the simulation would, and changes nothing", () => {
     const game = rich(gameAtHome());
     game.locker = ["storm", "lateen"];
@@ -287,7 +323,7 @@ describe("changing ship", () => {
       return [says.split(".")[0], officialName(game, game.home)];
     };
     const [cutter, home] = says("deep", "sloop", "cutter");
-    expect(cutter).toBe(`It can't cross the deep water to ${home}`);
+    expect(cutter).toBe(`It can't cross to ${home}`);
     const [sloop, port] = says("ocean", "frigate", "sloop");
     expect(sloop).toBe(`It can't cross the ocean to ${port}`);
     expect(says("ocean", "frigate", "skiff")[0]).toBe(`It can't cross the deep water to ${port}`);

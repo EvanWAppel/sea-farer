@@ -1,9 +1,10 @@
 import { HULLS } from "../content/hulls";
-import { DAY_SECONDS, type Depth, DISC, HELM, LANDING, PILOT, RIM, SHELF } from "../content/tuning";
-import { canReach, draftOf, isSailable, passageTo, sailableAhead } from "./depths";
+import { DAY_SECONDS, DISC, HELM, LANDING, PILOT, RIM, SHELF } from "../content/tuning";
+import { canReach, isSailable, passageTo, sailableAhead } from "./depths";
 import { currentAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { anchorOf, handlingAt, handlingOf } from "./handling";
+import { following, reasonable, windFor } from "./reasonableSea";
 import { going, windIn } from "./relics";
 import {
   canAnchor,
@@ -16,6 +17,7 @@ import {
   sailPower,
 } from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
+import { type Access, accessOf } from "./waterway";
 import { coastRadius, type Island, type World } from "./world";
 
 /** A ship and all its pilot needs to know. The same pilot sails every boat, and the bot's. */
@@ -28,14 +30,14 @@ export interface Sailor {
   /** Whether it is the one the wind comes round after, where the bellows are going. */
   leads: boolean;
   /** The deepest water it will go into, if it can get to where it is going without. */
-  draft: Depth;
+  draft: Access;
 }
 
 /** The player's ship, as it would be `at` a place, or any other afloat in the game. */
 export function sailorOf(game: Game, ship: Ship = game.ship, at: Vec = ship): Sailor {
   const leads = ship === game.ship;
   const how = leads ? handlingOf(game, at) : handlingAt(game, ship, isNight(game));
-  return { ship, world: game.world, time: secondsOf(game), how, leads, draft: draftOf(ship) };
+  return { ship, world: game.world, time: secondsOf(game), how, leads, draft: accessOf(ship) };
 }
 
 const COURSES = 48;
@@ -87,6 +89,7 @@ interface Course {
 function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const { ship, world, time, how, leads } = sailor;
   const wind = windIn(world, from, time);
+  const share = following(world, from);
   const isLed = leads && going(world, "bellows", from) !== null;
   const current = currentAt(world, from);
   const away = dist(from, to);
@@ -98,8 +101,9 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const limited = inshore(world, from, LARGE);
   const courses: Course[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
-    const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
-    const windSpeed = power * wind.strength * how.speed;
+    const local = windFor(wind, heading, share);
+    const power = isLed || share === 1 ? 1 : sailPower(heading - local.to - Math.PI, how.noSail);
+    const windSpeed = power * local.strength * how.speed;
     const speed =
       top * (limited ? inshorePower(windSpeed, how.thrust) : Math.max(windSpeed, how.thrust));
     if (speed === 0) continue;
@@ -341,8 +345,8 @@ export function courseTo(sailor: Sailor, place: Vec): number {
         : PILOT.slowLook;
   const far = Math.min(close ? look : LOOK, Math.max(LOOK_STEP, dist(ship, to)));
   let courses = gains(sailor, ship, to);
-  if (close) {
-    const bow = windIn(world, ship, sailor.time).to + Math.PI;
+  if (close && !reasonable(world, ship)) {
+    const bow = windIn(world, ship, sailor.time, ship.heading).to + Math.PI;
     const target = wrap(Math.atan2(to.y - ship.y, to.x - ship.x) - bow);
     const beating =
       Math.abs(target) < PILOT.beating &&

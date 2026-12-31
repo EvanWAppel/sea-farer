@@ -9,6 +9,11 @@ import { fresh } from "./fresh";
 /** For repeated test setups only. Tests of generation and replay call newGame directly. */
 export const freshGame = fresh((seed: string) => newGame(seed));
 
+/** Keep the test coast, but give it the wind and neighbours of an ordinary easy sea. */
+export function ordinaryWaters(world: Game["world"]) {
+  world.regions = world.regions.map((r) => ({ ...r, difficulty: r.difficulty || 1 }));
+}
+
 /** No weather, and none to come. For tests about something else, and for making their own. */
 export function clearTheSky(game: Game): Game {
   Object.assign(game.sky, { systems: [], took: null, brews: 1e9 });

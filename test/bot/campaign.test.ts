@@ -17,7 +17,7 @@ import { type Holding, ticksIn } from "../../src/sim/state";
 import { type Island, islandById, type Region, regionAt } from "../../src/sim/world";
 import { addBoat, meet } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
-import { anchorBy, anchorHome, noPowers } from "../helpers/game";
+import { anchorBy, anchorHome, noPowers, ordinaryWaters } from "../helpers/game";
 import { tended } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
 import { islandsWith } from "../helpers/powers";
@@ -149,6 +149,7 @@ describe("a region at the far end of a voyage", () => {
       // Nobody gets hungry, or has anything to say.
       noPowers(game);
       const all = { planks: 18, canvas: 9, provisions: 12 };
+      if (upwind) ordinaryWaters(game.world);
       // On the new disc the same stores cover the nearer voyage, but
       // beating upwind can take the full ration the crew plans to buy.
       const way = (at: Island) => daysBetween(game, game.ship, at);

@@ -7,10 +7,12 @@ const game = embark("hours");
 it("takes three to five minutes to cross in fair weather", () => {
   const legs = crossings(game.world);
   expect(legs.filter((l) => l.kind === "cutter")).toHaveLength(2);
-  expect(legs.filter((l) => l.kind === "sloop")).toHaveLength(10);
+  expect(legs.filter((l) => l.kind === "sloop")).toHaveLength(4);
+  expect(legs.filter((l) => l.kind === "brig")).toHaveLength(6);
   const sample = legs.filter((l) => l.kind === "cutter");
   for (const [kind, ring] of [
     ["sloop", "rim"],
+    ["brig", "rim"],
     ["frigate", "deep"],
     ["frigate", "inner"],
   ] as const) {

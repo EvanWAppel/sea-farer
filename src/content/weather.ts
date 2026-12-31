@@ -120,7 +120,7 @@ const how = (strength: number): string => HOW[strength - 1] ?? HOW[0];
 /** What else can be taking the hull apart at anchor, while the storm isn't. */
 const UNSAFE = {
   leaking: "The hull is letting in water, anchor or no anchor. Patch it (P).",
-  "too-deep": "The water is too deep for the ship, and that wears the hull at anchor too. Leave.",
+  "too-deep": "This water wears the hull at anchor too. Leave.",
 } as const;
 export type Unsafe = keyof typeof UNSAFE;
 const atAnchor = (unsafe: Unsafe | null): string =>
@@ -182,9 +182,7 @@ export const SKY_WORDS = {
     leaking:
       "The hull is letting in water, and wouldn't last the wait. Patch it first (P). Nobody wants to " +
       "drown in their fucking sleep.",
-    "too-deep":
-      "The water here is too deep for the ship, and wears the hull even at anchor. Wait it out " +
-      "somewhere shallower.",
+    "too-deep": "This water wears the hull even at anchor. Wait it out somewhere shallower.",
   } satisfies Record<Unsafe, string>,
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
   goingBy:

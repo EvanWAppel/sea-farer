@@ -9,12 +9,12 @@ import { boatInReach } from "../sim/boats";
 import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
-import { bandOrHubHere, easyAtHub } from "../sim/regions";
+import { bandOrHubHere, easyAtHub, landOf } from "../sim/regions";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
 import type { Joined } from "./replay";
-import { hullWanted } from "./words";
+import { outOfReach } from "./words";
 
 /**
  * One of several lines that would all do. It hangs on the moment and the boat, and no time passes in
@@ -50,8 +50,8 @@ export function openingLine(game: Game): string {
 
 /** An island they know of. If the ship can't get there, they say so, and what could. */
 export function rumourLine(game: Game, island: number): string {
-  const [name, hull] = [chartedName(game, island), hullWanted(game, island)];
-  if (hull) return MEETING_WORDS.rumourFar(name, hull);
+  const [name, hull] = [chartedName(game, island), outOfReach(game, landOf(game, island))];
+  if (hull) return [name, hull].join(" · ");
   return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(name);
 }
 
@@ -74,8 +74,8 @@ export function newsLine(game: Game, { island, what, good, times }: PortNews): s
     GOODS[good].name.toLowerCase(),
     times > 1,
   );
-  const hull = hullWanted(game, island);
-  return hull ? `${news} ${MEETING_WORDS.newsFar(hull)}` : news;
+  const hull = outOfReach(game, landOf(game, island));
+  return hull ? `${news} ${hull}` : news;
 }
 
 // The rest are said as a meeting ends, so the boat has to be named.

@@ -4,7 +4,7 @@ import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
 import { startBattle } from "./battle";
-import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
+import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
 import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
@@ -14,6 +14,7 @@ import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
 import { meet, powerOf } from "./powers";
+import { reasonable } from "./reasonableSea";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
 import {
@@ -44,7 +45,14 @@ export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
   const boat = boatById(game, id);
   const ship = via ? boatOfCaptain(game, via)?.ship : game.ship;
   if (!ship || dist(boat.ship, ship) > TRAFFIC.hail) return refuse("too-far");
-  if (isShy(game, boat)) return refuse("shy");
+  if (
+    isShy(game, boat) ||
+    (hostile(game, boat) &&
+      (reasonable(game.world, ship) ||
+        reasonable(game.world, boat.ship) ||
+        reasonable(game.world, game.ship)))
+  )
+    return refuse("shy");
   if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
     return refuse("slow-hail");
   if (boat.flag) meet(game, boat.flag);

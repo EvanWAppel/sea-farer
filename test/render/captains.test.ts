@@ -69,16 +69,19 @@ describe("captains on the chart", () => {
     // The player's flags are drawn at the same two sizes.
     const [near, whole] = [scales(0, 1), scales(1, 0.72)];
     const marks = (open: number, size: number) => scales(open, size) - (size === 1 ? near : whole);
+    const before = drawing(game, 1);
+    const digits = (log: string[]) => log.filter((l) => /^fillText\(\d,/.test(l)).length;
+    expect(digits(before)).toBe(12);
+    expect(names(before, "3")).toBe(2);
     for (let i = 0; i < 3; i++) commission(game, game.home);
     expect(marks(0, 1)).toBe(3);
     expect(marks(1, 0.72)).toBe(1);
-    expect(names(drawing(game, 1), "3")).toBe(1);
+    expect(names(drawing(game, 1), "3") - names(before, "3")).toBe(1);
     // Alone somewhere, or at sea, there is nothing to count.
     commission(game, islands[0]);
     sail(game, commission(game, game.home), islands[0]);
     expect(marks(1, 0.72)).toBe(3);
-    const numbers = drawing(game, 1).filter((l) => /^fillText\(\d,/.test(l));
-    expect(numbers).toHaveLength(1);
+    expect(digits(drawing(game, 1)) - digits(before)).toBe(1);
   });
 
   it("have no line when they are the escort in sight", () => {

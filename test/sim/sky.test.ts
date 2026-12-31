@@ -177,7 +177,7 @@ describe("how weather comes and goes", () => {
     expect(findFault(game)).toBeNull();
   });
 
-  it("keeps the worst of it off home for the first two days, and not for ever", () => {
+  it("keeps all storms off home even after the first two days", () => {
     let later = 0;
     // On this larger disc, seed 22 crosses the home island after the grace period.
     for (const n of [...Array(12).keys(), 22]) {
@@ -185,13 +185,13 @@ describe("how weather comes and goes", () => {
       const home = islandById(game.world, game.home);
       const over = () => weatherAt(game, home).strength;
       blow(game, BREWS.gentle.days, () => {
-        if (game.tick % 60 === 0) expect(over(), game.seed).toBeLessThan(2);
+        if (game.tick % 60 === 0) expect(over(), game.seed).toBe(0);
       });
       blow(game, 6, () => {
-        if (game.tick % 60 === 0 && over() > 1) later++;
+        if (game.tick % 60 === 0 && over() > 0) later++;
       });
     }
-    expect(later).toBeGreaterThan(0);
+    expect(later).toBe(0);
   });
 
   it("is worse where it is made farther out", () => {

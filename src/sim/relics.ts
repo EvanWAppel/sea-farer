@@ -2,6 +2,7 @@ import { MACHINERY, RELIC_KINDS, RELICS, type RelicKind, RIM_SEA } from "../cont
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { following, windFor } from "./reasonableSea";
 import { findPart } from "./refits";
 import { bandOf } from "./regions";
 import type { Hazard } from "./rim";
@@ -89,11 +90,13 @@ export function currentShare({ world, tick }: Pick<Game, "world" | "tick">, at: 
 }
 
 /** The wind at a place, whoever is in charge of it there. */
-export function windIn(world: World, at: Vec, seconds: number): Wind {
+export function windIn(world: World, at: Vec, seconds: number, heading?: number): Wind {
   const wind = windAt(world.wind, at, seconds);
   const bellows = going(world, "bellows", at);
-  if (!bellows) return wind;
-  return { to: bellows.toward, strength: Math.max(wind.strength, MACHINERY.blows) };
+  const local = bellows
+    ? { to: bellows.toward, strength: Math.max(wind.strength, MACHINERY.blows) }
+    : wind;
+  return heading === undefined ? local : windFor(local, heading, following(world, at));
 }
 
 /** The wind from the bellows comes round after the player's ship. */

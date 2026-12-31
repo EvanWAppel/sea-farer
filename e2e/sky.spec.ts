@@ -4,13 +4,15 @@ import { VIEW } from "../src/content/view";
 import { SKY_LINE, SKY_WORDS } from "../src/content/weather";
 import { HULL_LENGTH } from "../src/render/rigging";
 import { type Game, newGame } from "../src/sim/game";
+import { goAbroad } from "../test/helpers/deeps";
 import { clearTheSky } from "../test/helpers/game";
 import { addWeather } from "../test/helpers/weather";
 import { open } from "./open";
 
-/** At anchor in home's harbour with food aboard, and one middling storm over it. */
+/** At anchor in the next waters with food aboard, and one middling storm over it. */
 function stormy(): Game {
   const game = clearTheSky(newGame("Trivet Major"));
+  game.region = goAbroad(game, "deep").region;
   game.nextEvent = 200_000;
   game.sky.brews = 200_000;
   // Not so big that it takes long to go by.

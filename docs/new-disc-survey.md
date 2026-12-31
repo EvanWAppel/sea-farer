@@ -1,9 +1,9 @@
-# T-N03 · A survey of the new disc
+# T-N03 and T-N04 · A survey of the new disc
 
 Of 64 candidates, 14 met every limit. **Brim Proper** scored highest (64).
 Its narrowest gap from home measures 15,416 units, and the narrowest anywhere
-measures 8,983. The limits are 10,000 and 8,000 respectively. A sloop can
-reach the other eleven rim seas. The name on the chart stays Brim Adjacent Again.
+measures 8,983. The limits are 10,000 and 8,000 respectively. A bare sloop can
+reach two rim seas each way. A diesel brig with strakes can reach all eleven. The name on the chart stays Brim Adjacent Again.
 
 The second freeze keeps Arcadia's sea whole. The seven smaller landmarks,
 two continents and the bench each have a sea to themselves. None stands
@@ -14,11 +14,9 @@ in the deep. The same two rules held on 300 generated planets.
 **32 of 36** outward medians fall between 180 and 300 seconds. The other
 four are within the agreed 15 seconds. Strait of Borrowed Weather to The Long
 Pause takes 178.2 seconds, Thursday Water to The Damp Quarter 173.0 and The
-Audible Edge to Gulf of Second Opinions 172.2. The Reasonable Sea to The Last
-Dry Thought takes 301.7. The four hub routes are for information only.
-All 40 full-speed medians match the first survey to the tenth of a second.
-Only the P90 from The Audible Edge to It Knows the Way changed, from 441.1
-to 436.6 seconds.
+Audible Edge to Gulf of Second Opinions 172.2. From the Reasonable Sea to the Strait of Borrowed Weather takes 165.0.
+The four hub routes are for information only. With the following wind, the
+two outward cutter medians fell from 244.1 and 301.7 to 210.7 and 220.0 seconds.
 
 Run `pnpm planets 64 3` for the shortlist and `node scripts/crossings.mjs` for
 the frozen planet. To survey a generated planet, pass its name to the script.
@@ -33,23 +31,28 @@ a little over two swings of the prevailing wind. The pilot steers every six tick
 for the centre of the next sea. It looks six seconds ahead, current included,
 and keeps at least 2,688 units from the edge on a crossing. Ships
 have their minimum crew, starting supplies and full repair. Wind and current
-act normally. The measure leaves out storms, encounters and wear, and lets
-the cutter cross deep water in advance of T-N04.
+act normally. The measure leaves out storms, encounters and wear.
+The rim ships match their crossing. At 1 and 2 they sail bare, at 3 and 4
+with iron strakes. At 5 and 6 the brig keeps its strakes and runs under
+steam and diesel respectively, with fuel throughout. Those times are
+independent of the wind. A bare sailing brig took 334.5 seconds from
+What the Tide Kept to The Patient Water. A diesel brig without strakes
+took 164.1 from The Unlit Engine to The Long Downward.
 
 | From | To | Ship | Median | P90 |
 | --- | --- | --- | ---: | ---: |
-| The Reasonable Sea | Sea of Final Notices | cutter | 244.1 | 506.6 |
-| Sea of Final Notices | What the Tide Kept | sloop | 256.6 | 499.3 |
-| What the Tide Kept | The Patient Water | sloop | 270.1 | 451.0 |
-| The Patient Water | The Unlit Engine | sloop | 208.7 | 404.3 |
-| The Unlit Engine | The Long Downward | sloop | 219.1 | 366.6 |
-| Where It Goes | The Place It Breathes Out | sloop | 244.1 | 593.9 |
-| The Long Downward | The Place It Breathes Out | sloop | 276.8 | 366.9 |
-| It Knows the Way | Where It Goes | sloop | 227.7 | 447.5 |
-| The Audible Edge | It Knows the Way | sloop | 249.6 | 436.6 |
-| Nobody's Turn | The Audible Edge | sloop | 216.1 | 380.6 |
+| The Reasonable Sea | Sea of Final Notices | cutter | 210.7 | 386.4 |
+| Sea of Final Notices | What the Tide Kept | sloop | 256.6 | 508.8 |
+| What the Tide Kept | The Patient Water | sloop | 298.1 | 471.1 |
+| The Patient Water | The Unlit Engine | brig | 287.5 | 458.9 |
+| The Unlit Engine | The Long Downward | brig | 203.5 | 203.5 |
+| Where It Goes | The Place It Breathes Out | brig | 180.1 | 180.1 |
+| The Long Downward | The Place It Breathes Out | brig | 180.6 | 180.6 |
+| It Knows the Way | Where It Goes | brig | 224.4 | 224.4 |
+| The Audible Edge | It Knows the Way | brig | 282.1 | 459.3 |
+| Nobody's Turn | The Audible Edge | sloop | 224.3 | 389.8 |
 | The Last Dry Thought | Nobody's Turn | sloop | 228.7 | 444.8 |
-| The Reasonable Sea | The Last Dry Thought | cutter | 301.7 | 429.4 |
+| The Reasonable Sea | The Last Dry Thought | cutter | 220.0 | 344.3 |
 | What the Tide Kept | Thursday Water | frigate | 232.0 | 374.2 |
 | Sea of Final Notices | Thursday Water | frigate | 282.0 | 495.0 |
 | The Unlit Engine | The Unminuted Deep | frigate | 255.0 | 588.0 |
@@ -64,8 +67,8 @@ the cutter cross deep water in advance of T-N04.
 | The Audible Edge | Gulf of Second Opinions | frigate | 172.2 | 556.4 |
 | The Last Dry Thought | Bay of Accepted Losses | frigate | 220.9 | 398.8 |
 | Nobody's Turn | Bay of Accepted Losses | frigate | 268.5 | 607.6 |
-| The Reasonable Sea | Strait of Borrowed Weather | frigate | 227.0 | 395.5 |
-| Sea of Final Notices | Strait of Borrowed Weather | frigate | 281.4 | 472.4 |
+| The Reasonable Sea | Strait of Borrowed Weather | frigate | 165.0 | 294.2 |
+| Sea of Final Notices | Strait of Borrowed Weather | frigate | 281.4 | 465.5 |
 | The Unminuted Deep | The Damp Quarter | frigate | 241.2 | 386.6 |
 | Thursday Water | The Damp Quarter | frigate | 173.0 | 371.6 |
 | The Leaning Sea | Lower Paperwork | frigate | 221.5 | 653.3 |
@@ -79,7 +82,7 @@ the cutter cross deep water in advance of T-N04.
 | Lower Paperwork | The Middle of Things | leviathan | 197.5 | 571.1 |
 | The Damp Quarter | The Middle of Things | leviathan | 184.9 | 376.4 |
 
-## Rim passages both ways
+## Rim passages both ways (T-N03 baseline, before roughness and the following wind)
 
 With eight departures on each of the 24 directed passages, both hulls finished
 all 192 shelf crossings apiece. A second check went from island to island.
@@ -91,7 +94,7 @@ These times are in minutes and include the sail across the shelves.
 | Sloop | 5.3 | 9.0 | 5.6 | 11.7 |
 | Frigate | 5.8 | 9.3 | 6.1 | 12.7 |
 
-## Damaged sloops and shore berths
+## Damaged sloops and shore berths (T-N03 baseline)
 
 With minimum hands and 60 ore aboard, sail between the first islands of
 neighbouring rim seas in both directions. Start at 0 and 2,770 game seconds.

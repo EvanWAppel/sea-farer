@@ -366,7 +366,7 @@ export const NOTICE = {
       "nearest shallows. “She's built for puddles,” somebody says, bailing like a bastard.",
     left: "The ship can stand this water. The hull has stopped wearing. Nobody will admit to praying.",
     foundered: (place: string) =>
-      "The water was too deep for the ship, and it came apart. It took the cargo with it, and the good " +
+      "The ship came apart in the crossing. It took the cargo with it, and the good " +
       `bucket. You wash up at ${place}, in a different boat. The stores at home are as you left them.`,
   },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
@@ -457,7 +457,7 @@ export const REFUSED = {
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
   "too-deep":
-    "Not in water too deep for the ship. It comes apart faster than anybody can nail it. Get to the shallows.",
+    "This water is wearing the hull. It comes apart faster than anybody can nail it. Get to the shallows.",
   ...QUEUE_BARS,
   chosen: PERK_BARS.perk.chosen,
   "not-a-test": TEST_WORDS.notATest,

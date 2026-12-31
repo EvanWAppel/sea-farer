@@ -17,6 +17,7 @@ import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
 import { meet, powerOf } from "./powers";
 import { ashoreOn } from "./raids";
+import { entersHome } from "./reasonableSea";
 import { controlled, landOf } from "./regions";
 import { makePeace } from "./rivalry";
 import { int, next, pick, seedRng } from "./rng";
@@ -455,7 +456,10 @@ export function launchAt(game: Game, id: PowerId, holding: Holding, strength: nu
   const { island, raid, rested } = holding;
   if (raid || game.tick < rested) return [];
   const to = landOf(game, island);
-  const [from] = islandsOf(game, id).sort((a, b) => dist(a, to) - dist(b, to));
+  if (game.world.regions[to.region]?.difficulty === 0) return [];
+  const [from] = islandsOf(game, id)
+    .filter((i) => !entersHome(game.world, i, to))
+    .sort((a, b) => dist(a, to) - dist(b, to));
   if (!from) return [];
   // If they declared war the last time anybody could have, it was no longer ago than this.
   const notice = (lastTurn(game, "war") - game.tick) / DAY + DEALS.war.notice;

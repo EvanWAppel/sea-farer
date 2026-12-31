@@ -1,12 +1,12 @@
 import { REGION } from "../content/holdings";
 import { HEARD } from "../content/power-words";
 import type { PowerId } from "../content/powers";
-import type { Depth } from "../content/tuning";
 import { trackOf } from "../sim/fleets";
 import { dist, type Vec } from "../sim/geometry";
 import { placeOf, powerOf } from "../sim/powers";
 import { landOf } from "../sim/regions";
 import type { Boat, Fleet, Game } from "../sim/state";
+import type { Access } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { POWER_INK } from "./ink";
 import { drawSeals, drawStandards, type Marked } from "./signs";
@@ -57,7 +57,7 @@ const STEPS = 12;
 export function courseOf(
   game: Pick<Game, "world" | "tick">,
   fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
-  draft?: Depth,
+  draft?: Access,
 ): Vec[] {
   const { lands } = fleet;
   const { tick } = game;

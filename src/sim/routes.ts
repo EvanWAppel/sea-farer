@@ -6,7 +6,6 @@ import { captainRoom, captainStrength, feel, keepsCompany, makeUp, quit } from "
 import { fitsOn, settleFuel } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, sailDays, setOut } from "./convoy";
 import { hasFought } from "./crews";
-import { draftOf } from "./depths";
 import { wayTo } from "./fleets";
 import { turnBack } from "./forays";
 import { type Depot, depotOn, holdingOn, shelve } from "./holdings";
@@ -18,6 +17,7 @@ import type { Ship } from "./sailing";
 import { appetiteOf } from "./stability";
 import { type Captain, type Game, type GameEvent, type Order, ticksIn } from "./state";
 import { effectsAboard } from "./trades";
+import { accessOf } from "./waterway";
 
 /** Where captains go, and what they carry there (T-702). They are numbers in a list, as fleets are. */
 
@@ -425,7 +425,7 @@ function watch(game: Game, captain: Captain, region: number): void {
   // Away from there, they are here to be mended, and may as well have all of it done.
   if (ship.hull < HULL.max && isHarbour(game, island)) return;
   const bases = islandsOf(game).filter((id) => regionOf(game, id) === region);
-  const distance = (to: number) => wayTo(game, island, to, draftOf(ship));
+  const distance = (to: number) => wayTo(game, island, to, accessOf(ship));
   setOut(
     game,
     captain,

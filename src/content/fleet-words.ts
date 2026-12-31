@@ -145,7 +145,7 @@ export const FIGURES = {
 } as const;
 /** The water a hull is fit for, by the deepest of it. */
 export const WATER: { name: string; says: Record<Depth, string> } = {
-  name: "Can sail",
+  name: "Off the rim",
   says: {
     shallow: "Shallow water only",
     deep: "Shallow and deep",

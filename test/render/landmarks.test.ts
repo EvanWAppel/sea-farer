@@ -180,17 +180,18 @@ describe("landmarks on the chart", () => {
   it("are hinted at on the whole chart until seen, without saying where", () => {
     const hint = `“${LANDMARKS.stairs.note}”`;
     const game = by("stairs", false);
-    const whole = drawing(game, 0.62, 1);
-    expect(says(whole, hint)).toBe(1);
-    expect(says(drawing(game, 0.62, 0), hint)).toBe(0);
     // It is the same wherever in the region it is.
     const [here] = game.world.landmarks;
     if (!here) throw new Error("no landmark");
     const { region } = islandById(game.world, here.island);
     const other = game.world.islands.find(
-      (i) => i.region === region && !i.seen && i.id !== here.island,
+      (i) => i.region === region && i.id !== game.home && i.id !== here.island,
     );
     if (!other) throw new Error("no other island");
+    other.seen = false;
+    const whole = drawing(game, 0.62, 1);
+    expect(says(whole, hint)).toBe(1);
+    expect(says(drawing(game, 0.62, 0), hint)).toBe(0);
     here.island = other.id;
     expect(drawing(game, 0.62, 1)).toEqual(whole);
     other.seen = true;

@@ -178,7 +178,7 @@ function drawBoat(
   livery: Livery,
   { size, zoom, noSail, time, drive, spent }: Pose,
 ): void {
-  const wind = windIn(game.world, ship, secondsOf(game));
+  const wind = windIn(game.world, ship, secondsOf(game), ship.heading);
   const trim = trimOf(ship.heading, wind.to, noSail, time);
   const laden = cargoWeight(ship) / roomIn(ship);
   ctx.save();

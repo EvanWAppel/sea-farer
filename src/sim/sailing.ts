@@ -130,7 +130,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
     return null;
   }
 
-  const wind = windIn(world, ship, time);
+  const wind = windIn(world, ship, time, ship.heading);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
   const top = HULLS[ship.kind].speed;
   const near = inshore(world, ship);

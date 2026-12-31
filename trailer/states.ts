@@ -233,7 +233,9 @@ export function almostLevelled(): Game {
 export function stormComing(seconds: number): Game {
   const game = levelled(aboard(begun(), "sloop", { hands: 9 }), 4);
   const { ship } = game;
-  Object.assign(ship, clearWater(game));
+  const coast = farLand(game, (i) => game.world.regions[i.region]?.difficulty === 1);
+  Object.assign(ship, clearWater(game, 500, coast));
+  game.region = coast.region;
   ship.hold.provisions = 20;
   const { to, pace } = aheadOf(game, ship);
   const [heading, speed] = [to + 2.2, 80];
@@ -356,9 +358,12 @@ function wayTo(game: Game, act: BattleAct): Reach | null {
 }
 
 /** Somewhere near home, but this far off, with no land and no place to work in reach, so that nothing comes up about either. */
-function clearWater(game: Game, least = 500): { x: number; y: number } {
+function clearWater(
+  game: Game,
+  least = 500,
+  home = islandById(game.world, game.home),
+): { x: number; y: number } {
   const { islands, sites } = game.world;
-  const home = islandById(game.world, game.home);
   for (let far = home.reach + least; far < home.reach + 3000; far += 150)
     for (let turn = 0; turn < 16; turn++) {
       const off = polar((turn / 16) * Math.PI * 2, far);
@@ -368,7 +373,7 @@ function clearWater(game: Game, least = 500): { x: number; y: number } {
         sites.every((s) => Math.hypot(s.x - at.x, s.y - at.y) > 450);
       if (clear) return at;
     }
-  throw new Error("no clear water near home");
+  throw new Error("no clear water near the island");
 }
 
 /**

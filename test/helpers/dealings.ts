@@ -6,7 +6,7 @@ import { dist } from "../../src/sim/geometry";
 import { powerOf } from "../../src/sim/powers";
 import { landOf } from "../../src/sim/regions";
 import { type GameEvent, type Terms, ticksIn } from "../../src/sim/state";
-import { freshGame, noPowers } from "./game";
+import { freshGame, noPowers, ordinaryWaters } from "./game";
 import { hold } from "./upkeep";
 
 /** How often the game sees to slow things, in ticks. */
@@ -19,6 +19,9 @@ export const SLOW = TICKS_PER_SECOND / 2;
 export function neighbours(held = 3, seed = "treaty"): Game {
   const game = freshGame(seed);
   noPowers(game);
+  // This test puts rival powers beside the player. They can only fight,
+  // launch fleets and raid one another in ordinary waters.
+  ordinaryWaters(game.world);
   Object.assign(game, { tick: ticksIn(40), coin: 1000 });
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
   const home = landOf(game, game.home);

@@ -71,6 +71,7 @@ import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
+import { accessOf } from "./waterway";
 
 /**
  * What is wrong with a save, which may be a file from anywhere. Everything the game reads is
@@ -1053,14 +1054,8 @@ function faultInCaptains(game: Rec): Fault {
     if (l.pace === undefined) return soon(l.lands, now, REALM.voyage);
     // A damaged ship going round the ocean may need longer than a power's
     // fleet. Check its actual voyage at the pace it made when it left.
-    if (!num(l.pace, RICH) || l.pace <= 0 || !isRecord(ship) || !oneOf(ship.kind, HULL_IDS))
-      return false;
-    const distance = wayTo(
-      game as unknown as Game,
-      l.from as number,
-      to,
-      HULLS[ship.kind as HullId].draft,
-    );
+    if (!num(l.pace, RICH) || l.pace <= 0 || faultInShip(ship, 1) !== null) return false;
+    const distance = wayTo(game as unknown as Game, l.from as number, to, accessOf(ship as Ship));
     // The saved dates still govern position and landfall after the route is tuned.
     const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
     const duration = l.lands - l.left;

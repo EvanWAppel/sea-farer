@@ -876,3 +876,14 @@ Keep the Reasonable Sea and the name on the chart. At a deep radius of
 29,750 the shortest median was 159.1 seconds. Moving the deep seas in to
 28,750 puts all 36 crossings within the agreed tolerance. See the
 [survey](docs/new-disc-survey.md).
+
+## D-137 · 2026-12-31 · Rim crossings and the Reasonable Sea *(Evan's rules, tuning for review)*
+
+Cache one chart per draft and fitness. The open stretches form one arc
+through Arcadia, even when the shorter way round is closed. Use the same
+arc for captains out of sight. Reckon wear over the gap between shelves
+at 73 units a second for a skiff, scaled by hull speed and the slowdown.
+
+Keep the whole home region safe. Ease the following wind in over the
+600 units outside its border, with a floor of 80% inside. Weather and
+battle keep their own wind. See the [survey](docs/new-disc-survey.md).
