@@ -47,7 +47,7 @@ both without spoiling Eden, and teaches the claiming rule and the BURN IT DOWN b
   safe and prosperous. No such machine ever turns up.
 - **Winning an island.** Solving its problem claims it. Buying it outright is the backup. It can also be taken by
   force, and then its contact looks the worse for wear.
-- **The conflict** starts once the player holds every island in the sea. Naming the statue settles it (O1a).
+- **The conflict** starts once the player holds every island in the sea. Nobody rules it, so that means all eight. Naming the statue settles it (O1a).
 - **Nobody ever learns** who the statue is.
 - **The three answers:**
   - **One island's story.** That island gives the player its best prices for good. The others sulk for a while.
@@ -154,7 +154,8 @@ official and stays deadpan, so he doesn't swear. The present greetings stay for 
 
 Small gaps Claude filled. Evan can overrule any of them.
 
-- Buying an island uses the terms the game has now, such as the supplies and a hand that Herschel asks for.
+- Buying an island uses the terms the game has now, such as the supplies and a hand that Herschel asks for, and
+  costs plainly more than solving the problem.
 - Clara's surrender is optional, and comes with her lessons. A player who turned them down can still accept it.
 - The Docent invites the player as soon as the eighth island is theirs. The choice can be put off. It comes once.
 - An island won by any means counts toward the eight, and any of its contacts can win the argument.
@@ -172,7 +173,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - If the tree stops, the island makes no more timber, the tree stays up all day and night, and it passes on gossip about
   seas the player hasn't been to, some of it useful. If it carries on, nothing changes but Lewis. An island industry can
   still make timber there.
-- The tree talks to nobody until the player says sorry to it. If the island was bought, the player can still do so.
+- The tree talks to nobody until the player says sorry to it. If the island was bought or taken, Lewis stops asking,
+  and the player can still do so.
 - The night at the statue passes in one scene, can be skipped, and happens once. Nobody mentions the Widow afterwards but Lisa.
 - After force, each contact's portrait shows it: a black eye, a sling, a torn sleeve. Herschel has one clean patch, where he
   was hit. Nobody is badly hurt (P2, P7). Arcadia can't be taken by force, being home.
