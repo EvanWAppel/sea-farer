@@ -159,6 +159,8 @@ test("from an open hub to sailing on, through both fights", async ({ page }) => 
 });
 
 test("the opening stops everything until it is read, and shows the way", async ({ page }) => {
+  // Many pictures, and a busy computer draws slowly.
+  test.slow();
   const game = neighbours();
   control(game, 12);
   await open(page, game);
