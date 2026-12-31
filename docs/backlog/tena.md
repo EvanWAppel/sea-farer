@@ -88,10 +88,10 @@ Sarnai's greeting depends on the player:
 |---|---|
 | A man | "You steered here? Yourself? With nobody holding your hand? Girls, come and look at this one, he's practically house-trained." |
 | A woman | "Conquer the whole disc, is it? Every girl on this island wanted that when she was nine. Then she got a fucking hobby." |
-| Neither | "Oh. Oh, it's you. Spears down, all of you, and kneel. Gants is yours, and so am I, and I don't say that to any fucker." |
+| Neither | "Oh. Oh, it's you. Spears down, all of you, and kneel. I'm yours, if you've a ship for me, and I don't say that to any fucker." |
 
-She pledges fealty to a player who is neither. What that brings is open in
-[the player's gender](player-gender.md). After the choice she says the same to men and women. Conquered: "Fine, we're conquered. The men won't notice the
+She pledges fealty to a player who is neither. She becomes a captain they
+can have, on terms still open in [the player's gender](player-gender.md). After the choice she says the same to men and women. Conquered: "Fine, we're conquered. The men won't notice the
 difference." Mandate: "Heir to a man. I'd keep that quiet, if I were you."
 To a player who is neither, she says of either choice: "I'd already knelt. The rest of them are just slow."
 
@@ -135,7 +135,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - A horse boat moves whichever way the wind blows, uses provisions, stops in a storm and counts 1 toward a
   crossing.
 - Raiders take one thing, never sink a ship, and stop after the choice.
-- Sarnai's greeting matches the player.
+- Sarnai's greeting matches the player, and only a player who is neither can have her as a captain.
 - Everything above survives save and load.
 - The felt chart shows in Tena and nowhere else. It stays readable at 200% text, and nothing on it moves when
   motion is off.
