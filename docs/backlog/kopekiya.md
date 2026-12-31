@@ -66,7 +66,7 @@ and people who are warm, and either answer follows the player into the seas afte
 | Nakhod | The lost property office, which is itself hard to find | Fenya, the clerk who lost the shoes |
 | Sapog | A boot factory with nothing to make | Tolko, the foreman, barefoot and furious |
 | Pechat | The stamp works | Grisha, lazy and checked out, who swings his APPROVED stamp at anything put in front of him. Don't get in the way, he'll approve you too. |
-| Ochered | One queue, round the whole island | Pasha, forty years in it, with no idea what for |
+| Ochered | One queue, round the whole island | Lyuda, forty years in it, with no idea what for |
 | Kopirka | Three identical towns | Osip, Osip and Osip |
 | Kotel | A vast boiler, never lit | Marfa, a stoker who has never stoked |
 | Slukh | Everyone is listening | Yegor, who reads the player's words back to them |
@@ -74,7 +74,7 @@ and people who are warm, and either answer follows the player into the seas afte
 
 ### Drafted lines, for Evan's edit
 
-Pasha's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and the inspectors don't swear.
+Lyuda's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and the inspectors don't swear.
 
 | Contact | Before the shoes return | After | Organized | Forged |
 |---|---|---|---|---|
@@ -82,7 +82,7 @@ Pasha's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and
 | Fenya | "I had it in my hand. Then I had only my hand." | "I had looked everywhere except the sea." | "There is nothing left to lose. I come in every day and check." | "I was about to report them all missing. Then somebody gave me soup, and it was hot." |
 | Tolko | "Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter." | "Look at them! Left one, right one, the whole bastard concept!" | "Every boot's got a number now. My toes are blue, but they've got numbers as well." | "First time in my life I've taken my boots off because I fucking wanted to." |
 | Grisha | "Approved. Next. Was that your hand? Approved." | "Shoes? Didn't read it. Approved." | "It comes in the right order now. Approved. Approved. Great Brian. Approved." | "Did I approve that? I approve fucking everything. Is that why it's warm?" |
-| Pasha | "Maybe we're waiting for shoes." | "I know it's important." | "It moved! No. No, somebody sat down." | "They've put a stove in the queue. I've not lost my place." |
+| Lyuda | "Maybe we're waiting for shoes." | "I know it's important." | "It moved! No. No, somebody sat down." | "They've put a stove in the queue. I've not lost my place." |
 | Osip, Osip and Osip | "Welcome." "Welcome." "Welcome. Sign all three of us." | "Two shoes." "Two shoes." "Two shoes. We checked each other." | "We have been consolidated." "We have been consolidated." "Nobody's told me." | "Warm." "Warm." "Fucking roasting, actually." |
 | Marfa | "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel." | "Shoes are good. You know what else is good? Fire. So I've heard." | "Approved for spring, it says. What the fuck do I want with a boiler in spring?" | "Listen to her go! Thirty years I've waited to get this fucking filthy!" |
 | Yegor | "You said 'It's cold.' You said it twice. I've put you down as a complainer." | "When your shoes came back you said a word. I had to look it up." | "We've got an index now. You're under B, for boring." | "They burned my notes. Eleven years of other people's conversations. So how are you? No, really, I've no fucking idea." |
@@ -102,7 +102,6 @@ Other lines:
 
 Small gaps Claude filled. Evan can overrule any of them.
 
-- The Ochered contact was first called Lyuda. Evan writes him as a man, so he is Pasha.
 - Fenya meets the player wherever they first land. After that she is at Nakhod, and the folder goes back to her there.
 - Bare feet are for looks and complaints. They cost the crew nothing. Outside Kopekiya the crew has its shoes, and
   loses them again on coming back until the folder is returned.
