@@ -44,9 +44,9 @@ export const POWERS = {
     // Heavy, and plated.
     patrols: {
       hulls: {
-        inner: { skiff: 1, cutter: 3 },
-        middle: { cutter: 2, sloop: 0.5, brig: 2, frigate: 0.15 },
-        rim: { cutter: 1, brig: 3, frigate: 1.5, leviathan: 0.04 },
+        easy: { skiff: 1, cutter: 3 },
+        middling: { cutter: 2, sloop: 0.5, brig: 2, frigate: 0.15 },
+        hard: { cutter: 1, brig: 3, frigate: 1.5, leviathan: 0.04 },
       },
       outfits: { muskets: 1, plated: 6, stout: 2 },
       gadgets: 0.05,
@@ -67,9 +67,9 @@ export const POWERS = {
     // Whatever the guns were on when they came up for sale.
     patrols: {
       hulls: {
-        inner: { skiff: 2, cutter: 2 },
-        middle: { cutter: 2, sloop: 1, brig: 0.5, frigate: 0.15 },
-        rim: { cutter: 1, sloop: 1, brig: 1, frigate: 2 },
+        easy: { skiff: 2, cutter: 2 },
+        middling: { cutter: 2, sloop: 1, brig: 0.5, frigate: 0.15 },
+        hard: { cutter: 1, sloop: 1, brig: 1, frigate: 2 },
       },
       outfits: { muskets: 1, gunned: 6, guns: 2 },
       gadgets: 0.1,
@@ -91,9 +91,9 @@ export const POWERS = {
     // Fast and light.
     patrols: {
       hulls: {
-        inner: { skiff: 3, cutter: 1 },
-        middle: { skiff: 1, cutter: 2, sloop: 4 },
-        rim: { cutter: 1, sloop: 5 },
+        easy: { skiff: 3, cutter: 1 },
+        middling: { skiff: 1, cutter: 2, sloop: 4 },
+        hard: { cutter: 1, sloop: 5 },
       },
       outfits: { muskets: 1, swift: 6, hunter: 2 },
       gadgets: 0.1,
@@ -114,9 +114,9 @@ export const POWERS = {
     // Nearly always with something aboard that nobody else has.
     patrols: {
       hulls: {
-        inner: { skiff: 2, cutter: 2 },
-        middle: { cutter: 2, sloop: 2, brig: 0.5 },
-        rim: { cutter: 1, sloop: 2, brig: 1, frigate: 0.5 },
+        easy: { skiff: 2, cutter: 2 },
+        middling: { cutter: 2, sloop: 2, brig: 0.5 },
+        hard: { cutter: 1, sloop: 2, brig: 1, frigate: 0.5 },
       },
       outfits: { muskets: 2, guns: 2, stout: 2 },
       gadgets: 0.8,
@@ -136,8 +136,8 @@ export const REALM = {
   clear: 6500,
   /** Seats are drawn from this many of the places farthest from everybody else. */
   seats: 3,
-  /** How strong the defence of an island is to begin with, by ring, and at a seat, times that. */
-  strength: { inner: 2.5, middle: 4, rim: 5 },
+  /** How strong the defence of an island is to begin with, by band, and at a seat, times that. */
+  strength: { easy: 2.5, middling: 4, hard: 5 },
   seat: 2.5,
   /** The strongest an island gets, next to those. */
   most: 3,
@@ -193,10 +193,10 @@ export const SCHEMES = {
   /** What an island is worth for being the enemy's, next to what it earns. */
   spite: 0.4,
   /**
-   * What a free port is worth, next to that, by ring. It would have traded with them anyway. Low where
+   * What a free port is worth, next to that, by band. It would have traded with them anyway. Low where
    * the player starts, or there would be nobody left to talk round.
    */
-  free: { inner: 0.12, middle: 0.3, rim: 0.4 },
+  free: { easy: 0.12, middling: 0.3, hard: 0.4 },
   /** What a wall is worth where nobody is near, near somebody, and near an enemy. */
   threat: { none: 0.2, near: 0.5, war: 1.6 },
   /** The most added to an island's strength at once, next to the usual. */

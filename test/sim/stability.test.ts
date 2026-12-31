@@ -15,6 +15,7 @@ import {
 } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import { anchorBy, ofType } from "../helpers/game";
 import { tended } from "../helpers/offices";
 import { addSite, bareGame, firstOut, hold, islandsOut, pass } from "../helpers/upkeep";
@@ -25,8 +26,8 @@ const driftOn = (game: Game, holding: Holding) =>
   forcesOn(game, holding).reduce((sum, f) => sum + f.by, 0);
 /** What it needs to feel safe, and to eat for a week. */
 const ready = (ring: "inner" | "middle" | "rim") => ({
-  garrison: GUARD[ring],
-  food: Math.ceil(7 * (SUPPLY.island + SUPPLY.hand * GUARD[ring])),
+  garrison: GUARD[OLD_BAND[ring]],
+  food: Math.ceil(7 * (SUPPLY.island + SUPPLY.hand * GUARD[OLD_BAND[ring]])),
 });
 
 /** A game in which one island is held. */
@@ -84,14 +85,14 @@ describe("what moves an island's stability", () => {
   });
 
   it.each(["inner", "middle", "rim"] as const)("is enough hands for the %s ring", (ring) => {
-    const { game, held } = holding({ garrison: GUARD[ring] }, 0, ring);
+    const { game, held } = holding({ garrison: GUARD[OLD_BAND[ring]] }, 0, ring);
     expect(forceOf(game, held, "guarded")).toBe(STABILITY.guarded);
     held.garrison--;
     expect(forceOf(game, held, "bare")).toBe(STABILITY.bare);
   });
 
   it("counts every hand twice behind a fort", () => {
-    const { game, held } = holding({ garrison: GUARD.rim / 2 }, 0, "rim");
+    const { game, held } = holding({ garrison: GUARD.hard / 2 }, 0, "rim");
     expect(forceOf(game, held, "bare")).toBe(STABILITY.bare);
     held.buildings = ["fort"];
     expect(forceOf(game, held, "guarded")).toBe(STABILITY.guarded);
@@ -330,7 +331,7 @@ describe("feeding an island", () => {
   });
 
   it("takes about a skiff-load every ten days for three islands", () => {
-    const { game, held } = holding({ garrison: GUARD.inner });
+    const { game, held } = holding({ garrison: GUARD.easy });
     const load = 3 * 10 * appetiteOf(game, held).perDay;
     expect(load).toBeGreaterThan(32);
     expect(load).toBeLessThan(48);
@@ -536,7 +537,7 @@ describe("how long an island lasts", () => {
 
   const taken = { how: "force", stage: "raids", stability: STABILITY.start.force } as const;
 
-  it.each([0, GUARD.inner])(
+  it.each([0, GUARD.easy])(
     "is 3 to 5 days if taken by force and left, with %i hands",
     (garrison) => {
       const { game, held } = holding({ ...taken, garrison });

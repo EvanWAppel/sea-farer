@@ -16,6 +16,7 @@ import { priceOf } from "../sim/market";
 import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port";
+import { bandOf } from "../sim/regions";
 import { type Boat, boatById } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
 import { coastRadius, type Island, islandById, regionAt } from "../sim/world";
@@ -262,7 +263,7 @@ function wander(game: Game, me: Hunter): Command[] {
   const here = regionAt(world, ship).id;
   if (!me.searched.includes(here) && isInMiddle(game, world.regions[here] as Vec))
     me.searched.push(here);
-  const all = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
+  const all = world.regions.filter((r) => r.ring !== "hub" && bandOf(r) !== "hard");
   const open = all.filter((r) => canGetTo(game, r));
   if (open.length < 2) {
     const round = world.islands.filter((i) => canGetTo(game, i));

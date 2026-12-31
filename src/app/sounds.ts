@@ -8,6 +8,7 @@ import type { Game, GameEvent } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { inPort } from "../sim/port";
+import { bandOrHub } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import { beamAt, type Hazard, tideAt } from "../sim/rim";
 import { siteById } from "../sim/sites";
@@ -428,7 +429,8 @@ export interface Mood {
 }
 
 export function moodOf({ game, scene, adrift }: Session): Mood {
-  const mode = game.world.regions[game.region]?.ring ?? "inner";
+  const region = game.world.regions[game.region];
+  const mode = region ? bandOrHub(region) : "easy";
   const inDanger =
     adrift !== null || game.ship.hull < HULL.holed || game.boats.some((b) => b.mood === "chasing");
   const temper = scene ? "fight" : inDanger ? "danger" : isNight(game) ? "night" : "day";

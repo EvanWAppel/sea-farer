@@ -78,6 +78,6 @@ describe("the edge on the chart", () => {
       ];
       return drawing(game).filter((l) => l.startsWith("arc(")).length;
     };
-    expect(rings(SITES.rich.stock.rim[0])).toBe(rings(20) + 1);
+    expect(rings(SITES.rich.stock.hard[0])).toBe(rings(20) + 1);
   });
 });

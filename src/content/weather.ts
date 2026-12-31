@@ -57,9 +57,9 @@ export const BREWS = {
   /** How likely a storm is to be of each strength, by where it is made. */
   strengths: {
     hub: { 1: 80, 2: 20 },
-    inner: { 1: 80, 2: 20 },
-    middle: { 1: 60, 2: 32, 3: 8 },
-    rim: { 1: 32, 2: 40, 3: 28 },
+    easy: { 1: 80, 2: 20 },
+    middling: { 1: 60, 2: 32, 3: 8 },
+    hard: { 1: 32, 2: 40, 3: 28 },
   },
   /** For the first days of a game, only the weakest come within this far of home's coast. */
   gentle: { days: 2, clear: 300 },

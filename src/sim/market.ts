@@ -5,7 +5,7 @@ import { LEVELS } from "../content/levels";
 import { PORTS } from "../content/ports";
 import { type NewsId, OPINION } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
-import { SITES } from "../content/tuning";
+import { type Band, SITES } from "../content/tuning";
 import { roomFor } from "./cargo";
 import { please } from "./dealings";
 import { gain } from "./experience";
@@ -13,10 +13,11 @@ import { dist } from "./geometry";
 import { domainOn } from "./holdings";
 import { atHome, noPort, openPortHere } from "./port";
 import { meet } from "./powers";
+import { bandOf } from "./regions";
 import { int, next, pick, type Rng, seedRng } from "./rng";
 import { weighted } from "./sites";
 import { type Applicant, type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
-import type { Island, Ring, World } from "./world";
+import type { Island, World } from "./world";
 
 /** An unaligned island with a harbour. It trades, mends and has hands looking for work. */
 export interface Port {
@@ -52,7 +53,6 @@ export type Market = Pick<Port, "makes" | "lacks" | "news"> & {
 /** Whether this good is bought and sold here at all. */
 export const dealsIn = (market: Market, good: Good): boolean => (market.usual[good] ?? 0) > 0;
 
-type OuterRing = Exclude<Ring, "hub">;
 type Land = Pick<World, "regions" | "islands" | "home">;
 
 /** What home's own waters give, whatever the planet. */
@@ -64,12 +64,12 @@ export function makePorts(rng: Rng, world: Land): Port[] {
   if (!home) throw new Error("no home island");
   const [nearest] = places.toSorted((a, b) => dist(a.island, home) - dist(b.island, home));
   return places.map((place) => {
-    const { island, ring } = place;
-    const makes = draw(rng, PORTS.made[ring], int(rng, ...PORTS.makes), []);
+    const { island, band } = place;
+    const makes = draw(rng, PORTS.made[band], int(rng, ...PORTS.makes), []);
     // Whatever you gather first can be sold to whoever you meet first.
     const first = place === nearest ? [pick(rng, without(HOME_GOODS, makes))] : [];
     const more = int(rng, ...PORTS.lacks) - first.length;
-    const lacks = [...first, ...draw(rng, PORTS.wanted[ring], more, [...makes, ...first])];
+    const lacks = [...first, ...draw(rng, PORTS.wanted[band], more, [...makes, ...first])];
     return openPort(island.id, makes, lacks);
   });
 }
@@ -96,14 +96,15 @@ function usualFor(makes: readonly Good[], lacks: readonly Good[]): Goods {
 }
 
 /**
- * Have some ports deal in oil, by the ring they are in. Each draws from a generator of its own, made
+ * Have some ports deal in oil, by the difficulty of their waters. Each draws from a generator of its own, made
  * from the seed, so that it moves nothing else on the planet.
  */
 export function bringOil(seed: string, { regions, islands }: Land, ports: Port[]): void {
   for (const port of ports) {
-    const ring = regions[islands.find((i) => i.id === port.island)?.region ?? 0]?.ring;
-    if (!ring || ring === "hub") throw new Error(`port ${port.island} is in no outer region`);
-    if (next(seedRng(`oil:${seed}:${port.island}`)) >= PORTS.oil[ring]) continue;
+    const region = regions[islands.find((i) => i.id === port.island)?.region ?? 0];
+    if (!region || region.ring === "hub")
+      throw new Error(`port ${port.island} is in no outer region`);
+    if (next(seedRng(`oil:${seed}:${port.island}`)) >= PORTS.oil[bandOf(region)]) continue;
     sellOil(port);
   }
 }
@@ -144,19 +145,20 @@ function trading(game: Game): { market: Market; port: Port | null } | null {
 export const marketHere = (game: Game): Market | null => trading(game)?.market ?? null;
 
 /** Which islands have a harbour: a few of the larger ones in each region but the hub. */
-function harbours(rng: Rng, world: Land): { island: Island; ring: OuterRing }[] {
-  return world.regions.flatMap(({ id, ring }) => {
-    if (ring === "hub") return [];
-    const [fewest, most] = PORTS.harbours[ring];
+function harbours(rng: Rng, world: Land): { island: Island; band: Band }[] {
+  return world.regions.flatMap((region) => {
+    if (region.ring === "hub") return [];
+    const band = bandOf(region);
+    const [fewest, most] = PORTS.harbours[band];
     const wanted = int(rng, fewest, most);
     const free = world.islands
-      .filter((i) => i.region === id && i.id !== world.home)
+      .filter((i) => i.region === region.id && i.id !== world.home)
       .sort((a, b) => b.reach - a.reach)
       .slice(0, PORTS.largest);
-    const chosen: { island: Island; ring: OuterRing }[] = [];
+    const chosen: { island: Island; band: Band }[] = [];
     while (chosen.length < wanted && free.length > 0) {
       const [island] = free.splice(int(rng, 0, free.length - 1), 1);
-      chosen.push({ island: island as Island, ring });
+      chosen.push({ island: island as Island, band });
     }
     return chosen;
   });

@@ -13,6 +13,7 @@ import { int, next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import { gameAt, noPowers } from "../helpers/game";
 import { gameInPort, plainPort as plain } from "../helpers/ports";
 import { give } from "../helpers/powers";
@@ -42,7 +43,7 @@ describe("where the ports are", () => {
         expect(here).toEqual([]);
         continue;
       }
-      const [fewest, most] = PORTS.harbours[region.ring];
+      const [fewest, most] = PORTS.harbours[OLD_BAND[region.ring]];
       expect(here.length).toBeGreaterThanOrEqual(fewest);
       expect(here.length).toBeLessThanOrEqual(most);
       // On the larger islands.
@@ -264,7 +265,7 @@ describe("oil", () => {
     }
     for (const ring of ["inner", "middle", "rim"] as const) {
       const [all = 0, some = 0] = share[ring];
-      expect(Math.abs(some / all - PORTS.oil[ring])).toBeLessThan(0.1);
+      expect(Math.abs(some / all - PORTS.oil[OLD_BAND[ring]])).toBeLessThan(0.1);
     }
   });
 

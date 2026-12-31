@@ -307,7 +307,7 @@ describe("Session", () => {
     const struck = told((g) => atTimber(g, 0.99));
     const trade = Object.values(TRADES).find((t) => struck.said.includes(t.story));
     if (!trade) throw new Error(`no trade in: ${struck.said}`);
-    expect(trade.ring).toBe("inner");
+    expect(trade.band).toBe("easy");
     for (const words of [trade.gift, trade.cost, closed]) expect(struck.said).toContain(words);
     expect(struck.said).toMatch(/Anchor beside it|Settle in any port|Will pass/);
     expect(struck.speed).toBe(1);

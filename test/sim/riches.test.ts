@@ -68,8 +68,8 @@ describe("rich sites", () => {
       expect(ofType(run(game, 1), "site-mood")).toEqual([]);
       return 1 / site.unease;
     };
-    expect(loads(30)).toBeCloseTo(UNEASE.patience.rim);
-    expect(loads(SITES.rich.stock.rim[0])).toBeCloseTo(SITES.rich.patience);
+    expect(loads(30)).toBeCloseTo(UNEASE.patience.hard);
+    expect(loads(SITES.rich.stock.hard[0])).toBeCloseTo(SITES.rich.patience);
   });
 
   it("aren't put on a planet that somebody has already been round", () => {

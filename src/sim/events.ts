@@ -17,7 +17,7 @@ import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
-import { regionOf } from "./regions";
+import { bandOrHub, regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
@@ -130,14 +130,15 @@ const within = (n: number, { least = n, most = n }: Span): boolean => n >= least
 
 /** Whether everything that it needs is so. */
 function isSo(game: Game, when: When): boolean {
-  const { rings, night, role, talks, view = {}, sails, war, hub, follows } = when;
-  const { ring } = game.world.regions[game.region] ?? {};
+  const { bands, night, role, talks, view = {}, sails, war, hub, follows } = when;
+  const region = game.world.regions[game.region];
+  const waters = region && bandOrHub(region);
   const standing = game.powers.filter((p) => p.seat !== null && p.terms.kind !== "unaware");
   const atWar = standing.filter((p) => p.terms.kind === "war").map((p) => p.id);
   const facts = Object.keys(FACTS) as Fact[];
   return (
     facts.every((f) => within(FACTS[f](game), when[f] ?? {})) &&
-    (!rings || rings.some((r) => r === ring)) &&
+    (!bands || bands.some((band) => band === waters)) &&
     (night === undefined || night === isNight(game)) &&
     (!role || game.people.some((p) => p.role === role)) &&
     (!talks || (standing.some((p) => p.id === talks) && !atWar.includes(talks))) &&

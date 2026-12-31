@@ -599,7 +599,7 @@ describe("a patrol", () => {
     const { game, holding, captain } = patrolled();
     const bare = { ...holding, garrison: 0 };
     captain.ship = { ...captain.ship, hands: 1, gear: [] };
-    const share = captainStrength(captain) / GUARD.inner;
+    const share = captainStrength(captain) / GUARD.easy;
     expect(share).toBeLessThan(1);
     expect(raidChance(game, bare)).toBeCloseTo(RAIDS.chance.calm + RAIDS.tempting * (1 - share), 9);
     captain.ship.hands = 10;

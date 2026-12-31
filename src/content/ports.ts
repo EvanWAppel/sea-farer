@@ -4,30 +4,31 @@
  */
 import type { Works } from "./fight-words";
 import type { Good, Goods } from "./goods";
+import type { Band } from "./tuning";
 
 type OuterRing = "inner" | "middle" | "rim";
 /** How likely each good is to be drawn. */
 type Chances = Partial<Goods>;
 
 export const PORTS = {
-  /** Harbours in a region: the fewest and the most, by ring. */
-  harbours: { inner: [2, 2], middle: [1, 3], rim: [1, 1] },
+  /** Harbours in a region: the fewest and the most, by band. */
+  harbours: { easy: [2, 2], middling: [1, 3], hard: [1, 1] },
   /** Each is on one of this many of the region's largest islands. */
   largest: 4,
   /** How many goods a port makes and lacks, */
   makes: [1, 2],
   lacks: [1, 2],
-  /** and which. Raw goods are made near the hub, and found goods sold near the rim. */
+  /** and which. Raw goods are made in easy seas, and found goods sold in hard seas. */
   made: {
-    inner: { timber: 3, fibre: 3, ore: 2, provisions: 3, planks: 1, canvas: 1 },
-    middle: { timber: 1, ore: 2, provisions: 1, planks: 2, canvas: 2, metal: 2, salvage: 1 },
-    rim: { metal: 1, salvage: 3, glow: 4 },
-  } satisfies Record<OuterRing, Chances>,
+    easy: { timber: 3, fibre: 3, ore: 2, provisions: 3, planks: 1, canvas: 1 },
+    middling: { timber: 1, ore: 2, provisions: 1, planks: 2, canvas: 2, metal: 2, salvage: 1 },
+    hard: { metal: 1, salvage: 3, glow: 4 },
+  } satisfies Record<Band, Chances>,
   wanted: {
-    inner: { timber: 1, fibre: 1, ore: 1, planks: 1, canvas: 1, metal: 2, salvage: 2, glow: 2 },
-    middle: { timber: 2, fibre: 2, ore: 1, provisions: 2, metal: 1, salvage: 1, glow: 2 },
-    rim: { timber: 2, ore: 1, provisions: 3, planks: 2, canvas: 2 },
-  } satisfies Record<OuterRing, Chances>,
+    easy: { timber: 1, fibre: 1, ore: 1, planks: 1, canvas: 1, metal: 2, salvage: 2, glow: 2 },
+    middling: { timber: 2, fibre: 2, ore: 1, provisions: 2, metal: 1, salvage: 1, glow: 2 },
+    hard: { timber: 2, ore: 1, provisions: 3, planks: 2, canvas: 2 },
+  } satisfies Record<Band, Chances>,
 
   /** What an ordinary port keeps of each good. About a skiff-load, less for the dear ones. */
   keeps: {
@@ -44,7 +45,7 @@ export const PORTS = {
     oil: 12,
   } satisfies Record<Good, number>,
   /** How likely a port is to deal in oil. The others neither have it nor want it. */
-  oil: { inner: 0, middle: 0.4, rim: 0.8 },
+  oil: { easy: 0, middling: 0.4, hard: 0.8 },
   /** What it keeps, and what it charges, next to that: of goods it makes, and goods it lacks. */
   plenty: { stock: 2, price: 0.5 },
   scarce: { stock: 0.5, price: 2 },

@@ -366,10 +366,10 @@ describe("the mood of the music", () => {
   const mood = (game: Game) => moodOf(new Session(game));
 
   it("goes by the ring and the time of day", () => {
-    expect(mood(outThere("inner"))).toEqual({ mode: "inner", temper: "day" });
+    expect(mood(outThere("inner"))).toEqual({ mode: "easy", temper: "day" });
     const night = outThere("rim");
     night.tick = 7200 * 0.8;
-    expect(mood(night)).toEqual({ mode: "rim", temper: "night" });
+    expect(mood(night)).toEqual({ mode: "hard", temper: "night" });
   });
 
   it("knows danger: the rim, a holed ship, somebody in pursuit", () => {

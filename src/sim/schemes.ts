@@ -14,7 +14,7 @@ import {
 import { dist } from "./geometry";
 import { portOn } from "./holdings";
 import { defenceOf, holdOdds, militiaOf } from "./raids";
-import { landOf, outerRing, regionOf } from "./regions";
+import { landOf, outerBand, regionOf } from "./regions";
 import { declareWar, isNear, realmsOf, warLevel } from "./rivalry";
 import { next } from "./rng";
 import { type Game, type GameEvent, type Holding, type Power, ticksIn } from "./state";
@@ -141,7 +141,7 @@ function attacking(game: Game, power: Power, mine: readonly Island[]): Scheme[] 
     if (!reach || isLastFree(game, to.id)) return [];
     const defence = theirs ? guardedBy(game, theirs) : militiaOf(game, to.id);
     const gain = Math.max(0, gainOf(game, power, to.id, mine.length));
-    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free[outerRing(game, to.region)];
+    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free[outerBand(game, to.region)];
     const plan = weigh(game, power, to.id, defence, prize);
     if (!plan) return [];
     const { strength, weight } = plan;

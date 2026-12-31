@@ -14,7 +14,7 @@ import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
-import { controls, holdsRegion, landOf, outerRing, raidShare, regionOf } from "./regions";
+import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
 import { guardOn } from "./stability";
@@ -91,7 +91,7 @@ function temptation(game: Game, holding: Holding, patrols: number): number {
 /** A patrol's strength, as a share of what an island this far out ought to have on guard. */
 function patrolShare(game: Game, { island }: Holding): number {
   const region = regionOf(game, island);
-  return patrolOver(game, region) / GUARD[outerRing(game, region)];
+  return patrolOver(game, region) / GUARD[outerBand(game, region)];
 }
 
 /** Raiders set out. Somebody always sees them. */
@@ -99,7 +99,7 @@ function gather(game: Game, holding: Holding): GameEvent {
   const { rng, tick } = game;
   const { island } = holding;
   const region = regionOf(game, island);
-  const [weakest, strongest] = RAIDS.strength[outerRing(game, region)];
+  const [weakest, strongest] = RAIDS.strength[outerBand(game, region)];
   const sent = range(rng, weakest, strongest) * raidShare(game, region);
   const strength = Math.max(RAIDS.least, sent);
   const lands = tick + ticksIn(range(rng, ...RAIDS.warning));
@@ -112,8 +112,8 @@ function land(game: Game, holding: Holding, raid: Raid): GameEvent[] {
   const { island } = holding;
   if (isHeld(game) || !isArmed(game.ship) || !isNear(game, island))
     return settleAshore(game, holding, raid);
-  const ring = outerRing(game, regionOf(game, island));
-  const build = match(game.rng, BOATS.raider, ring, RAIDS.ship, raid.strength);
+  const band = outerBand(game, regionOf(game, island));
+  const build = match(game.rng, BOATS.raider, band, RAIDS.ship, raid.strength);
   return contest(game, { island, what: "raid" }, build, game.rng, raid.by);
 }
 
@@ -152,8 +152,8 @@ function contest(
   // A fleet that has been about has a boat already, and that is the one that lands.
   const known = stake.what === "raid" && flag ? boatBoundFor(game, stake.island) : null;
   const at = metAt(game, stake.island, (known?.ship ?? build).kind);
-  const ring = outerRing(game, island.region);
-  const boat = known ?? fitOut(game, rng, SENT[stake.what], ring, build, at);
+  const band = outerBand(game, island.region);
+  const boat = known ?? fitOut(game, rng, SENT[stake.what], band, build, at);
   if (flag) boat.flag = flag;
   Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
   if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
@@ -237,10 +237,10 @@ function rest(game: Game, holding: Holding): void {
  */
 function muster(game: Game, island: number): { build: Build; rng: Rng } {
   const rng = seedRng(`militia:${game.seed}:${island}`);
-  const ring = outerRing(game, regionOf(game, island));
+  const band = outerBand(game, regionOf(game, island));
   const theirs = domainOn(game, island);
-  const share = theirs ? ASSAULT.garrison : ASSAULT.militia[ring];
-  return { build: match(rng, BOATS.militia, ring, share, theirs?.strength ?? 1), rng };
+  const share = theirs ? ASSAULT.garrison : ASSAULT.militia[band];
+  return { build: match(rng, BOATS.militia, band, share, theirs?.strength ?? 1), rng };
 }
 
 /** How strong the defenders of a free port are, or of an island of a power's. */

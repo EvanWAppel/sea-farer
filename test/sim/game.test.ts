@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import { DISC, SITES, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -6,6 +7,7 @@ import { type Command, dayOf, newGame, obey, step } from "../../src/sim/game";
 import { dist, wrap } from "../../src/sim/geometry";
 import { inPort } from "../../src/sim/port";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
+import { ticksIn } from "../../src/sim/state";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
@@ -106,6 +108,21 @@ describe("regions", () => {
 });
 
 describe("replay and saves", () => {
+  // Recorded before T-N02. Stage 3 replaces these hashes when the land moves.
+  it.each([
+    ["trade-winds", "111e2fb581f76a2bfc075a31824b7bb161ed70c007b87c3be20c1d937f4d69a5"],
+    ["spring-tide", "21c58f87fa5a4e2218896c372451a7acbcfbc7b2daa908d1a6779fecccb9429d"],
+  ])("plays three days on the old disc unchanged on %s", (seed, expected) => {
+    const game = newGame(seed);
+    const ticks = ticksIn(3);
+    for (let i = 0; i < ticks; i++)
+      step(game, game.tale ? [{ type: "choose", choice: 0 }] : orders(i));
+    expect(game.tick).toBe(ticks);
+    const regions = game.world.regions.map(({ difficulty: _, ...region }) => region);
+    const before = { ...game, world: { ...game.world, regions } };
+    expect(createHash("sha256").update(JSON.stringify(before)).digest("hex")).toBe(expected);
+  });
+
   it("the same seed and orders give exactly the same game", () => {
     const a = newGame("replay");
     const b = newGame("replay");

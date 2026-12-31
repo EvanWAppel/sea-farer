@@ -5,8 +5,9 @@
  */
 import type { RoleId } from "./crew";
 import type { AnswerId } from "./hub";
-import type { OuterRing, PowerId } from "./powers";
+import type { PowerId } from "./powers";
 import type { Tale } from "./talk";
+import type { Band } from "./tuning";
 
 /** Where the ship can be. Each is a different sort of place, but the rim is also at sea, and so is a ship. */
 export type Place =
@@ -39,7 +40,7 @@ export type Fact =
 
 /** What has to be so for something to happen. All of it at once. */
 export interface When extends Partial<Record<Fact, Span>> {
-  rings?: readonly OuterRing[];
+  bands?: readonly Band[];
   night?: boolean;
   /** Somebody with this job is aboard. The words can call them {hand}. */
   role?: RoleId;
@@ -524,10 +525,10 @@ export const EVENTS = {
     ],
   },
 
-  // ---- At sea, farther out
+  // ---- At sea, in tougher waters
   lastweek: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "Last week",
     text: "It's still last week in the water up ahead. You can see yourselves out there, coming the other way, looking like crap.",
@@ -560,7 +561,7 @@ export const EVENTS = {
   },
   chair: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "A chair",
     text: "There's a dining chair standing on the water, bolt upright, like it's waiting on a date. A rope goes down into the water from each leg, pulled tight.",
@@ -594,7 +595,7 @@ export const EVENTS = {
     at: ["sea"],
     when: {
       spare: { least: 1 },
-      rings: ["middle", "rim"],
+      bands: ["middling", "hard"],
       follows: { event: "chair", as: ["supper"], days: 5 },
     },
     title: "Eight chairs",
@@ -628,7 +629,7 @@ export const EVENTS = {
   },
   arrow: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "This way",
     text: "A row of lights just came on under the water, one after another, as far out as you can see. The closest one is an arrow.",
@@ -1351,7 +1352,7 @@ export const EVENTS = {
   },
   inspector: {
     at: ["sea"],
-    when: { talks: "bureau", rings: ["inner", "middle"] },
+    when: { talks: "bureau", bands: ["easy", "middling"] },
     title: "A second signature",
     text: "An inspector from the Bureau has rowed out to measure how deep the sea is, immediately beside you. He has recorded that it is satisfactory. The form requires a second signature.",
     choices: [
@@ -1409,7 +1410,7 @@ export const EVENTS = {
   },
   introduction: {
     at: ["sea"],
-    when: { talks: "unmoored", rings: ["middle", "rim"] },
+    when: { talks: "unmoored", bands: ["middling", "hard"] },
     again: 90,
     title: "An introduction",
     text: "The Unmoored don't believe in land. One of their captains wants to know what the hell that is, over there. You tell her it's an island. She says yeah, she's heard that one.",

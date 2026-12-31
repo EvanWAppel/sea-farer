@@ -153,6 +153,7 @@ export const slowTests = [
   "test/render/vessels.test.ts",
   "test/render/weather.test.ts",
   "test/sim/beasts.test.ts",
+  "test/sim/difficulty.test.ts",
   "test/sim/first-contact.test.ts",
   "test/sim/foe.test.ts",
   "test/sim/handling.test.ts",

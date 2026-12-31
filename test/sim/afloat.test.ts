@@ -22,7 +22,7 @@ import { noPowers, ofType, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
 import { afloat, emptyRealm, give, islandsWith } from "../helpers/powers";
 
-const RINGS = ["inner", "middle", "rim"] as const;
+const BANDS = ["easy", "middling", "hard"] as const;
 
 /** Moor the ship in clear water this far from an island, fed, armed and in good heart. */
 function moor(game: Game, island: Island, off = 900): void {
@@ -111,7 +111,7 @@ describe("whose boats they are", () => {
       game.boats = game.boats.filter((b) => b.kind === "patrol");
       run(game, TRAFFIC.think);
     }
-    const most = Math.ceil(TRAFFIC.patrols * TRAFFIC.boats.middle);
+    const most = Math.ceil(TRAFFIC.patrols * TRAFFIC.boats.middling);
     expect(game.boats.filter((b) => b.kind === "patrol")).toHaveLength(most);
   });
 
@@ -134,16 +134,16 @@ describe("whose boats they are", () => {
     expect(boat.bound?.island).toBe(there.id);
   });
 
-  it("gives every power ships of its own kind, no stronger than the ring allows", () => {
+  it("gives every power ships of its own kind, no stronger than the band allows", () => {
     const rng = seedRng("patrols");
     /** Share of a power's patrols with something like this aboard, in hulls with room for it. */
     const share = (id: PowerId, has: (gear: Ship["gear"]) => boolean) => {
-      const all = RINGS.flatMap((ring) =>
+      const all = BANDS.flatMap((band) =>
         Array.from({ length: 80 }, (_, i) => {
           const mine = 4 + (i % 20);
-          const { cls, gadgets } = classFor("patrol", id, ring);
-          const boat = match(rng, cls, ring, TRAFFIC.match[ring], mine, gadgets);
-          expect(strengthOf(boat) / mine).toBeLessThan(TRAFFIC.match[ring][1] + 1e-9);
+          const { cls, gadgets } = classFor("patrol", id, band);
+          const boat = match(rng, cls, band, TRAFFIC.match[band], mine, gadgets);
+          expect(strengthOf(boat) / mine).toBeLessThan(TRAFFIC.match[band][1] + 1e-9);
           expect(boat.gear).toContain("muskets");
           return boat;
         }),
@@ -414,7 +414,7 @@ describe("a fleet near the player", () => {
       atWar(game, "bureau");
       game.quiet = 0;
       run(game, TRAFFIC.think);
-      expect(game.boats).toHaveLength(TRAFFIC.boats.middle + 1);
+      expect(game.boats).toHaveLength(TRAFFIC.boats.middling + 1);
       game.boats = [thereNow(boat())];
       run(game, TRAFFIC.think);
       return thereNow(boat()).mood === "chasing";

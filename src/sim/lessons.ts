@@ -2,7 +2,7 @@ import { CLAIM, GUARD, REGION } from "../content/holdings";
 import { LESSON_IDS, type LessonId } from "../content/lessons";
 import { START } from "../content/tuning";
 import { officesOf } from "./offices";
-import { controlled, outerRing, regionOf } from "./regions";
+import { controlled, outerBand, outerRing, regionOf } from "./regions";
 import type { Game } from "./state";
 import { isArmed } from "./strength";
 
@@ -37,7 +37,7 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   holding: ({ holdings }) => holdings.length >= REGION.hold,
   regions: (game) => controlled(game).filter(Boolean).length > 1,
   guards: (game) =>
-    game.holdings.some((h) => h.garrison >= GUARD[outerRing(game, regionOf(game, h.island))]),
+    game.holdings.some((h) => h.garrison >= GUARD[outerBand(game, regionOf(game, h.island))]),
   offices: (game) => officesOf(game).length > 0,
   powers: ({ powers }) =>
     powers.some((p) => p.terms.kind !== "unaware" && p.terms.kind !== "neutral"),

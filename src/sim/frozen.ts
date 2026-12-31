@@ -5,6 +5,7 @@ import { PLANET_DATA } from "../content/planet-data";
 import { MARKS, type MarkId } from "../content/tales";
 import { openPort, sellOil } from "./market";
 import type { Realms } from "./powers";
+import { withDifficulty } from "./regions";
 import type { Hazard, Relic } from "./rim";
 import type { Site } from "./sites";
 import type { Island, Region, WindPattern, World } from "./world";
@@ -20,7 +21,7 @@ export interface Frozen {
   home: number;
   wind: WindPattern;
   /** An island is known by its place in the list. So are sites, hazards and relics. */
-  regions: Omit<Region, "id">[];
+  regions: Omit<Region, "id" | "difficulty">[];
   islands: Omit<Island, "id" | "seen" | "reach">[];
   sites: (Pick<Site, "kind" | "region" | "island" | "x" | "y" | "max"> & { home?: true })[];
   ports: { island: number; makes: Good[]; lacks: Good[]; oil?: true }[];
@@ -32,8 +33,10 @@ export interface Frozen {
 
 /** The planet with nobody having been there yet, as the generator would hand it over. */
 export function thaw(frozen: Frozen): World {
+  const home = frozen.islands[frozen.home];
+  if (!home) throw new Error("no home island");
   return {
-    regions: frozen.regions.map((region, id) => ({ id, ...region })),
+    regions: frozen.regions.map((region, id) => withDifficulty({ id, ...region }, home.region)),
     islands: frozen.islands.map((island, id) => ({
       id,
       ...island,

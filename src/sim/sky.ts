@@ -2,6 +2,7 @@ import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { BREWS, SUN, SYSTEM, type WeatherKind } from "../content/weather";
 import { windAt } from "./fields";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { bandOrHub } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { weighted } from "./sites";
 import { type Game, ticksIn } from "./state";
@@ -135,7 +136,7 @@ function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
   const { sky, tick, world } = game;
   const { rng } = sky;
   const at = polar(next(rng) * TAU, next(rng) ** BREWS.out * DISC.radius);
-  const chances = BREWS.strengths[regionAt(world, at).ring];
+  const chances = BREWS.strengths[bandOrHub(regionAt(world, at))];
   const strength = kind === "cloud" ? 1 : Number(weighted<string>(rng, chances));
   const [lasts, reach] = [BREWS.lasts[kind], BREWS.reach[kind]];
   const whole = ticksIn(range(rng, lasts[0], lasts[1]));

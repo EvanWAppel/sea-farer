@@ -7,7 +7,7 @@ import type { SiteKind } from "./sites";
  */
 export interface Theme {
   name: string;
-  /** What it makes common: each kind's chance for the ring is multiplied by this, on land and at sea. */
+  /** What it makes common: each kind's chance for the band is multiplied by this, on land and at sea. */
   common: Partial<Record<SiteKind, number>>;
   /** How likely a region in each ring is to have it, against the other themes. */
   odds: { inner: number; middle: number; rim: number };

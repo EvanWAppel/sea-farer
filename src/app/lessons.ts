@@ -27,7 +27,7 @@ import { claimsHere } from "../sim/holdings";
 import { mastered } from "../sim/lessons";
 import { choicesFor } from "../sim/perks";
 import { atHome, inPort, openPortHere, portHere } from "../sim/port";
-import { controls, landOf } from "../sim/regions";
+import { bandOrHub, controls, easyAtHub, landOf } from "../sim/regions";
 import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
 import { weatherAt } from "../sim/sky";
@@ -81,9 +81,9 @@ const degreesOff = (game: Game): number =>
 const hasCargo = ({ ship: { hold } }: Game): boolean =>
   hold.timber + hold.fibre + hold.ore + hold.salvage > 0;
 
-const isMiddling = ({ world, region }: Game): boolean => {
-  const ring = world.regions[region]?.ring;
-  return ring === "inner" || ring === "hub";
+const isEasy = ({ world, region }: Game): boolean => {
+  const sea = world.regions[region];
+  return !!sea && easyAtHub(bandOrHub(sea)) === "easy";
 };
 
 /** An island that is there for the taking, with what it takes aboard. */
@@ -109,10 +109,9 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   creatures: (game) => edgeHere(game)?.kind === "beast",
   machinery: (game) => edgeHere(game)?.kind === "relic",
   hub: ({ hub }) => hub.stage === "open",
-  // Close to the middle they leave the unarmed alone.
+  // In easy waters they leave the unarmed alone.
   pirates: (game) =>
-    (isArmed(game.ship) || !isMiddling(game)) &&
-    boatsInSight(game).some((b) => b.kind === "pirate"),
+    (isArmed(game.ship) || !isEasy(game)) && boatsInSight(game).some((b) => b.kind === "pirate"),
   hazards: ({ world, ship }) =>
     world.hazards.some((h) => h.known && dist(h, ship) <= h.reach + SIGHT.island),
   boats: (game) => {

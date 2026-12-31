@@ -26,7 +26,7 @@ import {
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
   const real = await original<typeof import("../../src/content/boats")>();
-  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  const boats = { hub: 0, easy: 0, middling: 0, hard: 0 };
   return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
 });
 

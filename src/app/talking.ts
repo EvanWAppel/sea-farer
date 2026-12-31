@@ -9,6 +9,7 @@ import { boatInReach } from "../sim/boats";
 import { captainById, moodOf } from "../sim/captains";
 import { dist } from "../sim/geometry";
 import { inPort } from "../sim/port";
+import { bandOrHubHere, easyAtHub } from "../sim/regions";
 import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
@@ -54,16 +55,14 @@ export function rumourLine(game: Game, island: number): string {
   return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(name);
 }
 
-/** What they say when there is nothing left to tell. Stranger toward the rim. */
+/** What they say when there is nothing left to tell. Stranger in harder waters. */
 export function gossipLine(game: Game): string {
   const { captain, id } = metBy(game);
   // Somebody who works for the player has nothing to tell but how it is going.
   if (captain !== undefined)
     return oneOf(AT_SEA.talk[moodOf(captainById(game, captain))], game, id);
-  const ring = game.world.regions[game.region]?.ring;
-  if (!ring) throw new Error(`no region ${game.region}`);
   // Hardly anyone sails the hub, and those who do have come from just outside it.
-  return oneOf(MEETING_WORDS.gossip[ring === "hub" ? "inner" : ring], game, id);
+  return oneOf(MEETING_WORDS.gossip[easyAtHub(bandOrHubHere(game))], game, id);
 }
 
 /** What they say about a port that has news. */

@@ -299,7 +299,7 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
   provisions: (g) => (g.ship.hold.provisions = 9),
   hull: (g) => (g.ship.hull = 100),
   rig: (g) => (g.ship.rig = 100),
-  rings: (g) => {
+  bands: (g) => {
     const has = g.world.regions[g.region];
     if (has) has.ring = "hub";
   },
@@ -320,6 +320,18 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
 };
 
 describe("which things happen", () => {
+  it("keeps the edge at an easy rim sea while hard-water events follow difficulty", () => {
+    const game = goTo(due(), "rim");
+    const sea = game.world.regions[game.region];
+    if (!sea) throw new Error("no rim sea");
+    sea.difficulty = 0;
+    expect(could(game, "bucket")).toBe(true);
+    expect(could(game, "lastweek")).toBe(false);
+    sea.difficulty = 5;
+    expect(could(game, "bucket")).toBe(true);
+    expect(could(game, "lastweek")).toBe(true);
+  });
+
   it.each(EVENT_IDS)("%s can, where and when it says, and not otherwise", (id) => {
     const game = bringAbout(id);
     expect(could(game, id)).toBe(true);

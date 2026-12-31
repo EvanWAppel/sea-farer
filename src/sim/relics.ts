@@ -3,6 +3,7 @@ import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { type Wind, windAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { findPart } from "./refits";
+import { bandOf } from "./regions";
 import type { Hazard } from "./rim";
 import { int, next, pick, type Rng } from "./rng";
 import { isPassing } from "./sites";
@@ -47,7 +48,7 @@ export function makeRelics(
   for (const region of land.regions) {
     if (region.ring === "hub") continue;
     const kinds: RelicKind[] = [...RELIC_KINDS];
-    const [least, most] = RIM_SEA.relics[region.ring];
+    const [least, most] = RIM_SEA.relics[bandOf(region)];
     for (let n = int(rng, least, most); n > 0; n--) {
       const kind = pick(rng, kinds);
       kinds.splice(kinds.indexOf(kind), 1);

@@ -2,14 +2,14 @@ import { ROLES, TRAITS } from "../content/crew";
 import type { Gear } from "../content/goods";
 import { PERKS } from "../content/perks";
 import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
-import { UNEASE } from "../content/tuning";
+import { type Band, UNEASE } from "../content/tuning";
 import { crewEffects } from "./crews";
 import { canGetTo } from "./deeps";
 import { combine, fittedEffects } from "./fittings";
 import { dist } from "./geometry";
 import { pick } from "./rng";
 import { type Game, type GameEvent, type HeldTrade, type Person, ticksIn } from "./state";
-import { atCoast, islandById, type Ring } from "./world";
+import { atCoast, islandById } from "./world";
 
 /** Everything the player lives with that isn't part of the ship: trades, people, and what they have picked. */
 type Company = Pick<Game, "trades" | "people" | "perks">;
@@ -46,11 +46,11 @@ export const effectsOf = (game: Company & { ship: Manned }): Effects =>
 /** The same for a ship the player isn't aboard: a captain's, or somebody else's, whose crew is always green. */
 export const effectsAboard = (ship: Manned): Effects => combine(ownEffects(ship));
 
-/** Saddle the player with something from this ring, unless they have enough on their hands. */
-export function strike(game: Game, ring: Exclude<Ring, "hub">): GameEvent[] {
+/** Saddle the player with something from this band, unless they have enough on their hands. */
+export function strike(game: Game, band: Band): GameEvent[] {
   const held = new Set(game.trades.map((t) => t.id));
   const fresh = TRADE_IDS.filter((id) => !held.has(id));
-  const local = fresh.filter((id) => TRADES[id].ring === ring);
+  const local = fresh.filter((id) => TRADES[id].band === band);
   if (held.size >= UNEASE.most) return [];
   return takeOn(game, pick(game.rng, local.length > 0 ? local : fresh));
 }

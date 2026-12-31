@@ -13,7 +13,7 @@ import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
-import { CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
+import { type Band, CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { startBattle } from "./battle";
 import { captainById } from "./captains";
 import { noGoods, roomIn, weightOf } from "./cargo";
@@ -36,7 +36,7 @@ import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { meet, powerOf } from "./powers";
 import { hullsOrdered } from "./queue";
-import { landOf } from "./regions";
+import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
 import { gather, weighted } from "./sites";
@@ -53,15 +53,7 @@ import {
 import { wearBoats } from "./storm";
 import { isArmed, soundnessFor, strengthNow, strengthOf } from "./strength";
 import { effectsAboard, effectsOf } from "./trades";
-import {
-  atCoast,
-  coastRadius,
-  type Island,
-  islandById,
-  type Ring,
-  regionAt,
-  type World,
-} from "./world";
+import { atCoast, coastRadius, type Island, islandById, regionAt, type World } from "./world";
 
 /** Tries at finding open water before giving up until next time. */
 const TRIES = 20;
@@ -186,12 +178,6 @@ export function scatter(game: Game): void {
 
 // ---- Coming and going
 
-const ringHere = (game: Game): Ring => {
-  const region = game.world.regions[game.region];
-  if (!region) throw new Error(`no region ${game.region}`);
-  return region.ring;
-};
-
 export const isSafe = (at: Vec): boolean => Math.hypot(at.x, at.y) <= DISC.radius * TRAFFIC.safe;
 
 /**
@@ -227,35 +213,35 @@ export function keepCompany(game: Game): void {
   callFleets(game);
   callCaptains(game);
   thinPacks(game);
-  const ring = ringHere(game);
+  const waters = bandOrHubHere(game);
   // Fleets come on top, or a busy sea would have nobody else on it. So do captains, and packs.
   const others = game.boats.filter(
     (b) => b.fleet === undefined && b.captain === undefined && b.lead === undefined,
   ).length;
-  for (let n = others; n < TRAFFIC.boats[ring]; n++) {
+  for (let n = others; n < TRAFFIC.boats[waters]; n++) {
     const at = beyondSight(game);
     if (!at) continue;
-    const boat = newBoat(game, ring, at);
+    const boat = newBoat(game, waters, at);
     game.boats.push(boat);
-    if (boat.kind === "pirate") bringPack(game, ring, boat);
+    if (boat.kind === "pirate") bringPack(game, waters, boat);
   }
 }
 
-/** A pirate brings a friend for each captain with the player, more often the farther out it is. */
-function bringPack(game: Game, ring: Ring, lead: Boat): void {
+/** A pirate brings a friend for each captain with the player, more often in harder waters. */
+function bringPack(game: Game, waters: BandOrHub, lead: Boat): void {
   const { rng, ship: mine } = game;
-  const chance = PACK[ring];
+  const chance = PACK[waters];
   if (chance === 0) return;
-  const waters = ring === "hub" ? "inner" : ring;
+  const band = easyAtHub(waters);
   for (const { ship } of withPlayer(game)) {
     if (next(rng) >= chance) continue;
     const off = polar(next(rng) * TAU, COMPANY.station);
     const at = { x: lead.ship.x + off.x, y: lead.ship.y + off.y };
     if (!isOpen(game, at) || dist(at, mine) <= sightOf(game)) continue;
-    const { cls, gadgets } = classFor("pirate", null, ring);
+    const { cls, gadgets } = classFor("pirate", null, waters);
     const draft = draftBetween(game.world, at, mine);
-    const build = match(rng, cls, waters, TRAFFIC.match[ring], strengthOf(ship), gadgets, draft);
-    const boat = fitOut(game, rng, "pirate", waters, build, at);
+    const build = match(rng, cls, band, TRAFFIC.match[waters], strengthOf(ship), gadgets, draft);
+    const boat = fitOut(game, rng, "pirate", band, build, at);
     boat.ship.heading = lead.ship.heading;
     boat.lead = lead.id;
     game.boats.push(boat);
@@ -299,24 +285,24 @@ function beyondSight(game: Game): Vec | null {
 /** The deepest water there is no way round between the player and a place. */
 const depthTo = (game: Game, at: Vec): Depth => draftBetween(game.world, at, game.ship);
 
-function newBoat(game: Game, ring: Ring, at: Vec): Boat {
+function newBoat(game: Game, waters: BandOrHub, at: Vec): Boat {
   const { rng } = game;
-  const waters = ring === "hub" ? "inner" : ring;
+  const band = easyAtHub(waters);
   // Pirates stay near the player and traders don't, so without a limit they would pile up.
   const pirates = game.boats.filter((b) => b.kind === "pirate" && b.lead === undefined).length;
-  const enough = pirates >= Math.ceil(TRAFFIC.pirates[ring] * TRAFFIC.boats[ring]);
-  const whose = watersOf(game, at);
+  const enough = pirates >= Math.ceil(TRAFFIC.pirates[waters] * TRAFFIC.boats[waters]);
+  const whose = powerNear(game, at);
   const kind: BoatKind =
-    whose && isPatrolled(game, ring)
+    whose && isPatrolled(game, waters)
       ? "patrol"
-      : !enough && next(rng) < TRAFFIC.pirates[ring]
+      : !enough && next(rng) < TRAFFIC.pirates[waters]
         ? "pirate"
         : "trader";
   const theirs = kind === "patrol" || (kind === "trader" && whose && next(rng) < TRAFFIC.theirs);
-  const { cls, gadgets } = classFor(kind, whose, ring);
-  const range = TRAFFIC.match[ring];
-  const build = match(rng, cls, waters, range, strengthNow(game), gadgets, depthTo(game, at));
-  const boat = fitOut(game, rng, kind, waters, build, at);
+  const { cls, gadgets } = classFor(kind, whose, waters);
+  const range = TRAFFIC.match[waters];
+  const build = match(rng, cls, band, range, strengthNow(game), gadgets, depthTo(game, at));
+  const boat = fitOut(game, rng, kind, band, build, at);
   if (whose && theirs) boat.flag = whose;
   // The ports nearest the player, so that they pass close enough to be met.
   boat.bound = destination(game, boat, game.ship);
@@ -325,7 +311,7 @@ function newBoat(game: Game, ring: Ring, at: Vec): Boat {
 }
 
 /** The power whose waters these are: whoever has the nearest island, if that is near enough. */
-function watersOf(game: Game, at: Vec): PowerId | null {
+function powerNear(game: Game, at: Vec): PowerId | null {
   let whose: PowerId | null = null;
   let nearest: number = TRAFFIC.waters;
   for (const { by, island } of game.domains) {
@@ -338,11 +324,11 @@ function watersOf(game: Game, at: Vec): PowerId | null {
 }
 
 /** Whether the next boat in a power's waters is a patrol. Like pirates, they stay, so there is a limit. */
-function isPatrolled(game: Game, ring: Ring): boolean {
+function isPatrolled(game: Game, waters: BandOrHub): boolean {
   const patrols = game.boats.filter(
     (b) => b.kind === "patrol" && b.fleet === undefined && b.captain === undefined,
   ).length;
-  const most = Math.ceil(TRAFFIC.patrols * TRAFFIC.boats[ring]);
+  const most = Math.ceil(TRAFFIC.patrols * TRAFFIC.boats[waters]);
   return patrols < most && next(game.rng) < TRAFFIC.patrols;
 }
 
@@ -350,9 +336,9 @@ function isPatrolled(game: Game, ring: Ring): boolean {
 export function classFor(
   kind: BoatKind,
   by: PowerId | null,
-  ring: Ring,
+  waters: BandOrHub,
 ): { cls: BoatClass; gadgets: number } {
-  if (kind !== "patrol" || !by) return { cls: BOATS[kind], gadgets: GADGETS.boat[ring] };
+  if (kind !== "patrol" || !by) return { cls: BOATS[kind], gadgets: GADGETS.boat[waters] };
   const { hulls, outfits, gadgets } = POWERS[by].patrols;
   return { cls: { ...BOATS.patrol, hulls, outfits }, gadgets };
 }
@@ -362,7 +348,7 @@ export function fitOut(
   game: Game,
   rng: Rng,
   kind: BoatKind,
-  waters: Exclude<Ring, "hub">,
+  band: Band,
   build: Build,
   at: Vec,
 ): Boat {
@@ -387,7 +373,7 @@ export function fitOut(
       drive: "sail",
       fire: 0,
       charge: 0,
-      hold: lade(rng, cls, waters, roomIn(build)),
+      hold: lade(rng, cls, band, roomIn(build)),
       xp: 0,
     },
     coin: Math.round((int(rng, ...cls.coin) * HULLS[build.kind].hold) / HULLS.skiff.hold),
@@ -420,11 +406,11 @@ export function newName(game: Game, rng: Rng): string {
 export const christen = (seed: string): string => pick(seedRng(`ship:${seed}`), allNames());
 
 /** Fill part of a hold with a few kinds of thing. */
-function lade(rng: Rng, cls: BoatClass, ring: Exclude<Ring, "hub">, room: number): Goods {
+function lade(rng: Rng, cls: BoatClass, band: Band, room: number): Goods {
   const hold = noGoods({ provisions: int(rng, 2, 5) });
   const want = room * range(rng, ...cls.laden);
   for (let lot = 0; lot < 3; lot++) {
-    const good = weighted<Good>(rng, cls.cargo[ring]);
+    const good = weighted<Good>(rng, cls.cargo[band]);
     const fits = Math.floor((want - weightOf(hold)) / GOODS[good].weight);
     if (fits > 0) hold[good] += int(rng, Math.ceil(fits / 3), fits);
   }
@@ -482,10 +468,10 @@ const wornShare = () => {
 export function match(
   rng: Rng,
   cls: BoatClass,
-  ring: Exclude<Ring, "hub">,
+  band: Band,
   [least, most]: readonly [number, number],
   mine: number,
-  gadgets: number = GADGETS.boat[ring],
+  gadgets: number = GADGETS.boat[band],
   draft: Depth = "shallow",
 ): Build {
   const from = least * mine;
@@ -511,9 +497,9 @@ export function match(
   const floats = (kind: HullId) => bandsPast(draft, HULLS[kind].draft) === 0;
   const suits = (kind: HullId) => floats(kind) && Object.keys(crews(kind)).length > 0;
 
-  const usual = likely(cls.hulls[ring], suits);
+  const usual = likely(cls.hulls[band], suits);
   // Out of its depth, the player still meets people its own size: some skiffs go anywhere.
-  const around = HULL_IDS.slice(0, sizeOf(TRAFFIC.biggest[ring]) + 1).filter(floats);
+  const around = HULL_IDS.slice(0, sizeOf(TRAFFIC.biggest[band]) + 1).filter(floats);
   const kind = Object.keys(usual).length > 0 ? weighted<HullId>(rng, usual) : around.find(suits);
   if (!kind) {
     const all = around.flatMap((k) => ways.flatMap((id) => crewsFor(k, id, gadget)));
@@ -634,9 +620,8 @@ const isOnPatrol = (game: Game, { captain }: Boat): boolean =>
 function likesItsChances(game: Game, boat: Boat): boolean {
   if (isShy(game, boat) || !isSafe(game.ship)) return false;
   if (game.tick < game.quiet) return false;
-  const ring = ringHere(game);
-  // Close to the middle of things, even they are ashamed to rob the unarmed.
-  if ((ring === "inner" || ring === "hub") && !isArmed(game.ship)) return false;
+  // In easy waters, even they are ashamed to rob the unarmed.
+  if (easyAtHub(bandOrHubHere(game)) === "easy" && !isArmed(game.ship)) return false;
   if (edgeOver(game, boat) < TRAFFIC.bold) return false;
   return !inPort(game);
 }

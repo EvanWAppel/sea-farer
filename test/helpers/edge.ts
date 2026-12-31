@@ -62,7 +62,7 @@ export function addRelic(game: Game, kind: RelicKind, some: Partial<Relic> = {})
 
 /** A place to work right beside the ship, as rich as any. */
 export function siteBy({ region, ship }: Game): Site {
-  const [max] = SITES.rich.stock.middle;
+  const [max] = SITES.rich.stock.middling;
   const at = { x: ship.x + 30, y: ship.y, island: null, region };
   return {
     id: 0,

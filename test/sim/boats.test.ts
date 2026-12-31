@@ -19,6 +19,7 @@ import { parseSave, writeSave } from "../../src/sim/save";
 import { type Boat, ticksIn } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { atCoast, coastRadius, islandById, type Ring, regionAt } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { anchorHome, calmWind, freshGame, gameAt, ofType, openSea, run } from "../helpers/game";
 
@@ -85,7 +86,10 @@ function meetingOf(kind: BoatKind, away: number, ship: Partial<Ship> = {}) {
 
 const setRing = (game: Game, ring: Ring) => {
   const region = game.world.regions[game.region];
-  if (region) region.ring = ring;
+  if (region) {
+    region.ring = ring;
+    region.difficulty = { hub: 9, inner: 1, middle: 3, rim: 5 }[ring];
+  }
 };
 
 describe("who is afloat", () => {
@@ -142,7 +146,7 @@ describe("who is afloat", () => {
     const game = moored(ring === "hub" ? "inner" : ring);
     setRing(game, ring);
     run(game, TRAFFIC.think);
-    expect(game.boats).toHaveLength(TRAFFIC.boats[ring]);
+    expect(game.boats).toHaveLength(TRAFFIC.boats[OLD_BAND[ring]]);
   });
 
   it("is a mix of traders and pirates, except at the hub", () => {
@@ -156,7 +160,7 @@ describe("who is afloat", () => {
     const share = (kinds: BoatKind[]) => kinds.filter((k) => k === "pirate").length / kinds.length;
     expect(share(kindsIn("hub"))).toBe(0);
     const inner = share(kindsIn("inner"));
-    expect(inner).toBeCloseTo(TRAFFIC.pirates.inner, 0.7);
+    expect(inner).toBeCloseTo(TRAFFIC.pirates.easy, 0.7);
     expect(share(kindsIn("rim"))).toBeGreaterThan(inner);
   });
 
@@ -168,7 +172,7 @@ describe("who is afloat", () => {
       run(game, TRAFFIC.think);
       game.meeting = null;
     }
-    const most = Math.ceil(TRAFFIC.pirates.middle * TRAFFIC.boats.middle);
+    const most = Math.ceil(TRAFFIC.pirates.middling * TRAFFIC.boats.middling);
     expect(game.boats.filter((b) => b.kind === "pirate")).toHaveLength(most);
   });
 
@@ -202,7 +206,7 @@ describe("who is afloat", () => {
     run(game, TRAFFIC.think);
     expect(game.boats).not.toContain(far);
     expect(game.boats).toContain(near);
-    expect(game.boats).toHaveLength(TRAFFIC.boats.inner);
+    expect(game.boats).toHaveLength(TRAFFIC.boats.easy);
   });
 
   it("forgets one that is done with the player sooner, once it is out of sight", () => {
@@ -258,7 +262,7 @@ describe("who is afloat", () => {
     }));
     const build = { kind: "skiff", hands: 2, hull: 100, rig: 100, gear: [] } as const;
     const at = { x: ship.x + 900, y: ship.y };
-    const boat = fitOut(game, seedRng("name"), "trader", "inner", { ...build, gear: [] }, at);
+    const boat = fitOut(game, seedRng("name"), "trader", "easy", { ...build, gear: [] }, at);
     expect(boat.name).toBe(free);
   });
 
@@ -322,10 +326,10 @@ describe("how strong they are", () => {
   describe.each(RINGS)("in the %s ring", (ring) => {
     it.each(Object.entries(players))("suits %s", (_, mine) => {
       const rng = seedRng(ring);
-      const [least, most] = TRAFFIC.match[ring];
+      const [least, most] = TRAFFIC.match[OLD_BAND[ring]];
       for (const cls of AT_SEA)
         for (let i = 0; i < 200; i++) {
-          const boat = match(rng, cls, ring, TRAFFIC.match[ring], mine);
+          const boat = match(rng, cls, OLD_BAND[ring], TRAFFIC.match[OLD_BAND[ring]], mine);
           const ratio = strengthOf(boat) / mine;
           expect(ratio).toBeGreaterThan(least - 1e-9);
           expect(ratio).toBeLessThan(most + 1e-9);
@@ -359,8 +363,8 @@ describe("how strong they are", () => {
         for (const cls of [BOATS.trader, BOATS.pirate])
           for (let i = 0; i < 25; i++) {
             const mine = strengthOf(ship);
-            const [least, most] = TRAFFIC.match[ring];
-            const boat = match(rng, cls, ring, [least, most], mine);
+            const [least, most] = TRAFFIC.match[OLD_BAND[ring]];
+            const boat = match(rng, cls, OLD_BAND[ring], [least, most], mine);
             const ratio = strengthOf(boat) / mine;
             expect(ratio).toBeLessThan(most + 1e-9);
             // There is nothing bigger, and near the middle, nothing as big.
@@ -373,7 +377,7 @@ describe("how strong they are", () => {
   });
 
   it("finds the nearest there is when nothing will do", () => {
-    const strongest = match(seedRng("top"), BOATS.pirate, "middle", [0.9, 1.1], 5000);
+    const strongest = match(seedRng("top"), BOATS.pirate, "middling", [0.9, 1.1], 5000);
     expect(strongest).toMatchObject({ kind: "frigate", hull: 100, rig: 100 });
     expect(strongest.hands).toBeGreaterThanOrEqual(HULLS.frigate.maxHands);
   });
@@ -383,7 +387,7 @@ describe("how strong they are", () => {
     const seen = new Set<string>();
     for (let i = 0; i < 600; i++) {
       const mine = 1 + (i % 60);
-      const { kind, gear } = match(rng, BOATS.pirate, "rim", TRAFFIC.match.rim, mine, 0);
+      const { kind, gear } = match(rng, BOATS.pirate, "hard", TRAFFIC.match.hard, mine, 0);
       if (kind === "skiff") expect(gear).toEqual(["muskets"]);
       for (const id of gear) seen.add(id);
     }
@@ -392,7 +396,7 @@ describe("how strong they are", () => {
     // Traders are mostly as unarmed as they were.
     const armed = Array.from(
       { length: 600 },
-      () => match(rng, BOATS.trader, "middle", TRAFFIC.match.middle, 8, 0).gear,
+      () => match(rng, BOATS.trader, "middling", TRAFFIC.match.middling, 8, 0).gear,
     ).filter((gear) => gear.some((id) => FITTINGS[id].slot === "arms"));
     expect(armed.length / 600).toBeGreaterThan(0.25);
     expect(armed.length / 600).toBeLessThan(0.65);
@@ -402,20 +406,20 @@ describe("how strong they are", () => {
     const rng = seedRng("gadgets");
     const odd = (chance?: number) =>
       Array.from({ length: 700 }, () =>
-        match(rng, BOATS.pirate, "rim", TRAFFIC.match.rim, 8, chance),
+        match(rng, BOATS.pirate, "hard", TRAFFIC.match.hard, 8, chance),
       ).filter(({ gear }) => gear.some((id) => FITTINGS[id].slot === "gadget")).length / 700;
     expect(odd(0)).toBe(0);
-    expect(Math.abs(odd() - GADGETS.boat.rim)).toBeLessThan(0.05);
+    expect(Math.abs(odd() - GADGETS.boat.hard)).toBeLessThan(0.05);
   });
 
   it("keeps the big hulls for the outer rings, and the biggest for the rim", () => {
     for (const { hulls } of AT_SEA) {
-      expect(Object.keys(hulls.inner).toSorted()).not.toContain("sloop");
-      expect(hulls.inner.brig ?? hulls.inner.frigate ?? hulls.inner.leviathan).toBeUndefined();
-      expect(hulls.middle.leviathan).toBeUndefined();
-      expect(hulls.middle.sloop).toBeGreaterThan(0);
-      expect(hulls.middle.frigate ?? 0).toBeLessThan(0.2);
-      expect(hulls.rim.leviathan ?? 0).toBeLessThan(0.05);
+      expect(Object.keys(hulls.easy).toSorted()).not.toContain("sloop");
+      expect(hulls.easy.brig ?? hulls.easy.frigate ?? hulls.easy.leviathan).toBeUndefined();
+      expect(hulls.middling.leviathan).toBeUndefined();
+      expect(hulls.middling.sloop).toBeGreaterThan(0);
+      expect(hulls.middling.frigate ?? 0).toBeLessThan(0.2);
+      expect(hulls.hard.leviathan ?? 0).toBeLessThan(0.05);
     }
   });
 
@@ -424,14 +428,14 @@ describe("how strong they are", () => {
     const mine = players["three with muskets"];
     const ratios = Array.from(
       { length: 400 },
-      () => strengthOf(match(rng, BOATS.pirate, "middle", TRAFFIC.match.middle, mine)) / mine,
+      () => strengthOf(match(rng, BOATS.pirate, "middling", TRAFFIC.match.middling, mine)) / mine,
     );
-    expect(Math.min(...ratios)).toBeLessThan(TRAFFIC.match.middle[0] + 0.1);
-    expect(Math.max(...ratios)).toBeGreaterThan(TRAFFIC.match.middle[1] - 0.1);
+    expect(Math.min(...ratios)).toBeLessThan(TRAFFIC.match.middling[0] + 0.1);
+    expect(Math.max(...ratios)).toBeGreaterThan(TRAFFIC.match.middling[1] - 0.1);
   });
 
   it("settles for the least there is when the player is weaker than anybody", () => {
-    const boat = match(seedRng("weak"), BOATS.pirate, "inner", TRAFFIC.match.inner, 0.2);
+    const boat = match(seedRng("weak"), BOATS.pirate, "easy", TRAFFIC.match.easy, 0.2);
     expect(boat).toMatchObject({ kind: "skiff", hands: 1, hull: TRAFFIC.worn, rig: TRAFFIC.worn });
   });
 
@@ -440,7 +444,7 @@ describe("how strong they are", () => {
       const game = moored(ring);
       game.ship.gear = ["muskets"];
       run(game, TRAFFIC.think);
-      const [least, most] = TRAFFIC.match[ring];
+      const [least, most] = TRAFFIC.match[OLD_BAND[ring]];
       expect(game.boats.length).toBeGreaterThan(0);
       for (const { ship } of game.boats) {
         const ratio = strengthOf(ship) / strengthOf(game.ship);

@@ -330,7 +330,7 @@ export const LESSONS = {
     title: "Guards",
     text:
       "It’s lovely having visitors, but raiders do take things. Leave guards when you go ashore (F), " +
-      `about ${GUARD.inner} near the middle, ${GUARD.middle} further out and ${GUARD.rim} at the rim. ` +
+      `about ${GUARD.easy} near the middle, ${GUARD.middling} further out and ${GUARD.hard} at the rim. ` +
       "In a fort each counts for two.",
     under: "islands",
     about: "empire",

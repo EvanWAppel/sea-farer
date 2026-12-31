@@ -121,17 +121,17 @@ describe("attacking", () => {
     }
   });
 
-  it("wants free ports less the nearer they are to the hub", () => {
-    const { inner, middle, rim } = SCHEMES.free;
-    expect(inner).toBeLessThan(middle);
-    expect(middle).toBeLessThan(rim);
+  it("wants free ports less in easier seas", () => {
+    const { easy, middling, hard } = SCHEMES.free;
+    expect(easy).toBeLessThan(middling);
+    expect(middling).toBeLessThan(hard);
     const { game } = alone("unmoored", "inner");
     const [port] = islandsWith(game, "inner", true);
     const often = () => at(game, "unmoored", port?.id ?? -1).length;
     const before = often();
-    // The same port, on the rim, where it is better defended as well.
+    // The same port, in hard waters, where it is better defended as well.
     const region = game.world.regions[port?.region ?? -1];
-    if (region) region.ring = "rim";
+    if (region) region.difficulty = 5;
     expect(often()).toBeGreaterThan(before + 5);
   });
 

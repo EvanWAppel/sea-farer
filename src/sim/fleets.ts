@@ -13,7 +13,7 @@ import { dist, polar, type Vec, wrap } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
 import { powerOf } from "./powers";
 import { holdOdds, militiaOf } from "./raids";
-import { landOf, outerRing, regionOf } from "./regions";
+import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
 
@@ -75,7 +75,7 @@ export const upkeepOf = (islands: number): number => PURSE.upkeep * islands ** P
 
 /** How strong an island like this usually is under this power, seats aside. */
 export const usualOn = (game: Pick<Game, "world">, id: PowerId, island: number): number =>
-  REALM.strength[outerRing(game, regionOf(game, island))] * POWERS[id].walls;
+  REALM.strength[outerBand(game, regionOf(game, island))] * POWERS[id].walls;
 
 /** The strongest it can be made. */
 export const mostOn = (game: Pick<Game, "world">, { id, seat }: Power, island: number): number =>
@@ -140,10 +140,10 @@ const patrols = (game: Game, { by, island }: Domain): Fleet[] =>
 export const guardedBy = (game: Game, domain: Domain): number =>
   patrols(game, domain).reduce((sum, f) => sum + f.strength, domain.strength);
 
-/** Whether this is the only free port left near the hub, which everybody leaves alone. */
+/** Whether this is the only free port left in easy waters, which everybody leaves alone. */
 export function isLastFree(game: Game, island: number): boolean {
   const free = (id: number) =>
-    outerRing(game, regionOf(game, id)) === "inner" && !domainOn(game, id) && !holdingOn(game, id);
+    outerBand(game, regionOf(game, id)) === "easy" && !domainOn(game, id) && !holdingOn(game, id);
   return (
     portOn(game, island) !== null &&
     free(island) &&

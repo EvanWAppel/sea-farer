@@ -50,7 +50,16 @@ import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, HULL, ISLANDS, PLAYER_NAME_LENGTH, RIG, SITES, UNEASE } from "../content/tuning";
+import {
+  DIFFICULTY,
+  DISC,
+  HULL,
+  ISLANDS,
+  PLAYER_NAME_LENGTH,
+  RIG,
+  SITES,
+  UNEASE,
+} from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { levelAt } from "./experience";
@@ -413,6 +422,7 @@ function faultInLand(world: unknown, home: unknown): Fault {
     r.id === i &&
     point(r) &&
     text(r.name) &&
+    count(r.difficulty, DIFFICULTY.hub) &&
     oneOf(r.ring, ["hub", "inner", "middle", "rim"]);
   if (!regions.every(okRegion)) return "regions";
   const okIsland = (i: unknown) =>

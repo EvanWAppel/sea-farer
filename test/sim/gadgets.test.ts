@@ -12,6 +12,7 @@ import { wrap } from "../../src/sim/geometry";
 import { handlingOf } from "../../src/sim/handling";
 import { canReturn, courseTo, edgeRisk, sailorOf } from "../../src/sim/pilot";
 import { ticksIn } from "../../src/sim/state";
+import { OLD_BAND } from "../helpers/difficulty";
 import { addBoat } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
 import {
@@ -244,10 +245,10 @@ describe("finding gadgets", () => {
   const planet = () => gameAt({ x: 0, y: 0 }, 0, "wrecks");
 
   it.each(RINGS)("as often as it says, from a wreck you have been warned about: %s", (ring) => {
-    const one = 1 / UNEASE.patience[ring];
+    const one = 1 / UNEASE.patience[OLD_BAND[ring]];
     const risky = dig(planet(), ring, UNEASE.uneasy + one + 0.01, 800);
-    expect(risky.length / 800).toBeGreaterThan(GADGETS.wreck[ring] * 0.5);
-    expect(risky.length / 800).toBeLessThan(GADGETS.wreck[ring] * 1.6);
+    expect(risky.length / 800).toBeGreaterThan(GADGETS.wreck[OLD_BAND[ring]] * 0.5);
+    expect(risky.length / 800).toBeLessThan(GADGETS.wreck[OLD_BAND[ring]] * 1.6);
     for (const gear of risky) expect(GADGET_IDS).toContain(gear);
     // Not with the loads that are safe.
     expect(dig(planet(), ring, UNEASE.uneasy + one - 0.01, 400)).toEqual([]);

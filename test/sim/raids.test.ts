@@ -32,6 +32,7 @@ import {
 } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { coastRadius, islandById } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, ofType } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
@@ -68,7 +69,7 @@ const raids = (events: GameEvent[]) => ofType(events, "raid");
 describe("a raid gathering", () => {
   it("is as likely as the stage says, and is announced a day or more ahead", () => {
     for (const stage of STAGES) {
-      const { game, island, holding } = held({ stage, garrison: GUARD.middle });
+      const { game, island, holding } = held({ stage, garrison: GUARD.middling });
       const days = 0.5;
       const tries = 1500;
       let came = 0;
@@ -117,7 +118,7 @@ describe("a raid gathering", () => {
   it("is as strong as the ring says, from one end of it to the other", () => {
     for (const ring of RINGS) {
       const { game, holding } = held({}, ring);
-      const [least, most] = RAIDS.strength[ring];
+      const [least, most] = RAIDS.strength[OLD_BAND[ring]];
       const all = strengths(game, holding);
       const edge = (most - least) / 20;
       expect(Math.min(...all)).toBeGreaterThanOrEqual(least);
@@ -137,7 +138,7 @@ describe("a raid gathering", () => {
       const [first] = islandsIn(game, id)
         .slice(0, 3)
         .map((i) => hold(game, i));
-      const [least, most] = RAIDS.strength[ring as OuterRing];
+      const [least, most] = RAIDS.strength[OLD_BAND[ring as OuterRing]];
       const all = strengths(game, first as Holding);
       expect(Math.max(...all)).toBeLessThanOrEqual(most * BONUSES.watch.raids);
       expect(Math.max(...all)).toBeGreaterThan(most * BONUSES.watch.raids * 0.95);
@@ -207,8 +208,8 @@ describe("the defence of an island", () => {
 
   it("is enough, with the hands an island wants, to see off most raids", () => {
     for (const ring of RINGS) {
-      const { game, holding } = held({ garrison: GUARD[ring] }, ring);
-      const [least, most] = RAIDS.strength[ring];
+      const { game, holding } = held({ garrison: GUARD[OLD_BAND[ring]] }, ring);
+      const [least, most] = RAIDS.strength[OLD_BAND[ring]];
       const ours = defenceOf(game, holding);
       const odds = Array.from({ length: 50 }, (_, i) =>
         holdOdds(ours, least + ((most - least) * (i + 0.5)) / 50),
@@ -327,7 +328,7 @@ describe("a raid settled ashore", () => {
 
 describe("whose fight a raid is", () => {
   it("is the player's if they are there and armed: a raider as strong as the raid, going first", () => {
-    for (let strength = RAIDS.least; strength <= RAIDS.strength.rim[1]; strength += 0.13) {
+    for (let strength = RAIDS.least; strength <= RAIDS.strength.hard[1]; strength += 0.13) {
       const seed = `raid ${strength}`;
       const { game, island, holding } = defended({ raid: raid(strength) }, CUTTER, seed);
       const events = land(game);
@@ -511,7 +512,7 @@ describe("the militia of a free port", () => {
       for (const { island } of game.world.ports) {
         const ring = game.world.regions[regionOf(game, island)]?.ring as OuterRing;
         const strength = militiaOf(game, island);
-        const [least, most] = ASSAULT.militia[ring];
+        const [least, most] = ASSAULT.militia[OLD_BAND[ring]];
         expect(strength).toBeGreaterThanOrEqual(least - 1e-9);
         expect(strength).toBeLessThanOrEqual(most + 1e-9);
         all[ring]?.push(strength);
@@ -520,7 +521,7 @@ describe("the militia of a free port", () => {
       expect(new Set(here).size).toBeGreaterThan(here.length / 2);
     }
     for (const ring of RINGS) {
-      const [least, most] = ASSAULT.militia[ring];
+      const [least, most] = ASSAULT.militia[OLD_BAND[ring]];
       const found = all[ring] as number[];
       expect(Math.max(...found) - Math.min(...found)).toBeGreaterThan((most - least) * 0.6);
     }

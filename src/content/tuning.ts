@@ -16,6 +16,16 @@ export const DISC = {
   landLimit: 0.88,
 };
 
+export type Band = "easy" | "middling" | "hard";
+
+export const DIFFICULTY = {
+  easyThrough: 2,
+  middlingThrough: 4,
+  hub: 9,
+  home: 0,
+  oldDisc: { inner: 1, middle: 3, rim: 5 },
+} as const;
+
 export const REGIONS = {
   rings: [
     { ring: "inner", count: 5, at: 0.28 },
@@ -290,31 +300,31 @@ export const SITES = {
   /** How many each region has out at sea. */
   atSea: [2, 4],
   /**
-   * how far from its middle they may be, and how far off any coast they are. In the outer rings that
+   * how far from its middle they may be, and how far off any coast they are. In tougher waters that
    * leaves room for a hazard beside them.
    */
-  spread: { inner: 1800, middle: 2600, rim: 2600 },
-  clear: { inner: 260, middle: 520, rim: 520 },
+  spread: { easy: 1800, middling: 2600, hard: 2600 },
+  clear: { easy: 260, middling: 520, hard: 520 },
   /** Clear water between a site at sea and any coast. */
   offshore: 260,
-  /** How likely each kind is, by ring. */
+  /** How likely each kind is, by band. */
   onLand: {
-    inner: { timber: 3, fibre: 3, ore: 3, garden: 2 },
-    middle: { timber: 2, fibre: 2, ore: 3, garden: 2, glow: 1 },
-    rim: { timber: 1, fibre: 1, ore: 2, garden: 1, glow: 3 },
+    easy: { timber: 3, fibre: 3, ore: 3, garden: 2 },
+    middling: { timber: 2, fibre: 2, ore: 3, garden: 2, glow: 1 },
+    hard: { timber: 1, fibre: 1, ore: 2, garden: 1, glow: 3 },
   },
   inWater: {
-    inner: { fish: 3, wreck: 2 },
-    middle: { fish: 2, wreck: 2, glow: 1 },
-    rim: { fish: 1, wreck: 2, glow: 2 },
+    easy: { fish: 3, wreck: 2 },
+    middling: { fish: 2, wreck: 2, glow: 1 },
+    hard: { fish: 1, wreck: 2, glow: 2 },
   },
   /**
    * Which of those on land give fuel instead, settled once all the rest is: this share of the ore,
-   * by whether it is bare rock there, and this share of everything, by ring. Home's own never do.
+   * by whether it is bare rock there, and this share of everything, by band. Home's own never do.
    */
   fuel: {
     coal: { rock: 0.36, elsewhere: 0.15 },
-    oil: { inner: 0, middle: 0.04, rim: 0.16 },
+    oil: { easy: 0, middling: 0.04, hard: 0.16 },
   },
   /** What the home island always has on its coast, whatever its region is like, */
   homeLand: ["timber", "fibre", "ore", "garden"],
@@ -324,14 +334,14 @@ export const SITES = {
   /** What is always somewhere out at sea in its region: muskets take salvage, and a skiff can't leave. */
   homeWaters: "wreck",
   /** How much a full site holds, */
-  stock: { inner: [14, 22], middle: [20, 32], rim: [30, 44] },
+  stock: { easy: [14, 22], middling: [20, 32], hard: [30, 44] },
   /** and one of home's, which are safe and so hold less. */
   homeStock: [10, 12],
   /**
    * The ones beside a hazard, on planets made since there were hazards: four to six times what an
-   * inner one holds, and that many loads before one minds.
+   * easy one holds, and that many loads before one minds.
    */
-  rich: { stock: { middle: [72, 90], rim: [90, 108] }, patience: 40 },
+  rich: { stock: { middling: [72, 90], hard: [90, 108] }, patience: 40 },
   /** Days to fill up again from nothing. */
   recovers: 8,
 } as const;
@@ -353,13 +363,13 @@ export const WORK = {
 /** How a site takes to being worked. Its unease runs from 0 to 1. */
 export const UNEASE = {
   /** How much you can take in one visit before it reaches 1. */
-  patience: { inner: 12, middle: 11, rim: 10 },
+  patience: { easy: 12, middling: 11, hard: 10 },
   noticed: 0.35,
   uneasy: 0.6,
   /** Chance of a rare find with each load, when quiet, noticed and uneasy. */
   finds: [0, 0.2, 0.45],
   /** What turns up. */
-  rare: { inner: ["salvage"], middle: ["salvage", "glow"], rim: ["glow"] },
+  rare: { easy: ["salvage"], middling: ["salvage", "glow"], hard: ["glow"] },
   /** Chance of a strange trade with each load once it is uneasy. Certain at 1. */
   strikes: 0.2,
   /** Days with nobody anchored beside it to go from 1 back to 0. */

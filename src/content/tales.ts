@@ -2,6 +2,7 @@
 import { EVENTS, type EventId } from "./events";
 import { STORY_PLACES, type StoryId } from "./story-places";
 import type { Mark, Tale } from "./talk";
+import type { Band } from "./tuning";
 
 export { type Mark, type Outcome, TALE_LEAVES, type Tale, type TaleChoice } from "./talk";
 
@@ -22,10 +23,10 @@ export interface Landmark extends Mark {
  * What the best choice comes to, in coin, after costs and chances: about what a day's gathering in
  * those waters does. Worth going a little out of the way for, once.
  */
-export const LANDMARK_WORTH: Record<LandmarkRing, readonly [number, number]> = {
-  inner: [15, 40],
-  middle: [35, 90],
-  rim: [80, 150],
+export const LANDMARK_WORTH: Record<Band, readonly [number, number]> = {
+  easy: [15, 40],
+  middling: [35, 90],
+  hard: [80, 150],
 };
 
 const LONG = [

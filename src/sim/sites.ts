@@ -5,18 +5,27 @@ import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
-import { DISC, REGIONS, SIGHT, SITES, TICKS_PER_SECOND, UNEASE, WORK } from "../content/tuning";
+import {
+  type Band,
+  DISC,
+  REGIONS,
+  SIGHT,
+  SITES,
+  TICKS_PER_SECOND,
+  UNEASE,
+  WORK,
+} from "../content/tuning";
 import { captainRoom } from "./captains";
 import { fitsOn, roomFor, settleFuel } from "./cargo";
 import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { bonusOf, controlled, regionOf } from "./regions";
+import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
-import { coastRadius, type Island, type Region, type Ring, regionAt, type World } from "./world";
+import { coastRadius, type Island, type Region, regionAt, type World } from "./world";
 
 /** A place to anchor and gather. */
 export interface Site extends Vec {
@@ -37,8 +46,6 @@ export interface Site extends Vec {
   /** One of the home island's own. It never minds being worked, and it holds less. */
   home: boolean;
 }
-
-type OuterRing = Exclude<Ring, "hub">;
 
 /** Draw one, by how likely each is. */
 export function weighted<K extends string>(rng: Rng, chances: Partial<Record<K, number>>): K {
@@ -63,7 +70,7 @@ function fresh(sites: Site[], kind: SiteKind, at: Vec, full: number, place: Plac
 }
 
 /** Whether it holds several times what others do. The more there is, the longer it takes to mind. */
-export const isRich = ({ max }: Pick<Site, "max">): boolean => max >= SITES.rich.stock.middle[0];
+export const isRich = ({ max }: Pick<Site, "max">): boolean => max >= SITES.rich.stock.middling[0];
 
 /** Fill the site at sea nearest to each hazard, so that there is a reason to go there. */
 export function enrich(
@@ -71,12 +78,13 @@ export function enrich(
   { sites, hazards, regions }: Pick<World, "sites" | "hazards" | "regions">,
 ): void {
   for (const hazard of hazards) {
-    const ring = regions[hazard.region]?.ring === "rim" ? "rim" : "middle";
+    const region = regions[hazard.region];
+    const band = region && bandOf(region) === "hard" ? "hard" : "middling";
     const beside = sites
       // Home's own shoal is modest, wherever hazards turn up.
       .filter((s) => s.island === null && s.region === hazard.region && !isRich(s) && !s.home)
       .sort((a, b) => dist(a, hazard) - dist(b, hazard))[0];
-    const [min, max] = SITES.rich.stock[ring];
+    const [min, max] = SITES.rich.stock[band];
     const full = int(rng, min, max);
     // Nobody goes to the edge for fish.
     const kind = next(rng) < 0.5 ? "glow" : "wreck";
@@ -95,12 +103,13 @@ export function layFuel(seed: string, { regions, sites }: Pick<World, "regions" 
   const rng = seedRng(`fuel:${seed}`);
   const { coal, oil } = SITES.fuel;
   for (const site of sites) {
-    const { ring, theme } = regions[site.region] as Region;
-    if (site.home || site.island === null || ring === "hub") continue;
+    const region = regions[site.region] as Region;
+    if (site.home || site.island === null || region.ring === "hub") continue;
+    const band = bandOf(region);
     const roll = next(rng);
-    const black = theme === "rock" ? coal.rock : coal.elsewhere;
-    if (roll < oil[ring]) site.kind = "oil";
-    else if (site.kind === "ore" && roll < oil[ring] + black) site.kind = "coal";
+    const black = region.theme === "rock" ? coal.rock : coal.elsewhere;
+    if (roll < oil[band]) site.kind = "oil";
+    else if (site.kind === "ore" && roll < oil[band] + black) site.kind = "coal";
   }
 }
 
@@ -215,21 +224,21 @@ export function makeSites(seed: string, world: Land): Site[] {
   const widest = Math.max(...world.islands.map((i) => i.reach));
   const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
   for (const region of world.regions) {
-    const { ring } = region;
-    if (ring === "hub") continue;
+    if (region.ring === "hub") continue;
+    const band = bandOf(region);
     for (const island of world.islands) {
       if (island.region !== region.id || island.id === world.home) continue;
       const rng = seedRng(`land:${seed}:${island.id}`);
-      settle(rng, survey, region, ring, island);
+      settle(rng, survey, region, band, island);
     }
-    scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, ring);
+    scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, band);
   }
   settleHome(seedRng(`home:${seed}`), survey);
   return sites;
 }
 
 /** Bring one island up to the number of sites its size calls for, or as near as there is room for. */
-function settle(rng: Rng, survey: Survey, region: Region, ring: OuterRing, island: Island): void {
+function settle(rng: Rng, survey: Survey, region: Region, band: Band, island: Island): void {
   const near = survey.placed.around(island, island.reach + SITES.apart);
   // A small island gets fewer sites so a ship can anchor beside one at a time.
   for (let most = sitesFor(island); most > 0; most--) {
@@ -238,8 +247,8 @@ function settle(rng: Rng, survey: Survey, region: Region, ring: OuterRing, islan
     if (!found || (found.room < SITES.apart && most > 1)) continue;
     const had: SiteKind[] = [];
     for (const spot of found.spots) {
-      const kind = weighted<SiteKind>(rng, chancesIn(region, SITES.onLand[ring], had));
-      const [min, max] = SITES.stock[ring];
+      const kind = weighted<SiteKind>(rng, chancesIn(region, SITES.onLand[band], had));
+      const [min, max] = SITES.stock[band];
       const place = { region: region.id, island: island.id };
       put(survey, fresh(survey.sites, kind, spot, int(rng, min, max), place));
       had.push(kind);
@@ -249,15 +258,15 @@ function settle(rng: Rng, survey: Survey, region: Region, ring: OuterRing, islan
 }
 
 /** A region's sites out at sea. */
-function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): void {
+function scatter(rng: Rng, survey: Survey, region: Region, band: Band): void {
   const { world, sites, placed, land, widest } = survey;
   const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
   const isHome = world.islands.some((i) => i.id === world.home && i.region === region.id);
   for (let got = 0, tries = 0; got < wanted && tries < 200; tries++) {
-    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * SITES.spread[ring]);
+    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * SITES.spread[band]);
     const at = { x: region.x + off.x, y: region.y + off.y };
     if (regionAt(world, at).id !== region.id) continue;
-    if (!openWater(land.around(at, widest + SITES.clear[ring]), at, null, SITES.clear[ring]))
+    if (!openWater(land.around(at, widest + SITES.clear[band]), at, null, SITES.clear[band]))
       continue;
     if (gapTo(at, placed.around(at, SITES.apart)) < SITES.apart) continue;
     // It has shallows of its own, and they are as far from the next region's as its islands' are.
@@ -268,8 +277,8 @@ function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): voi
     const kind =
       isHome && got === 0
         ? SITES.homeWaters
-        : weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[ring]));
-    const [min, max] = SITES.stock[ring];
+        : weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[band]));
+    const [min, max] = SITES.stock[band];
     put(survey, fresh(sites, kind, at, int(rng, min, max), { region: region.id, island: null }));
     got++;
   }
@@ -323,10 +332,10 @@ export function siteById(world: World, id: number): Site {
   return site;
 }
 
-function ringOf(game: Game, site: Site): OuterRing {
-  const ring = game.world.regions[site.region]?.ring;
-  if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
-  return ring;
+function siteBand(game: Game, site: Site): Band {
+  const region = game.world.regions[site.region];
+  if (!region || region.ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
+  return bandOf(region);
 }
 
 /** The nearest site the ship could work if it anchored here. A shut one only if nothing else is. */
@@ -421,12 +430,12 @@ function notice(game: Game, site: Site, unease: number, captain?: Captain): Game
   }
   const local = site.region === regionOf(game, game.home);
   const events: GameEvent[] = [];
-  const ring = ringOf(game, site);
+  const band = siteBand(game, site);
   const before = moodOf(site);
   // The first load after the last warning is always safe, to leave time to act on it.
   const patience = isRich(site)
     ? SITES.rich.patience
-    : UNEASE.patience[ring] * (local ? LOCAL_HARVEST.patience : 1);
+    : UNEASE.patience[band] * (local ? LOCAL_HARVEST.patience : 1);
   const load = unease / patience;
   const fair = site.unease - load >= UNEASE.uneasy;
   // Fractions added up fall a hair short of 1, which would allow one load too many.
@@ -436,19 +445,19 @@ function notice(game: Game, site: Site, unease: number, captain?: Captain): Game
 
   // The best finds come only with loads that risk something.
   if (next(game.rng) < UNEASE.finds[fair ? 2 : before === 0 ? 0 : 1]) {
-    const good = pick(game.rng, UNEASE.rare[ring]);
+    const good = pick(game.rng, UNEASE.rare[band]);
     if (roomToGather(game, good, captain) > 0) {
       ship.hold[good] += 1;
       events.push({ type: "find", good });
     }
   }
-  if (fair && site.kind === "wreck" && next(game.rng) < GADGETS.wreck[ring])
+  if (fair && site.kind === "wreck" && next(game.rng) < GADGETS.wreck[band])
     events.push(...unearth(game));
   const chance = UNEASE.strikes * (local ? LOCAL_HARVEST.strikeChance : 1);
   if (fair && (site.unease >= 1 || next(game.rng) < chance)) {
     if (game.work?.site === site.id && !game.course?.harvest) game.work = null;
     site.shutUntil = game.tick + ticksIn(UNEASE.shut);
-    events.push(...strike(game, ring), { type: "site-shut", site: site.id });
+    events.push(...strike(game, band), { type: "site-shut", site: site.id });
   }
   return events;
 }

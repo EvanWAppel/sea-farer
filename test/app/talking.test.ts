@@ -17,6 +17,7 @@ import { type Game, newGame, obey } from "../../src/sim/game";
 import { landOf } from "../../src/sim/regions";
 import type { Boat } from "../../src/sim/state";
 import { command } from "../helpers/captains";
+import { OLD_BAND } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { gameInPort } from "../helpers/ports";
 
@@ -83,8 +84,8 @@ describe("what is said alongside", () => {
     };
     const { gossip } = MEETING_WORDS;
     for (const ring of ["inner", "middle", "rim"] as const)
-      expect(inRing(ring)).toEqual(new Set(gossip[ring]));
-    expect(inRing("hub")).toEqual(new Set(gossip.inner));
+      expect(inRing(ring)).toEqual(new Set(gossip[OLD_BAND[ring]]));
+    expect(inRing("hub")).toEqual(new Set(gossip.easy));
   });
 
   it("stays the same for as long as the meeting does, whatever changes hands", () => {

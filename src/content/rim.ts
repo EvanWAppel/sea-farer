@@ -1,7 +1,6 @@
 /** What is wrong with the water near the edge, what lives in it, and what was left there. Drafts. */
 import type { Good } from "./goods";
-
-type OuterRing = "inner" | "middle" | "rim";
+import type { Band } from "./tuning";
 
 /** Places in the sea that do something to a ship. They are on the chart from further off than they reach. */
 export const HAZARDS = {
@@ -176,9 +175,9 @@ export const MACHINERY = {
 } as const;
 
 export const RIM_SEA = {
-  /** How many of each there are in a region, from least to most, by ring. */
-  hazards: { inner: [0, 0], middle: [0, 1], rim: [1, 3] },
-  relics: { inner: [0, 0], middle: [0, 1], rim: [1, 1] },
+  /** How many of each there are in a region, from least to most, by band. */
+  hazards: { easy: [0, 0], middling: [0, 1], hard: [1, 3] },
+  relics: { easy: [0, 0], middling: [0, 1], hard: [1, 1] },
   /** Beasts on the planet at once. */
   beasts: 3,
   /** Another one turns up this many times a day, while there is room for it. */
@@ -197,8 +196,8 @@ export const RIM_SEA = {
   /** All of it keeps between these shares of the disc's radius. */
   between: [0.41, 0.88],
 } as const satisfies {
-  hazards: Record<OuterRing, readonly [number, number]>;
-  relics: Record<OuterRing, readonly [number, number]>;
+  hazards: Record<Band, readonly [number, number]>;
+  relics: Record<Band, readonly [number, number]>;
   beasts: number;
   seen: Record<BeastKind, number>;
   [more: string]: unknown;

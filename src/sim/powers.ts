@@ -2,7 +2,7 @@ import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/
 import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { holdsRegion, landOf, outerRing } from "./regions";
+import { holdsRegion, landOf, outerBand, outerRing } from "./regions";
 import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
 import { think } from "./schemes";
@@ -82,7 +82,7 @@ export function seatPowers(
     const near = given ?? (seat ? nearest(seat) : []);
     for (const island of near) {
       free.delete(island);
-      const usual = REALM.strength[outerRing(game, island.region)] * walls;
+      const usual = REALM.strength[outerBand(game, island.region)] * walls;
       const strength = usual * (island === seat ? REALM.seat : range(rng, 0.8, 1.2));
       domains.push({ island: island.id, by: id, strength, since: tick });
     }

@@ -36,6 +36,7 @@ import {
   regionAt,
   type World,
 } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import {
   anchorAt,
   freshGame,
@@ -50,7 +51,7 @@ import {
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
   const real = await original<typeof import("../../src/content/boats")>();
-  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  const boats = { hub: 0, easy: 0, middling: 0, hard: 0 };
   return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
 });
 
@@ -180,7 +181,7 @@ describe("where sites are", () => {
       if (site.home || isRich(site)) continue;
       const ring = regions[site.region]?.ring;
       if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
-      const [least, most] = SITES.stock[ring];
+      const [least, most] = SITES.stock[OLD_BAND[ring]];
       expect(Number.isInteger(site.max)).toBe(true);
       expect(site.max, `${ring} ${site.kind}`).toBeGreaterThanOrEqual(least);
       expect(site.max, `${ring} ${site.kind}`).toBeLessThanOrEqual(most);
@@ -188,7 +189,7 @@ describe("where sites are", () => {
   });
 
   it("hold anything in their ring's range, on land and at sea, and each ring's is higher", () => {
-    const [inner, middle, rim] = [SITES.stock.inner, SITES.stock.middle, SITES.stock.rim];
+    const [inner, middle, rim] = [SITES.stock.easy, SITES.stock.middling, SITES.stock.hard];
     expect(middle[0]).toBeGreaterThan(inner[0]);
     expect(middle[1]).toBeGreaterThan(inner[1]);
     expect(rim[0]).toBeGreaterThan(middle[0]);
@@ -204,7 +205,9 @@ describe("where sites are", () => {
         });
         // Both ends turn up, so it is the whole of that range and no other.
         const where = `${ring} ${land ? "land" : "sea"}`;
-        expect([Math.min(...sizes), Math.max(...sizes)], where).toEqual(SITES.stock[ring]);
+        expect([Math.min(...sizes), Math.max(...sizes)], where).toEqual(
+          SITES.stock[OLD_BAND[ring]],
+        );
       }
   });
 
@@ -418,7 +421,7 @@ describe("home's own sites", () => {
         loads += game.ship.hold[good];
       }
       // Far more than a shoal anywhere else would stand for, and that one would have shut by now.
-      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect(loads).toBeGreaterThan(UNEASE.patience.easy * 2);
       expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
       expect(game.work?.site).toBe(site.id);
       expect(site).toMatchObject({ unease: 0, shutUntil: null });
@@ -444,7 +447,7 @@ describe("home's own sites", () => {
         loads += game.ship.hold[good];
       }
       // Far more than any other site would stand for.
-      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect(loads).toBeGreaterThan(UNEASE.patience.easy * 2);
       expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
       expect(game.work?.site).toBe(site.id);
       expect(site).toMatchObject({ unease: 0, shutUntil: null });
@@ -653,7 +656,7 @@ describe("pushing your luck", () => {
       }
       return { finds: finds / TRIES, strikes: strikes / TRIES };
     };
-    const one = 1 / UNEASE.patience.inner;
+    const one = 1 / UNEASE.patience.easy;
     // The load that brings the last warning, and the safe one after it.
     for (const unease of [UNEASE.uneasy - 0.01, UNEASE.uneasy + one - 0.01]) {
       const safe = load(unease);
@@ -688,7 +691,7 @@ describe("pushing your luck", () => {
         }
         most = Math.max(most, loads);
       }
-      expect(most, ring).toBe(UNEASE.patience[ring]);
+      expect(most, ring).toBe(UNEASE.patience[OLD_BAND[ring]]);
     }
   });
 

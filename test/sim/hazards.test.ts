@@ -8,6 +8,7 @@ import { dist, polar, TAU } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
 import { beamAt, tideAt, weather } from "../../src/sim/rim";
 import { generateWorld, regionAt } from "../../src/sim/world";
+import { OLD_BAND } from "../helpers/difficulty";
 import { addHazard, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { ofType, run } from "../helpers/game";
@@ -35,7 +36,7 @@ describe("where the hazards are", () => {
         .map((l) => islands[l.island]?.region);
       for (const { id, ring } of regions) {
         const count = hazards.filter((h) => h.region === id).length;
-        const [least, most] = ring === "hub" ? [0, 0] : RIM_SEA.hazards[ring];
+        const [least, most] = ring === "hub" ? [0, 0] : RIM_SEA.hazards[OLD_BAND[ring]];
         expect(count).toBeLessThanOrEqual(most);
         // Now and then there is no room for one, but never for none, unless a continent has it all.
         if (!filled.includes(id)) expect(count).toBeGreaterThanOrEqual(Math.min(least, 1));

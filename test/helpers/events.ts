@@ -62,7 +62,9 @@ export function bringAbout(id: EventId): Game {
   // By day or by night, some time after anything it follows from.
   game.tick = ticksIn(40 + (when.night ? 0.8 : 0.2));
   game.nextEvent = game.tick;
-  goTo(game, place, when.rings?.[0]);
+  const band = when.bands?.[0];
+  const ring = band && ({ easy: "inner", middling: "middle", hard: "rim" } as const)[band];
+  goTo(game, place, ring);
   const { ship } = game;
   Object.assign(ship, { kind: "cutter", hands: when.hands?.least ?? 3 });
   if (when.rig) ship.rig = when.rig.most ?? 100;

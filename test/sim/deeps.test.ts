@@ -227,7 +227,7 @@ describe("deliveries", () => {
       const game = newGame(`parcel-${i}`);
       for (let tries = 0; tries < 200 && !game.trades.some((t) => t.to !== null); tries++) {
         game.trades = [];
-        strike(game, "inner");
+        strike(game, "easy");
       }
       const to = game.trades.find((t) => t.to !== null)?.to;
       expect(to).toBeDefined();
@@ -309,7 +309,7 @@ describe("what others tell the player of", () => {
     // Nor is anything delivered to where it can't.
     for (let tries = 0; tries < 200; tries++) {
       game.trades = [];
-      strike(game, "inner");
+      strike(game, "easy");
       for (const { to } of game.trades)
         if (to !== null) expect(canGetTo(game, islandById(game.world, to))).toBe(true);
     }

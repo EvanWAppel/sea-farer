@@ -14,6 +14,7 @@ import {
   type TaleChoice,
 } from "../../src/content/tales";
 import { wayOut } from "../../src/sim/tales";
+import { OLD_BAND } from "../helpers/difficulty";
 
 const landmark = (id: (typeof LANDMARK_IDS)[number]): Landmark => LANDMARKS[id];
 const small = LANDMARK_IDS.filter((id) => !landmark(id).continent);
@@ -64,7 +65,7 @@ describe("the cards", () => {
   });
 
   it.each(LANDMARK_IDS)("%s is worth a detour, and no more", (id) => {
-    const [least, most] = LANDMARK_WORTH[landmark(id).ring];
+    const [least, most] = LANDMARK_WORTH[OLD_BAND[landmark(id).ring]];
     const best = Math.max(
       ...(landmark(id).choices as readonly TaleChoice[]).map((c) => prospects(c).mean),
     );

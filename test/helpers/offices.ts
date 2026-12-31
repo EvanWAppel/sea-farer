@@ -6,7 +6,7 @@ import type { Holding } from "../../src/sim/state";
 import { bareGame, hold, islandsOut, pass } from "./upkeep";
 
 /** Well guarded, and with nothing to eat. */
-const guarded: Partial<Holding> = { garrison: GUARD.inner };
+const guarded: Partial<Holding> = { garrison: GUARD.easy };
 
 /** Too unhappy for about two weeks to send its office anything, and in no danger of revolt. */
 export const idle: Partial<Holding> = {
