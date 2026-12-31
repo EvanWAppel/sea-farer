@@ -115,7 +115,7 @@ small steps, that tends to end where it could have begun. Then a rest, usually l
   brightness dies first), a bell (four tones that don't quite belong together) and a low drone.
 - **Scale by difficulty:** five open notes at home and in the easy seas, seven sadder ones in the middling
   seas, five with a half step in them in the hard ones, and even steps with no home at the hub.
-- **Pace by what is going on:** day; night, slower and mostly bells; danger (the rim, a holed hull,
+- **Pace by what is going on:** day; night, slower and mostly bells; danger (the edge, a holed hull,
   somebody chasing), lower and closer together, with a drone; and a fight, quick and plucked.
 - When that changes, what was playing fades over a few seconds and the next phrase is of the new kind.
 

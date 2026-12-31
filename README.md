@@ -61,7 +61,7 @@ Run `node scripts/releases.ts` to see the current build number. Use full Git his
 The package version stays at the 0.12.0 baseline. Each first-parent commit since
 `746d0e5` adds a patch. Each PR merged to main after PR #18 gets the next minor,
 starting at 0.13.0. A release resets the patch to zero. The save format has a
-number of its own, in `src/sim/save.ts`.
+number of its own, in `src/sim/save-versions.ts`.
 
 GitHub Actions checks the exact merge commit. CI looks up merged PRs by commit
 on the main branch, runs lint, type checks, unit tests and the browser suite, then
