@@ -1,8 +1,9 @@
+import { CROSSINGS } from "../content/crossings";
 import { EDGE_ART } from "../content/depth-art";
 import { EDGE_WORDS } from "../content/text";
 import { type Depth, DISC } from "../content/tuning";
 import { VIEW } from "../content/view";
-import { bandsPast, isWithin, type Outline, watersOf } from "../sim/depths";
+import { bandsPast, crossingAt, isWithin, type Outline, watersOf } from "../sim/depths";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { coastRadius, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
@@ -19,6 +20,7 @@ interface Line {
 
 /** Part of a line where it gets deeper, as it runs with the deep side to its left. */
 export interface Edge {
+  roughness?: number;
   of: Outline;
   /** How deep it is on either side. */
   from: Depth;
@@ -33,6 +35,7 @@ export interface Edge {
 export interface Bands {
   shelves: Line[];
   ocean: Line;
+  outer: Line;
   edges: Edge[];
 }
 
@@ -40,9 +43,9 @@ export interface Bands {
  * With more points to it, on a curve through every one that it has. Between them it strays by much less
  * than there is warning of deep water.
  */
-function rounded({ x, y, coast }: Outline): Outline {
+function rounded({ x, y, coast, reach }: Outline): Outline {
   const n = coast.length;
-  const { points } = EDGE_ART;
+  const points = EDGE_ART.points * Math.ceil(reach / EDGE_ART.radius);
   const at = (i: number) => coast[(i + n) % n] as number;
   const fine = Array.from({ length: n * points }, (_, k) => {
     const i = Math.floor(k / points);
@@ -62,7 +65,11 @@ function pointOn(line: Outline, i: number): Vec {
 }
 
 /** The parts of a line where it gets deeper. `past` says how deep it is past it there, or null if it isn't an edge. */
-function partsOf({ rule, drawn }: Line, from: Depth, past: (at: Vec) => Edge["to"] | null): Edge[] {
+function partsOf(
+  { rule, drawn }: Line,
+  from: Depth,
+  past: (at: Vec) => Edge["to"] | number | null,
+): Edge[] {
   const count = drawn.coast.length;
   const at = (i: number) => pointOn(drawn, i);
   const kinds = Array.from({ length: count }, (_, i) => past(at(i)));
@@ -96,7 +103,8 @@ function partsOf({ rule, drawn }: Line, from: Depth, past: (at: Vec) => Edge["to
   return edges;
 }
 
-function edgeBy(of: Outline, from: Depth, to: Edge["to"], points: Vec[]): Edge {
+function edgeBy(of: Outline, from: Depth, kind: Edge["to"] | number, points: Vec[]): Edge {
+  const to = typeof kind === "number" ? "deep" : kind;
   // Where it changes may be right at a point. Then that comes only once, so that every step has a length.
   const kept = points.filter((p, i) => i === 0 || dist(p, points[i - 1] as Vec) > 0);
   const path = new Path2D();
@@ -110,13 +118,22 @@ function edgeBy(of: Outline, from: Depth, to: Edge["to"], points: Vec[]): Edge {
     } else path.moveTo(p.x, p.y);
     along.push(far);
   }
-  return { of, from, to, points: kept, along, path };
+  return {
+    ...(typeof kind === "number" ? { roughness: kind } : {}),
+    of,
+    from,
+    to,
+    points: kept,
+    along,
+    path,
+  };
 }
 
 /** Where the depths of this planet meet. Shelves that run into each other have one edge round them all. */
 export function bandsOf(world: World): Bands {
-  const { shelves: rules, ocean: rule } = watersOf(world);
+  const { shelves: rules, ocean: rule, outer: outside } = watersOf(world);
   const shelves = rules.map((s): Line => ({ rule: s, drawn: rounded(s) }));
+  const outer = { rule: outside, drawn: rounded(outside) };
   const ocean = { rule, drawn: rounded(rule) };
   /** Whether a place is on any shelf but this one. */
   const isShallow = ({ x, y }: Vec, but?: Line) =>
@@ -125,11 +142,18 @@ export function bandsOf(world: World): Bands {
   const edges = shelves.flatMap((shelf) =>
     partsOf(shelf, "shallow", (at) => {
       if (isOff(at) || isShallow(at, shelf)) return null;
-      return isWithin(ocean.drawn, at.x, at.y) ? "deep" : "ocean";
+      return isWithin(ocean.drawn, at.x, at.y) || !isWithin(outer.drawn, at.x, at.y)
+        ? (crossingAt(world, at, "deep")?.roughness ?? "deep")
+        : "ocean";
     }),
   );
   edges.push(...partsOf(ocean, "deep", (at) => (isOff(at) || isShallow(at) ? null : "ocean")));
-  return { shelves, ocean, edges };
+  for (const edge of partsOf(outer, "deep", (at) =>
+    isOff(at) || isShallow(at) ? null : "ocean",
+  )) {
+    edges.push(edgeBy(outside, "deep", "ocean", edge.points.reverse()));
+  }
+  return { shelves, ocean, outer, edges };
 }
 
 /** Whether a ship of this draft can sail one side of an edge and not the other. */
@@ -137,8 +161,8 @@ export const stops = ({ from, to }: Pick<Edge, "from" | "to">, draft: Depth): bo
   bandsPast(from, draft) === 0 && bandsPast(to, draft) > 0;
 
 /** Whether a place is this near to an edge, or nearer. */
-export const isByEdge = ({ shelves, ocean }: Bands, { x, y }: Vec, near: number): boolean =>
-  [...shelves, ocean].some(({ drawn }) => {
+export const isByEdge = ({ shelves, ocean, outer }: Bands, { x, y }: Vec, near: number): boolean =>
+  [...shelves, ocean, outer].some(({ drawn }) => {
     const off = Math.hypot(x - drawn.x, y - drawn.y);
     if (off > drawn.reach + near) return false;
     return Math.abs(off - coastRadius(drawn, Math.atan2(y - drawn.y, x - drawn.x))) < near;
@@ -153,6 +177,7 @@ const MARGIN = 40;
 
 /** What the sea is to the ship. */
 export interface Hull {
+  fitness?: number;
   draft: Depth;
   /** What it is called in the words along an edge it can't cross. */
   name: string;
@@ -170,13 +195,20 @@ function colourOf(ctx: Ctx, depth: keyof typeof WATER): CanvasGradient {
  * Add all that is inside a line to a shape, no farther out than the rim, so that nobody has to clip it.
  * Or cut it out of the shape, less a strip along the edge, which another colour goes over.
  */
-function shapeOf(path: Path2D, { drawn }: Line, zoom: number, cut: number | null = null): void {
+function shapeOf(
+  path: Path2D,
+  { drawn }: Line,
+  zoom: number,
+  cut: number | null = null,
+  extend = 0,
+): void {
   const count = drawn.coast.length;
+  const inset = cut ?? -extend;
   // Far out, points this close together only take time. The line over them hides what is lost.
   const step = zoom < VIEW.zoom.regions ? EDGE_ART.points / 2 : 1;
   for (let i = 0; i <= count; i += step) {
     const p = pointOn(drawn, cut === null ? i : count - i);
-    const share = cut === null ? 1 : 1 - cut / dist(p, drawn);
+    const share = inset === 0 ? 1 : 1 - inset / dist(p, drawn);
     const [x, y] = [drawn.x + (p.x - drawn.x) * share, drawn.y + (p.y - drawn.y) * share];
     const k = Math.min(1, DISC.radius / Math.hypot(x, y));
     if (i === 0) path.moveTo(x * k, y * k);
@@ -193,7 +225,7 @@ const LAP = 2;
  * another will cover, wherever that is easily told.
  */
 export function drawBands(ctx: Ctx, bands: Bands, camera: Camera, { reached }: Hull): void {
-  const { ocean, edges } = bands;
+  const { ocean, outer, edges } = bands;
   const cut = LAP / camera.zoom;
   const middle = Math.hypot(camera.x, camera.y);
   const reach = Math.hypot(camera.width, camera.height) / 2 / camera.zoom;
@@ -207,15 +239,17 @@ export function drawBands(ctx: Ctx, bands: Bands, camera: Camera, { reached }: H
     ctx.fillStyle = colourOf(ctx, colour);
     ctx.fill(path);
   };
-  // A sea with no edges is one shelf all over, and there is nothing beside it.
-  const hasDepths = edges.length > 0;
-  if (hasDepths && middle + reach > Math.min(...ocean.drawn.coast))
+  if (middle + reach > Math.min(...ocean.drawn.coast) && middle - reach < outer.drawn.reach)
     fill("ocean", (path) => {
-      path.arc(0, 0, DISC.radius, 0, TAU);
+      // Paint the overlap under the deep water. Cutting into the outer
+      // boundary would show the wrong depth on the ocean side of the line.
+      shapeOf(path, outer, camera.zoom, null, cut);
       for (const line of [ocean, ...by("ocean")]) shapeOf(path, line, camera.zoom, cut);
     });
-  if (hasDepths && middle - reach < ocean.drawn.reach)
+  if (middle - reach < ocean.drawn.reach || middle + reach > Math.min(...outer.drawn.coast))
     fill("deep", (path) => {
+      path.arc(0, 0, DISC.radius, 0, TAU);
+      shapeOf(path, outer, camera.zoom, 0);
       shapeOf(path, ocean, camera.zoom);
       for (const line of by("deep")) shapeOf(path, line, camera.zoom, cut);
     });
@@ -241,7 +275,13 @@ export function drawEdges(ctx: Ctx, bands: Bands, camera: Camera, hull: Hull): v
   for (const [i, edge] of bands.edges.entries()) {
     if (!inView(camera, edge.of, edge.of.reach + MARGIN / camera.zoom)) continue;
     const isNear = !reached || reached.has(edge.of);
-    if (isNear && stops(edge, hull.draft)) drawEdge(ctx, edge, i, camera, hull, true);
+    const blocked =
+      edge.roughness !== undefined && hull.fitness !== undefined
+        ? edge.roughness > hull.fitness
+        : edge.of === bands.outer.rule && hull.fitness
+          ? hull.draft !== "ocean"
+          : stops(edge, hull.draft);
+    if (isNear && blocked) drawEdge(ctx, edge, i, camera, hull, true);
     else if (isNear || edge.from !== "shallow") drawEdge(ctx, edge, i, camera, hull, false);
     else drawFaint(ctx, edge, camera);
   }
@@ -341,7 +381,7 @@ function wordsAlong(
   ctx: Ctx,
   edge: Edge,
   camera: Camera,
-  { name }: Hull,
+  { name, fitness }: Hull,
 ): [from: number, to: number][] {
   const { words } = EDGE_ART;
   const px = 1 / camera.zoom;
@@ -361,7 +401,10 @@ function wordsAlong(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.globalAlpha = Math.min(1, words.ink * stronger());
-  const texts = EDGE_WORDS(edge.to, name);
+  const texts =
+    edge.roughness && fitness !== undefined
+      ? CROSSINGS.edge(edge.roughness)
+      : EDGE_WORDS(edge.to, name);
   const taken: [number, number][] = [];
   const gap = 2 ** Math.round(Math.log2(words.apart * px));
   for (let n = 0; (n + 0.5) * gap < all; n++) {

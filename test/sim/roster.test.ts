@@ -148,7 +148,7 @@ describe("flotilla books", () => {
     expect(game.ship.logbook?.port).toBe(a.island);
   });
 
-  it("can initialise legacy saves and rejects corrupt experience, names and ports", () => {
+  it("can initialise missing records and rejects corrupt experience, names and ports", () => {
     const { game: legacy, a, ship } = shipping();
     const old = commission(legacy, a.island);
     delete legacy.flotilla;

@@ -15,6 +15,7 @@ import { dist } from "../../src/sim/geometry";
 import { isTended } from "../../src/sim/offices";
 import { hullsOrdered, roomOn, takenOn } from "../../src/sim/queue";
 import { type Holding, ticksIn } from "../../src/sim/state";
+import { seaOf } from "../helpers/difficulty";
 import { layUp } from "../helpers/fleet";
 import { anchorHome, noPowers, run } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
@@ -51,7 +52,7 @@ describe("after losing a ship", () => {
     const game = seasoned(bareGame());
     for (let i = 0; i < FLEET.home; i++) layUp(game, "skiff");
     for (const good of GOOD_IDS) game.stores[good] = 60;
-    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    for (const id of islandsOut(game, "easy").slice(0, 2)) hold(game, id, { garrison: 6 });
     const me = newLandlord(WANT);
     me.project = newProject(game, me);
     expect(me.project).toMatchObject({ what: "fit" });
@@ -65,7 +66,7 @@ describe("after losing a ship", () => {
   it("doesn't ask for a hull it hasn't the experience for, and isn't refused", () => {
     const game = bareGame();
     for (const good of GOOD_IDS) game.stores[good] = 60;
-    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    for (const id of islandsOut(game, "easy").slice(0, 2)) hold(game, id, { garrison: 6 });
     game.ship.gear = ["muskets", "sails", "hold"];
     const me = newLandlord(WANT);
     me.project = newProject(game, me);
@@ -113,7 +114,9 @@ describe("after losing a ship", () => {
   it("doesn't set out for an island that a skiff can't get back from", () => {
     const { game, me } = settled(1);
     // Across deep water.
-    const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "middle");
+    const far = game.world.islands.find(
+      (i) => seaOf(game.world.regions, i.region).difficulty === 2,
+    );
     hold(game, far?.id as number, { garrison: 6, visited: game.tick - ticksIn(30) });
     const goes = (kind: "skiff" | "sloop") => {
       Object.assign(game.ship, { kind, hands: kind === "skiff" ? 4 : 12 });
@@ -177,7 +180,7 @@ describe("what its queue is already making", () => {
   function wantingFlagship(): { game: Game; me: Landlord } {
     const game = seasoned(bareGame());
     for (const good of GOOD_IDS) game.stores[good] = 60;
-    for (const id of islandsOut(game, "inner").slice(0, 2)) hold(game, id, { garrison: 6 });
+    for (const id of islandsOut(game, "easy").slice(0, 2)) hold(game, id, { garrison: 6 });
     game.ship.gear = ["muskets", "sails", "hold"];
     return { game, me: newLandlord(WANT) };
   }
@@ -234,7 +237,7 @@ describe("what its queue is already making", () => {
 
   it("is counted: no second ship for a captain while one is on a queue", () => {
     const game = seasoned(bareGame());
-    for (const id of islandsOut(game, "inner").slice(0, 3)) hold(game, id);
+    for (const id of islandsOut(game, "easy").slice(0, 3)) hold(game, id);
     for (const good of GOOD_IDS) game.stores[good] = 60;
     anchorHome(game);
     expect(layDown(game, 1)).toEqual({ type: "build-ship", hull: "skiff" });
@@ -307,10 +310,9 @@ describe("a spare ship", () => {
   });
 
   it("isn't for a captain, who still gets something small", () => {
-    const { game } = gameInPort();
+    const { game, port } = gameInPort();
     game.coin = 900;
-    for (const id of islandsOut(game, "inner").slice(0, 3)) hold(game, id);
-    const port = game.world.ports[0] as (typeof game.world.ports)[number];
+    for (const id of islandsOut(game, "easy").slice(0, 3)) hold(game, id);
     port.bridge = {
       captain: { name: "Ines Marl", habit: "early" },
       until: game.tick + ticksIn(5),
@@ -322,7 +324,7 @@ describe("a spare ship", () => {
     expect(takeOn(game, 1)).toEqual({ type: "hire-captain", which: 1 });
 
     const other = bareGame();
-    for (const id of islandsOut(other, "inner").slice(0, 3)) hold(other, id);
+    for (const id of islandsOut(other, "easy").slice(0, 3)) hold(other, id);
     layUp(other, FLAGSHIP);
     for (const good of GOOD_IDS) other.stores[good] = 60;
     anchorHome(other);

@@ -451,7 +451,7 @@ test.describe("measured", () => {
       const heard = await page.evaluate(async (temper) => {
         const from = "/test/helpers/studio.ts";
         const studio = (await import(from)) as typeof import("../test/helpers/studio");
-        return studio.measure(await studio.recordMusic({ mode: "rim", temper }, 30));
+        return studio.measure(await studio.recordMusic({ mode: "hard", temper }, 30));
       }, temper);
       isClean(heard, temper);
       expect(heard.loudest).toBeGreaterThan(-36);
@@ -517,7 +517,7 @@ test.describe("measured", () => {
         const player = band.makeMusician(desk, chance);
         const ctx = desk.ctx as OfflineAudioContext;
         const look = (at: number) => {
-          player.look({ mode: "middle", temper: at < turns ? "danger" : "fight" });
+          player.look({ mode: "middling", temper: at < turns ? "danger" : "fight" });
           const then = at + 0.2;
           if (then >= 24) return;
           ctx.suspend(then).then(() => {

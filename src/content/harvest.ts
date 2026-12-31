@@ -1,4 +1,4 @@
-/** Harvesting in the Reasonable Sea. Tune against the ordinary ring values. */
+/** Harvesting in the Reasonable Sea. Tune against the ordinary band values. */
 export const LOCAL_HARVEST = { patience: 2, strikeChance: 0.5 } as const;
 export const SAFE_HARVEST = "Safe";
 

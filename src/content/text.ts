@@ -20,7 +20,7 @@ export const TITLE = {
   drive: "What drives your boat",
   /** A line on each. There is more about them on the ship's page. */
   drives: {
-    sail: "Free. Fast downwind, useless into it.",
+    sail: "Free. Always downwind in the Reasonable Sea.",
     steam: "Any wind will do. Burns coal or timber.",
     solar: "Any wind will do, and free. Slow after dark.",
   },
@@ -32,10 +32,10 @@ export const TITLE = {
 
 /** What the chart shows, for anybody who can't see it. Courses are as on the compass. */
 export const AROUND = {
-  chart: (all: readonly string[]) => `The chart. ${all.join(". ")}.`,
-  at: (name: string, course: number, lengths: number) =>
-    `${name} at ${course}°, ${lengths === 0 ? "alongside" : `${lengths} ${lengths === 1 ? "length" : "lengths"} off`}`,
-  nothing: "Nothing but sea that anybody has written down",
+  chart: (all: readonly string[]) => `The chart. ${all.join(" ")}`,
+  at: (name: string, course: number, lengths: number, needs: string | null) =>
+    `${name} at ${course}°, ${lengths === 0 ? "alongside" : `${lengths} ${lengths === 1 ? "length" : "lengths"} off`}.${needs ? ` ${needs}` : ""}`,
+  nothing: "Nothing but sea that anybody has written down.",
 };
 /** Whatever is said beside a list, about the one that is picked. */
 export const DETAILS = "About the one picked";
@@ -348,6 +348,7 @@ export const NOTICE = {
     near:
       "The rim is close, and past here the current wins. Anchor now and be sure of it, or turn back " +
       "at once if you trust the boat.",
+    turn: "The anchor won't hold. Turn back now while the ship still can.",
     last: "Anchor now. In a moment there will be nothing down there to hold, and nobody up here to ask.",
     stuck:
       "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
@@ -366,7 +367,7 @@ export const NOTICE = {
       "nearest shallows. “She's built for puddles,” somebody says, bailing like a bastard.",
     left: "The ship can stand this water. The hull has stopped wearing. Nobody will admit to praying.",
     foundered: (place: string) =>
-      "The water was too deep for the ship, and it came apart. It took the cargo with it, and the good " +
+      "The ship came apart in water it couldn't handle. It took the cargo with it, and the good " +
       `bucket. You wash up at ${place}, in a different boat. The stores at home are as you left them.`,
   },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
@@ -433,6 +434,7 @@ export const REFUSED = {
   engaged: "You are in the middle of something.",
   "too-far": "They're too far off to hear you. Yell all you like.",
   "slow-hail": "Slow to half ahead to hail. Full-ahead hails unlock at level 3.",
+  "home-border": "Hostile ships won't answer a hail across the border of the Reasonable Sea.",
   shy: "They've seen you already, and once was plenty.",
   unarmed: "You'd need a weapon for that, or one hell of a story.",
   "not-now": "That can't be done now.",
@@ -457,7 +459,7 @@ export const REFUSED = {
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
   "too-deep":
-    "Not in water too deep for the ship. It comes apart faster than anybody can nail it. Get to the shallows.",
+    "This water is wearing the hull. It comes apart faster than anybody can nail it. Get to the shallows.",
   ...QUEUE_BARS,
   chosen: PERK_BARS.perk.chosen,
   "not-a-test": TEST_WORDS.notATest,
@@ -474,7 +476,7 @@ export const STOW_BARS = {
 
 /** Surveyors' notes, written on the chart among the depths. Stranger toward the rim. */
 export const SURVEY = {
-  inner: [
+  easy: [
     "mud",
     "fine sand",
     "good holding",
@@ -484,7 +486,7 @@ export const SURVEY = {
     "mostly water",
     "please initial",
   ],
-  middle: [
+  middling: [
     "warm here",
     "deeper than yesterday",
     "it hums",
@@ -493,7 +495,7 @@ export const SURVEY = {
     "do not measure at night",
     "was an island",
   ],
-  rim: [
+  hard: [
     "bottom declined",
     "it measured us",
     "line came back knotted",

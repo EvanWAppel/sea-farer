@@ -1,5 +1,12 @@
 import { describe, expect, it } from "vitest";
-import { ALL_KEYS, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
+import {
+  ALL_KEYS,
+  chaptersOf,
+  known,
+  lessonDue,
+  type Screen,
+  Teacher,
+} from "../../src/app/lessons";
 import { CLAIM, COMFORT } from "../../src/content/holdings";
 import {
   LESSON_IDS,
@@ -9,8 +16,10 @@ import {
   TEACHING,
 } from "../../src/content/lessons";
 import { ACTIONS } from "../../src/content/settings-words";
+import { DISC } from "../../src/content/tuning";
 import { xpFor } from "../../src/sim/experience";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
+import { windOver } from "../../src/sim/handling";
 import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
 import { islandById } from "../../src/sim/world";
@@ -42,6 +51,13 @@ function under(heading = 0): Game {
   const game = calmWind(openSea(gameAt({ x: 0, y: -2000 }, heading)));
   game.ship.sail = 2;
   return game;
+}
+
+// Head back across the shelf, so there is no depth warning ahead of the lesson.
+function acrossShelf(game: Game) {
+  const sea = game.world.regions[game.region];
+  if (!sea) throw Error("no home sea");
+  game.ship.heading = Math.atan2(sea.y - game.ship.y, sea.x - game.ship.x);
 }
 
 const armed = (game: Game): Game => {
@@ -88,13 +104,25 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["captains", islands(3), (g) => g.holdings.pop()],
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
   ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
-  ["depths", pastEdge(-700), (g) => (g.world.depths = false)],
-  ["edge", outThere(), (g) => (g.region = 1)],
+  ["depths", pastEdge(-700), (g) => (g.ship.heading += Math.PI)],
+  ["edge", gameAt({ x: 0, y: -DISC.radius + 2600 }), (g) => (g.ship.y += 4000)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],
   ["hazards", withHazard(), (g) => (g.world.hazards = [])],
   ["hub", hubGame(), (g) => (g.hub.stage = "sealed")],
 ];
+
+it("teaches the edge on approach in every rim sea, including home", () => {
+  const g = outThere();
+  for (const sea of g.world.regions.filter((r) => r.ring === "rim")) {
+    g.region = sea.id;
+    Object.assign(g.ship, { x: sea.x, y: sea.y });
+    expect(dueAlone(g, "edge")).toBeNull();
+    const scale = (DISC.radius - 2600) / Math.hypot(sea.x, sea.y);
+    Object.assign(g.ship, { x: sea.x * scale, y: sea.y * scale });
+    expect(dueAlone(g, "edge")).toBe("edge");
+  }
+});
 
 function steaming(coal: number): Game {
   const game = under();
@@ -181,12 +209,36 @@ function withHazard(): Game {
 }
 
 describe("which lesson is due at sea", () => {
+  it("saves the wind lesson for a headwind outside home, even in an armed cutter", () => {
+    const game = armed(embark("first headwind"));
+    Object.assign(game.ship, { kind: "cutter", anchored: false, sail: 2 });
+    expect(known(game, SEA)).not.toContain("wind");
+    expect(dueAlone(game, "wind")).toBeNull();
+    const start = { x: game.ship.x, y: game.ship.y, region: game.region };
+    const next = game.world.regions.find((r) => r.difficulty === 1);
+    if (!next) throw Error("missing next sea");
+    game.region = next.id;
+    Object.assign(game.ship, { x: next.x, y: next.y });
+    game.ship.heading = windOver(game, game.ship).to + Math.PI;
+    expect(dueAlone(game, "wind")).toBe("wind");
+    const teacher = new Teacher(0);
+    const first = TEACHING.first * 1000;
+    game.taught = LESSON_IDS.filter((id) => id !== "wind");
+    expect(teacher.look(game, SEA, first)).toBe("wind");
+    game.ship.heading -= Math.PI;
+    expect(dueAlone(game, "wind")).toBeNull();
+    Object.assign(game.ship, { x: start.x, y: start.y });
+    game.region = start.region;
+    expect(teacher.look(game, SEA, first + 1000)).toBeNull();
+  });
+
   it("begins with sailing, whatever else there is", () => {
     expect(lessonDue(newGame("green"), SEA)).toBe("sail");
   });
 
   it("is what to do, once the ship is under way", () => {
     const game = newGame("green");
+    acrossShelf(game);
     game.taught = ["sail"];
     expect(lessonDue(game, SEA)).toBeNull();
     Object.assign(game.ship, { anchored: false, sail: 1 });
@@ -325,6 +377,26 @@ describe("giving them", () => {
   const first = TEACHING.first * S;
   const rest = TEACHING.rest * S;
 
+  it("leaves the pirate warning outside the Reasonable Sea even with the pirate in sight", () => {
+    const game = armed(embark("border"));
+    const home = game.world.regions[game.region];
+    const next = game.world.regions.find((r) => r.difficulty === 1);
+    if (!home || !next) throw Error("missing neighbours");
+    const border = { x: (home.x + next.x) / 2, y: (home.y + next.y) / 2 };
+    addBoat(game, "pirate", { ...border, y: border.y + 100 });
+    game.taught = LESSON_IDS.filter((id) => id !== "pirates");
+    const teacher = new Teacher(0);
+    Object.assign(game.ship, border, { y: border.y - 10 });
+    expect(teacher.look(game, SEA, first)).toBeNull();
+    game.ship.y += 20;
+    game.region = next.id;
+    expect(teacher.look(game, SEA, first + S)).toBe("pirates");
+    game.ship.y -= 20;
+    game.region = home.id;
+    expect(teacher.look(game, SEA, first + 2 * S)).toBeNull();
+    expect(game.taught).not.toContain("pirates");
+  });
+
   it("waits a moment, shows one, and keeps it up until it is put away", () => {
     const game = newGame("green");
     const teacher = new Teacher(0);
@@ -338,6 +410,7 @@ describe("giving them", () => {
     expect(rest).toBeGreaterThanOrEqual(30 * S);
     const game = newGame("green");
     Object.assign(game.ship, { anchored: false, sail: 1 });
+    acrossShelf(game);
     const teacher = new Teacher(0);
     teacher.look(game, SEA, first);
     game.taught = ["sail"];
@@ -446,6 +519,13 @@ describe("the keys in a lesson", () => {
 });
 
 describe("the lessons themselves", () => {
+  it("puts the first crossing and the dangers beyond home in Help", () => {
+    expect(LESSONS.depths.text).toMatch(/cutter.*skiff.*engine/i);
+    expect(LESSONS.guards.text).not.toMatch(/near the middle|at the rim/);
+    for (const id of ["goal", "boarding", "storms"] as const)
+      expect(LESSONS[id].text).toMatch(/voyage|away from home|beyond|outside/i);
+  });
+
   it.each(LESSON_IDS)("%s is a title and one to three sentences", (id) => {
     const { title, text }: Lesson = LESSONS[id];
     expect(title.length).toBeLessThan(32);

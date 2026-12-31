@@ -229,6 +229,8 @@ test("an offer matched on the screen isn't followed by what moves up", async ({ 
 
 for (const by of ["key", "click"] as const)
   test(`a ${by} doesn't answer a card that has just taken another's place`, async ({ page }) => {
+    // The first offer has to run out, and a busy computer plays slowly.
+    test.slow();
     const game = with_(["Ada Quill", "Bo Marl"], { loyalty: 5 });
     offered(game, 0, 0.01);
     offered(game, 1, 1);

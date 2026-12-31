@@ -5,15 +5,21 @@ import { type Island, islandById } from "../../src/sim/world";
 import { anchorBy, freshGame } from "./game";
 import { hold as holdAny } from "./upkeep";
 
-/** Islands nobody has a harbour on, outside the hub, nearest the start of the list first. */
+/** Islands nobody has a harbour on, outside the hub, easiest first. */
 export function emptyIslands(game: Game): Island[] {
   const { world, home } = game;
-  return world.islands.filter(
-    (i) =>
-      i.id !== home &&
-      world.regions[i.region]?.ring !== "hub" &&
-      !world.ports.some((p) => p.island === i.id),
-  );
+  return world.islands
+    .filter(
+      (i) =>
+        i.id !== home &&
+        world.regions[i.region]?.ring !== "hub" &&
+        !game.domains.some((d) => d.island === i.id) &&
+        !world.ports.some((p) => p.island === i.id),
+    )
+    .sort(
+      (a, b) =>
+        (world.regions[a.region]?.difficulty ?? 0) - (world.regions[b.region]?.difficulty ?? 0),
+    );
 }
 
 /** Make an island the player's, as an outpost with one hand and nothing in it. */

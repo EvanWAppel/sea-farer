@@ -38,7 +38,7 @@ export const DRIVES = {
   sail: {
     name: "Sail",
     about:
-      "Costs nothing to run. Fastest with the wind behind, slow across it, and useless straight into it.",
+      "Costs nothing to run. The wind’s always behind you in the Reasonable Sea. Elsewhere you’re slow across it and useless straight into it.",
     pace: null,
     burns: null,
     mends: "canvas",
@@ -67,7 +67,8 @@ export const DRIVES = {
   },
   diesel: {
     name: "Diesel",
-    about: "Faster than steam, by day and by night. Burns oil, which only ports far out will sell.",
+    about:
+      "Faster than steam, by day and by night. Burns oil, which only ports in harder waters sell.",
     pace: 0.88,
     burns: { lasts: 70, fuels: [{ good: "oil", worth: 1 }] },
     mends: "metal",

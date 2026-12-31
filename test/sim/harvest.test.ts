@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { UNEASE } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
 import type { Game } from "../../src/sim/game";
-import { outerRing } from "../../src/sim/regions";
+import { outerBand } from "../../src/sim/regions";
 import { moodOf, passSites, type Site, work } from "../../src/sim/sites";
 import { coalPort } from "../helpers/coal-port";
 import { homeSite } from "../helpers/game";
@@ -66,7 +66,7 @@ it("halves the chance of a strike on a risky load in home waters", () => {
 it("leaves harvesting in other regions unchanged, even on a calm claim", () => {
   const { game, seam } = coalPort(true);
   load(game, seam);
-  expect(seam.unease).toBeCloseTo(1 / UNEASE.patience[outerRing(game, seam.region)]);
+  expect(seam.unease).toBeCloseTo(1 / UNEASE.patience[outerBand(game, seam.region)]);
 });
 
 it("a claim does not shelter the open sea and rich sites retain their longer patience", () => {

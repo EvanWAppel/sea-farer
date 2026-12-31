@@ -146,7 +146,7 @@ describe("what is said about a captain", () => {
     const [a = 0] = islands;
     const supply = { kind: "supply", from: game.home, to: a } as const;
     const captain = commission(game, game.home, { order: supply, called: "Late Ledger" });
-    const name = officialName(game, a);
+    const name = officialName(game, a).replace(/^The /, "the ");
     expect(captainReport(game, captain)).toMatchObject({
       ship: "Late Ledger, a sloop",
       where: "At home",
@@ -353,9 +353,10 @@ describe("a supply run", () => {
     expect(there?.lacks).toMatch(/^Short of \d+ provisions$/);
     expect(there?.food).toMatch(/^Food for /);
     const days = Number(sailDays(game, captain, b, game.home).toFixed(1));
-    expect(there?.far).toBe(`${days} days away`);
+    const duration = days === 1 ? "1 day" : `${days} days`;
+    expect(there?.far).toBe(`${duration} away`);
     expect(runWords(game, captain, run)).toMatchObject({ can: true, warns: null });
-    expect(runWords(game, captain, run).says).toContain(`${days} days each way`);
+    expect(runWords(game, captain, run).says).toContain(`${duration} each way`);
   });
 
   it("warns when there is no food to load", () => {
@@ -398,7 +399,7 @@ describe("other orders", () => {
 
   it("suggest a patrol where nobody is on one first, and then where most is held", () => {
     const game = neighbours(0);
-    const at = (ring: "inner" | "rim", n: number) => {
+    const at = (ring: "easy" | "hard", n: number) => {
       const [first = 0] = islandsOut(game, ring);
       const region = regionOf(game, first);
       const ids = game.world.islands.filter((i) => i.region === region).map((i) => i.id);
@@ -406,7 +407,7 @@ describe("other orders", () => {
       for (const id of islands) hold(game, id, { garrison: 1 });
       return { region, island: islands[0] as number };
     };
-    const [few, many] = [at("inner", 1), at("rim", 2)];
+    const [few, many] = [at("easy", 1), at("hard", 2)];
     const captain = commission(game, game.home);
     const regions = () => patrolsFor(game, captain).map((p) => p.region);
     expect(regions()).toEqual([many.region, few.region]);
@@ -568,8 +569,12 @@ describe("an island with captains", () => {
     const { game, a, b, holding } = withCaptains();
     const order = { kind: "supply", from: b, to: a } as const;
     const captain = commission(game, b, { name: "Ada Quill", order });
-    expect(callersAt(game, a)).toEqual([`Ada Quill brings supplies from ${officialName(game, b)}`]);
-    expect(callersAt(game, b)).toEqual([`Ada Quill loads here for ${officialName(game, a)}`]);
+    expect(callersAt(game, a)).toEqual([
+      `Ada Quill brings supplies from ${officialName(game, b).replace(/^The /, "the ")}`,
+    ]);
+    expect(callersAt(game, b)).toEqual([
+      `Ada Quill loads here for ${officialName(game, a).replace(/^The /, "the ")}`,
+    ]);
     const leg = { from: b, left: game.tick, lands: game.tick + ticksIn(1) };
     Object.assign(captain, { island: a, leg });
     expect(callersAt(game, a)[0]).toContain("next in 1 day");

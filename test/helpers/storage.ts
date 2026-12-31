@@ -1,3 +1,14 @@
+import type { Game } from "../../src/sim/game";
+import { writeSave } from "../../src/sim/save";
+
+/** The version still open in stable, with trailing whitespace to catch any rewrite. */
+export function stableSave(game: Game): string {
+  const file = JSON.parse(writeSave(game, 999, "stable"));
+  file.version = 22;
+  file.game.world.depths = true;
+  return `${JSON.stringify(file)}\n`;
+}
+
 /** The browser's storage, with as much room as it is given, counted in characters. */
 export class FakeStorage {
   readonly kept = new Map<string, string>();

@@ -8,6 +8,7 @@ import type { Game, GameEvent } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { inPort } from "../sim/port";
+import { bandOrHub } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import { beamAt, type Hazard, tideAt } from "../sim/rim";
 import { siteById } from "../sim/sites";
@@ -388,8 +389,8 @@ const HAZARD_BEDS: Record<HazardKind, (hazard: Hazard, near: number, game: Game)
 /** The sea leaving over the edge, as a share of the fastest it goes anywhere. */
 function pullAt(game: Game): number {
   const { x, y } = currentAt(game.world, game.ship);
-  const most = (CURRENT.base + CURRENT.rim) * Math.hypot(1, CURRENT.swirl);
-  return share((Math.hypot(x, y) * currentShare(game, game.ship)) / most);
+  const fall = Math.max(0, Math.hypot(x, y) - CURRENT.base);
+  return share((fall * currentShare(game, game.ship)) / CURRENT.rim);
 }
 
 /** How the sea sounds from here. */
@@ -428,7 +429,8 @@ export interface Mood {
 }
 
 export function moodOf({ game, scene, adrift }: Session): Mood {
-  const mode = game.world.regions[game.region]?.ring ?? "inner";
+  const region = game.world.regions[game.region];
+  const mode = region ? bandOrHub(region) : "easy";
   const inDanger =
     adrift !== null || game.ship.hull < HULL.holed || game.boats.some((b) => b.mood === "chasing");
   const temper = scene ? "fight" : inDanger ? "danger" : isNight(game) ? "night" : "day";

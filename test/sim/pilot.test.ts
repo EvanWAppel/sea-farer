@@ -1,8 +1,9 @@
 import { describe, expect, it } from "vitest";
 import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { MARKS } from "../../src/content/tales";
-import { DISC, NO_SAIL, TICKS_PER_SECOND } from "../../src/content/tuning";
-import { windAt } from "../../src/sim/fields";
+import { DISC, NO_SAIL, PILOT, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { depthAt, draftOf, watersOf } from "../../src/sim/depths";
+import { currentAt, windAt } from "../../src/sim/fields";
 import type { Game } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
 import { handlingFor } from "../../src/sim/handling";
@@ -41,8 +42,14 @@ describe("the pilot", () => {
 
   it.each([...Array(12).keys()])("goes around islands instead of into them: voyage %d", (i) => {
     const game = gameAt({ x: 0, y: 0 }, 0, `pilot-${i}`);
-    const from = game.world.regions[1 + (i % 5)] as Vec;
-    const to = game.world.regions[1 + ((i + 2) % 5)] as Vec;
+    game.quiet = 1e8;
+    expect.soft(game.world.hazards.length).toBeGreaterThan(0);
+    expect(game.world.relics.length).toBeGreaterThan(0);
+    game.ship.hold.provisions = 100;
+    const inner = game.world.regions.filter((r) => r.ring === "inner");
+    const from = inner[i % inner.length];
+    const to = inner[(i + 1) % inner.length];
+    if (!from || !to) throw Error("no inner seas");
     const clear = (at: Vec) => {
       const spot = { ...at };
       while (game.world.islands.some((o) => dist(o, spot) < o.reach + 150)) spot.x += 100;
@@ -50,7 +57,7 @@ describe("the pilot", () => {
     };
     // Between two clusters there is deep water.
     Object.assign(game.ship, clear(from), { kind: "sloop", hands: HULLS.sloop.maxHands });
-    const { seconds, hits } = voyage(game, clear(to), 600);
+    const { seconds, hits } = voyage(game, clear(to), 1200);
     expect(seconds).not.toBeNull();
     // Through two clusters one voyage in twenty touches something, once.
     expect(hits).toBeLessThanOrEqual(1);
@@ -90,7 +97,7 @@ function cross(game: Game, land: Island, angle: number, i: number): Crossing | n
   };
   const [from, to] = [off(angle), off(angle + Math.PI)];
   // Not where nobody could sail: too near the rim, or on top of a neighbour.
-  if ([from, to].some((p) => Math.hypot(p.x, p.y) > DISC.radius * 0.8)) return null;
+  if ([from, to].some((p) => Math.hypot(p.x, p.y) > DISC.radius - 3360)) return null;
   const isTaken = (p: Vec) => world.islands.some((k) => k !== land && dist(k, p) < k.reach + 60);
   if (isTaken(from) || isTaken(to)) return null;
 
@@ -170,6 +177,30 @@ const between = (heading: number) => {
 };
 
 describe("the pilot, setting off round a continent", () => {
+  it("clears the side once the way opens", () => {
+    const { to, ...rest } = between(0);
+    const sailor = { ...rest, time: 0, leads: false, draft: "ocean" as const };
+    courseTo(sailor, to);
+    expect(sailor.ship.rounding).toBeDefined();
+    courseTo(sailor, { x: sailor.ship.x - 500, y: sailor.ship.y });
+    expect(sailor.ship.rounding).toBeUndefined();
+  });
+
+  it("reconsiders a side for a new destination but holds it in a close chase", () => {
+    const { to, ...rest } = between(0);
+    const sailor = { ...rest, time: 0, leads: false, draft: "ocean" as const };
+    const island = sailor.world.islands[0] as Island;
+    const chase = (angle: number) => {
+      const offset = polar(angle, dist(to, island));
+      courseTo(sailor, { x: island.x + offset.x, y: island.y + offset.y });
+      return sailor.ship.rounding?.side;
+    };
+    const side = chase(0.85);
+    expect(side).toBe(-1);
+    for (const angle of [0.08, -0.08, 0.04, -0.04]) expect(chase(angle)).toBe(side);
+    expect(chase(-0.85)).toBe(1);
+  });
+
   it("keeps to the side it is already going, rather than change its mind with the wind", () => {
     for (const nudge of [-0.05, 0, 0.05])
       for (const side of [1, -1]) {
@@ -254,18 +285,83 @@ describe("the pilot, with a continent about but not in the way", () => {
 
 describe("the point of no return", () => {
   const at = (share: number, wind: number) => {
-    const game = openSea(gameAt({ x: DISC.radius * share, y: 0 }));
+    const game = openSea(gameAt({ x: DISC.radius - 16800 * (1 - share), y: 0 }));
     // Undo the swing at this spot, so the wind here blows exactly this way.
     const here = calmWind(game).world.wind;
     here.heading = wind - windAt(here, game.ship, 0).to;
     return game;
   };
 
+  it("drops a short approach that would end in a pull stronger than the engine", () => {
+    const { ship, world } = openSea(gameAt({ x: DISC.radius - 2300, y: 0 }, 0));
+    const speed = 20;
+    const how = { ...handlingFor(ship, false), speed: 0, thrust: speed / HULLS[ship.kind].speed };
+    const to = { x: DISC.radius - 2050, y: 0 };
+    const current = currentAt(world, ship);
+    const pullAfter = (heading: number) => {
+      const x = ship.x + PILOT.turnAway * (current.x + speed * Math.cos(heading));
+      const y = ship.y + PILOT.turnAway * (current.y + speed * Math.sin(heading));
+      const pull = currentAt(world, { x, y });
+      return (x * pull.x + y * pull.y) / Math.hypot(x, y);
+    };
+    expect(current.x).toBeLessThan(speed);
+    expect(pullAfter(0)).toBeGreaterThan(speed);
+    const heading = courseTo({ world, ship, how, time: 0, leads: false, draft: "ocean" }, to);
+    expect(pullAfter(heading)).toBeLessThan(speed);
+  });
+
+  it.each(HULL_IDS)("turns a %s away in time even if the destination is over the edge", (kind) => {
+    const { ship, world } = openSea(gameAt({ x: DISC.radius - 3600, y: 0 }, 0));
+    Object.assign(ship, { kind, hands: HULLS[kind].maxHands, speed: HULLS[kind].speed });
+    const how = handlingFor(ship, false);
+    for (let tick = 0; tick < S * 60; tick++) {
+      const time = tick / S;
+      if (tick % 5 === 0)
+        Object.assign(
+          ship,
+          steerFor(
+            { ship, world, how, time, leads: false, draft: draftOf(ship) },
+            { x: DISC.radius, y: 0 },
+          ),
+        );
+      sail(ship, world, time, how);
+      expect(Math.hypot(ship.x, ship.y)).toBeLessThan(DISC.radius - 1600);
+    }
+  });
+
+  it("sails a stranded sloop back out on the rim side", () => {
+    const { ship, world } = roundGame(3);
+    const limit = watersOf(world).outer.reach;
+    Object.assign(ship, {
+      x: limit - 100,
+      y: 0,
+      heading: Math.PI,
+      kind: "sloop",
+      hands: HULLS.sloop.minHands,
+    });
+    const how = handlingFor(ship, false);
+    expect(depthAt(world, ship)).toBe("ocean");
+    for (let tick = 0; tick < S * 60 && depthAt(world, ship) === "ocean"; tick++) {
+      const time = tick / S;
+      if (tick % 5 === 0)
+        Object.assign(
+          ship,
+          steerFor(
+            { ship, world, how, time, leads: false, draft: draftOf(ship) },
+            { x: 0, y: -45000 },
+          ),
+        );
+      sail(ship, world, time, how);
+    }
+    expect(Math.hypot(ship.x, ship.y)).toBeGreaterThan(limit);
+    expect(depthAt(world, ship)).toBe("deep");
+  });
+
   it("depends on the wind as well as the place", () => {
     const [homeward, outward] = [Math.PI, 0];
     expect(canReturn(at(0.3, outward))).toBe(true);
-    expect(canReturn(at(0.86, homeward))).toBe(true);
-    expect(canReturn(at(0.86, outward))).toBe(false);
+    expect(canReturn(at(0.9, homeward))).toBe(true);
+    expect(canReturn(at(0.9, outward))).toBe(false);
     expect(canReturn(at(0.99, homeward))).toBe(false);
   });
 

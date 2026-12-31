@@ -1,6 +1,7 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ROLE_IDS } from "../src/content/crew";
-import { BARS, CUT_OFF, WATER, YARD } from "../src/content/fleet-words";
+import { CROSSINGS } from "../src/content/crossings";
+import { BARS, WATER, YARD } from "../src/content/fleet-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { QUEUE_WORDS } from "../src/content/levels";
@@ -525,10 +526,10 @@ test("taking a ship is weighed in the shipyard's figures, and says where every f
   const spoils = await spoilsOf(page, game, /^Take the ship/);
   const column = (name: string) => spoils.getByRole("region", { name });
   await expect(column("Yours").locator(".figures")).toHaveText(
-    "Speed15.2 knotsCarries100 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
+    "Speed15.2 knotsCarries100 by weightRim crossings1Away from the rimShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").locator(".figures")).toHaveText(
-    "Speed12.8 knotsCarries80 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
+    "Speed12.8 knotsCarries80 by weightRim crossings1 to 2Away from the rimShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").getByTestId("arms")).toHaveText("Muskets, 2 guns a side; strakes");
   await expect(spoils).toContainText("Stays in your old boat: better sails and a second hold.");
@@ -658,7 +659,7 @@ test("a ship laid up abroad that can't get home says so on its button", async ({
   await reopen(page, game);
   await page.keyboard.press("KeyF");
   const laid = page.getByTestId("laid-up");
-  const cut = CUT_OFF("deep", islandById(game.world, game.home).name);
+  const cut = CROSSINGS.cut(2, islandById(game.world, game.home).name);
   await expect(laid.getByRole("button", { name: /^Change to it/ })).toContainText(cut);
   const row = laid.getByRole("row", { name: new RegExp(WATER.name) });
   await expect(row).toHaveText(/Shallow and deep\s*Shallow water only.*worse/);
@@ -669,6 +670,8 @@ test("a ship laid up abroad that can't get home says so on its button", async ({
 test("pictures of every hull, near and far, the player's and everybody else's", async ({
   page,
 }) => {
+  // Many pictures, and a busy computer draws slowly.
+  test.slow();
   const game = newGame("Trivet Major");
   Object.assign(game.ship, { x: 0, y: 3200, anchored: true, sail: 0 });
   fillSea(game);

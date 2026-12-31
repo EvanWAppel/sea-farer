@@ -45,6 +45,8 @@ export const EDGE_ART = {
   clear: 26,
   /** How many points each line is drawn by, between two that the rules have. */
   points: 6,
+  /** Radius covered by each set of points, in world units. */
+  radius: 9000,
   words: {
     size: 14,
     ink: 0.95,

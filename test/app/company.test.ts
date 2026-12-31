@@ -12,7 +12,7 @@ import { landOf } from "../../src/sim/regions";
 import { type BattleNote, type Boat, boatById } from "../../src/sim/state";
 import { atWar, neighbours } from "../helpers/dealings";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
-import { anchorBy, openSea } from "../helpers/game";
+import { anchorBy, openSea, ordinaryWaters } from "../helpers/game";
 import { emptyIslands, gameAtHolding, hold } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { afloat } from "../helpers/powers";
@@ -82,6 +82,7 @@ const act = (what: "brace" | "end") =>
 describe("company at sea", () => {
   it("says once that a pirate is after you, and stops hurrying", () => {
     const s = new Session(newGame("chase"));
+    ordinaryWaters(s.game.world);
     // To seaward: on this planet the usual place for another boat is aground on home's coast.
     const { x, y } = s.game.ship;
     const pirate = addBoat(s.game, "pirate", { x: x + 150, y: y + 90 }, { mood: "chasing" });
@@ -364,6 +365,7 @@ describe("a fight, as shown", () => {
   it("says who was sent when it is over an island: raiders, by themselves", () => {
     const { game } = gameAtHolding();
     Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
+    ordinaryWaters(game.world);
     for (const h of game.holdings) h.raid = { lands: game.tick + 15, strength: 4 };
     const s = new Session(game);
     s.speed = 4;

@@ -11,7 +11,9 @@ import type { Game } from "../../src/sim/game";
 import { wrap } from "../../src/sim/geometry";
 import { handlingOf } from "../../src/sim/handling";
 import { canReturn, courseTo, edgeRisk, sailorOf } from "../../src/sim/pilot";
+import { bandOrHub } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
+import { seaOf } from "../helpers/difficulty";
 import { addBoat } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
 import {
@@ -218,12 +220,14 @@ it("the spare hands sail a ship that is short of a few", () => {
 });
 
 describe("finding gadgets", () => {
-  const RINGS = ["inner", "middle", "rim"] as const;
+  const RINGS = ["easy", "middling", "hard"] as const;
 
   /** What one load brings up, over and over with different luck, from a site this uneasy. */
   function dig(game: Game, ring: (typeof RINGS)[number], unease: number, tries: number): Gear[] {
     const { regions, sites } = game.world;
-    const site = sites.find((s) => s.kind === "wreck" && regions[s.region]?.ring === ring);
+    const site = sites.find(
+      (s) => s.kind === "wreck" && bandOrHub(seaOf(regions, s.region)) === ring,
+    );
     if (!site) throw new Error(`no wreck in the ${ring} ring`);
     anchorAt(game, site);
     const start = structuredClone({ gear: game.ship.gear, locker: game.locker });
@@ -258,8 +262,10 @@ describe("finding gadgets", () => {
   it("only in wrecks", () => {
     const game = planet();
     for (const site of game.world.sites)
-      if (game.world.regions[site.region]?.ring === "rim") site.kind = "fish";
-    const site = game.world.sites.find((s) => game.world.regions[s.region]?.ring === "rim");
+      if (bandOrHub(seaOf(game.world.regions, site.region)) === "hard") site.kind = "fish";
+    const site = game.world.sites.find(
+      (s) => bandOrHub(seaOf(game.world.regions, s.region)) === "hard",
+    );
     if (!site) throw new Error("no sites");
     anchorAt(game, site);
     for (let i = 0; i < 300; i++) {
@@ -299,9 +305,9 @@ describe("finding gadgets", () => {
     game.ship.gear = [aboard as Gear];
     layUp(game, "leviathan", { gear: rest.slice(0, 3) });
     game.locker = rest.slice(3);
-    const found = dig(game, "rim", deep, 200);
+    const found = dig(game, "hard", deep, 200);
     expect(new Set(found)).toEqual(new Set([last]));
     game.locker.push(last as Gear);
-    expect(dig(game, "rim", deep, 200)).toEqual([]);
+    expect(dig(game, "hard", deep, 200)).toEqual([]);
   });
 });

@@ -154,8 +154,8 @@ function nearHome(game: Game): void {
     power.seat = game.domains.find((d) => d.by === power.id)?.island ?? null;
 }
 
-/** A ship to fight with, somewhere to fight, and two captains, whatever became of the last ones. */
-function refit(game: Game): void {
+/** A ship to fight with, somewhere to fight, and company, whatever became of the last ones. */
+function refit(game: Game, captains: number): void {
   if (game.battle || game.meeting) return;
   if (!game.ship.gear.includes("muskets") || game.ship.hands < 5) {
     Object.assign(game.ship, { kind: "sloop", hands: 12, gear: ["muskets"], hull: 100, rig: 100 });
@@ -165,14 +165,14 @@ function refit(game: Game): void {
   game.stores = noGoods({ provisions: 200 });
   for (const power of game.powers) power.coin = Math.max(power.coin, 100);
   for (const domain of game.domains) domain.strength = Math.max(domain.strength, 2);
-  while (game.captains.length < 2) command(game);
+  while (game.captains.length < captains) command(game);
   if (game.ship.anchored) step(game, [{ type: "anchor", down: false }]);
 }
 
 const DAYS = 20;
 
 /** One game, played by somebody with no sense at all. A file to a seed, so that they run side by side. */
-export function daysOfOrders(seed: string): void {
+export function daysOfOrders(seed: string, captains = 2): void {
   let game = neighbours(3, `fuzz ${seed}`);
   // Only the islands nearby, to keep copies of the game small.
   nearHome(game);
@@ -197,7 +197,7 @@ export function daysOfOrders(seed: string): void {
     for (const end = game.tick + ticksIn(1); game.tick < end; ) {
       // Cards have tests of their own, for every choice on them.
       game.nextEvent = game.tick + ticksIn(1);
-      if (next(rng) < 0.1) refit(game);
+      if (next(rng) < 0.1) refit(game, captains);
       if (!game.battle && !game.meeting && next(rng) < 0.3) bringNear(game, rng);
       count(step(game, anyOrder(game, rng)));
       reorder(game, rng);

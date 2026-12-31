@@ -96,8 +96,8 @@ export const PEOPLE = {
   share: 0.6,
   stays: 6,
   give: 0.5,
-  /** Nobody is looked for in ports farther off than this, about a day's sail. */
-  near: 7500,
+  /** Nobody is looked for in ports farther off than this, about one crossing. */
+  near: 28_000,
   /** Days behind with somebody's pay before it is said, */
   late: 1,
   /** and before they leave at the next port. */

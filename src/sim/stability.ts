@@ -20,7 +20,7 @@ import type { Vec } from "./geometry";
 import { bewary, roomAt } from "./holdings";
 import { coinDue, duesOf, isTended, passOffices, payLasts } from "./offices";
 import { raidOdds } from "./raids";
-import { bonusOf, controlled, controls, landOf, outerRing, regionOf } from "./regions";
+import { bonusOf, controlled, controls, landOf, outerBand, regionOf } from "./regions";
 import type { Site } from "./sites";
 import { type Game, type GameEvent, type Holding, ticksIn } from "./state";
 import { atCoast, type Island } from "./world";
@@ -103,7 +103,7 @@ export function guardOn(
   region = regionOf(game, island),
 ): number {
   const worth = garrison * (buildings.includes("fort") ? RAIDS.fort : 1);
-  return worth / GUARD[outerRing(game, region)];
+  return worth / GUARD[outerBand(game, region)];
 }
 
 const resenting = (game: Game, { how, since }: Holding) =>

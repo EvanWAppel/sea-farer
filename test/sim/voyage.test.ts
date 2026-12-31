@@ -12,21 +12,12 @@ import {
 import { collisionDamage, type Game, newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
-import {
-  anchorAt,
-  calmWind,
-  gameAt,
-  noPowers,
-  ofType,
-  openSea,
-  run,
-  siteOf,
-} from "../helpers/game";
+import { anchorAt, calmWind, gameAt, noPowers, ofType, openSea, run } from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
   const real = await original<typeof import("../../src/content/boats")>();
-  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  const boats = { hub: 0, easy: 0, middling: 0, hard: 0 };
   return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
 });
 
@@ -36,7 +27,10 @@ const DAY = DAY_SECONDS * S;
 /** Run head on into the west side of an island at this speed. */
 function ram(speed: number, change: (g: Game) => void = () => {}) {
   const game = calmWind(gameAt({ x: 0, y: 0 }));
-  const island = game.world.islands.find((i) => i.region === 1);
+  // Approach against the gentle westward current in the western inner sea.
+  const island = game.world.islands.find(
+    (i) => game.world.regions[i.region]?.ring === "inner" && i.x < -10000,
+  );
   if (!island) throw new Error("no island");
   game.world.islands = [island, islandById(game.world, game.home)];
   noPowers(game);
@@ -158,7 +152,14 @@ describe("a holed hull", () => {
 
   it("takes the crew's work down with it", () => {
     const game = newGame("down");
-    anchorAt(game, siteOf(game, "timber"));
+    const site = game.world.sites.find(
+      (s) =>
+        s.kind === "timber" &&
+        s.island !== game.home &&
+        !game.world.ports.some((p) => p.island === s.island),
+    );
+    if (!site) throw new Error("no timber outside a port");
+    anchorAt(game, site);
     run(game, 1, [{ type: "work", on: true }]);
     expect(game.work).not.toBeNull();
     game.ship.hull = 0.001;
@@ -244,6 +245,7 @@ describe("cargo and provisions", () => {
   it("the crew eats at sea, by the number of them, and not in port", () => {
     const eaten = (hands: number, port = false) => {
       const game = port ? newGame("eat") : openSea(gameAt({ x: 0, y: 3000 }));
+      game.world.slack = 0; // Stay in open water for all three days.
       game.ship.hold.provisions = 30;
       game.ship.hands = hands;
       run(game, DAY * 3);

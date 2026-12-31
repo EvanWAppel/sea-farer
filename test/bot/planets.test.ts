@@ -34,9 +34,9 @@ const round = (x: number, y: number, reach: number): Outline => ({
 /** A planet nothing is wrong with. */
 const fine: Survey = {
   name: "Fine",
-  gaps: { home: 1300, least: 1150, hub: 1300 },
+  gaps: { home: 13000, least: 11000, hub: 45000 },
   home: {
-    islands: 9,
+    islands: 8,
     ports: 2,
     sites: { timber: 2, fibre: 2, ore: 2, fish: 1, wreck: 1 },
     wreck: 380,
@@ -47,14 +47,14 @@ const fine: Survey = {
     { name: "One", whole: true, near: true, seat: null },
     { name: "Two", whole: true, near: false, seat: null },
   ],
-  sloop: 13,
+  sloop: 11,
   coal: 4000,
   themes: 6,
   alike: 0,
-  empty: 2100,
+  empty: 11500,
   repeats: 7,
   straight: false,
-  powers: { nearest: 9000, side: 110 },
+  powers: { nearest: 46000, side: 110 },
   words: { regions: [], islands: [] },
 };
 
@@ -68,10 +68,10 @@ describe("what rules a planet out", () => {
     home: { ...home, sites: { ...home.sites, ...change } },
   });
   it.each<[string, Partial<Survey>]>([
-    ["home-gap", { gaps: { ...fine.gaps, home: 1249 } }],
-    ["least-gap", { gaps: { ...fine.gaps, least: 1099 } }],
+    ["home-gap", { gaps: { ...fine.gaps, home: 9999 } }],
+    ["least-gap", { gaps: { ...fine.gaps, least: 7999 } }],
     ["cluster", { home: { ...home, islands: 7 } }],
-    ["cluster", { home: { ...home, islands: 12 } }],
+    ["cluster", { home: { ...home, islands: 9 } }],
     ["ports", { home: { ...home, ports: 1 } }],
     ["mix", sites({ ore: 0 })],
     ["mix", sites({ fish: 0 })],
@@ -85,7 +85,7 @@ describe("what rules a planet out", () => {
     ["whole", { continents: fine.continents.slice(0, 1) }],
     ["whole", { continents: fine.continents.map((c) => ({ ...c, whole: false })) }],
     ["seats", { continents: fine.continents.map((c) => ({ ...c, seat: "bureau" as const })) }],
-    ["sloop", { sloop: 5 }],
+    ["sloop", { sloop: 10 }],
     ["coal", { coal: null }],
   ])("%s: %o", (limit, change) => {
     expect(againstLimits({ ...fine, ...change })).toEqual([limit]);
@@ -102,7 +102,7 @@ describe("which of two planets is better", () => {
   it.each<[string, Partial<Survey>]>([
     ["with a theme missing", { themes: 5 }],
     ["with like beside like", { alike: 4 }],
-    ["with an empty quarter", { empty: 2700 }],
+    ["with an empty quarter", { empty: 13000 }],
     ["with the same names over and over", { repeats: 13 }],
     ["with nothing on the way to the hub", { straight: true }],
     [
@@ -111,7 +111,7 @@ describe("which of two planets is better", () => {
     ],
     ["with less to be found near home", { home: { ...fine.home, sites: { wreck: 9 } } }],
     ["with the powers close by", { powers: { nearest: 6500, side: 110 } }],
-    ["with the powers all on one side", { powers: { nearest: 9000, side: 270 } }],
+    ["with the powers all on one side", { powers: { nearest: 46000, side: 270 } }],
   ])("is not the one %s", (_, change) => {
     expect(scoreOf({ ...fine, ...change })).toBeLessThan(scoreOf(fine));
   });
@@ -128,6 +128,10 @@ describe("measuring", () => {
       [0, 1],
       [1, 2],
     ]);
+  });
+
+  it("looks for empty water as far out as the rim seas", () => {
+    expect(emptiest([round(0, 0, 1000)])).toBeGreaterThan(45000);
   });
 
   it("finds the farthest anybody can be from land", () => {
@@ -173,10 +177,20 @@ describe("a survey", () => {
   });
 
   it("says how far off a coast the wreck by home is", () => {
-    const off = (planet: string) => surveyOf(planet, newGame(planet)).home.wreck;
+    const off = (planet: string, move = false) => {
+      const game = newGame(planet);
+      if (move) {
+        const wreck = game.world.sites.find(
+          (s) => s.kind === "wreck" && s.region === islandById(game.world, game.home).region,
+        );
+        if (!wreck) throw Error("no wreck");
+        wreck.y += 6000;
+      }
+      return surveyOf(planet, game).home.wreck;
+    };
     expect(off("Brim Adjacent Again")).toBeCloseTo(362, -1);
     // Out of sight from every shore, and a bot after its salvage never came across it.
-    expect(off("Colander Proper Again")).toBeGreaterThan(SIGHT.site);
+    expect(off("Colander Proper Again", true)).toBeGreaterThan(SIGHT.site);
   });
 
   it("counts the regions a sloop can get to", () => {
@@ -191,7 +205,7 @@ describe("a survey", () => {
     expect(survey.continents).toHaveLength(2);
     for (const { name, near } of survey.continents) {
       const land = islands.find((i) => i.name === name);
-      expect(near).toBe(regions[land?.region ?? 0]?.ring === "middle");
+      expect(near).toBe(regions[land?.region ?? 0]?.ring === "rim");
     }
   });
 

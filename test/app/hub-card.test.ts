@@ -38,8 +38,8 @@ describe("the card for the island in the middle", () => {
     const card = cardOf(game);
     expect(card.about).toMatch(/shut/);
     const { held } = hubReport(game).regions;
-    expect(card.now).toEqual([HUB_CARD.regions(WIN.regions, 23, held)]);
-    expect(card.now[0]).toContain(`${WIN.regions} of the 23`);
+    expect(card.now).toEqual([HUB_CARD.regions(WIN.regions, 24, held)]);
+    expect(card.now[0]).toContain(`${WIN.regions} of the 24`);
     expect(card).toMatchObject({ go: null, anchor: false });
     expect(all(game)).not.toMatch(/machine|down|fight|wait|below|ship/i);
     expect(seeAbout(game)).toEqual({ opens: null, says: REFUSED.sealed });

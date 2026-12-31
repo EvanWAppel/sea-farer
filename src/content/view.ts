@@ -10,11 +10,10 @@ export const VIEW = {
      * A detached camera stays free all the way in.
      */
     free: 0.5,
-    /**
-     * Further out than this the chart names regions and shows whose they are, and the legend is up.
-     * Closer in it names islands.
-     */
+    /** Below this, use chart marks, mapped weather and the ownership key. */
     regions: 0.16,
+    /** Island lettering comes in before local detail and the end of the key. */
+    islands: 0.055,
   },
   /** The whole disc is fitted to this much more than its own radius, which leaves space round it. */
   margin: 1.07,
@@ -34,4 +33,46 @@ export const VIEW_WORDS = {
   zoomOut: { on: "−", label: "Zoom out" },
   zoomIn: { on: "+", label: "Zoom in" },
   toShip: { on: "Ship", label: "Back to the ship" },
+} as const;
+
+/** Give the view from this zoom in priority when room is tight. */
+const clearIslands = 0.08;
+
+/** Chart lettering and clearances in CSS pixels. */
+export const LABEL = {
+  size: 13,
+  line: 14,
+  gap: 4,
+  step: 0.125,
+  letter: 6.5,
+  mark: 16,
+  pole: 22,
+  seal: 15,
+  crossing: 18,
+  hull: 14,
+  pin: 2,
+  slide: 8,
+  leader: 36,
+  count: 12,
+  flagWidth: 14,
+  flagHeight: 18,
+  island: 15,
+  clear: clearIslands,
+  /** Tighter intervals at the crowded end let names slide past neighbours sooner. */
+  islandZooms: [
+    VIEW.zoom.islands,
+    0.058,
+    0.06,
+    0.07,
+    0.075,
+    clearIslands,
+    0.1,
+    0.12,
+    0.14,
+    VIEW.zoom.regions,
+  ],
+  clearance: 1,
+  close: 12,
+  anchor: 22,
+  margin: 6,
 } as const;

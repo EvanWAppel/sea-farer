@@ -26,7 +26,7 @@ function take(game: Game, region: number, count: number): Holding[] {
 function regionGiving(game: Game, bonus: BonusId): number {
   const home = regionOf(game, game.home);
   const region = game.world.regions.find(
-    (r) => r.ring !== "hub" && r.id !== home && bonusOf(r.id) === bonus,
+    (r) => r.ring !== "hub" && r.ring !== "deep" && r.id !== home && bonusOf(r.id) === bonus,
   );
   if (!region) throw new Error(`nowhere gives ${bonus}`);
   return region.id;

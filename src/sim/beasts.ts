@@ -4,20 +4,22 @@ import { BEAST_KINDS, type BeastKind, FOLLOWER, HUSH, RIM_SEA, VISITOR } from ".
 import type { SiteKind } from "../content/sites";
 import { DAY_SECONDS, DAYLIGHT, DISC, SITES, TICKS_PER_SECOND } from "../content/tuning";
 import { roomFor } from "./cargo";
-import { draftOf, isSailable } from "./depths";
+import { isSailable } from "./depths";
 import { clearWaterNear } from "./field";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { inPort } from "./port";
+import { bandOrHub } from "./regions";
 import { int, next, pick, range } from "./rng";
 import { weighted } from "./sites";
 import { type Beast, type Game, type GameEvent, secondsOf, ticksIn } from "./state";
+import { accessOf } from "./waterway";
 import { regionAt } from "./world";
 
 const DT = 1 / TICKS_PER_SECOND;
 /** Tries at finding a place for one to turn up. */
 const TRIES = 12;
 
-const outOf = (at: Vec) => Math.hypot(at.x, at.y) / DISC.radius;
+const outOf = (at: Vec) => Math.hypot(at.x, at.y);
 
 const beastOf = (game: Pick<Game, "beasts">, kind: BeastKind): Beast | undefined =>
   game.beasts.find((b) => b.kind === kind);
@@ -61,7 +63,7 @@ function wander(game: Game, hush: Beast): void {
   const bend = Math.sin(secondsOf(game) / 40 + hush.id) * 0.05 * DT;
   let heading = hush.heading + bend;
   if (game.tick >= hush.until) heading = awayFrom(game, hush);
-  if (out > far) heading = inward;
+  if (out > DISC.radius - far) heading = inward;
   if (out < near) heading = inward + Math.PI;
   go(hush, heading, HUSH.pace * DT);
 }
@@ -118,10 +120,11 @@ const ACTS: Record<BeastKind, (game: Game, beast: Beast) => GameEvent[]> = {
     const { rng, ship, tick } = game;
     if (tick >= beast.until) return [];
     const away = dist(beast, ship);
-    const isHome = game.world.regions[game.region]?.ring === "inner";
+    const region = game.world.regions[game.region];
+    const isEasy = region && bandOrHub(region) === "easy";
     const isShaken = beast.known && away > FOLLOWER.loses;
     const isBored = !isFond(beast) && ship.hold.provisions < FOLLOWER.stays;
-    if (isHome || isShaken || isBored) {
+    if (isEasy || isShaken || isBored) {
       beast.until = tick;
       return [];
     }
@@ -175,7 +178,7 @@ function leave(game: Game, beast: Beast): GameEvent[] {
   const spots = Array.from({ length: 8 }, (_, i) =>
     clearWaterNear(world, ship, HULLS[ship.kind].radius, far, way + (i / 8) * TAU),
   );
-  const { x, y } = spots.find((at) => isSailable(world, at, draftOf(ship))) ?? (spots[0] as Vec);
+  const { x, y } = spots.find((at) => isSailable(world, at, accessOf(ship))) ?? (spots[0] as Vec);
   Object.assign(ship, { x, y, anchored: false, speed: 0, sail: 0 });
   return [{ type: "carried-off", beast: "visitor" }];
 }
@@ -183,8 +186,9 @@ function leave(game: Game, beast: Beast): GameEvent[] {
 /** Now and then another one turns up, beyond where anybody can see. Never near home. */
 function turnUp(game: Game, days: number): void {
   const { rng, tick, world } = game;
-  const ring = world.regions[game.region]?.ring;
-  if (ring !== "middle" && ring !== "rim") return;
+  const region = world.regions[game.region];
+  const waters = region && bandOrHub(region);
+  if (waters !== "middling" && waters !== "hard") return;
   if (game.beasts.length >= RIM_SEA.beasts || next(rng) >= RIM_SEA.comings * days) return;
   const kinds = BEAST_KINDS.filter((kind) => !beastOf(game, kind) && COMES[kind](game));
   if (kinds.length === 0) return;
@@ -220,7 +224,8 @@ function beyondSight(game: Game, kind: BeastKind): Vec | null {
     const off = polar(next(rng) * TAU, range(rng, ...RIM_SEA.appears));
     const at = { x: ship.x + off.x, y: ship.y + off.y };
     const out = outOf(at);
-    if (out < near || out > far || regionAt(world, at).ring === "inner") continue;
+    if (out < near || out > DISC.radius - far || bandOrHub(regionAt(world, at)) === "easy")
+      continue;
     if (kind !== "visitor" || isOpen(game, at)) return at;
   }
   return null;
@@ -241,7 +246,7 @@ function isOpen({ world }: Game, at: Vec): boolean {
 function land(game: Game, beast: Beast): void {
   const { rng, world } = game;
   const kind = weighted<SiteKind>(rng, VISITOR.has);
-  const full = int(rng, ...SITES.rich.stock.rim);
+  const full = int(rng, ...SITES.rich.stock.hard);
   const { x, y } = beast;
   beast.site = world.sites.length;
   beast.next = beast.until - ticksIn(VISITOR.warns);

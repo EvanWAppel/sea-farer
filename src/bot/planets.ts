@@ -76,9 +76,9 @@ const sum = (sites: Sites, ...kinds: SiteKind[]): number =>
 
 /** What a planet has to be like. *Start values*, all of them. */
 const LIMITS = {
-  "home-gap": ({ gaps }) => gaps.home >= 1250,
-  "least-gap": ({ gaps }) => gaps.least >= 1100,
-  cluster: ({ home }) => home.islands >= 8 && home.islands <= 11,
+  "home-gap": ({ gaps }) => gaps.home >= 10_000,
+  "least-gap": ({ gaps }) => gaps.least >= 8000,
+  cluster: ({ home }) => home.islands === 8,
   ports: ({ home }) => home.ports >= 2,
   // Everybody builds with the first three and eats. A steamer burns coal, or timber nobody else is after.
   mix: ({ home: { sites } }) =>
@@ -94,7 +94,7 @@ const LIMITS = {
   whole: ({ continents }) =>
     continents.length === PLACED.continents && continents.every((c) => c.whole),
   seats: ({ continents }) => continents.every((c) => c.seat === null),
-  sloop: ({ sloop }) => sloop >= 6,
+  sloop: ({ sloop }) => sloop === 11,
   coal: ({ coal }) => coal !== null,
 } as const satisfies Record<string, (survey: Survey) => boolean>;
 export type LimitId = keyof typeof LIMITS;
@@ -115,13 +115,13 @@ const between = (n: number, worst: number, best: number): number =>
 const LIKES = {
   themes: { weight: 1, of: (s) => between(s.themes, THEME_IDS.length - 1, THEME_IDS.length) },
   unlike: { weight: 2, of: (s) => between(s.alike, 10, 3) },
-  spread: { weight: 2, of: (s) => between(s.empty, 2800, 2000) },
+  spread: { weight: 2, of: (s) => between(s.empty, 13500, 11000) },
   names: { weight: 2, of: (s) => between(s.repeats, 15, 7) },
   kinds: { weight: 2, of: (s) => between(Object.keys(s.home.sites).length, 4, 7) },
   // A sloop is the first ship that goes anywhere, and there ought to be something big for it to find.
   continent: { weight: 1, of: (s) => (s.continents.some((c) => c.near) ? 1 : 0) },
-  hub: { weight: 1, of: (s) => (s.straight ? 0 : 0.5) + between(s.gaps.hub, 1640, 1920) / 2 },
-  far: { weight: 1, of: (s) => between(s.powers.nearest, 6500, 8000) },
+  hub: { weight: 1, of: (s) => (s.straight ? 0 : 0.5) + between(s.gaps.hub, 42000, 46000) / 2 },
+  far: { weight: 1, of: (s) => between(s.powers.nearest, 30000, 47000) },
   sides: { weight: 2, of: (s) => between(s.powers.side, 190, 115) },
 } as const satisfies Record<string, { weight: number; of: (survey: Survey) => number }>;
 export type LikeId = keyof typeof LIKES;
@@ -165,22 +165,24 @@ export function neighbours(places: readonly Vec[]): [number, number][] {
   );
 }
 
-/** How far out it looks for empty sea, as a share of the disc's radius, and how closely. */
-const LOOKS = { out: 0.8, step: 400 };
+const LOOK_STEP = 1000;
 
 /** The farthest that anywhere on the disc, but for its edge, is from one of these. */
 export function emptiest(shelves: readonly Outline[]): number {
-  const edges = shelves.flatMap(edgeOf);
+  const outlines = shelves.map((s) => ({ s, edge: edgeOf(s) }));
   const isIn = (shelf: Outline, at: Vec) =>
     dist(shelf, at) < coastRadius(shelf, Math.atan2(at.y - shelf.y, at.x - shelf.x));
-  const out = DISC.radius * LOOKS.out;
+  const out = DISC.radius - DISC.survey;
   let empty = 0;
-  for (let x = -out; x <= out; x += LOOKS.step)
-    for (let y = -out; y <= out; y += LOOKS.step) {
+  for (let x = -out; x <= out; x += LOOK_STEP)
+    for (let y = -out; y <= out; y += LOOK_STEP) {
       const here = { x, y };
       if (Math.hypot(x, y) > out || shelves.some((s) => isIn(s, here))) continue;
       let near = Number.POSITIVE_INFINITY;
-      for (const at of edges) near = Math.min(near, dist(at, here));
+      for (const { s, edge } of outlines) {
+        if (dist(s, here) - s.reach >= near) continue;
+        for (const at of edge) near = Math.min(near, dist(at, here));
+      }
       empty = Math.max(empty, near);
     }
   return empty;
@@ -255,7 +257,7 @@ export function surveyOf(
     world.landmarks.some((l) => l.island === island && MARKS[l.id].continent);
   const isWhole = (island: Island) =>
     island.reach >= CONTINENT.size[0] - 1 &&
-    edgeOf(island).every(({ x, y }) => Math.hypot(x, y) <= DISC.radius * DISC.landLimit);
+    edgeOf(island).every(({ x, y }) => Math.hypot(x, y) <= DISC.radius - DISC.landLimit);
   const seats = powers.flatMap((p) => (p.seat === null ? [] : [islandById(world, p.seat)]));
 
   const outer = regions.filter((r) => !isHub(r.id) && r.id !== start.region);

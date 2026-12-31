@@ -1,4 +1,5 @@
 import type { SiteKind } from "./sites";
+import type { Band } from "./tuning";
 
 /**
  * What a region is like (PRD §3 and §12, D-062). Every region outside the hub has one, by the seed.
@@ -7,48 +8,47 @@ import type { SiteKind } from "./sites";
  */
 export interface Theme {
   name: string;
-  /** What it makes common: each kind's chance for the ring is multiplied by this, on land and at sea. */
+  /** What it makes common: each kind's chance for the band is multiplied by this, on land and at sea. */
   common: Partial<Record<SiteKind, number>>;
-  /** How likely a region in each ring is to have it, against the other themes. */
-  odds: { inner: number; middle: number; rim: number };
+  /** How likely a region in each band is to have it, against the other themes. */
+  odds: Record<Band, number>;
 }
 
 export const THEMES = {
   pinewood: {
     name: "Pinewood",
     common: { timber: 4 },
-    odds: { inner: 4, middle: 2, rim: 1 },
+    odds: { easy: 5, middling: 2, hard: 0 },
   },
   marsh: {
     name: "Reed marsh",
     common: { fibre: 4, fish: 3 },
-    odds: { inner: 2, middle: 3, rim: 2 },
+    odds: { easy: 2, middling: 3, hard: 2 },
   },
   rock: {
     name: "Bare rock",
     common: { ore: 4 },
-    odds: { inner: 2, middle: 3, rim: 2 },
+    odds: { easy: 2, middling: 3, hard: 2 },
   },
   gardens: {
     name: "Kept gardens",
     common: { garden: 4 },
-    odds: { inner: 4, middle: 2, rim: 1 },
+    odds: { easy: 5, middling: 2, hard: 0 },
   },
   shoals: {
     name: "Wreck shoals",
     common: { wreck: 3, fish: 2 },
-    odds: { inner: 1, middle: 3, rim: 3 },
+    odds: { easy: 1, middling: 3, hard: 3 },
   },
-  // Nothing is lit in the inner sea, on land or in the water, so there are no ruins there either.
   ruins: {
     name: "Lit ruins",
     common: { glow: 4 },
-    odds: { inner: 0, middle: 1, rim: 5 },
+    odds: { easy: 0, middling: 0, hard: 5 },
   },
 } as const satisfies Record<string, Theme>;
 
 export type ThemeId = keyof typeof THEMES;
 export const THEME_IDS = Object.keys(THEMES) as ThemeId[];
 
-/** The most regions of one ring that can share a theme, so no ring is all one thing. */
-export const THEME_MOST = { inner: 2, middle: 3, rim: 4 } as const;
+/** The most regions of one band that can share a theme, so no band is all one thing. */
+export const THEME_MOST = { easy: 2, middling: 3, hard: 6 } as const;

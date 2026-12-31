@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { SHELF } from "../../src/content/tuning";
 import { viewFor } from "../../src/render/camera";
+import { drawCaptains, drawRoutes } from "../../src/render/captains";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { RED } from "../../src/render/ink";
 import type { Game } from "../../src/sim/game";
@@ -69,16 +71,21 @@ describe("captains on the chart", () => {
     // The player's flags are drawn at the same two sizes.
     const [near, whole] = [scales(0, 1), scales(1, 0.72)];
     const marks = (open: number, size: number) => scales(open, size) - (size === 1 ? near : whole);
+    const before = drawing(game, 1);
+    const digits = (log: string[]) => log.filter((l) => /^fillText\(\d,/.test(l)).length;
+    // Twelve crossings and one counted pennant for the two holdings.
+    expect(digits(before)).toBe(13);
+    expect(names(before, "2")).toBe(3);
+    expect(names(before, "3")).toBe(2);
     for (let i = 0; i < 3; i++) commission(game, game.home);
     expect(marks(0, 1)).toBe(3);
     expect(marks(1, 0.72)).toBe(1);
-    expect(names(drawing(game, 1), "3")).toBe(1);
+    expect(names(drawing(game, 1), "3") - names(before, "3")).toBe(1);
     // Alone somewhere, or at sea, there is nothing to count.
     commission(game, islands[0]);
     sail(game, commission(game, game.home), islands[0]);
     expect(marks(1, 0.72)).toBe(3);
-    const numbers = drawing(game, 1).filter((l) => /^fillText\(\d,/.test(l));
-    expect(numbers).toHaveLength(1);
+    expect(digits(drawing(game, 1)) - digits(before)).toBe(1);
   });
 
   it("have no line when they are the escort in sight", () => {
@@ -124,6 +131,36 @@ describe("captains on the chart", () => {
     expect(lines(drawing(game, 1))).toBe(idle);
     mate.order = { kind: "supply", from: game.home, to: islands[1] };
     expect(lines(drawing(game, 1))).toBe(idle + one);
+  });
+
+  it("takes courses and supply runs round the ocean and separates different ratings", () => {
+    const { game } = start();
+    const far = game.world.islands.find(
+      (i) =>
+        game.world.regions[i.region]?.ring === "rim" &&
+        game.world.regions[i.region]?.difficulty === 3,
+    );
+    if (!far) throw Error("no third sea");
+    const order = { kind: "supply", from: game.home, to: far.id } as const;
+    const captain = commission(game, game.home, { order }, { kind: "brig" });
+    sail(game, captain, far.id);
+    const camera = viewFor(game.ship, 1, 1, 1280, 800);
+    const path = (run: boolean) => {
+      const { ctx, log } = fakeCanvas();
+      if (run) drawRoutes(ctx, game, camera);
+      else drawCaptains(ctx, game, camera, [], false);
+      return log.slice(0, log.indexOf("stroke()")).filter((l) => l.startsWith("lineTo("));
+    };
+    const run = path(true);
+    for (const points of [run, path(false)]) {
+      expect(points.length).toBeGreaterThan(1);
+      for (const line of points) {
+        const [x, y] = line.slice(7, -1).split(",").map(Number) as [number, number];
+        expect(Math.hypot(x - 640, y - 400)).toBeGreaterThan(SHELF.ocean.outer * camera.zoom);
+      }
+    }
+    commission(game, game.home, { order }, { kind: "brig", drive: "steam" });
+    expect(path(true)).toHaveLength(2 * run.length);
   });
 
   it("are a boat when they are in sight, with their own name beside it and no mark as well", () => {

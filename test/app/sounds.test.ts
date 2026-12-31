@@ -304,11 +304,12 @@ describe("the sea", () => {
   });
 
   it("roars more the nearer the rim is", () => {
-    const at = (share: number) => bed(openSea(gameAt({ x: DISC.radius * share, y: 0 }))).rim.level;
+    const at = (share: number) =>
+      bed(openSea(gameAt({ x: 0, y: DISC.radius - 16800 * (1 - share) }))).rim.level;
     expect(at(0.3)).toBe(0);
     expect(at(0.7)).toBeLessThan(0.05);
-    expect(at(0.85)).toBeGreaterThan(at(0.75));
-    expect(at(0.93)).toBeGreaterThan(at(0.85));
+    expect(at(0.88)).toBeGreaterThan(at(0.75));
+    expect(at(0.93)).toBeGreaterThan(at(0.88));
     expect(at(0.99)).toBeGreaterThan(0.8);
   });
 
@@ -366,10 +367,10 @@ describe("the mood of the music", () => {
   const mood = (game: Game) => moodOf(new Session(game));
 
   it("goes by the ring and the time of day", () => {
-    expect(mood(outThere("inner"))).toEqual({ mode: "inner", temper: "day" });
-    const night = outThere("rim");
+    expect(mood(outThere("easy"))).toEqual({ mode: "easy", temper: "day" });
+    const night = outThere("hard");
     night.tick = 7200 * 0.8;
-    expect(mood(night)).toEqual({ mode: "rim", temper: "night" });
+    expect(mood(night)).toEqual({ mode: "hard", temper: "night" });
   });
 
   it("knows danger: the rim, a holed ship, somebody in pursuit", () => {

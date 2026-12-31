@@ -4,8 +4,10 @@ import { POWER_IDS, type PowerId } from "../../src/content/powers";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { POWER_INK, RED } from "../../src/render/ink";
-import { drawFleets, fleetsKnown, realmsSeen } from "../../src/render/powers";
+import { courseOf, drawFleets, fleetsKnown, realmsSeen } from "../../src/render/powers";
 import { drawStandards, signPath } from "../../src/render/signs";
+import { isStraight } from "../../src/sim/depths";
+import { placeOf } from "../../src/sim/fleets";
 import type { Game } from "../../src/sim/game";
 import { raidOdds } from "../../src/sim/raids";
 import { regionOf } from "../../src/sim/regions";
@@ -47,6 +49,20 @@ describe("the powers on the chart", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
 
+  it("draws the remaining course of a sloop wholly outside the ocean", () => {
+    const game = emptyRealm();
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
+    if (!far) throw Error("missing far shore");
+    const leg = { from: game.home, to: far.id, left: game.tick - 100, lands: game.tick + 900 };
+    const points = courseOf(game, leg, "deep");
+    expect(points[0]).toEqual(placeOf(game, leg, "deep"));
+    expect(points.at(-1)).toEqual(placeOf({ ...game, tick: leg.lands }, leg, "deep"));
+    for (const [i, point] of points.entries()) {
+      const next = points[i + 1];
+      if (next) expect(isStraight(game.world, point, next, "deep")).toBe(true);
+    }
+  });
+
   it("have a sign and a colour each, none of them the player's", () => {
     expect(new Set(POWER_IDS.map(signPath)).size).toBe(POWER_IDS.length);
     // Without the colours, their flags are still not the same.
@@ -78,11 +94,17 @@ describe("the powers on the chart", () => {
     const [a, b, c] = islands;
     for (const id of [a, b, c]) give(game, "unmoored", id);
     expect(realmsSeen(game).regions[region]).toEqual(["unmoored"]);
-    // One flag for each island, and one sign by the region's name.
-    expect(signs(drawing(game, 1), "unmoored")).toBe(4);
+    // The counted standard and the region's seal. Only the count changes
+    // when a third holding isn't known, and the seal goes away.
+    const flags = (n: number) => {
+      const log = drawing(game, 1);
+      expect(log.filter((l) => l.startsWith(`strokeText(${n},`))).toHaveLength(1);
+      return signs(log, "unmoored");
+    };
+    expect(flags(3)).toBe(2);
     islandById(game.world, c).seen = false;
     expect(realmsSeen(game).regions[region]).toEqual([]);
-    expect(signs(drawing(game, 1), "unmoored")).toBe(2);
+    expect(flags(2)).toBe(1);
   });
 
   it("get a line round it, beside the player's if they share it", () => {

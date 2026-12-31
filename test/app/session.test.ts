@@ -1,8 +1,8 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FIELD } from "../../src/content/battle";
+import { CROSSINGS } from "../../src/content/crossings";
 import { POINTS_FOR } from "../../src/content/empire-words";
 import { ASSAULT, CLAIM, SUPPLY } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
@@ -193,7 +193,7 @@ describe("Session", () => {
     const s = new Session(openSea(newGame("warn")));
     const told = (text: string) => s.notices.filter((n) => n.text === text).length;
     // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
-    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.ship, { x: DISC.radius - 2016, y: 0, anchored: true });
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
     play(s, 1);
@@ -203,7 +203,7 @@ describe("Session", () => {
     expect(s.notices).toEqual([]);
 
     // Farther out the anchor has nothing to hold, so it must not be the advice.
-    Object.assign(s.game.ship, { x: DISC.radius * 0.95, y: 0 });
+    Object.assign(s.game.ship, { x: DISC.radius - 840, y: 0 });
     play(s, 1);
     expect([s.adrift, told(NOTICE.rim.lost)]).toEqual([NOTICE.rim.lost, 1]);
     Object.assign(s.game.ship, { x: 2500, y: 0 });
@@ -214,17 +214,17 @@ describe("Session", () => {
   it("warns of water too deep for the ship, for as long as it is, and slows down for it", () => {
     const s = new Session(pastEdge(-900));
     s.setSpeed(4);
-    const { ahead, in: inIt, left } = NOTICE.deep;
+    const { left } = NOTICE.deep;
     const told = (text: string) => s.notices.filter((n) => n.text === text).length;
     for (let i = 0; i < 60 && s.adrift === null; i++) play(s, 0.25);
-    expect([s.adrift, told(ahead("deep", "Skiff")), s.speed]).toEqual([
-      ahead("deep", "Skiff"),
+    expect([s.adrift, told(CROSSINGS.rough("ahead", 1, 1)), s.speed]).toEqual([
+      CROSSINGS.rough("ahead", 1, 1),
       1,
       1,
     ]);
     // The warning changes in the same moment as the news, or the two would contradict each other.
-    for (let i = 0; i < 600 && told(inIt("deep", "Skiff")) === 0; i++) play(s, 0.034);
-    expect([s.adrift, told(inIt("deep", "Skiff"))]).toEqual([inIt("deep", "Skiff"), 1]);
+    for (let i = 0; i < 600 && told(CROSSINGS.rough("in", 1, 1)) === 0; i++) play(s, 0.034);
+    expect([s.adrift, told(CROSSINGS.rough("in", 1, 1))]).toEqual([CROSSINGS.rough("in", 1, 1), 1]);
     const home = s.game.world.islands[s.game.home] as Island;
     Object.assign(s.game.ship, { x: home.x + home.reach + 80, y: home.y, speed: 0 });
     play(s, 1);
@@ -308,7 +308,7 @@ describe("Session", () => {
     const struck = told((g) => atTimber(g, 0.99));
     const trade = Object.values(TRADES).find((t) => struck.said.includes(t.story));
     if (!trade) throw new Error(`no trade in: ${struck.said}`);
-    expect(trade.ring).toBe("inner");
+    expect(trade.band).toBe("easy");
     for (const words of [trade.gift, trade.cost, closed]) expect(struck.said).toContain(words);
     expect(struck.said).toMatch(/Anchor beside it|Settle in any port|Will pass/);
     expect(struck.speed).toBe(1);
@@ -327,11 +327,11 @@ describe("Session", () => {
     expect(collision(45)).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
   });
 
-  it("introduces the game to anyone who hasn't gathered anything, even with an old save", () => {
-    const old = readFileSync(new URL("../fixtures/save-v1.json", import.meta.url), "utf8");
+  it("introduces the game to anyone who hasn't gathered anything, even after saving", () => {
+    const saved = writeSave(newGame("ungathered"));
     const first = (game: Game) => new Session(game).notices[0]?.text;
     expect(first(newGame("new"))).toBe(NOTICE.start);
-    expect(first(parseSave(old))).toBe(NOTICE.start);
+    expect(first(parseSave(saved))).toBe(NOTICE.start);
     const begun = newGame("begun");
     begun.stores.timber = 1;
     expect(first(begun)).toBeUndefined();
@@ -448,7 +448,7 @@ describe("pointing out islands on the chart", () => {
     noPowers(s.game);
     Object.assign(s.game.world, { sites: [], ports: [], landmarks: [], hazards: [], relics: [] });
     s.game.world.islands = s.game.world.islands.filter((i) => i.id === s.game.home);
-    Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+    Object.assign(s.game.ship, { x: DISC.radius - 2016, y: 0, anchored: true });
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     s.game.world.wind.heading = -windAt(s.game.world.wind, s.game.ship, 0).to;
     s.pointOut([1]);
@@ -533,7 +533,7 @@ describe("the rim warning", () => {
     const s = new Session(freshGame(seed));
     const { ship, world } = s.game;
     const out = (windOff * 1.7) % 6.28;
-    const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };
+    const at = { x: Math.cos(out) * (DISC.radius - 5040), y: Math.sin(out) * (DISC.radius - 5040) };
     Object.assign(ship, at, {
       heading: out,
       anchored: false,
@@ -593,7 +593,7 @@ describe("the rim warning", () => {
     noPowers(s.game);
     Object.assign(s.game.world.wind, { heading: 0, phases: [0, 0, 0, 0] });
     const put = (share: number, inward: boolean) => {
-      const at = { x: DISC.radius * share, y: 0 };
+      const at = { x: DISC.radius - 16800 * (1 - share), y: 0 };
       Object.assign(s.game.ship, at, { anchored: false, sail: 2, speed: 100 });
       s.game.ship.heading = inward ? Math.PI : 0;
       // The wind that helps, whichever way it is going.

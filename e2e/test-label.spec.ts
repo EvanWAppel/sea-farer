@@ -178,9 +178,18 @@ test("what is under the label can still be pressed", async ({ page }) => {
   await goToTest(page, SCREENS.sea);
   const box = await label(page).boundingBox();
   if (!box) throw new Error("no label");
-  // A click on it goes to the sea underneath, and puts nothing else in the keyboard's way.
+  // A click on it goes to the chart underneath, whatever happens to be there, and the label
+  // doesn't get in the keyboard's way.
+  await page.evaluate(() => {
+    document.querySelector(".sea")?.addEventListener("click", () => {
+      document.documentElement.dataset.pressed = "sea";
+    });
+  });
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-  expect(await page.evaluate(() => document.activeElement?.tagName)).toBe("BODY");
+  await expect(page.locator("html")).toHaveAttribute("data-pressed", "sea");
+  expect(await label(page).evaluate((el) => el.contains(document.activeElement))).toBe(false);
+  const back = page.getByRole("button", { name: "Back to chart" });
+  if (await back.isVisible()) await back.click();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog", { name: HUD.menu })).toBeVisible();
 });

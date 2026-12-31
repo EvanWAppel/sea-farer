@@ -31,7 +31,7 @@ export const COMPANY = {
  * Pirates in company. Each captain with the player brings out one more with this chance, about as
  * strong as the captain. Where it is 0 they hunt alone, and so they always do for a player alone.
  */
-export const PACK = { hub: 0, inner: 0, middle: 0.7, rim: 0.9 } as const;
+export const PACK = { hub: 0, easy: 0, middling: 0.7, hard: 0.9 } as const;
 
 /** What isn't in RAIDING about captains who go raiding. */
 export const FORAY = {

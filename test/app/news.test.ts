@@ -6,7 +6,7 @@ import { ISLAND_NEWS } from "../../src/content/empire-words";
 import type { Game, GameEvent } from "../../src/sim/game";
 import { ticksIn } from "../../src/sim/state";
 import { addBoat, meet } from "../helpers/fight";
-import { bareGame, hold, islandsOut } from "../helpers/upkeep";
+import { bareGame, hold, islandsIn, islandsOut } from "../helpers/upkeep";
 
 // What the simulation answers is up to each test: this is about what the player is told of it.
 const sim = vi.hoisted(() => ({ events: [] as GameEvent[] }));
@@ -27,7 +27,7 @@ afterEach(() => {
 /** A game holding four islands, one of them with raiders on the way. */
 function empire() {
   const game = bareGame();
-  const ids = islandsOut(game, "inner").slice(0, 4) as [number, number, number, number];
+  const ids = islandsOut(game, "easy").slice(0, 4) as [number, number, number, number];
   for (const island of ids) hold(game, island, { meal: 1 });
   const raid = { lands: game.tick + ticksIn(1.2), strength: 4 };
   for (const holding of game.holdings.slice(0, 2)) holding.raid = raid;
@@ -58,6 +58,28 @@ const worse = (island: number): GameEvent => ({
 });
 
 describe("news of the islands", () => {
+  it("warns of neglect at home without inventing raiders", () => {
+    const game = bareGame();
+    const local = islandsIn(game, game.region);
+    const events = local.slice(0, 2).map((island) => {
+      hold(game, island, { stage: "raids", garrison: 0, meal: 1 });
+      return { type: "stage", island, stage: "raids", worse: true } as const;
+    });
+    expect(events).toHaveLength(2);
+    for (const group of [events.slice(0, 1), events]) {
+      const { text, urgent } = newsOf(game, group);
+      expect(urgent).toBe(true);
+      expect(text).not.toMatch(/raid|boats offshore/i);
+      const better = group.map((e) => ({ ...e, worse: false }));
+      expect(newsOf(game, better).text).not.toMatch(/raid/i);
+    }
+    const [away] = islandsOut(game, "easy");
+    if (away === undefined) throw Error("missing island");
+    expect(
+      newsOf(game, [{ type: "stage", island: away, stage: "raids", worse: true }]).text,
+    ).toMatch(/raiders/);
+  });
+
   /** Every kind of event about two places, with what a notice of it calls them, and what it doesn't. */
   function everyKind() {
     const { game, ids, names, nicks } = empire();

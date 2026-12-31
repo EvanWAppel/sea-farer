@@ -197,10 +197,10 @@ export const GADGET_IDS = FITTING_IDS.filter((id) => {
 
 /** Where gadgets turn up. */
 export const GADGETS = {
-  /** Chance of one with each load from a wreck once it is uneasy, by ring. */
-  wreck: { inner: 0.02, middle: 0.05, rim: 0.08 },
-  /** Chance that another boat has one fitted, by ring. */
-  boat: { hub: 0, inner: 0.02, middle: 0.06, rim: 0.15 },
+  /** Chance of one with each load from a wreck once it is uneasy, by band. */
+  wreck: { easy: 0.02, middling: 0.05, hard: 0.08 },
+  /** Chance that another boat has one fitted, by band. */
+  boat: { hub: 0, easy: 0.02, middling: 0.06, hard: 0.15 },
   /** Coin one is worth, next to the goods that other fittings take. */
   worth: 100,
 } as const;

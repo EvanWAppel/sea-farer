@@ -16,6 +16,7 @@ import { drawCourses } from "../render/captains";
 import { type ChartArt, drawChart, forgetPictures, prepareChart } from "../render/chart";
 import { look, setLook } from "../render/ink";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
+import type { Vec } from "../sim/geometry";
 import { Bar } from "./Condition";
 import { paper } from "./paper";
 import "./reasonable.css";
@@ -46,6 +47,7 @@ interface Props {
 /** The sea, and the loop that sails and draws it. Nothing runs while this isn't on the page. */
 export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus, onPort }: Props) {
   const [pointer, setPointer] = useState<{ x: number; y: number } | null>(null);
+  const shown = useRef<Vec | undefined>(undefined);
   const chosen = useRef<number | null | undefined>(undefined);
   const { game } = session;
   const captain = game.captains.find((c) => c.id === focus?.id);
@@ -120,7 +122,8 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
           dpr,
           speed: session.speed,
         });
-        drawCourses(ctx, session.game, camera, ship, boats, chosen.current);
+        shown.current = off.shown === ship ? undefined : off.shown;
+        drawCourses(ctx, session.game, off.camera, ship, boats, chosen.current, off.shown);
         el.style.transform = `translate(${off.x}px, ${off.y}px)`;
       }
       each.current(ms);
@@ -155,6 +158,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
       chosen.current,
       e.detail,
       !fleetOnly,
+      shown.current,
     );
     if (!pick) return;
     setPointer(null);
@@ -176,6 +180,8 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
           pointer,
           undefined,
           1,
+          true,
+          shown.current,
         )
       : null;
   const letGo = (e: PointerEvent) => {

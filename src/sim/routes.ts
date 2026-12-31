@@ -17,6 +17,7 @@ import type { Ship } from "./sailing";
 import { appetiteOf } from "./stability";
 import { type Captain, type Game, type GameEvent, type Order, ticksIn } from "./state";
 import { effectsAboard } from "./trades";
+import { accessOf } from "./waterway";
 
 /** Where captains go, and what they carry there (T-702). They are numbers in a list, as fleets are. */
 
@@ -31,9 +32,6 @@ const isHarbour = (game: Game, island: number): boolean => depotOn(game, island)
 
 /** Every island of the player's, home first. */
 const islandsOf = (game: Game): number[] => [game.home, ...game.holdings.map((h) => h.island)];
-
-const nearestTo = (game: Game, from: number, islands: readonly number[]): number | undefined =>
-  islands.toSorted((a, b) => wayTo(game, from, a) - wayTo(game, from, b))[0];
 
 /** What the crew eats in this many days at sea. */
 export const mealsFor = (ship: Ship, days: number): number =>
@@ -75,7 +73,7 @@ export function land(game: Game, captain: Captain): GameEvent[] {
     const port = marketPort(game, island);
     if (!port || !isOurs(game, order.from)) return endMarket(game, captain, order);
     captain.ready = game.tick + ticksIn(CAPTAINS.turnround);
-    return leg.from === order.from
+    return (leg.loaded ?? leg.from) === order.from
       ? exchange(game, captain, order, port, crewFood(game, captain, order.from))
       : [];
   }
@@ -89,7 +87,7 @@ export function land(game: Game, captain: Captain): GameEvent[] {
     return [];
   }
   if (order.workshop || order.stops) {
-    deliver(game, captain, depot, order, leg.from);
+    deliver(game, captain, depot, order, leg.loaded ?? leg.from);
     return [];
   }
   if (island === order.to) unload(captain, depot, crewFood(game, captain, order.from));
@@ -427,7 +425,12 @@ function watch(game: Game, captain: Captain, region: number): void {
   // Away from there, they are here to be mended, and may as well have all of it done.
   if (ship.hull < HULL.max && isHarbour(game, island)) return;
   const bases = islandsOf(game).filter((id) => regionOf(game, id) === region);
-  setOut(game, captain, nearestTo(game, island, bases) as number);
+  const distance = (to: number) => wayTo(game, island, to, accessOf(ship));
+  setOut(
+    game,
+    captain,
+    bases.reduce((a, b) => (distance(a) <= distance(b) ? a : b)),
+  );
 }
 
 export const isWatching = (
