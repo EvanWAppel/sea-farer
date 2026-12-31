@@ -24,7 +24,12 @@ import { hold, islandsIn } from "../helpers/upkeep";
 function crowded(strength = 5): { game: Game; me: Landlord; theirs: number[] } {
   const game = neighbours(0);
   game.world.ports = [];
-  Object.assign(game.ship, { kind: "sloop", hands: 16, gear: ["muskets", "sails", "hold"] });
+  Object.assign(game.ship, {
+    kind: "sloop",
+    drive: "diesel",
+    hands: 16,
+    gear: ["muskets", "sails", "hold"],
+  });
   Object.assign(game, { coin: 2000 });
   for (const land of game.world.islands) land.seen = true;
   const [first, second, next] = game.world.regions
@@ -76,7 +81,7 @@ describe("whether to go to war", () => {
       const away = (region: number) => dist(game.world.regions[region] as Region, home);
       const its = regionOf(game, theirs[0] as number);
       const [last] = game.world.regions
-        .filter((r) => r.ring === "rim" && r.id !== its)
+        .filter((r) => r.ring === "rim" && r.difficulty <= 4 && r.id !== its)
         .sort((a, b) => away(b.id) - away(a.id));
       for (const d of game.domains) {
         const region = regionOf(game, d.island);

@@ -294,8 +294,6 @@ export const RUMOURS = {
   /** What people are saying in a port, and what it does to the price of something. */
   port: (island: string, about: string, good: string, dear: boolean) =>
     `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
-  /** Said after that, of a port that the ship can't get to. */
-  portFar: (hull: string) => `The water on the way is too deep for your ship. It takes a ${hull}.`,
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */

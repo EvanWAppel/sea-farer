@@ -170,6 +170,8 @@ export const SAIL_POWER: readonly (readonly [number, number])[] = [
 export const PILOT = {
   /** Seconds ahead to allow for a loaded ship to turn away from the fall. */
   turnAway: 6,
+  /** Room for the helm to answer on the hubward side of a rim passage. */
+  oceanRoom: 600,
   /** Share of the best speed to count on when beating back from the rim. */
   windward: 0.2,
   /** A quarter turn round the island calls for a fresh choice of side. */
@@ -436,3 +438,18 @@ export const UNEASE = {
 
 /** Share of the day that is light. */
 export const DAYLIGHT = 0.6;
+
+/** O2b. Hull lost over a shelf-to-shelf passage at the usual pace. */
+export const ROUGH = {
+  hull: { skiff: 0, cutter: 1, sloop: 2, brig: 3, frigate: 6, leviathan: 6 },
+  drive: { sail: 0, steam: 1, solar: 1, diesel: 2, nuclear: 2 },
+  strakes: 1,
+  speed: [1, 0.8, 0.65, 0.5, 0.35, 0.35, 0.35],
+  loss: [0, 55, 110, 200, 320, 480, 640],
+  usual: 73,
+  /** Share charged for time in the crossing even without making headway. */
+  time: 0.03,
+} as const;
+
+/** The following wind reaches full strength at the border. */
+export const FOLLOWING = { fade: 600, strength: 0.8 } as const;

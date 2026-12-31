@@ -348,6 +348,7 @@ export const NOTICE = {
     near:
       "The rim is close, and past here the current wins. Anchor now and be sure of it, or turn back " +
       "at once if you trust the boat.",
+    turn: "The anchor won't hold. Turn back now while the ship still can.",
     last: "Anchor now. In a moment there will be nothing down there to hold, and nobody up here to ask.",
     stuck:
       "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
@@ -366,7 +367,7 @@ export const NOTICE = {
       "nearest shallows. “She's built for puddles,” somebody says, bailing like a bastard.",
     left: "The ship can stand this water. The hull has stopped wearing. Nobody will admit to praying.",
     foundered: (place: string) =>
-      "The water was too deep for the ship, and it came apart. It took the cargo with it, and the good " +
+      "The ship came apart in the crossing. It took the cargo with it, and the good " +
       `bucket. You wash up at ${place}, in a different boat. The stores at home are as you left them.`,
   },
   holdFull: "The hold is full. The crew has stopped, and is looking at you.",
@@ -433,6 +434,7 @@ export const REFUSED = {
   engaged: "You are in the middle of something.",
   "too-far": "They're too far off to hear you. Yell all you like.",
   "slow-hail": "Slow to half ahead to hail. Full-ahead hails unlock at level 3.",
+  "home-border": "Hostile ships won't answer a hail across the border of the Reasonable Sea.",
   shy: "They've seen you already, and once was plenty.",
   unarmed: "You'd need a weapon for that, or one hell of a story.",
   "not-now": "That can't be done now.",
@@ -457,7 +459,7 @@ export const REFUSED = {
   improving: HARBOUR_BARS.improve.improving,
   "top-level": HARBOUR_BARS.improve["top-level"],
   "too-deep":
-    "Not in water too deep for the ship. It comes apart faster than anybody can nail it. Get to the shallows.",
+    "This water is wearing the hull. It comes apart faster than anybody can nail it. Get to the shallows.",
   ...QUEUE_BARS,
   chosen: PERK_BARS.perk.chosen,
   "not-a-test": TEST_WORDS.notATest,

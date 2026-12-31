@@ -2,7 +2,9 @@ import { expect, it } from "vitest";
 import { chartClick } from "../../src/app/course";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { drawCourses, drawRoutes } from "../../src/render/captains";
-import { embark } from "../../src/sim/game";
+import { watersOf } from "../../src/sim/depths";
+import { embark, obey } from "../../src/sim/game";
+import type { Vec } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
 import { fakeCanvas } from "../helpers/canvas";
 import { alongside, command } from "../helpers/captains";
@@ -98,4 +100,24 @@ it("draws the whole circuit including its return, sharing legs with existing ord
   commission(game, b.id, { order: { kind: "supply", from: b.id, to: c.id } });
   commission(game, c.id, { order: { kind: "supply", from: game.home, to: c.id } });
   expect(ink()).toEqual(all);
+});
+
+it("can select a stranded ship away from home and plot its way back to the nearest shelf", () => {
+  const g = embark("shelter");
+  const leg = watersOf(g.world).crossings[1];
+  if (!leg) throw Error("missing crossing");
+  const at = (t: number) => ({
+    x: leg.start.x + (leg.end.x - leg.start.x) * t,
+    y: leg.start.y + (leg.end.y - leg.start.y) * t,
+  });
+  Object.assign(g.ship, at(0.05), { anchored: false });
+  const camera = viewFor(g.ship, 0.1, 0, 1200, 720);
+  const click = (point: Vec, selected?: null) =>
+    chartClick(g, camera, g.ship, [], toScreen(camera, point), selected, 2);
+  expect(click(g.ship)).toEqual({ type: "select", id: null });
+  const order = click(at(-0.01), null);
+  if (order?.type !== "course") throw Error("No way out");
+  expect(obey(g, order)).toEqual([]);
+  expect(g.course).toBeDefined();
+  expect(obey(g, { ...order, to: leg.to })).toEqual([{ type: "refused", why: "too-deep" }]);
 });

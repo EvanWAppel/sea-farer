@@ -11,7 +11,7 @@ import { type Site, siteInReach } from "../../src/sim/sites";
 import { secondsOf } from "../../src/sim/state";
 import { atCoast, generateWorld, type Island, islandById, type World } from "../../src/sim/world";
 import { gameAtYard } from "../helpers/fleet";
-import { anchorBy, anchorHome, freshGame, openSea } from "../helpers/game";
+import { anchorBy, anchorHome, freshGame, openSea, ordinaryWaters } from "../helpers/game";
 import { finishWork } from "../helpers/queue";
 
 const SEEDS = ["Trivet Major", "Gasket Proper", "Ladle Minor", "Colander Again", "Awning Minor"];
@@ -40,6 +40,8 @@ describe("where a new boat waits", () => {
     (seed) => {
       const world = generateWorld(seed);
       const home = islandById(world, world.home);
+      // Keep the narrow coast but put it under the ordinary wind for this test.
+      ordinaryWaters(world);
       // The translated home has the same narrow gap just east of south on every seed.
       // Sweep the wind across it, keeping a wider opening on the other side.
       const downwind = 1.65 + 0.3 * ["scan-11", "scan-59", "scan-271"].indexOf(seed);

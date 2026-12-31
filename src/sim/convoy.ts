@@ -3,20 +3,23 @@ import { CAPTAINS, HABITS, type Habit } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { HULLS } from "../content/hulls";
 import { DAY_SECONDS, DISC } from "../content/tuning";
-import { classFor, fitOut, isSafe, match, roadstead, sightOf } from "./boats";
+import { classFor, fitOut, isEnemy, isSafe, match, roadstead, sightOf } from "./boats";
 import { hasSailed } from "./crews";
-import { canReach, draftOf, reachedFrom, watersOf } from "./depths";
+import { crossingNeeded } from "./deeps";
+import { canReach, reachedFrom, watersOf } from "./depths";
 import { clearWaterNear } from "./field";
 import { callHome, placeOf, wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { handlingFor } from "./handling";
 import { depotHere, depotOn, holdingOn } from "./holdings";
 import { calls } from "./itinerary";
+import { reasonable } from "./reasonableSea";
 import { bandOrHub, easyAtHub, landOf } from "./regions";
 import { seedRng } from "./rng";
 import type { Ship } from "./sailing";
 import { type Boat, type Captain, type Fleet, type Game, type Order, ticksIn } from "./state";
 import { strengthOf } from "./strength";
+import { accessOf } from "./waterway";
 import { regionAt } from "./world";
 
 /**
@@ -35,8 +38,17 @@ export function callFleets(game: Game): void {
   const near = nearFor(game);
   for (const fleet of game.fleets) {
     const at = placeOf(game, fleet);
-    if (dist(at, game.ship) > near || !isSafe(at)) continue;
-    if (!game.boats.some((b) => b.fleet === fleet.id)) game.boats.push(boatOf(game, fleet, at));
+    if (
+      dist(at, game.ship) > near ||
+      !isSafe(at) ||
+      (fleet.why !== "trade" && reasonable(game.world, at))
+    )
+      continue;
+    if (!game.boats.some((b) => b.fleet === fleet.id)) {
+      const boat = boatOf(game, fleet, at);
+      if ((fleet.why === "trade" && !isEnemy(game, boat)) || !reasonable(game.world, boat.ship))
+        game.boats.push(boat);
+    }
   }
 }
 
@@ -108,13 +120,13 @@ function dailyPace({ ship, habit }: Captain): number {
 
 /** Days it would take a captain to get to an island, with the ship as it is. */
 export function sailDays(game: Game, captain: Captain, to: number, from = captain.island): number {
-  return wayTo(game, from, to, draftOf(captain.ship)) / dailyPace(captain);
+  return wayTo(game, from, to, accessOf(captain.ship)) / dailyPace(captain);
 }
 
 /** Send a captain to an island, from wherever they are nearest. They are a number until somebody looks. */
 export function setOut(game: Game, captain: Captain, to: number, from = captain.island): void {
   const pace = dailyPace(captain);
-  const days = wayTo(game, from, to, draftOf(captain.ship)) / pace;
+  const days = wayTo(game, from, to, accessOf(captain.ship)) / pace;
   // Never there already, so that there is a way to be on.
   const lands = game.tick + Math.max(2 * TRAFFIC.think, ticksIn(days));
   Object.assign(captain, { island: to, leg: { from, left: game.tick, lands, pace } });
@@ -123,17 +135,21 @@ export function setOut(game: Game, captain: Captain, to: number, from = captain.
 /** The end of a captain's way, if they are on one. The crew has learnt what there was to learn on it. */
 export function endLeg(game: Game, captain: Captain): void {
   const { ship, leg, island } = captain;
-  if (leg) hasSailed(ship, wayTo(game, leg.from, island, draftOf(ship)));
+  if (leg) hasSailed(ship, wayTo(game, leg.from, island, accessOf(ship)));
   captain.leg = null;
 }
 
 /** Where a captain is, by the numbers. */
 export const whereabouts = (game: Game, { leg, island, course, ship }: Captain): Vec =>
-  course ? ship : leg ? placeOf(game, { ...leg, to: island }, draftOf(ship)) : landOf(game, island);
+  course
+    ? ship
+    : leg
+      ? placeOf(game, { ...leg, to: island }, accessOf(ship))
+      : landOf(game, island);
 
 /** The island nearest a place, leaving out the hub, where nobody goes. */
 export function nearestIsland({ world }: Pick<Game, "world">, at: Vec, ship?: Ship): number {
-  const draft = ship && draftOf(ship);
+  const draft = ship && accessOf(ship);
   const reachable = draft && draft !== "ocean" ? reachedFrom(world, at, draft) : null;
   const shelves = reachable && watersOf(world).shelves;
   let best = -1;
@@ -152,30 +168,43 @@ export function nearestIsland({ world }: Pick<Game, "world">, at: Vec, ship?: Sh
 /** Every island of the player's, home first. */
 const islandsOf = (game: Game): number[] => [game.home, ...game.holdings.map((h) => h.island)];
 
-/**
- * Whether an order would take a captain through water too deep for their ship: whichever places it is
- * about can't be got to from where they are.
- */
-export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
-  const draft = draftOf(captain.ship);
+/** In company it is the boat that counts, otherwise the island on the orders. */
+function orderFrom(game: Game, captain: Captain) {
   const boat = boatOfCaptain(game, captain);
-  // On the way somewhere they go there first, but in company they are where their boat is.
-  const from = landOf(game, boat ? nearestIsland(game, boat.ship, captain.ship) : captain.island);
-  const canGet = (id: number) => canReach(game.world, from, landOf(game, id), draft);
+  return landOf(game, boat ? nearestIsland(game, boat.ship, captain.ship) : captain.island);
+}
+
+function stopsFor(game: Game, order: Order): Vec[] {
   switch (order.kind) {
     case "supply":
-      return !calls(order).every(canGet);
-    case "patrol": {
-      const round = islandsOf(game).filter((id) => landOf(game, id).region === order.region);
-      return round.length > 0 && !round.some(canGet);
-    }
+      return calls(order).map((id) => landOf(game, id));
+    case "patrol":
+      return islandsOf(game)
+        .map((id) => landOf(game, id))
+        .filter((i) => i.region === order.region);
     case "escort":
-      return !canReach(game.world, from, game.ship, draft);
-    case "raid": {
-      const theirs = game.domains.filter((d) => d.by === order.on);
-      return theirs.length > 0 && !theirs.some((d) => canGet(d.island));
-    }
+      return [game.ship];
+    case "raid":
+      return game.domains.filter((d) => d.by === order.on).map((d) => landOf(game, d.island));
   }
+}
+
+export function isTooDeep(game: Game, captain: Captain, order: Order): boolean {
+  const from = orderFrom(game, captain);
+  const draft = accessOf(captain.ship);
+  const canGet = (at: Vec) => canReach(game.world, from, at, draft);
+  const stops = stopsFor(game, order);
+  return order.kind === "supply" ? !stops.every(canGet) : stops.length > 0 && !stops.some(canGet);
+}
+
+/** On a run every call must be possible. For a raid any target will do. */
+export function orderNeeds(game: Game, captain: Captain, order: Order): number {
+  const from = orderFrom(game, captain);
+  const stops = stopsFor(game, order).filter(
+    (at) => !canReach(game.world, from, at, accessOf(captain.ship)),
+  );
+  const needs = stops.map((at) => crossingNeeded(game.world, from, at) || Infinity);
+  return order.kind === "supply" ? Math.max(...needs) : Math.min(...needs);
 }
 
 /** The harbour of the player's nearest an island, that a ship can get to if there is one. There is always home. */
@@ -183,11 +212,12 @@ export function harbourNear(game: Game, island: number, ship?: Ship): number {
   const all = islandsOf(game).filter((id) => depotOn(game, id)?.harbour);
   const from = landOf(game, island);
   const open = ship
-    ? all.filter((id) => canReach(game.world, from, landOf(game, id), draftOf(ship)))
+    ? all.filter((id) => canReach(game.world, from, landOf(game, id), accessOf(ship)))
     : all;
-  const harbours = open.length > 0 ? open : all;
-  const far = (id: number) => wayTo(game, island, id, ship && draftOf(ship));
-  return harbours.reduce((best, id) => (far(id) < far(best) ? id : best));
+  const choices = open.length ? open : all;
+
+  const far = (id: number) => wayTo(game, island, id, ship && accessOf(ship));
+  return choices.reduce((best, id) => (far(id) < far(best) ? id : best));
 }
 
 /** Make for the nearest harbour of the player's, from wherever they are. */

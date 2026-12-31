@@ -39,7 +39,11 @@ export function pastEdge(by: number, kind: HullId = "skiff", seed = "deeps"): Ga
 export function goAbroad(game: Game, over: Exclude<Depth, "shallow">): Island {
   const { world } = game;
   const home = islandById(world, game.home);
-  const there = emptyIslands(game).find((i) => draftBetween(world, i, home) === over);
+  const there = emptyIslands(game).find(
+    (i) =>
+      draftBetween(world, i, home) === over &&
+      (over !== "deep" || world.regions[i.region]?.difficulty === 2),
+  );
   if (!there) throw new Error(`nowhere is over the ${over}`);
   anchorBy(game, there);
   there.seen = true;

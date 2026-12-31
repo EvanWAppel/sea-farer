@@ -130,7 +130,10 @@ describe("where it will go", () => {
     for (const { region } of near) expect(region).toBe(home.region);
     Object.assign(game.ship, { kind: "sloop", hands: HULLS.sloop.minHands });
     const far = open();
-    expect(new Set(far.map((i) => i.region)).size).toBeGreaterThan(8);
+    expect(new Set(far.map((i) => i.region)).size).toBe(5);
+    for (const i of far) expect(game.world.regions[i.region]?.difficulty).toBeLessThanOrEqual(2);
+    Object.assign(game.ship, { kind: "brig", drive: "diesel", gear: ["strakes"] });
+    expect(new Set(open().map((i) => i.region)).size).toBeGreaterThan(8);
     for (const i of far) expect(draftBetween(game.world, home, i)).not.toBe("ocean");
   });
 

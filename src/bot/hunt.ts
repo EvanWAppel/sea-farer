@@ -7,7 +7,7 @@ import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isEnemy, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
 import { canGetTo } from "../sim/deeps";
-import { draftOf, sailableAhead } from "../sim/depths";
+import { sailableAhead } from "../sim/depths";
 import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
@@ -19,6 +19,7 @@ import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port"
 import { bandOf } from "../sim/regions";
 import { type Boat, boatById } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
+import { accessOf } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt } from "../sim/world";
 
 /**
@@ -143,7 +144,7 @@ export function flee(game: Game, armed: boolean): Command[] | null {
     return dist(at, ship) < 60 ? [{ type: "anchor", down: true }] : sailToward(game, at);
   // The way there is most room, starting with straight away from it.
   const straight = Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x);
-  const room = (way: number) => sailableAhead(game.world, ship, way, AWAY, draftOf(ship));
+  const room = (way: number) => sailableAhead(game.world, ship, way, AWAY, accessOf(ship));
   const ways = ASIDE.map((aside) => straight + aside);
   const off = polar(
     ways.reduce((best, way) => (room(way) > room(best) ? way : best)),

@@ -6,13 +6,14 @@ import { dist, polar } from "../sim/geometry";
 import { handlingFor } from "../sim/handling";
 import { LARGE, steerFor } from "../sim/pilot";
 import { sail } from "../sim/sailing";
+import { accessOf } from "../sim/waterway";
 import { coastRadius, type Region, type World } from "../sim/world";
 import { neighbours } from "./planets";
 
 interface Crossing {
   from: Region;
   to: Region;
-  kind: "cutter" | "sloop" | "frigate" | "leviathan";
+  kind: "cutter" | "brig" | "sloop" | "frigate" | "leviathan";
 }
 
 /** Outward means gaining difficulty. */
@@ -34,7 +35,9 @@ export function crossings({ regions }: World): Crossing[] {
             ? "frigate"
             : from.difficulty === 0
               ? "cutter"
-              : "sloop",
+              : to.difficulty <= 3
+                ? "sloop"
+                : "brig",
     });
   }
   return legs;
@@ -62,7 +65,15 @@ export function secondsAcross(
     speed: 0,
     anchored: false,
   };
+  const rough = Math.max(from.difficulty, to.difficulty);
+  if (kind === "brig") {
+    if (rough === 5) ship.drive = "steam";
+    if (rough === 6) ship.drive = "diesel";
+    ship.gear = ["strakes"];
+  }
+  if (kind === "sloop" && rough === 3) ship.gear = ["strakes"];
   const how = handlingFor(ship, false);
+  const draft = accessOf(ship);
   // As for traffic, keep the full soundings but only check nearby coasts.
   // In five seconds a ship cannot move 2,000 units, even in the strongest current.
   const nearby = { ...world };
@@ -75,7 +86,7 @@ export function secondsAcross(
       sameWaters(world, nearby);
     }
     const time = (hour * DAY_SECONDS) / 24 + tick / TICKS_PER_SECOND;
-    // Let the cutter attempt the first crossing before the new draft rules arrive.
+
     if (tick % CROSSING.steerEvery === 0) {
       Object.assign(
         ship,
@@ -86,7 +97,7 @@ export function secondsAcross(
             how,
             time,
             leads: true,
-            draft: kind === "frigate" || kind === "leviathan" ? "ocean" : "deep",
+            draft,
           },
           to,
         ),

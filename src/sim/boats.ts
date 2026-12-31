@@ -36,6 +36,7 @@ import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { meet, powerOf } from "./powers";
 import { hullsOrdered } from "./queue";
+import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
@@ -53,6 +54,7 @@ import {
 import { wearBoats } from "./storm";
 import { isArmed, soundnessFor, strengthNow, strengthOf } from "./strength";
 import { effectsAboard, effectsOf } from "./trades";
+import { type Access, accessOf } from "./waterway";
 import { atCoast, coastRadius, type Island, islandById, regionAt, type World } from "./world";
 
 /** Tries at finding open water before giving up until next time. */
@@ -64,6 +66,20 @@ const ARRIVED = 200;
 /** How far ahead of itself a fleeing boat looks. */
 const AWAY = 2000;
 
+/** A hostile contact cannot be met across the border. */
+export function hostile(game: Game, boat: Boat) {
+  if (boat.captain !== undefined) return false;
+  if (boat.kind === "trader") return isEnemy(game, boat);
+  return (
+    boat.kind === "pirate" ||
+    boat.kind === "warden" ||
+    boat.kind === "raider" ||
+    isEnemy(game, boat) ||
+    (boat.fleet !== undefined && game.fleets.some((f) => f.id === boat.fleet && f.why !== "trade"))
+  );
+}
+const barredAtHome = (game: Game, b: Boat) => hostile(game, b) && reasonable(game.world, b.ship);
+
 /** One tick for everybody else afloat: sailing, thinking, arriving, and hailing the player. */
 export function passBoats(game: Game): GameEvent[] {
   const { tick, world } = game;
@@ -71,19 +87,50 @@ export function passBoats(game: Game): GameEvent[] {
     keepCompany(game);
     wearBoats(game, TRAFFIC.think / TICKS_PER_SECOND);
   }
+  const safe = reasonable(world, game.ship);
+  const sight = sightOf(game);
+  let entered = false;
   const night = isNight(game);
   const time = secondsOf(game);
   const events: GameEvent[] = [];
   for (const boat of game.boats) {
     const { ship } = boat;
+    const enemy = hostile(game, boat);
+    if (enemy && reasonable(world, ship)) {
+      entered = true;
+      continue;
+    }
+    if (safe && boat.mood === "chasing") boat.mood = "sailing";
     // Swinging round fast, it must think more often, or it would pass its course and come back.
     const every = Math.abs(ship.turn) > TRAFFIC.swinging ? TRAFFIC.turning : TRAFFIC.think;
+    const visibleEnemy = enemy && awayFrom(game, boat) <= sight;
+    const decide = (tick + boat.id) % every === 0;
+    const away = visibleEnemy && decide ? awayFromHome(world, ship) : null;
     const captain =
       boat.captain === undefined ? undefined : game.captains.find((c) => c.id === boat.captain);
-    if (captain?.course) pilotCourse(game, ship, captain.course);
-    else if ((tick + boat.id) % every === 0) events.push(...think(game, boat));
+    if (away) {
+      // Steer out through the water already under the boat. A shallow
+      // draft alone could turn it back towards the home shelf.
+      boat.mood = "sailing";
+      boat.bound = { island: null, x: ship.x + away.x * AWAY, y: ship.y + away.y * AWAY };
+      ship.anchored = false;
+      Object.assign(
+        ship,
+        steerFor(
+          { ...sailorOf(game, ship), world: around(world, ship), draft: depthAt(world, ship) },
+          boat.bound,
+        ),
+      );
+    } else if (captain?.course) pilotCourse(game, ship, captain.course);
+    else if (decide) events.push(...think(game, boat));
     // Whatever it bumps into, it knew was there.
+    const { x, y } = ship;
     if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
+    if (enemy && reasonable(world, ship)) {
+      // Already too close to complete the turn. Hold the line while the helm comes round.
+      if (visibleEnemy) Object.assign(ship, { x, y });
+      else entered = true;
+    }
     // A diverted captain has no port timer. The position on the chart and in saves follows the boat.
     if (captain?.course) {
       const { harvest, arrived } = captain.course;
@@ -94,6 +141,7 @@ export function passBoats(game: Game): GameEvent[] {
       Object.assign(captain.ship, { x: ship.x, y: ship.y, heading: ship.heading });
     }
   }
+  if (entered) game.boats = game.boats.filter((b) => !barredAtHome(game, b));
   return events;
 }
 
@@ -146,7 +194,13 @@ function nearestOf(game: Game, which: (boat: Boat) => boolean): Boat | null {
   let nearest: number = TRAFFIC.hail;
   for (const boat of game.boats) {
     const d = awayFrom(game, boat);
-    if (d > nearest || isShy(game, boat) || !which(boat)) continue;
+    if (
+      d > nearest ||
+      isShy(game, boat) ||
+      !which(boat) ||
+      (hostile(game, boat) && reasonable(game.world, game.ship))
+    )
+      continue;
     best = boat;
     nearest = d;
   }
@@ -184,8 +238,12 @@ export const isSafe = (at: Vec): boolean => Math.hypot(at.x, at.y) <= DISC.radiu
  * The deepest water a boat goes into. Whoever is sent by a power, or looks after the middle, has a
  * ship for it, whatever it looks like from here.
  */
-const draftFor = ({ ship, fleet, kind }: Boat): Depth =>
-  fleet !== undefined || kind === "raider" || kind === "warden" ? "ocean" : draftOf(ship);
+const draftFor = ({ ship, fleet, kind, captain }: Boat): Access =>
+  captain !== undefined
+    ? accessOf(ship)
+    : fleet !== undefined || kind === "raider" || kind === "warden"
+      ? "ocean"
+      : draftOf(ship);
 
 /** Whether a boat can get to a place without going into water too deep for it. */
 const canGo = (game: Game, boat: Boat, to: Vec): boolean =>
@@ -198,6 +256,7 @@ const isOpen = (game: Game, at: Vec) =>
 export function keepCompany(game: Game): void {
   const sight = sightOf(game);
   game.boats = game.boats.filter((boat) => {
+    if (barredAtHome(game, boat)) return false;
     const { ship, fleet, captain } = boat;
     const away = dist(ship, game.ship);
     if (captain !== undefined && game.captains.some((c) => c.id === captain && c.course))
@@ -237,7 +296,8 @@ function bringPack(game: Game, waters: BandOrHub, lead: Boat): void {
     if (next(rng) >= chance) continue;
     const off = polar(next(rng) * TAU, COMPANY.station);
     const at = { x: lead.ship.x + off.x, y: lead.ship.y + off.y };
-    if (!isOpen(game, at) || dist(at, mine) <= sightOf(game)) continue;
+    if (reasonable(game.world, at) || !isOpen(game, at) || dist(at, mine) <= sightOf(game))
+      continue;
     const { cls, gadgets } = classFor("pirate", null, waters);
     const draft = draftBetween(game.world, at, mine);
     const build = match(rng, cls, band, TRAFFIC.match[waters], strengthOf(ship), gadgets, draft);
@@ -291,11 +351,12 @@ function newBoat(game: Game, waters: BandOrHub, at: Vec): Boat {
   // Pirates stay near the player and traders don't, so without a limit they would pile up.
   const pirates = game.boats.filter((b) => b.kind === "pirate" && b.lead === undefined).length;
   const enough = pirates >= Math.ceil(TRAFFIC.pirates[waters] * TRAFFIC.boats[waters]);
-  const whose = powerNear(game, at);
+  const safe = reasonable(game.world, at);
+  const whose = safe ? null : powerNear(game, at);
   const kind: BoatKind =
     whose && isPatrolled(game, waters)
       ? "patrol"
-      : !enough && next(rng) < TRAFFIC.pirates[waters]
+      : !safe && !enough && next(rng) < TRAFFIC.pirates[waters]
         ? "pirate"
         : "trader";
   const theirs = kind === "patrol" || (kind === "trader" && whose && next(rng) < TRAFFIC.theirs);
@@ -589,7 +650,8 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
     const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
     return awayFrom(game, boat) <= near ? "fleeing" : "sailing";
   }
-  if (mood === "fleeing" || !isHunter(game, boat)) return "sailing";
+  if (mood === "fleeing" || !isHunter(game, boat) || reasonable(game.world, game.ship))
+    return "sailing";
   // Nobody follows the player where they would come to grief themselves.
   if (!canGo(game, boat, game.ship)) return "sailing";
   const { tolls } = BOATS[kind];
@@ -628,6 +690,7 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 
 /** It has caught up with the player. Pirates want money, and patrols don't want to talk. */
 export function confront(game: Game, boat: Boat): GameEvent[] {
+  if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (boat.kind !== "patrol") return accost(game, boat);
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
@@ -637,6 +700,7 @@ export function confront(game: Game, boat: Boat): GameEvent[] {
 
 /** Stop the player and ask for money. */
 export function accost(game: Game, boat: Boat): GameEvent[] {
+  if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
   const toll = Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));

@@ -374,7 +374,7 @@ describe("an order through water too deep for the ship", () => {
   it("is dropped, however they came by it, and they stay where they are and say so", () => {
     const { game, islands } = archipelago(1);
     const [to] = islands as [number];
-    const captain = commission(game, game.home, {}, { kind: "cutter" });
+    const captain = commission(game, game.home, {}, { kind: "skiff" });
     const supply: Order = { kind: "supply", from: game.home, to };
     expect(order(game, captain, supply)).toEqual(refused("too-deep"));
     // As one is left with who had a bigger ship when it was given.
@@ -696,7 +696,12 @@ describe("a captain in company", () => {
     const elsewhere = islandsOut(game, "hard")[0] as number;
     for (const kind of ["escort", "raid"] as const) {
       const task: Order = kind === "raid" ? { kind, on: "bureau" } : { kind };
-      const captain = commission(game, elsewhere, { order: task, loyalty: 0, owed: 40 });
+      const captain = commission(
+        game,
+        elsewhere,
+        { order: task, loyalty: 0, owed: 40 },
+        { kind: "frigate" },
+      );
       game.coin = 0;
       passFor(game, HOUR * 2);
       expect(captain.order).toBeNull();

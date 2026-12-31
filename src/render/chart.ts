@@ -7,7 +7,7 @@ import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
 import { VIEW } from "../content/view";
-import { depthAt, draftOf, reachedFrom } from "../sim/depths";
+import { depthAt, draftOf, reachedFrom, watersOf } from "../sim/depths";
 import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -19,6 +19,7 @@ import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
+import { accessOf, fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
@@ -217,12 +218,18 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   const hull = hullOf(game, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
   const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
-  art.sea.draw(ctx, [key, known, hull.name, ...reach].join(), camera, dpr, (to, cam) => {
-    useWorld(to, cam);
-    drawWater(to, art, cam, inside(cam), game, hull, () =>
-      drawRealm(to, art.regions, ours, realms.regions, px),
-    );
-  });
+  art.sea.draw(
+    ctx,
+    [key, known, hull.name, hull.fitness, ...reach].join(),
+    camera,
+    dpr,
+    (to, cam) => {
+      useWorld(to, cam);
+      drawWater(to, art, cam, inside(cam), game, hull, () =>
+        drawRealm(to, art.regions, ours, realms.regions, px),
+      );
+    },
+  );
   useWorld();
   ctx.save();
   if (showsRim(camera)) {
@@ -305,8 +312,41 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
 /** What the sea is to the ship: on the whole chart, how far it can get as well. */
 function hullOf({ world, ship }: Game, whole: boolean): Hull {
   const draft = draftOf(ship);
-  const reached = whole ? reachedFrom(world, ship, draft) : null;
-  return { draft, name: HULLS[ship.kind].name, reached };
+  const reached = whole ? reachedFrom(world, ship, accessOf(ship)) : null;
+  return { fitness: fitness(ship), draft, name: HULLS[ship.kind].name, reached };
+}
+
+/** Shelf to shelf, with a break in the line for the rating. */
+function drawCrossings(
+  ctx: CanvasRenderingContext2D,
+  game: Game,
+  reached: NonNullable<Hull["reached"]>,
+  px: number,
+) {
+  ctx.save();
+  ctx.strokeStyle = ctx.fillStyle = INK;
+  ctx.textBaseline = "middle";
+  ctx.textAlign = "center";
+  ctx.font = lettering(EDGE_ART.words.size * px);
+  for (const { start, end, from, to, roughness, length } of watersOf(game.world).crossings) {
+    const open = reached.has(from) && reached.has(to) && fitness(game.ship) >= roughness;
+    ctx.lineWidth = px * EDGE_ART.deep.wide;
+    ctx.globalAlpha = open ? 1 : EDGE_ART.faint.ink;
+    ctx.setLineDash(open ? [] : EDGE_ART.faint.dash.map((n) => n * px));
+    const x = (start.x + end.x) / 2,
+      y = (start.y + end.y) / 2;
+    const gap = Math.min(0.5, (EDGE_ART.words.size * px) / length);
+    const dx = (end.x - start.x) * gap,
+      dy = (end.y - start.y) * gap;
+    ctx.beginPath();
+    ctx.moveTo(start.x, start.y);
+    ctx.lineTo(x - dx, y - dy);
+    ctx.moveTo(x + dx, y + dy);
+    ctx.lineTo(end.x, end.y);
+    ctx.stroke();
+    ctx.fillText(String(roughness), x, y);
+  }
+  ctx.restore();
 }
 
 /** The water, and everything on it that never moves. */
@@ -332,6 +372,7 @@ function drawWater(
   const ornaments = drawSeaOrnaments(ctx, game.world, camera);
   drawBorders(ctx, art, camera, px);
   drawEdges(ctx, art.bands, camera, hull);
+  if (hull.reached) drawCrossings(ctx, game, hull.reached, px);
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);

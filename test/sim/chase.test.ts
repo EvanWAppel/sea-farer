@@ -6,6 +6,7 @@ import { boatOfCaptain } from "../../src/sim/convoy";
 import { embark, obey, step } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { addBoat } from "../helpers/fight";
+import { ordinaryWaters } from "../helpers/game";
 import { commission } from "../helpers/routes";
 
 function chase(captain = false) {
@@ -53,6 +54,7 @@ it("uses the pursuing captain's position to hail and leaves the route paused", (
 function pursuePatrol(captain = false) {
   const game = embark("Compass");
   const c = captain ? commission(game, game.home) : null;
+  ordinaryWaters(game.world);
   const enemy = game.powers[0];
   if (!enemy) throw Error("Missing power");
   enemy.terms.kind = "war";

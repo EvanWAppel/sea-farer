@@ -1,23 +1,24 @@
 import { expect, test } from "@playwright/test";
+import { CROSSINGS } from "../src/content/crossings";
 import { LESSON_IDS, LESSONS } from "../src/content/lessons";
 import { LEGEND } from "../src/content/power-words";
-import { DEPTH_NAMES, NOTICE } from "../src/content/text";
+import { DEPTH_NAMES } from "../src/content/text";
 import { pastEdge } from "../test/helpers/deeps";
 import { open } from "./open";
 
 test("a skiff is warned of deep water ahead", async ({ page }) => {
   await open(page, pastEdge(-150));
   await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.shallow);
-  await expect(page.getByText(NOTICE.deep.ahead("deep", "Skiff"))).toHaveCount(0);
-  await expect(page.getByText(NOTICE.deep.ahead("deep", "Skiff")).first()).toBeVisible();
+  await expect(page.getByText(CROSSINGS.rough("ahead", 1, 1))).toHaveCount(0);
+  await expect(page.getByText(CROSSINGS.rough("ahead", 1, 1)).first()).toBeVisible();
   await page.screenshot({ path: "shots/deep-ahead.png" });
 });
 
 test("and told for as long as it is in it", async ({ page }) => {
   await open(page, pastEdge(-60));
   await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.deep);
-  await expect(page.getByText(NOTICE.deep.in("deep", "Skiff")).first()).toBeVisible();
-  await expect(page.getByText(NOTICE.deep.ahead("deep", "Skiff"))).toHaveCount(0);
+  await expect(page.getByText(CROSSINGS.rough("in", 1, 1)).first()).toBeVisible();
+  await expect(page.getByText(CROSSINGS.rough("ahead", 1, 1))).toHaveCount(0);
   await page.screenshot({ path: "shots/deep-in.png" });
 });
 

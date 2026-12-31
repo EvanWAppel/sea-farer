@@ -11,7 +11,7 @@ import { type Game, newGame } from "../../src/sim/game";
 import { aheadOf, type Weather } from "../../src/sim/sky";
 import { regionAt } from "../../src/sim/world";
 import { pastEdge } from "../helpers/deeps";
-import { calmWind, gameAt, openSea } from "../helpers/game";
+import { anchorBy, calmWind, gameAt, openSea } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
 const FRAME = 1000 / 60;
@@ -21,6 +21,7 @@ const play = (s: Session, seconds: number) => {
 /** Put the ship at anchor on another planet, in water that is too deep for it, and the storm with it. */
 function deepen(game: Game): void {
   const { world, home, ship } = pastEdge(400);
+  Object.assign(ship, { x: 7000, y: 0 });
   Object.assign(game, { world, home, region: regionAt(world, ship).id });
   Object.assign(game.ship, { x: ship.x, y: ship.y });
   for (const storm of game.sky.systems) Object.assign(storm, { x: ship.x, y: ship.y });
@@ -221,6 +222,14 @@ describe("waiting it out", () => {
 
   it("can begin with a hole in the hull in port, where nothing comes in", () => {
     const home = newGame("in port");
+    const port = home.world.islands.find(
+      (i) =>
+        home.world.regions[i.region]?.difficulty === 1 &&
+        home.world.ports.some((p) => p.island === i.id),
+    );
+    if (!port) throw Error("no port");
+    anchorBy(home, port);
+    home.region = port.region;
     Object.assign(home.ship, { anchored: true, hull: HULL.holed - 1 });
     addWeather(home);
     const there = new Session(home);

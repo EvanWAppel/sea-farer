@@ -60,6 +60,13 @@ export const raidOdds = (game: Game, holding: Holding, { strength }: Raid): numb
 export function passRaids(game: Game, days: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (const holding of game.holdings) {
+    if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) {
+      if (holding.raid) {
+        callHome(game, (f) => f.why === "attack" && f.to === holding.island);
+        holding.raid = null;
+      }
+      continue;
+    }
     const { raid, rested } = holding;
     if (raid) {
       if (game.tick >= raid.lands) events.push(...land(game, holding, raid));
@@ -84,6 +91,7 @@ function isTried(game: Game, holding: Holding, days: number): boolean {
 
 /** The same chance, with patrols that come to this share of the guard there should be. */
 function temptation(game: Game, holding: Holding, patrols: number): number {
+  if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) return 0;
   const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
 }

@@ -1,4 +1,5 @@
 import { CAPTAIN_BARS } from "../content/captain-words";
+import { CROSSINGS } from "../content/crossings";
 import { EDGE_BARS } from "../content/edge-words";
 import { BARS } from "../content/fleet-words";
 import { HARBOUR_BARS } from "../content/harbour";
@@ -6,6 +7,8 @@ import { HUB_BARS } from "../content/hub-words";
 import { PERK_BARS } from "../content/perks";
 import { TEST_BARS } from "../content/test-games";
 import { REFUSED, STOW_BARS } from "../content/text";
+import { orderNeeds, whereabouts } from "../sim/convoy";
+import { crossingNeeded } from "../sim/deeps";
 import { obey } from "../sim/game";
 import type { Command, Game, Refusal } from "../sim/state";
 
@@ -44,11 +47,24 @@ export function whyNot(order: Ordered, why: Refusal): string {
   return bars[order]?.[why] ?? REFUSED[why];
 }
 
-export const whyRefused = (command: Command, why: Refusal): string =>
-  whyNot(orderedBy(command), why);
+export function whyRefused(command: Command, why: Refusal, game?: Game): string {
+  if (
+    why === "too-deep" &&
+    game &&
+    (command.type === "course" || command.type === "order-captain")
+  ) {
+    const captain = game.captains.find((c) => c.id === command.id);
+    const n =
+      command.type === "course"
+        ? crossingNeeded(game.world, captain ? whereabouts(game, captain) : game.ship, command.to)
+        : captain && command.order && orderNeeds(game, captain, command.order);
+    if (n) return Number.isFinite(n) ? CROSSINGS.needs(n) : CROSSINGS.ocean;
+  }
+  return whyNot(orderedBy(command), why);
+}
 
 /** The same, asked before the order is given. */
 export function barWords(game: Game, command: Command): string | null {
   const why = barTo(game, command);
-  return why && whyRefused(command, why);
+  return why && whyRefused(command, why, game);
 }

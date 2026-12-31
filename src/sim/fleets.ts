@@ -8,14 +8,15 @@ import {
   RIVALRY,
   VIEW,
 } from "../content/powers";
-import { DAY_SECONDS, type Depth, SHELF } from "../content/tuning";
-import { dist, polar, type Vec, wrap } from "./geometry";
+import { DAY_SECONDS, SHELF } from "../content/tuning";
+import { dist, polar, type Vec } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
 import { powerOf } from "./powers";
 import { holdOdds, militiaOf } from "./raids";
 import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
+import { type Access, extent, turnBetween } from "./waterway";
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
@@ -26,7 +27,7 @@ interface Course {
   at: (gone: number) => Vec;
 }
 
-function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Depth): Course {
+function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Access): Course {
   const a = landOf(game, from);
   const b = landOf(game, to);
   const straight = dist(a, b);
@@ -39,9 +40,15 @@ function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: 
   // Use the pilot's offing, so the chart's chords also clear the boundary.
   const { outer, short } = SHELF.ocean;
   const radius =
-    draft === "deep" && Math.min(ra, rb) >= outer ? Math.min(ra, rb, outer + short) : REALM.hub;
+    draft !== "ocean" && extent(draft) > 0 && Math.min(ra, rb) >= outer
+      ? Math.min(ra, rb, outer + short)
+      : REALM.hub;
   const start = Math.atan2(a.y, a.x);
-  const turn = wrap(Math.atan2(b.y, b.x) - start);
+  const turn = turnBetween(
+    a,
+    b,
+    a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
+  );
   // Seen from the hub, how far round each tangent point is from its end of the way.
   const [out, back] = [Math.acos(Math.min(1, radius / ra)), Math.acos(Math.min(1, radius / rb))];
   const round = Math.abs(turn) - out - back;
@@ -64,7 +71,7 @@ export const wayTo = (
   game: Pick<Game, "world">,
   from: number,
   to: number,
-  draft: Depth = "ocean",
+  draft: Access = "ocean",
 ): number => courseFrom(game, from, to, draft).length;
 
 type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
@@ -73,7 +80,7 @@ type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
 export function trackOf(
   game: Pick<Game, "world">,
   { from, to, left, lands }: Voyage,
-  draft: Depth = "ocean",
+  draft: Access = "ocean",
 ): (tick: number) => Vec {
   const { length, at } = courseFrom(game, from, to, draft);
   return (tick) => {
@@ -83,7 +90,7 @@ export function trackOf(
 }
 
 /** Where a fleet is now. */
-export function placeOf(game: Pick<Game, "world" | "tick">, fleet: Voyage, draft?: Depth): Vec {
+export function placeOf(game: Pick<Game, "world" | "tick">, fleet: Voyage, draft?: Access): Vec {
   return trackOf(game, fleet, draft)(game.tick);
 }
 
@@ -179,6 +186,10 @@ export function landFleets(game: Game): GameEvent[] {
   return due.flatMap((fleet) => {
     // One that landed just before can have sunk it.
     if (!game.fleets.includes(fleet)) return [];
+    if (fleet.why !== "trade" && game.world.regions[regionOf(game, fleet.to)]?.difficulty === 0) {
+      callHome(game, (f) => f === fleet);
+      return [];
+    }
     if (fleet.why === "attack" && holdingOn(game, fleet.to)) return [];
     disband(game, (f) => f === fleet);
     if (fleet.why === "trade") unloadCargo(game, fleet);

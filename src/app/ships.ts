@@ -1,5 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
+import { CROSSINGS } from "../content/crossings";
 import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
@@ -23,6 +24,7 @@ import type { Effects } from "../content/trades";
 import { CREW, DEPTHS, type Depth } from "../content/tuning";
 import { weightOf } from "../sim/cargo";
 import { nextStanding, standingOf } from "../sim/crews";
+import { crossingNeeded } from "../sim/deeps";
 import { canReach, draftOf } from "../sim/depths";
 import { paceOf } from "../sim/drives";
 import {
@@ -42,6 +44,7 @@ import { depotHere } from "../sim/holdings";
 import type { Ship } from "../sim/sailing";
 import { boatById, type Command, type Game, type LaidUp, type Refusal } from "../sim/state";
 import { effectsOf, effectsWith } from "../sim/trades";
+import { accessOf, fitness } from "../sim/waterway";
 import { islandById } from "../sim/world";
 import { lenderOf } from "./company";
 import { goesBy, rigWords } from "./drives";
@@ -70,6 +73,11 @@ export function fittingDoes(id: Gear, kind: HullId): Doing {
   const { gains, costs } = doing(fittingOf(id).effects ?? {});
   const room = roomIn(fitted) - roomIn(bare);
   const berths = mostHands(fitted) - mostHands(bare);
+  if (
+    id === "strakes" &&
+    fitness({ ...fitted, drive: "sail" }) > fitness({ ...bare, drive: "sail" })
+  )
+    gains.push(CROSSINGS.strakes);
   if (room > 0) gains.push(FITTING.room(room));
   if (berths > 0) gains.push(FITTING.berths(berths));
   return { gains, costs };
@@ -105,12 +113,14 @@ export function crewBetween(one: Crewed, other: Crewed): { was: Standing; is: St
  * What to say of another ship that couldn't get home from here, when the one the player has could.
  * Null if it could as well, or if neither can.
  */
-export function cutOff(game: Game, other: Pick<Ship, "kind">): string | null {
+export function cutOff(game: Game, other: Fitted): string | null {
   const { world, home, ship } = game;
   const island = islandById(world, home);
-  const gets = (draft: Depth) => canReach(world, ship, island, draft);
+  const gets = (s: Fitted) => canReach(world, ship, island, accessOf({ drive: "sail", ...s }));
+  if (!gets(ship) || gets(other)) return null;
+  const n = crossingNeeded(world, ship, island);
+  if (n) return CROSSINGS.cut(n, inside(officialName(game, home)));
   const draft = draftOf(other);
-  if (!gets(draftOf(ship)) || gets(draft)) return null;
   // A hull fit for the ocean gets anywhere, so there is always a deeper one than this.
   return CUT_OFF(DEPTHS[DEPTHS.indexOf(draft) + 1] as Depth, inside(officialName(game, home)));
 }
@@ -164,11 +174,13 @@ export function figuresOf(game: Game, ship: Fitted): Record<Figure, number> {
 const FEWER: ReadonlySet<Figure> = new Set<Figure>(["least", "eats"]);
 
 /** The player's own ship's figures, in words. */
-export const ownFigures = (game: Game): { name: string; says: string }[] =>
-  FIGURE_IDS.map((id) => ({
+export const ownFigures = (game: Game): { name: string; says: string }[] => [
+  { name: CROSSINGS.name, says: CROSSINGS.fit(fitness(game.ship)) },
+  ...FIGURE_IDS.map((id) => ({
     name: FIGURES[id].name,
     says: FIGURES[id].says(figuresOf(game, game.ship)[id]),
-  }));
+  })),
+];
 
 /**
  * Another ship next to the player's: how each sails, and in how deep water, what each has places
@@ -195,7 +207,14 @@ export function compare(game: Game, ship: Fitted): Compared[] {
     const [ours, its] = [slotsIn(game.ship, slot), slotsIn(ship, slot)];
     return row(PLACES(SLOT_NAMES[slot]), `${ours}`, `${its}`, its - ours);
   });
-  const all = [...figures, water, ...slots];
+  const a = fitness(game.ship),
+    b = fitness({ drive: "sail", ...ship });
+  const all = [
+    ...figures,
+    water,
+    row(CROSSINGS.name, CROSSINGS.fit(a), CROSSINGS.fit(b), b - a),
+    ...slots,
+  ];
   if (ship.xp === undefined) return all;
   const [was, is] = [standingOf(game.ship), standingOf({ xp: ship.xp })];
   return [...all, row(YARD.crew, was.name, is.name, is.from - was.from)];

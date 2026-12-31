@@ -18,6 +18,7 @@ import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
+import { reasonable } from "./reasonableSea";
 import { bandOrHub, regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
@@ -104,6 +105,7 @@ function ashore(game: Game, island: number): Place[] {
 /** Whether this could happen to the player now, in one of these places. */
 export function canHappen(game: Game, id: EventId, places: readonly Place[]): boolean {
   const { at, when = {} } = happening(id);
+  if ((id === "rain" || when.war) && reasonable(game.world, game.ship)) return false;
   return at.some((p) => places.includes(p)) && isFresh(game, id) && isSo(game, when);
 }
 

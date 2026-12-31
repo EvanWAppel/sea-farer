@@ -4,7 +4,8 @@ import { LOCAL } from "../content/reasonable";
 import { DISC } from "../content/tuning";
 import { approachSite, siteBerth } from "./approach";
 import { boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
-import { canReach, draftOf } from "./depths";
+import { canGetTo } from "./deeps";
+import { canReach, fitStart } from "./depths";
 import { levelOf } from "./experience";
 import { clearWaterNear } from "./field";
 import { dist } from "./geometry";
@@ -15,6 +16,7 @@ import { sailorOf, steerFor } from "./pilot";
 import { canAnchor, type Ship } from "./sailing";
 import { isPassing, siteById } from "./sites";
 import { type Command, type Course, type Game, type GameEvent, isHeld, refuse } from "./state";
+import { accessOf } from "./waterway";
 import { islandById, regionAt } from "./world";
 
 type CourseCommand = Extract<Command, { type: "course" | "resume" | "work"; id: number | null }>;
@@ -75,11 +77,17 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     !(speed === 1 || speed === 2) ||
     !Number.isFinite(to.x) ||
     !Number.isFinite(to.y) ||
-    Math.hypot(to.x, to.y) > DISC.radius ||
-    regionAt(game.world, to).id !== home ||
-    regionAt(game.world, at).id !== home
+    Math.hypot(to.x, to.y) > DISC.radius
   )
     return refuse("not-now");
+  const access = accessOf(ship);
+  const start = fitStart(game.world, at, access);
+  // Outside the local chart, allow only a stranded ship's return to fit water.
+  const rescue = start !== at && !contact && cmd.site === undefined;
+  if (!rescue && (regionAt(game.world, to).id !== home || regionAt(game.world, at).id !== home)) {
+    if (c && !canReach(game.world, at, to, access)) return refuse("too-deep");
+    return refuse("not-now");
+  }
   const radius = HULLS[ship.kind].radius;
   const site = cmd.site === undefined ? null : game.world.sites[cmd.site];
   if (cmd.site !== undefined && (!site?.known || site.region !== home || isPassing(game, site)))
@@ -87,7 +95,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
   const target = site
     ? siteBerth(game, at, radius, site)
     : clearWaterNear(game.world, to, radius, 0, Math.atan2(at.y - to.y, at.x - to.x));
-  if (!canReach(game.world, at, target, draftOf(ship))) return refuse("too-deep");
+  if (!canReach(game.world, start, target, access)) return refuse("too-deep");
   const course: Course = { x: target.x, y: target.y, speed };
   if (contact) course.chase = contact.id;
   if (site) course.harvest = { site: site.id, progress: 0 };
@@ -126,6 +134,7 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
     const target = game.boats.find((b) => b.id === course.chase);
     if (
       !target ||
+      (ship !== game.ship && !canGetTo({ world: game.world, ship }, target.ship)) ||
       regionAt(game.world, target.ship).id !== islandById(game.world, game.home).region
     ) {
       finishPursuit(game, ship, course);

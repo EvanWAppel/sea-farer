@@ -9,9 +9,11 @@ import { DISC } from "../src/content/tuning";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame, secondsOf, step } from "../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
+import { regionOf } from "../src/sim/regions";
 import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
+import { goAbroad } from "../test/helpers/deeps";
 import { empireOf } from "../test/helpers/empire";
 import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
@@ -233,8 +235,20 @@ test("shows the island picked on the chart, and not another", async ({ page }) =
   await expect.poll(named).toEqual([name]);
 });
 
+/** Raiders on their way to an island in another sea, as none come to the home one (P2). */
+function raidedAbroad(): Game {
+  const game = empireOf(6);
+  const [from, to] = [
+    game.holdings.find((h) => h.raid),
+    game.holdings.find((h) => game.world.regions[regionOf(game, h.island)]?.difficulty),
+  ];
+  if (!from || !to) throw new Error("no raid to move, or nowhere to move it");
+  [to.raid, from.raid] = [from.raid, null];
+  return game;
+}
+
 test("shows on the chart where raiders are headed", async ({ page }) => {
-  await open(page, empireOf(6));
+  await open(page, raidedAbroad());
   await page.keyboard.press("KeyV");
   await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
   // Nothing in front of what is being pointed out.
@@ -291,7 +305,7 @@ function openRim({ world }: Game): Vec {
 }
 
 test("the rim warning stays up while raiders are pointed out", async ({ page }) => {
-  const game = empireOf(6);
+  const game = raidedAbroad();
   Object.assign(game.ship, { ...openRim(game), anchored: true });
   game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
   // Whatever the wind does there, it blows straight out.
@@ -310,9 +324,7 @@ test("a raid that lands beside you is a fight, which a reload doesn't get you ou
   page,
 }) => {
   const game = newGame("Gasket Proper");
-  const [island] = emptyIslands(game);
-  if (!island) throw new Error("no empty islands");
-  anchorBy(game, island);
+  const island = goAbroad(game, "deep");
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
   hold(game, island.id, { raid: { lands: game.tick + 60, strength: 4 } });
   await open(page, game);
@@ -553,7 +565,7 @@ for (const [width, height] of SIZES)
       await shot(`chart-${count}`);
     }
     // Close in, beside an island about to be raided.
-    const game = empireOf(6);
+    const game = raidedAbroad();
     const raided = game.holdings.find((h) => h.raid);
     if (!raided) throw new Error("no raid");
     anchorBy(game, islandById(game.world, raided.island));

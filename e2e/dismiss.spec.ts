@@ -1,6 +1,7 @@
 import { expect, test } from "@playwright/test";
 import { SKY_LINE, SKY_WORDS } from "../src/content/weather";
 import { newGame } from "../src/sim/game";
+import { goAbroad } from "../test/helpers/deeps";
 import { clearTheSky } from "../test/helpers/game";
 import { addWeather } from "../test/helpers/weather";
 import { open } from "./open";
@@ -29,6 +30,7 @@ test("dismiss a weather tag and see the changed warning when sailing", async ({ 
   const game = clearTheSky(newGame("Trivet Major"));
   game.sky.brews = 200_000;
   game.nextEvent = 200_000;
+  game.region = goAbroad(game, "deep").region;
   addWeather(game, { reach: 700, told: true });
   await open(page, game, "status", undefined, true);
   const tag = page.getByTestId("sky");
@@ -43,6 +45,7 @@ test("the right stack releases one card at a time, keeping the helm clear", asyn
   const game = clearTheSky(newGame("Trivet Major"));
   game.sky.brews = 200_000;
   game.nextEvent = 200_000;
+  game.region = goAbroad(game, "deep").region;
   addWeather(game, { reach: 700, told: true });
   await open(page, game, "status", undefined, true);
   await page.keyboard.press("KeyW");

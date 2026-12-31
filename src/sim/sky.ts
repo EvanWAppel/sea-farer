@@ -2,6 +2,7 @@ import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { BREWS, SUN, SYSTEM, type WeatherKind } from "../content/weather";
 import { windAt } from "./fields";
 import { dist, polar, TAU, type Vec } from "./geometry";
+import { reasonable } from "./reasonableSea";
 import { bandOrHub } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { weighted } from "./sites";
@@ -78,13 +79,21 @@ export function feltAt(system: Weather, at: Vec, tick: number): number {
 }
 
 /** What is over a place now. Of two storms, the one that is felt more. */
-export function weatherAt({ sky, tick }: Pick<Game, "sky" | "tick">, at: Vec): Overhead {
+export function weatherAt(
+  { sky, tick, world }: Pick<Game, "sky" | "tick" | "world">,
+  at: Vec,
+): Overhead {
   const over: Overhead = { cloud: 0, strength: 0, force: 0 };
   for (const system of sky.systems) {
     const felt = feltAt(system, at, tick);
     if (felt === 0) continue;
     over.cloud = Math.max(over.cloud, felt);
-    if (system.kind === "cloud" || felt * system.strength <= over.force * over.strength) continue;
+    if (
+      system.kind === "cloud" ||
+      reasonable(world, at) ||
+      felt * system.strength <= over.force * over.strength
+    )
+      continue;
     over.strength = system.strength;
     over.force = felt;
   }
@@ -98,7 +107,7 @@ export function sunAt(tick: number): number {
 }
 
 /** Sunlight at a place now, from 0 to 1. */
-export function lightAt(game: Pick<Game, "sky" | "tick">, at: Vec): number {
+export function lightAt(game: Pick<Game, "sky" | "tick" | "world">, at: Vec): number {
   const sun = sunAt(game.tick);
   if (sun === 0) return 0;
   const { cloud, force } = weatherAt(game, at);
@@ -135,7 +144,10 @@ function wanted({ systems }: Sky): WeatherKind | null {
 function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
   const { sky, tick, world } = game;
   const { rng } = sky;
-  const at = polar(next(rng) * TAU, next(rng) ** BREWS.out * DISC.radius);
+  let at: Vec;
+  do {
+    at = polar(next(rng) * TAU, next(rng) ** BREWS.out * DISC.radius);
+  } while (kind === "storm" && reasonable(world, at));
   const chances = BREWS.strengths[bandOrHub(regionAt(world, at))];
   const strength = kind === "cloud" ? 1 : Number(weighted<string>(rng, chances));
   const [lasts, reach] = [BREWS.lasts[kind], BREWS.reach[kind]];
@@ -205,6 +217,7 @@ export function passSky(game: Above): void {
   let isOver = false;
   for (const system of sky.systems) {
     blow(world, system, tick - MOVES, MOVES);
+    if (system.kind === "storm" && reasonable(world, system)) system.until = tick;
     isOver ||= isGone(system, tick);
   }
   if (isOver) sky.systems = sky.systems.filter((s) => !isGone(s, tick));

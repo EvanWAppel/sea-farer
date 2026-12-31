@@ -1,9 +1,9 @@
 import { FIELD } from "../content/battle";
 import { CONTEST } from "../content/hub";
 import { DISC } from "../content/tuning";
+import { calmAt } from "./beasts";
 import { currentAt } from "./fields";
 import { dist, polar, type Vec } from "./geometry";
-import { windOver } from "./handling";
 import {
   ahead,
   FACINGS,
@@ -148,10 +148,11 @@ export type Field = Pick<Battle, "land" | "wind" | "drift" | "works"> & { places
 /** The sea around two ships, as a map to fight on. `places` are where the two of them start. */
 export function fieldAround(game: Game, a: Vec, b: Vec): Field {
   const { centre, land } = wetterPlace(game.world, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const wind = windOver(game, centre);
+  // The field has one wind. Bellows and a hush affect it, a ship's heading never does.
+  const wind = windIn(game.world, centre, secondsOf(game));
   return {
     land,
-    wind: { to: facingOf(wind.to), strength: wind.strength },
+    wind: { to: facingOf(wind.to), strength: wind.strength * calmAt(game, centre) },
     drift: driftAt(game, centre),
     places: startingPlaces(land, Math.atan2(b.y - a.y, b.x - a.x)),
   };

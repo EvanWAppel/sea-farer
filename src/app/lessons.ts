@@ -18,7 +18,7 @@ import { HULL, SIGHT } from "../content/tuning";
 import { boardOdds, shotOdds } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, cargoWeight } from "../sim/cargo";
-import { draftOf, sailableAhead } from "../sim/depths";
+import { sailableAhead } from "../sim/depths";
 import { burnsFuel, isSailing, secondsLeft } from "../sim/drives";
 import { nearEdge } from "../sim/fields";
 import { mostHands } from "../sim/fittings";
@@ -36,6 +36,7 @@ import { strainOn } from "../sim/stability";
 import type { Battle, Game } from "../sim/state";
 import { stormOn } from "../sim/storm";
 import { isArmed } from "../sim/strength";
+import { accessOf } from "../sim/waterway";
 import { atCoast, islandById } from "../sim/world";
 import { knowsCaptains } from "./captains";
 import { edgeHere } from "./edge";
@@ -101,7 +102,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   raids: ({ holdings }) => holdings.some((h) => h.raid),
   depths: (game) =>
     isAfloat(game) &&
-    sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, draftOf(game.ship)) <
+    sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, accessOf(game.ship)) <
       DUE.deep,
   edge: ({ ship }) => nearEdge(ship),
   storms: (game) => stormOn(game) !== null,

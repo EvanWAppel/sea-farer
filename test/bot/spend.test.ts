@@ -14,7 +14,6 @@ import { type Game, obey } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { isTended } from "../../src/sim/offices";
 import { hullsOrdered, roomOn, takenOn } from "../../src/sim/queue";
-import { bandOrHub } from "../../src/sim/regions";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { seaOf } from "../helpers/difficulty";
 import { layUp } from "../helpers/fleet";
@@ -116,7 +115,7 @@ describe("after losing a ship", () => {
     const { game, me } = settled(1);
     // Across deep water.
     const far = game.world.islands.find(
-      (i) => bandOrHub(seaOf(game.world.regions, i.region)) === "middling",
+      (i) => seaOf(game.world.regions, i.region).difficulty === 2,
     );
     hold(game, far?.id as number, { garrison: 6, visited: game.tick - ticksIn(30) });
     const goes = (kind: "skiff" | "sloop") => {

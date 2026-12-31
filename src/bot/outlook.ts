@@ -123,7 +123,8 @@ export const landAt = (game: Game, id: number) => islandById(game.world, id);
 
 /** Days it takes to sail between two places on the wind there is now, more or less. */
 export function daysBetween(game: Game, a: Vec, b: Vec): number {
-  const off = Math.atan2(b.y - a.y, b.x - a.x) - windIn(game.world, a, secondsOf(game)).to;
+  const heading = Math.atan2(b.y - a.y, b.x - a.x);
+  const off = heading - windIn(game.world, a, secondsOf(game), heading).to;
   const { upwind, downwind } = MAKES_GOOD;
   const share = upwind + ((downwind - upwind) * (1 + Math.cos(off))) / 2;
   return dist(a, b) / (HULLS[game.ship.kind].speed * share * DAY_SECONDS);

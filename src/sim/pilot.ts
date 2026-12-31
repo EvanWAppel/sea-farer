@@ -1,9 +1,10 @@
 import { HULLS } from "../content/hulls";
-import { DAY_SECONDS, type Depth, DISC, HELM, LANDING, PILOT, RIM, SHELF } from "../content/tuning";
-import { canReach, draftOf, isSailable, passageTo, sailableAhead } from "./depths";
+import { DAY_SECONDS, DISC, HELM, LANDING, PILOT, RIM, SHELF } from "../content/tuning";
+import { canReach, fitStart, passageTo, sailableAhead } from "./depths";
 import { currentAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { anchorOf, handlingAt, handlingOf } from "./handling";
+import { following, reasonable, windFor } from "./reasonableSea";
 import { going, windIn } from "./relics";
 import {
   canAnchor,
@@ -16,6 +17,7 @@ import {
   sailPower,
 } from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
+import { type Access, accessOf, extent } from "./waterway";
 import { coastRadius, type Island, type World } from "./world";
 
 /** A ship and all its pilot needs to know. The same pilot sails every boat, and the bot's. */
@@ -28,14 +30,14 @@ export interface Sailor {
   /** Whether it is the one the wind comes round after, where the bellows are going. */
   leads: boolean;
   /** The deepest water it will go into, if it can get to where it is going without. */
-  draft: Depth;
+  draft: Access;
 }
 
 /** The player's ship, as it would be `at` a place, or any other afloat in the game. */
 export function sailorOf(game: Game, ship: Ship = game.ship, at: Vec = ship): Sailor {
   const leads = ship === game.ship;
   const how = leads ? handlingOf(game, at) : handlingAt(game, ship, isNight(game));
-  return { ship, world: game.world, time: secondsOf(game), how, leads, draft: draftOf(ship) };
+  return { ship, world: game.world, time: secondsOf(game), how, leads, draft: accessOf(ship) };
 }
 
 const COURSES = 48;
@@ -87,6 +89,7 @@ interface Course {
 function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const { ship, world, time, how, leads } = sailor;
   const wind = windIn(world, from, time);
+  const share = following(world, from);
   const isLed = leads && going(world, "bellows", from) !== null;
   const current = currentAt(world, from);
   const away = dist(from, to);
@@ -98,8 +101,9 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const limited = inshore(world, from, LARGE);
   const courses: Course[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
-    const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
-    const windSpeed = power * wind.strength * how.speed;
+    const local = windFor(wind, heading, share);
+    const power = isLed || share === 1 ? 1 : sailPower(heading - local.to - Math.PI, how.noSail);
+    const windSpeed = power * local.strength * how.speed;
     const speed =
       top * (limited ? inshorePower(windSpeed, how.thrust) : Math.max(windSpeed, how.thrust));
     if (speed === 0) continue;
@@ -114,16 +118,32 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
 export function canReturn(game: Game, from: Vec = game.ship): boolean {
   if (from.x === 0 && from.y === 0) return true;
   // Stilled water is no help to a ship that has gone over the edge of it.
-  if (Math.hypot(from.x, from.y) >= DISC.radius) return false;
-  return gains(sailorOf(game, game.ship, from), from, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
+  const radius = Math.hypot(from.x, from.y);
+  if (radius >= DISC.radius) return false;
+  const { ship, world } = game;
+  const sailor = sailorOf(game, ship, from);
+  let at = from;
+  if (!ship.anchored && ship.speed > 0) {
+    const out = (from.x * Math.cos(ship.heading) + from.y * Math.sin(ship.heading)) / radius;
+    if (out > 0) {
+      // Allow the helm to bite and the bow to swing through a quarter turn.
+      const current = currentAt(world, from);
+      const pull = ((from.x * current.x + from.y * current.y) * sailor.how.current) / radius;
+      const seconds = HELM.helm + Math.PI / (2 * HULLS[ship.kind].turn * sailor.how.turn);
+      const scale = 1 + (seconds * Math.max(0, ship.speed * out + pull)) / radius;
+      if (radius * scale >= DISC.radius) return false;
+      at = { x: from.x * scale, y: from.y * scale };
+    }
+  }
+  return gains(sailor, at, { x: 0, y: 0 }).some(({ gain }) => gain > 0);
 }
 
 /**
  * How things stand with the rim, mildest first. "near": carrying on like this soon leads somewhere
  * the ship can't get back from, or can't anchor. "stuck": it can't get back now, but the anchor
- * holds. "last": the anchor holds, but not for much longer. "lost": neither.
+ * holds. "last": the anchor holds, but not for much longer. "turn": only the helm can help. "lost": neither.
  */
-export const EDGE_RISKS = ["none", "near", "stuck", "last", "lost"] as const;
+export const EDGE_RISKS = ["none", "near", "stuck", "last", "turn", "lost"] as const;
 export type EdgeRisk = (typeof EDGE_RISKS)[number];
 
 export function edgeRisk(game: Game): EdgeRisk {
@@ -135,12 +155,20 @@ export function edgeRisk(game: Game): EdgeRisk {
   if (ship.anchored) return returns ? "none" : "stuck";
   const current = currentAt(world, ship);
   const push = handlingOf(game).current;
+  const outward = ship.x * Math.cos(ship.heading) + ship.y * Math.sin(ship.heading) > 0;
+  if (!holds && outward) return "turn";
+  // A lull on the way out mustn't withdraw the warning. Allow for the wind
+  // filling the sails again while the ship runs down the slope.
+  const speed = outward
+    ? Math.max(ship.speed, HULLS[ship.kind].speed * (HELM.sails[ship.sail] as number))
+    : ship.speed;
   const ahead = (seconds: number) => ({
-    x: ship.x + (Math.cos(ship.heading) * ship.speed + current.x * push) * seconds,
-    y: ship.y + (Math.sin(ship.heading) * ship.speed + current.y * push) * seconds,
+    x: ship.x + (Math.cos(ship.heading) * speed + current.x * push) * seconds,
+    y: ship.y + (Math.sin(ship.heading) * speed + current.y * push) * seconds,
   });
   if (holds && !canHold(ahead(RIM.last))) return "last";
   if (!returns) return "stuck";
+  if (outward && ship.sail && Math.hypot(ship.x, ship.y) >= DISC.radius - DISC.edge) return "near";
   const soon = ahead(RIM.warning);
   return canReturn(game, soon) && canHold(soon) ? "none" : "near";
 }
@@ -283,8 +311,7 @@ function toward(sailor: Sailor, large: readonly Island[], to: Vec): Vec {
 }
 
 /** Leave room to turn, and for a lull if the best tack barely holds against the slope. */
-function clearOfFall({ ship, world, how }: Sailor, courses: Course[], place: Vec) {
-  const radius = Math.hypot(ship.x, ship.y);
+function clearOfFall({ ship, world, how }: Sailor, courses: Course[], place: Vec, radius: number) {
   if (radius < SHELF.ocean.outer) return { courses, urgent: false };
   const ahead = PILOT.turnAway;
   const pullAt = (at: Vec, r: number) => {
@@ -325,10 +352,10 @@ function clearOfFall({ ship, world, how }: Sailor, courses: Course[], place: Vec
 export function courseTo(sailor: Sailor, place: Vec): number {
   const { ship, world, draft } = sailor;
   const large = world.islands.filter((i) => i.reach >= LARGE);
-  // Deep water is gone round like land is, unless there is no other way or the ship is in it already.
-  const isKeeping =
-    draft !== "ocean" && isSailable(world, ship, draft) && canReach(world, ship, place, draft);
-  const via = passageTo(world, ship, place, draft);
+  const start = fitStart(world, ship, draft);
+  const keeping = draft !== "ocean" && canReach(world, start, place, draft);
+  const escaping = keeping && start !== ship;
+  const via = escaping ? start : passageTo(world, ship, place, draft);
   const to = toward(sailor, large, via);
   const isRounding = to !== via;
   const close = isRounding || large.some((i) => dist(i, ship) < i.reach + STRIDE);
@@ -341,8 +368,8 @@ export function courseTo(sailor: Sailor, place: Vec): number {
         : PILOT.slowLook;
   const far = Math.min(close ? look : LOOK, Math.max(LOOK_STEP, dist(ship, to)));
   let courses = gains(sailor, ship, to);
-  if (close) {
-    const bow = windIn(world, ship, sailor.time).to + Math.PI;
+  if (close && !reasonable(world, ship)) {
+    const bow = windIn(world, ship, sailor.time, ship.heading).to + Math.PI;
     const target = wrap(Math.atan2(to.y - ship.y, to.x - ship.x) - bow);
     const beating =
       Math.abs(target) < PILOT.beating &&
@@ -366,9 +393,22 @@ export function courseTo(sailor: Sailor, place: Vec): number {
       for (const c of courses)
         if (Math.sign(wrap(c.heading - ship.heading)) !== ship.rudder) c.gain -= hull.speed;
   }
-  const safe = clearOfFall(sailor, courses, place);
+  // Even a ship deliberately attempting a rough crossing has no reason to
+  // cut into the ocean. Keep a tack with outward ground speed in reserve.
+  const radius = Math.hypot(ship.x, ship.y);
+  const margin = SHELF.ocean.outer + PILOT.oceanRoom;
+  if (
+    draft !== "ocean" &&
+    radius < margin &&
+    radius >= SHELF.ocean.outer &&
+    Math.hypot(place.x, place.y) >= margin
+  ) {
+    const outward = courses.filter((c) => ship.x * c.vx + ship.y * c.vy >= 0);
+    if (outward.length) courses = outward;
+  }
+  const safe = clearOfFall(sailor, courses, place, radius);
   courses = safe.courses;
-  const turning = safe.urgent ? 0 : close ? PILOT.closeTurnCost : PILOT.turnCost;
+  const turning = safe.urgent || escaping ? 0 : close ? PILOT.closeTurnCost : PILOT.turnCost;
   for (const c of courses) c.gain -= Math.abs(wrap(c.heading - ship.heading)) * turning;
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
@@ -376,6 +416,9 @@ export function courseTo(sailor: Sailor, place: Vec): number {
   // Measure clearance from the side of the hull, not the centre of the ship.
   const berth = BERTH + hull.radius;
   const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + berth);
+  // On a crossing the current can carry a tack across the ocean boundary.
+  // Keep the usual heading check for a boat confined to a shelf.
+  const crossing = extent(draft) > 0;
   let best = ship.heading;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (;;) {
@@ -384,8 +427,17 @@ export function courseTo(sailor: Sailor, place: Vec): number {
     if (!first) break;
     const track = close ? Math.atan2(first.vy, first.vx) : first.heading;
     let clear = clearAhead(near, ship, track, far, berth);
-    if (isKeeping && clear > 0)
-      clear = Math.min(clear, sailableAhead(world, ship, first.heading, far, draft) / far);
+    if (keeping && !escaping && clear > 0)
+      clear = Math.min(
+        clear,
+        sailableAhead(
+          world,
+          ship,
+          crossing ? Math.atan2(first.vy, first.vx) : first.heading,
+          far,
+          draft,
+        ) / far,
+      );
     const real = first.gain - (1 - clear) * hull.speed * 2;
     if (real > bestScore) {
       best = first.heading;

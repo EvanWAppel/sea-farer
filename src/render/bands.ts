@@ -1,8 +1,9 @@
+import { CROSSINGS } from "../content/crossings";
 import { EDGE_ART } from "../content/depth-art";
 import { EDGE_WORDS } from "../content/text";
 import { type Depth, DISC } from "../content/tuning";
 import { VIEW } from "../content/view";
-import { bandsPast, isWithin, type Outline, watersOf } from "../sim/depths";
+import { bandsPast, crossingAt, isWithin, type Outline, watersOf } from "../sim/depths";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
 import { coastRadius, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
@@ -19,6 +20,7 @@ interface Line {
 
 /** Part of a line where it gets deeper, as it runs with the deep side to its left. */
 export interface Edge {
+  roughness?: number;
   of: Outline;
   /** How deep it is on either side. */
   from: Depth;
@@ -63,7 +65,11 @@ function pointOn(line: Outline, i: number): Vec {
 }
 
 /** The parts of a line where it gets deeper. `past` says how deep it is past it there, or null if it isn't an edge. */
-function partsOf({ rule, drawn }: Line, from: Depth, past: (at: Vec) => Edge["to"] | null): Edge[] {
+function partsOf(
+  { rule, drawn }: Line,
+  from: Depth,
+  past: (at: Vec) => Edge["to"] | number | null,
+): Edge[] {
   const count = drawn.coast.length;
   const at = (i: number) => pointOn(drawn, i);
   const kinds = Array.from({ length: count }, (_, i) => past(at(i)));
@@ -97,7 +103,8 @@ function partsOf({ rule, drawn }: Line, from: Depth, past: (at: Vec) => Edge["to
   return edges;
 }
 
-function edgeBy(of: Outline, from: Depth, to: Edge["to"], points: Vec[]): Edge {
+function edgeBy(of: Outline, from: Depth, kind: Edge["to"] | number, points: Vec[]): Edge {
+  const to = typeof kind === "number" ? "deep" : kind;
   // Where it changes may be right at a point. Then that comes only once, so that every step has a length.
   const kept = points.filter((p, i) => i === 0 || dist(p, points[i - 1] as Vec) > 0);
   const path = new Path2D();
@@ -111,7 +118,15 @@ function edgeBy(of: Outline, from: Depth, to: Edge["to"], points: Vec[]): Edge {
     } else path.moveTo(p.x, p.y);
     along.push(far);
   }
-  return { of, from, to, points: kept, along, path };
+  return {
+    ...(typeof kind === "number" ? { roughness: kind } : {}),
+    of,
+    from,
+    to,
+    points: kept,
+    along,
+    path,
+  };
 }
 
 /** Where the depths of this planet meet. Shelves that run into each other have one edge round them all. */
@@ -128,7 +143,7 @@ export function bandsOf(world: World): Bands {
     partsOf(shelf, "shallow", (at) => {
       if (isOff(at) || isShallow(at, shelf)) return null;
       return isWithin(ocean.drawn, at.x, at.y) || !isWithin(outer.drawn, at.x, at.y)
-        ? "deep"
+        ? (crossingAt(world, at, "deep")?.roughness ?? "deep")
         : "ocean";
     }),
   );
@@ -162,6 +177,7 @@ const MARGIN = 40;
 
 /** What the sea is to the ship. */
 export interface Hull {
+  fitness?: number;
   draft: Depth;
   /** What it is called in the words along an edge it can't cross. */
   name: string;
@@ -259,7 +275,13 @@ export function drawEdges(ctx: Ctx, bands: Bands, camera: Camera, hull: Hull): v
   for (const [i, edge] of bands.edges.entries()) {
     if (!inView(camera, edge.of, edge.of.reach + MARGIN / camera.zoom)) continue;
     const isNear = !reached || reached.has(edge.of);
-    if (isNear && stops(edge, hull.draft)) drawEdge(ctx, edge, i, camera, hull, true);
+    const blocked =
+      edge.roughness !== undefined && hull.fitness !== undefined
+        ? edge.roughness > hull.fitness
+        : edge.of === bands.outer.rule && hull.fitness
+          ? hull.draft !== "ocean"
+          : stops(edge, hull.draft);
+    if (isNear && blocked) drawEdge(ctx, edge, i, camera, hull, true);
     else if (isNear || edge.from !== "shallow") drawEdge(ctx, edge, i, camera, hull, false);
     else drawFaint(ctx, edge, camera);
   }
@@ -359,7 +381,7 @@ function wordsAlong(
   ctx: Ctx,
   edge: Edge,
   camera: Camera,
-  { name }: Hull,
+  { name, fitness }: Hull,
 ): [from: number, to: number][] {
   const { words } = EDGE_ART;
   const px = 1 / camera.zoom;
@@ -379,7 +401,10 @@ function wordsAlong(
   ctx.textAlign = "center";
   ctx.textBaseline = "middle";
   ctx.globalAlpha = Math.min(1, words.ink * stronger());
-  const texts = EDGE_WORDS(edge.to, name);
+  const texts =
+    edge.roughness && fitness !== undefined
+      ? CROSSINGS.edge(edge.roughness)
+      : EDGE_WORDS(edge.to, name);
   const taken: [number, number][] = [];
   const gap = 2 ** Math.round(Math.log2(words.apart * px));
   for (let n = 0; (n + 0.5) * gap < all; n++) {
