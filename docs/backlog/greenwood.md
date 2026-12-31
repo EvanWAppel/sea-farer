@@ -38,13 +38,14 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 ## Decided
 
 - **The conflict** is who goes first. Somebody going first settles it (O1a), and with it the sea is finished.
+- **The agents.** Mulch is a man and Skelly is a woman.
 - **The player can work it out,** and nobody ever says it outright. The clues are below.
 - **Mulch survives** and the player gets **Believer**. Cryptids come out of hiding for them, and in later seas the chart shows
   rumours of strange places nobody else can see. Some are complete bollocks, and nothing says which.
 - **Skelly survives** and the player gets **Skeptic**. Nobody can con them: they see through bluffs, rigged prices and ambushes.
   But strange things stop showing themselves, and Greenwood's cryptids become "a bear, probably".
-- **Warning the agents makes it worse.** Mulch believes it completely and wants to go first even more. Skelly wants to
-  go first to prove it is nonsense.
+- **Warning the agents makes it worse.** Mulch believes it completely, so he wants to go first even more. Skelly wants
+  to go first to prove it is nonsense.
 - **Beating them both by force** wins the blessing and no perk. Nobody is grateful, and they go on arguing.
 - **"I'M GOING FIRST!"** is this sea's [BURN IT DOWN](burn-it-down.md) button, flashing among the ordinary choices. It works.
   The player lies down, dies, and washes up as usual to find the agents still arguing, because that one didn't count.
@@ -95,14 +96,14 @@ lines are descriptions.
 
 | Contact | Greeting | Mulch survived | Skelly survived |
 |---|---|---|---|
-| Mulch | "You came by sea. They always come by sea. Sit down. Not there, that chair has a history." | "Skelly would have wanted me to have the second go. It was lovely. I believe Skelly is still with us. I believe that about most people." | |
+| Mulch | "You came by sea. They always come by sea. Sit down. Not there, that chair has a history." | "Skelly would have wanted me to have the second go. She said so, in a way. It was lovely. I believe Skelly is still with us. I believe that about most people." | |
 | Skelly | "I'm told you are a sea captain. I'll keep an open mind until I've seen some paperwork." | | "Mulch had a pre-existing condition, which was enthusiasm. I have since tested the bed myself. It is lovely. There is no pattern." |
 | Gary | "I foresee terrible events! ...like a cold pizza... and black olives on the pizza!" | "I saw it all! The pizza! The olives! And somebody died, but I didn't like to bring the mood down." | "I warned everyone about that pizza. Now you're squinting at me like I'm a bloody coat." |
 | Doug | "That's a show-pig. Look at the arse on her. Judges want a flat arse now. Flat! They've ruined the whole fucking sport." | "Mulch gave my Duchess a rosette. Best in Breed. I cried so hard I nearly came into focus." | "Skelly put me down as a bear. A bear! With *these* guinea pigs?" |
 | Ramón | "I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look." | "Mulch says I must forgive myself. I told a goat everything. She listened. She has very kind eyes. I had to go and stand in the sea." | "Skelly says I'm a dog with a skin condition. Fine. A dog can sit with a goat. Nobody asks a dog what he's thinking." |
 | Slacks | They stop. They turn one knee toward you, slowly, and wait. | They do a high kick. You didn't know you needed to see it. | They sag at the waist. Somebody has pinned a laundry ticket to them. |
 | Maureen | "Thirteenth of thirteen, I was. By the time they got to me they'd run out of names, love and fucking sleeves. Arms up, let me measure you." | "Mulch wears the hat I made. Horns and all. Hasn't even got horns, bless." | "According to Skelly I'm a goat in a cardigan. I said don't you tell Ramón that." |
-| Clement | "'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'." | "Wendell has moved in. He cries in the bath and I sit in it. It works out fucking beautifully." | "'A frog', Skelly wrote. Just that. Wendell wept for an hour. I've never felt so defended." |
+| Clement | "'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'." | "Wendell has moved in. He cries in the bath and I sit in it. It works out fucking beautifully." | "'A frog', she wrote. Just that. Wendell wept for an hour. I've never felt so defended." |
 | Wendell | "Table for one? Oh God. Oh, that's so sad. No, sit, sit, I'm fine. It's only my legs that have gone." | "I'm so happy. Look at me, I'm a puddle. Clement's gone to get the good bucket." | "Skelly says I'm a leak. Clement told Skelly to fuck off. Nobody's ever told anyone to fuck off for me before." |
 | Bev | "Afternoon. Kettle's on. You're the first who's come right up to the door. The rest just stand in the trees and shit themselves." | "Mulch says I'm real. There's a moth and a frog in my garden taking photographs. It's nice to be believed in." | "Skelly came by, looked at me, and wrote 'woman'. First sensible fucking thing anyone's said on this island." |
 
@@ -164,7 +165,6 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Fog shortens how far the player can see. Logs show in time for a careful player to steer round them.
 - Admiral Delphine can turn up here if the drink was poured out in [Mai Tai Town](mai-tai-town.md). While she hunts the player,
   or if they are a Bureaucrat from [Kopekiya](kopekiya.md), the survivor also wants a large bag of coin for the blessing.
-- No pronoun is used for Mulch or Skelly in the game, because Evan hasn't chosen any.
 - These perks add to those from other seas. None replaces another.
 - Prices, chances and the size of each effect are start values, in `src/content`.
 
