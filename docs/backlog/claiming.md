@@ -38,7 +38,7 @@ PRD §8 says otherwise in places: canon wins, and this work brings it into line.
 Small gaps Claude filled. Evan can overrule any of them.
 
 - However an island is claimed, it brings its boat and its link to [the trade network](trade-network.md).
-- Once an island is bought or taken, its contact stops asking about the problem.
+- Once an island is bought or taken, its contact stops asking about the problem, except in [Greenwood](greenwood.md).
 - After force the contact has a portrait to match, with bruises and a bandage or two, and is wary of the player. The island
   is harder to keep happy.
 - A problem can't be failed for good. The player can leave it and come back.

@@ -1,8 +1,7 @@
 # Greenwood
 
-**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
-problem. This sea's are still to be written. Build it after [the new disc](new-disc.md), which makes the map it
-stands on, and [BURN IT DOWN](burn-it-down.md), which it changes.
+**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it stands on,
+[claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it changes.
 
 ## What the player sees
 
@@ -13,6 +12,9 @@ them are the sort that other people claim to have seen.
 The first person they meet is Gary, the Moth Man of Greenwood, who has a warning:
 
 > "I foresee terrible events! ...like a cold pizza... and black olives on the pizza!"
+
+Bev of Stumpage would like somebody to come round for tea. Everybody is terrified of her. Each of them agrees to go once the
+player has settled their own problem, and in the end the whole sea turns up, agents included.
 
 When the player holds every island but the motel's, the rulers will see them. Agent Mulch believes everything. Agent Skelly
 believes nothing, even with a bigfoot in the room. They share a motel, a warlord's chair and one coin-operated
@@ -56,6 +58,10 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 - **Clement and Wendell end up together.**
 - **An Iconoclast** from [Ur-Gamesh](ur-gamesh.md) is welcome here. The survivor never asks them for coin. A Devout is asked for
   a large bag of it before the blessing is given.
+- **A Firebrand** from [Kopekiya](kopekiya.md) is searched for matches at the motel door. Mulch is a bit of a fan.
+- **Bev's tea party.** Every contact comes once their own problem is settled, and Mulch and Skelly come whatever the player has
+  done. It happens before the agents' choice.
+- **Stronger hulls.** Bev's sawmill sells the strengthened hull in O2b, because the next crossing is rougher.
 - **Slacks** is Dakku's lost trousers, from Ur-Gamesh, with the same patch on the left knee. Nobody ever mentions it.
 - **Stumpage.** Everybody else gives ominous warnings about "the thing" that lives there. It is Bev, an ordinary woman.
 - **Ramón** is obviously trying not to kill goats. His lines should leave the player wondering whether he wants to
@@ -79,6 +85,21 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 | Lovelorn | A pond, a writing desk and a postbox | Clement, the Frog of Lovelorn, who walks upright and writes to lonely hearts columns |
 | Slice | A diner with its lights on | Wendell, a squonk, who dissolves into tears, and makes the pizza |
 | Stumpage | A tidy sawmill | Bev, whom nobody believes in |
+
+### The problems
+
+Settling one claims its island. The motel has none, because it comes with the choice.
+
+| Island | The problem | How it is settled |
+|---|---|---|
+| Porchlight | Gary hasn't slept in years, because he can't stop circling the lamp. | Turn it off. He circles the player instead, who has to keep still until he drops off. |
+| Blurry Point | Doug's pig show needs a judge, and every entry is his. | Judge it. Whichever wins, he is furious on behalf of the others. |
+| Goatless | Ramón wants the player to keep every key to the goat pens for one night. | Don't give them back, whatever he says. |
+| Inseam | Slacks wants something and can't say what. | Charades, with no arms and no head. It is a belt. |
+| Cardigan | Maureen has knitted a cardigan for the player's ship. | Sail in it for a day. |
+| Lovelorn | Clement needs a love letter taken to his pen friend, "Damp, of Slice". | Deliver it. |
+| Slice | Damp is Wendell. He wants to go to Clement and keeps dissolving. | Carry him over in a bucket. |
+| Stumpage | Bev would like somebody to come round for tea. | Hold the party, with all seven of the others there. |
 
 ### The clues
 
@@ -112,6 +133,30 @@ lines are descriptions.
 | Wendell | "Table for one? Oh God. Oh, that's so sad. No, sit, sit, I'm fine. It's only my legs that have gone." | "I'm so happy. Look at me, I'm a puddle. Clement's gone to get the good bucket." | "Skelly says I'm a leak. Clement told Skelly to fuck off. Nobody's ever told anyone to fuck off for me before." |
 | Bev | "Afternoon. Kettle's on. You're the first who's come right up to the door. The rest just stand in the trees and shit themselves." | "Mulch says I'm real. There's a moth and a frog in my garden taking photographs. It's nice to be believed in." | "Skelly came by, looked at me, and wrote 'woman'. First sensible fucking thing anyone's said on this island." |
 
+Asking for help, and agreeing to go to Bev's once it is settled:
+
+| Contact | Asking | Agreeing |
+|---|---|---|
+| Gary | "I haven't slept since the lamp went in. Could you turn it off? I'll stop you. Turn it off anyway." | "I foresee terrible events! ...like a sponge cake... and jam in the sponge cake! What time?" |
+| Doug | "I need a judge. An impartial one. If you pick the wrong pig I'll fucking end you." | "If the thing goes for me, the Duchess gets the good hutch. Write that down." |
+| Ramón | "Take the keys. All of them. If I ask for them back, I'm lying. If I cry, I'm lying." | "Will there be goats there? No? Good. Oh. No, good." |
+| Slacks | They point at themselves. They point at the ground. They fall down. They get up and look at you. | They shake all the way up from the ankles. Then they do up their new belt and nod. |
+| Maureen | "I've done her a cardigan. Your ship. She looked cold. I did little sleeves for the fucking anchors." | "I'll bring something for it to wear. All that *skin*, poor love." |
+| Clement | "It's only a letter. Four pages. Eleven. Don't read the part about the lily pad." | "I'll go if Damp goes. I'll wear the waistcoat. If we die, we die in fucking waistcoats." |
+| Wendell | "He wrote back. He wants to meet me. Oh God. Get the bucket." | "I'll come. I'll bring a towel. I'll bring all the towels." |
+| Bev | "I put the kettle on every day at four. I've got through a lot of tea on my own." | |
+
+At the party:
+
+| Who | Line |
+|---|---|
+| Bev | "Oh, you came. You all came. Sorry. Give me a minute. Sit down, you lovely fucking weirdos." |
+| Gary | "The jam! I *said* there'd be jam!" |
+| Ramón | "She has a goat's milk cheese. I'm fine. I'm fine. I'll be outside." |
+| Wendell | "She gave me the good chair and I've gone all over it. She said it would dry. She said it would *dry*." |
+| Mulch | "I have questions for our host. How long has she been real?" |
+| Skelly | "I see a woman and a cake. I'll be taking a sample of the cake." |
+
 Warnings about Stumpage, given before the player has met Bev:
 
 | Contact | Line |
@@ -132,6 +177,8 @@ Other lines:
 |---|---|
 | Mulch, asking the player to decide | "There is one bed and one of us has to be first. It should be the one who believes in it." |
 | Skelly, asking the player to decide | "It's a motor and a mattress. It should be the one who will report on it accurately." |
+| Skelly, searching a Firebrand | "Matches, in the tray. Now the other matches." |
+| Mulch, to a Firebrand | "Is it true about the files? All of them? I had a file. I'd like to shake your hand." |
 | Mulch, warned | "It *kills* people? Then it's real. Move over, Skelly." |
 | Skelly, warned | "A bed. Kills people. Get me a coin. I'll be back in ten minutes with an apology for you to sign." |
 | The bed, once it has a guest | It hums for a while. It stops. A coin drops into the return tray. |
@@ -154,11 +201,21 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The agents can be fought once the player holds the other eight. The fight is with both at once, at sea.
 - An island taken by force (H4) counts toward the eight.
 - The clues are never part of an island's problem, so a player in a hurry can hold all eight islands and miss every one.
+- In this sea contacts go on asking about their problems after their islands have been bought or taken by force, Bev
+  included. So the player can still win everybody round for the party, bandages and all. The island is already claimed.
+- The party needs all seven. A player who would rather not can buy Stumpage or take it, and Bev has her tea alone.
+- The party can only happen before the choice. Afterwards there is one agent too few.
+- Once everybody has agreed, it is held the next time the player calls at Stumpage. It does nothing else but claim the island.
+- Nothing at the party gives away the bed.
+- Wendell has no problem to settle until Clement's letter has reached him.
+- The ship's cardigan slows her a little for the day, and other boats remark on it. The player can keep it.
+- If Ramón gets the keys back he only looks at the goats, and the player can try again another night.
+- The matches are handed back on the way out. The search changes nothing about the blessing.
 - "I'M GOING FIRST!" costs what dying costs anywhere, and can be pressed once. The ordinary choices stay open.
 - Clues can be found in any order or not at all, and nothing on screen counts them. Warning the agents is possible once the
   player has found any one.
-- Clement's best pen friend signs "Damp, of Slice". The player can carry one letter to Wendell, and they are together from
-  then on. If the player never does, they find each other once the sea is settled.
+- Clement's best pen friend signs "Damp, of Slice". They are together once the player has
+  carried Wendell over. If the player never does, they find each other once the sea is settled.
 - If both agents were beaten, the other contacts keep their greetings, apart from Clement and Wendell, who use
   their lines from after Mulch survived.
 - Under Skeptic each cryptid's card reads "A bear, probably". Slacks's reads "Trousers, probably". They can still be
@@ -180,7 +237,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - What the bed is, how it kills, and why only the first.
 - What four blessings open, and what the pilot does (O3, G5a). This entry only records that the blessing was given.
 - The Audible Edge and the other warlords' seas.
-- What survivors make of a Firebrand or any other earlier perk not named above.
+- What survivors make of any other earlier perk not named above.
 - Colonies and capitals (H2, H3).
 
 ## Done when
@@ -193,6 +250,10 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Whoever goes first dies. The other is the warlord and gives the blessing and the right perk, never both perks.
 - Warning the agents changes their lines and saves nobody. Beating both gives the blessing and no perk.
 - "I'M GOING FIRST!" kills the player once, at the usual cost, and the choice is still open afterwards.
+- Each problem can be settled, and settling it claims the island.
+- Each contact agrees to the party only once their own problem is settled, however the island was claimed. It is held before the
+  choice, with all seven and both agents there, and it claims Stumpage.
+- Bev sells a strengthened hull. A Firebrand is searched, and has the lines to match.
 - All five clues can be found. No line in the game says that the bed kills whoever goes first, apart from the
   agents answering a warning, and none explains it.
 - Each contact has the line to match the outcome, and warns about Stumpage only until the player has met Bev.

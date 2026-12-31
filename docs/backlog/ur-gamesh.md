@@ -63,6 +63,8 @@ is what makes steam tempting, and its one big choice follows the player round th
   - **Kept.** Smoke stands over every temple still in use, day and night.
 - **Dakku's trousers** are Slacks, who turns up in [Greenwood](greenwood.md). Both have the same patch on the left knee, and
   nobody ever mentions it.
+- **Dust storms** blow off the brickfields and cake a ship's sails in clay, which slows her until it is scraped off. An engine
+  doesn't care, which is one more reason to buy one.
 - **The look.** The clay chart is for this sea only. Contacts keep the present cartoon portrait style, with
   the clothes and backdrop of the place. Buttons and gauges stay where they are.
 - **The button.** "Burn the fucker to the ground!" is a one-time exception to PRD §12, which keeps buttons
@@ -168,6 +170,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The Gatherers stop hunting the player once the conflict is settled.
 - The nobles aren't a power yet. Their half of either perk waits until they are.
 - The first scene comes before anything else on that island. Its problem can be settled afterwards.
+- A dust storm can be seen coming. Sails that are furled stay clean. Scraping them takes the crew a little time at anchor.
 - The answer to Shumeb's question changes nothing but what he says.
 - Buying an island doesn't settle its problem. Buying Hursan leaves Dakku in his trousers.
 - Slacks is in Greenwood whether or not the trousers have been lost. Nobody explains that either.
@@ -194,6 +197,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Each of the eight problems can be settled, and settling it claims the island.
 - Trousers dropped inside the sea come back. Dropped in the deeper water outside it they are gone, and the log says so.
 - Ennan sells a steam engine and Temmet a bigger sailboat, for about the same.
+- A dust storm slows a ship with her sails set, leaves a furled or steaming one alone, and can't sink anybody.
 - Shumeb sends for the player when they hold the other eight islands, and not before. The choice hands over Gamesh.
 - After the choice each contact has the line to match. The temples are black, or smoking.
 - The offer comes once, each answer gives its own perk and never both, and the attitudes move the right way.
