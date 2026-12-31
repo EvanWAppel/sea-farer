@@ -9,14 +9,14 @@ import { dist, type Vec } from "../sim/geometry";
 import { askingPrice, roomAt } from "../sim/holdings";
 import { type Port, priceOf } from "../sim/market";
 import { isTended } from "../sim/offices";
-import { isShut } from "../sim/port";
+import { isShut, owned } from "../sim/port";
 import { militiaOf } from "../sim/raids";
 import { outerRing, regionOf } from "../sim/regions";
 import { windIn } from "../sim/relics";
 import { appetiteOf, daysLeft } from "../sim/stability";
 import { type Holding, secondsOf, ticksIn } from "../sim/state";
 import { islandById } from "../sim/world";
-import { type Bot, safe, toGather } from "./bot";
+import { type Bot, safe, toBurn, toGather } from "./bot";
 import { pantry, payroll, servedBy } from "./captains";
 import { isThreatened } from "./envoys";
 import type { Hunter } from "./hunt";
@@ -38,6 +38,8 @@ export interface Ambition {
    * Islands anywhere else are not worth the trouble.
    */
   campaign?: boolean;
+  /** Put what trade makes into the next ship up, one after another, as far as home can build them. */
+  trades?: boolean;
 }
 
 /** The bot once it is armed: a landlord with one ship. It knows what a player would have seen. */
@@ -76,7 +78,17 @@ export type Errand = { at: Vec; why: Why } & (
   | { island: null; site: null }
 );
 export type Why =
-  "visit" | "raid" | "food" | "mend" | "claim" | "build" | "kit" | "earn" | "look" | "middle";
+  | "visit"
+  | "raid"
+  | "food"
+  | "mend"
+  | "claim"
+  | "build"
+  | "kit"
+  | "earn"
+  | "look"
+  | "middle"
+  | "fuel";
 
 /** Something to put together the goods for, and then to go and do. */
 export type Project = { island: number; needs: Partial<Goods> } & (
@@ -152,7 +164,7 @@ export function larderFor(game: Game, holding: Holding): number {
   const { perDay, grows } = appetiteOf(game, holding);
   const more = Math.max(0, handsFor(game, holding) - holding.garrison) * SUPPLY.hand;
   const days = game.coin > CAPITAL ? LARDER.ample : LARDER.lean;
-  return Math.min(roomAt(holding), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
+  return Math.min(roomAt(holding, game), Math.ceil(Math.max(0, perDay + more - grows) * days) + 1);
 }
 
 /** Provisions the islands it feeds itself are short of, between them. */
@@ -268,10 +280,12 @@ export const HUNGRY = 4;
 export const hungriest = (game: Game): number =>
   Math.min(...game.holdings.map((h) => appetiteOf(game, h).lasts), Number.POSITIVE_INFINITY);
 
-/** Cargo that isn't food or wanted for the project in hand. */
+/** Cargo that isn't food, or there to burn, or wanted for the project in hand. */
 export function forSale(game: Game, me: Landlord): Goods {
   const goods = { ...game.ship.hold };
   goods.provisions = Math.max(0, goods.provisions - crewFood(game) - foodOwed(game) - 8);
+  for (const good of ["coal", "timber"] as const)
+    goods[good] = Math.max(0, goods[good] - toBurn(game, good));
   // Nobody is let go hungry for the sake of some timber.
   const raw = hungriest(game) < HUNGRY ? {} : rawFor(game, me);
   for (const wanted of [me.project?.needs ?? {}, raw])
@@ -370,4 +384,18 @@ export function guessTakings(game: Game, me: Landlord, port: number, goods: Good
 export function offer(me: Landlord, port: number): number | null {
   const goodwill = me.notes[port]?.goodwill ?? 0;
   return goodwill < CLAIM.goodwill ? null : askingPrice(goodwill);
+}
+
+/** What goods cost over what they are worth when a lot of them are bought, and fetch when they are sold. */
+const BOUGHT = 1.25;
+const SOLD = 0.8;
+
+/** Whether it could pay for all this: with what it has of it, its coin, and whatever else it could sell but food. */
+export function canPay(game: Game, needs: Partial<Goods>): boolean {
+  const left = GOOD_IDS.reduce((sum, good) => {
+    if (good === "provisions") return sum;
+    const over = owned(game, good) - (needs[good] ?? 0);
+    return sum + over * GOODS[good].value * (over < 0 ? BOUGHT : SOLD);
+  }, game.coin);
+  return left >= 0;
 }

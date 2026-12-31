@@ -106,11 +106,14 @@ describe("news", () => {
   it("is told of ports the player has seen, and no others", () => {
     const game = emptyRealm();
     for (const i of game.world.islands) i.seen = i.id % 2 === 0;
-    const told = ofType(pass(game, 100), "port-news");
+    let unheard = 0;
+    const listen = () => {
+      if (game.world.ports.some((p) => p.news && p.island % 2 === 1)) unheard++;
+    };
+    const told = ofType(pass(game, 100, listen), "port-news");
     expect(told.length).toBeGreaterThan(5);
     for (const { island } of told) expect(island % 2).toBe(0);
-    const had = game.world.ports.filter((p) => p.news && p.island % 2 === 1);
-    expect(had.length).toBeGreaterThan(0);
+    expect(unheard).toBeGreaterThan(0);
     for (const { type, ...news } of told.slice(-1)) {
       expect(type).toBe("port-news");
       expect(Object.keys(news).sort()).toEqual(["good", "island", "times", "what"]);

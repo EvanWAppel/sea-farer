@@ -2,12 +2,13 @@ import { describe, expect, it } from "vitest";
 import { HULL_IDS, HULLS, type HullId } from "../../src/content/hulls";
 import { CREW, REGIONS } from "../../src/content/tuning";
 import { moor } from "../../src/sim/berth";
-import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
+import { canReach } from "../../src/sim/depths";
+import { type Command, type Game, obey, step } from "../../src/sim/game";
 import { dist, TAU, type Vec } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
 import { atCoast, coastRadius, type Island, islandById } from "../../src/sim/world";
 import { layUp } from "../helpers/fleet";
-import { ofType } from "../helpers/game";
+import { freshGame, ofType } from "../helpers/game";
 
 /** Sailing has to stay sound for ships far bigger than the one the planet was measured for. */
 
@@ -16,7 +17,7 @@ const angleFrom = (island: Island, at: Vec) => Math.atan2(at.y - island.y, at.x 
 
 /** A new game, begun by changing to this hull at home, with just enough hands. */
 function setOff(kind: HullId, seed: string): Game {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   game.nextEvent = 1e6;
   layUp(game, kind, { hands: HULLS[kind].minHands - Math.min(3, HULLS[kind].minHands - 1) });
   expect(obey(game, { type: "take-ship", which: 0 })).toEqual([]);
@@ -49,14 +50,16 @@ function sailUntil(game: Game, to: () => Vec, there: () => boolean, seconds: num
 const PLANETS = ["hull-0", "hull-3", "hull-5"];
 
 describe.each(HULL_IDS)("a %s", (kind) => {
-  it.each(PLANETS)("leaves home, calls at three ports, and comes back: %s", (seed) => {
+  it.each(PLANETS)("leaves home, calls at the ports it can get to, and comes back: %s", (seed) => {
     const game = setOff(kind, seed);
     const { ship, world } = game;
     const home = islandById(world, game.home);
     const ports = world.ports
       .map((p) => islandById(world, p.island))
+      .filter((i) => canReach(world, home, i, HULLS[kind].draft))
       .sort((a, b) => dist(a, home) - dist(b, home))
       .slice(0, 3);
+    expect(ports.length).toBeGreaterThan(1);
     let damage = 0;
     for (const to of [...ports, home]) {
       const road = () => moor(to, angleFrom(to, ship), kind);

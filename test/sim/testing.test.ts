@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { HAGGLE } from "../../src/content/boats";
 import { CAPTAINS, HABITS, type Habit, LOYALTY } from "../../src/content/captains";
 import { PEOPLE, ROLES, TRAITS, type Trait } from "../../src/content/crew";
+import { REFITS } from "../../src/content/drives";
 import { GOOD_IDS, GOODS, type Goods, RECIPE_IDS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { BUILDINGS, CLAIM, OFFICE } from "../../src/content/holdings";
@@ -18,7 +19,7 @@ import { CREW, HULL, REGIONS, RIG } from "../../src/content/tuning";
 import { roomFor } from "../../src/sim/cargo";
 import { levelOf, TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
-import { type Command, type Game, newGame, obey, step } from "../../src/sim/game";
+import { type Command, embark, type Game, newGame, obey, step } from "../../src/sim/game";
 import { askingPrice } from "../../src/sim/holdings";
 import { toHand } from "../../src/sim/port";
 import { inHand, roomOn, waitingOn } from "../../src/sim/queue";
@@ -33,7 +34,7 @@ const planets = new Map<string, Game>();
 /** A game at anchor at home. Planets are slow to make, so each is made once. */
 function atHome(testing: boolean, seed = "test game"): Game {
   const key = `${seed}:${testing}`;
-  if (!planets.has(key)) planets.set(key, newGame(seed, testing));
+  if (!planets.has(key)) planets.set(key, newGame(seed, "sail", testing));
   const game = structuredClone(planets.get(key) as Game);
   anchorHome(game);
   return game;
@@ -55,12 +56,18 @@ const full = () => Object.fromEntries(GOOD_IDS.map((good) => [good, TEST_GAME.go
 describe("a test game", () => {
   it("is one only if it is begun as one, and otherwise the same planet", () => {
     const real = newGame("test game");
-    const game = newGame("test game", true);
+    const game = newGame("test game", "sail", true);
     expect([real.testing, game.testing]).toEqual([false, true]);
     expect(game.coin).toBe(TEST_GAME.coin);
     expect(game.stores).toEqual(full());
     expect({ ...game, testing: false, coin: real.coin, stores: real.stores }).toEqual(real);
     expect(findFault(game)).toBeNull();
+  });
+
+  it("begins on the planet everybody plays on, like any other", () => {
+    const [real, game] = [embark("a"), embark("a", "sail", true)];
+    expect(game.testing).toBe(true);
+    expect({ ...game, testing: false, coin: real.coin, stores: real.stores }).toEqual(real);
   });
 
   it("has more of everything than anything asks for at once", () => {
@@ -249,6 +256,19 @@ describe("a test game", () => {
     expect(game.ship.hold).toEqual(aboard);
   });
 
+  it("has an engine for no goods, and burns fuel like any other", () => {
+    const game = testGame();
+    game.xp = xpFor(REFITS.steam.level);
+    game.ship.hold.coal = 0;
+    order(game, { type: "refit", drive: "steam" });
+    expect(game.stores).toEqual(full());
+    expect(ofType(run(game, ticksIn(REFITS.steam.days)), "refitted")).toHaveLength(1);
+    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, sail: 2 });
+    game.ship.hold.coal = 2;
+    run(game, 60);
+    expect(game.ship.hold.coal).toBe(1);
+  });
+
   it("has a crew that doesn't eat", () => {
     const game = testGame();
     Object.assign(game.ship, { x: 0, y: 4000, anchored: false, sail: 0 });
@@ -380,6 +400,11 @@ describe("the mark", () => {
   function everyOrder(game: Game): Record<Command["type"], Command> {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
+      "buy-skiff": { type: "buy-skiff", drive: "solar" },
+      "first-drive": { type: "first-drive", drive: "solar" },
+      warehouse: { type: "warehouse" },
+      collector: { type: "collector", site: 0 },
+      salvage: { type: "salvage", wreck: 1 },
       rudder: { type: "rudder", to: 1 },
       sail: { type: "sail", set: 1 },
       anchor: { type: "anchor", down: true },
@@ -419,10 +444,18 @@ describe("the mark", () => {
       "sign-on": { type: "sign-on" },
       dismiss: { type: "dismiss", role: null },
       abandon: { type: "abandon", island },
+      introduce: { type: "introduce", to: "salvage" },
       gift: { type: "gift", to: "salvage", coin: 1 },
       propose: { type: "propose", to: "salvage", what: "truce" },
       answer: { type: "answer", to: "salvage", yes: true },
       declare: { type: "declare", on: "salvage" },
+      dispatch: {
+        type: "dispatch",
+        which: 0,
+        order: { kind: "supply", from: game.home, to: island },
+      },
+      course: { type: "course", id: null, to: { x: game.ship.x + 200, y: game.ship.y }, speed: 1 },
+      resume: { type: "resume", id: null },
       "hire-captain": { type: "hire-captain", which: 0 },
       "order-captain": { type: "order-captain", id: 1, order: null },
       "match-offer": { type: "match-offer", id: 1 },
@@ -433,6 +466,9 @@ describe("the mark", () => {
       choose: { type: "choose", choice: 0 },
       learn: { type: "learn", lesson: "sail" },
       feed: { type: "feed", relic: game.world.relics[0]?.id ?? 0 },
+      stow: { type: "stow" },
+      refit: { type: "refit", drive: "steam" },
+      perk: { type: "perk", id: "hands" },
       "test-level": { type: "test-level" },
     };
   }
@@ -465,9 +501,14 @@ describe("the mark", () => {
           )
           .map((line) => `${file}: ${line.trim()}`),
       );
+    // The two ways to begin a game are told, and hand it on to the one that makes it.
     expect(writes).toEqual([
-      "game.ts: export function newGame(name: string, testing = false): Game {",
+      'game.ts: export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {',
+      // biome-ignore lint/suspicious/noTemplateCurlyInString: it is a line of the source.
+      "game.ts: return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);",
+      'game.ts: export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {',
       "game.ts: testing,",
+      "save.ts: testing: old.testing ?? false,",
       "save.ts: return isRecord(old) ? { ...old, testing: false } : old;",
     ]);
   });

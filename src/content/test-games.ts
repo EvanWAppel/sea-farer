@@ -14,11 +14,10 @@ export const TEST_WORDS = {
   mark: "Test game",
   /** The title page, where the dev server or `?test` on the address offers them. */
   title: "Test games",
-  /** With every place taken the page has nowhere to name a planet, and one is picked instead. */
-  about: (named: boolean) =>
+  about:
     "For trying things out. Coin and home's stores never run short, nothing costs goods and the " +
-    "crew doesn't eat. Everything else goes by the rules. There is one test game, kept apart " +
-    `from your games, ${named ? "on the planet named above" : "on a planet picked for you"}.`,
+    "crew doesn't eat. Engines still burn fuel, and everything else goes by the rules. There is one test game, kept apart " +
+    "from your games.",
   begin: "Begin a test game",
   resume: "Carry on the test game",
   /** Asked before a new one takes the place of the one there is. Given that one, as a place has it. */

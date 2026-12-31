@@ -2,20 +2,24 @@ import { HAGGLE, TRAFFIC } from "../content/boats";
 import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
+import { LOCAL } from "../content/reasonable";
 import { startBattle } from "./battle";
 import { confront, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
-import { roomFor, roomIn, weightOf } from "./cargo";
-import { wasRobbed } from "./convoy";
+import { fitsOn, roomFor, roomIn } from "./cargo";
+import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
-import { gain } from "./experience";
-import { dist } from "./geometry";
+import { canGetTo } from "./deeps";
+import { gain, levelOf } from "./experience";
+import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
-import { powerOf } from "./powers";
+import { meet, powerOf } from "./powers";
 import { next, pick } from "./rng";
+import { effectiveSail } from "./sailing";
 import {
   type Boat,
   boatById,
+  type Captain,
   type Game,
   type GameEvent,
   isHeld,
@@ -35,15 +39,26 @@ function end(game: Game, boat: Boat): void {
 /** One of the player's own. There is nothing to ask of them that an order wouldn't do. */
 const isCaptains = ({ captain }: Boat): boolean => captain !== undefined;
 
-export function hail(game: Game, id: number): GameEvent[] {
-  if (isHeld(game) || inPort(game)) return refuse("engaged");
+export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
+  if (isHeld(game) || (!via && inPort(game))) return refuse("engaged");
   const boat = boatById(game, id);
-  if (dist(boat.ship, game.ship) > TRAFFIC.hail) return refuse("too-far");
+  const ship = via ? boatOfCaptain(game, via)?.ship : game.ship;
+  if (!ship || dist(boat.ship, ship) > TRAFFIC.hail) return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
+  if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
+    return refuse("slow-hail");
+  if (boat.flag) meet(game, boat.flag);
   // It was coming to say something of its own.
-  if (boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
+  if (!via && boat.mood === "chasing" && isHunter(game, boat) && game.tick >= game.quiet)
     return confront(game, boat);
-  game.meeting = { boat: id, by: "you", toll: null, talked: false, demanded: false };
+  game.meeting = {
+    ...(via ? { via: via.id } : {}),
+    boat: id,
+    by: "you",
+    toll: null,
+    talked: false,
+    demanded: false,
+  };
   return [];
 }
 
@@ -83,28 +98,36 @@ export function talk(game: Game): GameEvent[] {
   return [{ type: "gossip", news }];
 }
 
+/** Those of these places that the ship can get to. All of them, if it can't get to any. */
+function withinReach<T extends Vec>(game: Game, places: readonly T[]): readonly T[] {
+  const able = places.filter((at) => canGetTo(game, at));
+  return able.length > 0 ? able : places;
+}
+
 /** News of a port near here, from a trader. */
 function tidingsFrom(game: Game, boat: Boat): PortNews | null {
   if (boat.kind !== "trader") return null;
-  const heard = game.world.ports
-    .flatMap(({ island, news }) => {
-      const away = dist(islandById(game.world, island), game.ship);
-      if (!news || away > HAGGLE.hearsay) return [];
-      const { what, good, times } = news;
-      return [{ away, news: { island, what, good, times } }];
-    })
-    .sort((a, b) => a.away - b.away)
+  const heard = game.world.ports.flatMap(({ island, news }) => {
+    const { x, y } = islandById(game.world, island);
+    const away = dist({ x, y }, game.ship);
+    if (!news || away > HAGGLE.hearsay) return [];
+    const { what, good, times } = news;
+    return [{ x, y, away, news: { island, what, good, times } }];
+  });
+  const nearest = withinReach(game, heard)
+    .toSorted((a, b) => a.away - b.away)
     .slice(0, HAGGLE.mentions);
-  return heard.length > 0 ? pick(game.rng, heard).news : null;
+  return nearest.length > 0 ? pick(game.rng, nearest).news : null;
 }
 
-/** An uncharted island near here. One with something on it, if there is one. */
+/** An uncharted island near here: one the ship can get to, if there is one, and then one with something on it. */
 function hearOf(game: Game): Island | null {
   const { world, ship } = game;
   const useful = new Set([...world.ports, ...world.sites].map((p) => p.island));
-  const news = world.islands
-    .filter((i) => !i.seen && dist(i, ship) <= HAGGLE.hearsay)
-    .sort((a, b) => dist(a, ship) - dist(b, ship));
+  const news = withinReach(
+    game,
+    world.islands.filter((i) => !i.seen && dist(i, ship) <= HAGGLE.hearsay),
+  ).toSorted((a, b) => dist(a, ship) - dist(b, ship));
   const best = news.filter((i) => useful.has(i.id));
   const heard = (best.length > 0 ? best : news).slice(0, HAGGLE.mentions);
   return heard.length > 0 ? pick(game.rng, heard) : null;
@@ -178,7 +201,7 @@ export function barter(game: Game, way: "buy" | "sell", good: Good, amount: numb
     meeting.demanded = true;
     return [{ type: "bought", good, amount: n, coin }];
   }
-  const room = Math.floor((roomIn(boat.ship) - weightOf(theirs)) / GOODS[good].weight);
+  const room = fitsOn(boat.ship, roomIn(boat.ship), good);
   // Short of goods, or of a buyer who can pay for them.
   if (mine[good] === 0 || boat.coin < gives) return refuse("short");
   if (room <= 0) return refuse("hold-full");

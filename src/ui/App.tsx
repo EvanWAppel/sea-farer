@@ -1,5 +1,7 @@
 import { useState } from "preact/hooks";
+import { fleetOnly, hasHarvest, parkHarvest } from "../app/edition";
 import { Keeper, type Slot } from "../app/storage";
+import { BUILDS } from "../content/version";
 import type { Game } from "../sim/game";
 import { useLooks } from "./looks";
 import { Sea } from "./Sea";
@@ -13,7 +15,17 @@ export function App() {
   useLooks();
   if (!playing)
     return (
-      <Title left={left} onPlay={(game, place) => play({ game, keeper: new Keeper(place) })} />
+      <Title
+        left={left}
+        onPlay={(game, place) => {
+          const keeper = new Keeper(place);
+          if (fleetOnly && (keeper.fromDev || hasHarvest(game))) {
+            if (!window.confirm(BUILDS.confirm)) return;
+            parkHarvest(game);
+          }
+          play({ game, keeper });
+        }}
+      />
     );
   return (
     <>

@@ -78,8 +78,9 @@ const here = (game: Game) => game.holdings[0]?.island ?? game.home;
 
 /** Every page of a full harbour and of home, pictured, with nothing sticking out of any of them. */
 export async function lookRound(page: Page, size: string, text: number): Promise<void> {
+  // Not PNG, which takes over three times as long for the shading of the paper as for a plain card.
   const shot = (name: string) =>
-    page.screenshot({ path: `shots/fleet-${name}-${size}.png`, animations: "disabled" });
+    page.screenshot({ path: `shots/fleet-${name}-${size}.jpg`, animations: "disabled" });
   const { game, port } = withYard();
   fullShip(game);
   port.berth = { person: person("pilot"), until: ticksIn(9) };

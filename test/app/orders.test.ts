@@ -14,12 +14,13 @@ import {
 } from "../../src/app/orders";
 import { type Shown, sceneOf } from "../../src/app/replay";
 import { MEND } from "../../src/content/battle";
+import type { DriveId } from "../../src/content/drives";
 import { BATTLE } from "../../src/content/fight-words";
 import type { Gear } from "../../src/content/goods";
 import { facesOut, mendable } from "../../src/sim/battle";
 import { newGame } from "../../src/sim/game";
 import { FACINGS, type Facing, type Hex } from "../../src/sim/hex";
-import type { Fighter, Step, Weapon } from "../../src/sim/state";
+import type { Boat, Fighter, Step, Weapon } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
 
 const sim = vi.hoisted(() => ({
@@ -326,18 +327,33 @@ describe("choosing what to fire", () => {
         .map(({ key, name, act }) => [key, name, act]);
     const fire = { do: "fire", at: 1 };
     expect(fires("muskets")).toEqual([
-      ["1", BATTLE.rig, { ...fire, aim: "rig", by: "muskets" }],
+      ["1", BATTLE.rig.sails, { ...fire, aim: "rig", by: "muskets" }],
       ["2", BATTLE.crew, { ...fire, aim: "crew", by: "muskets" }],
     ]);
     for (const by of ["guns", "chaser"] as const)
       expect(fires(by)).toEqual([
-        ["1", BATTLE.rig, { ...fire, aim: "rig", by }],
+        ["1", BATTLE.rig.sails, { ...fire, aim: "rig", by }],
         ["2", BATTLE.hull, { ...fire, aim: "hull", by }],
       ]);
     // With nothing picked, it is whatever there is.
     expect(fires()).toEqual(fires("muskets"));
     game.ship.gear = ["guns"];
     expect(fires()).toEqual(fires("guns"));
+  });
+
+  it("names what drives the ship shot at, and the one that is mended", () => {
+    const { game } = setUp(all, abeam);
+    sim.shot = { shots: 4, chance: 0.67, expect: 15.2 };
+    const named = (yours: DriveId, theirs: DriveId) => {
+      game.ship.drive = yours;
+      (game.boats[0] as Boat).ship.drive = theirs;
+      const orders = ordersFor(game, sceneOf(game), "guns");
+      const of = (id: string) => orders.find((o) => o.id === id);
+      return [of("rig")?.name, of("rig")?.says, of("mend-rig")?.name];
+    };
+    const [torn, off] = ["4 shots at 67%: ~15% torn", "4 shots at 67%: ~15% off the engine"];
+    expect(named("sail", "steam")).toEqual([BATTLE.rig.engine, off, BATTLE.mendRig.sails]);
+    expect(named("solar", "sail")).toEqual([BATTLE.rig.sails, torn, BATTLE.mendRig.engine]);
   });
 
   it("gives the chance and the damage of each, the way the rules reckon it", () => {

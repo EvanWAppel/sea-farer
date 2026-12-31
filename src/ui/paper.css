@@ -1,0 +1,77 @@
+/*
+ * Old paper, for everything with words on it that lies over something else: `.card` and `.modal`, and
+ * whatever else has the class `paper`. The pictures are drawn by paper.ts, which also gives each card
+ * its own edge and stains. A burnt edge is a border image, so it is outside whatever scrolls, cuts
+ * nothing off and is painted only when its card is.
+ *
+ * With stronger patterns, or if the computer asks for more contrast or its own colours, none of this
+ * applies, and a card is the plain one it is in styles.css.
+ */
+:root {
+  /* Lighter than --paper, so that the darkest stain behind words is no darker than that. */
+  --sheet: #faf3e4;
+}
+
+@media (forced-colors: none) and (not (prefers-contrast: more)) {
+  /* Said three times, to come before whatever these are in the styles of their own. */
+  [data-patterns="usual"] :is(.card, .modal:not(.deep), .paper.paper.paper) {
+    /* The edge may be dark for this far outside the box, and this far inside: 9px together, as drawn. */
+    --out: 5px;
+    --singe: 4px;
+    --band: 28px;
+    --mark-size: 150px;
+    border: var(--singe) solid transparent;
+    border-radius: 0;
+    /* Most cards are too low for a whole length of side, which would be crushed to fit. */
+    border-image: var(--card) var(--slice) / var(--band) / var(--out) round repeat;
+    box-shadow: none;
+    background:
+      var(--mark) var(--mark-at) / var(--mark-size) no-repeat,
+      var(--other) var(--other-at) / var(--mark-size) no-repeat,
+      var(--mottle) 0 0 / 480px,
+      var(--sheet);
+    background-clip: padding-box;
+  }
+
+  /* A card that scrolls can have the focus. Its outline goes inside, on clean paper, not on the burn. */
+  [data-patterns="usual"] .card:focus-visible {
+    outline-offset: calc(-3px - var(--singe));
+  }
+
+  /* A page of a menu is a bigger sheet, with bigger tears. What its edge takes comes off the padding. */
+  [data-patterns="usual"] .modal.modal.modal:not(.deep) {
+    --out: 7px;
+    --singe: 6px;
+    --band: 40px;
+    --mark-size: 280px;
+    --margin: calc(1.5rem - 5px);
+    padding: var(--margin);
+    border-image: var(--page) var(--slice) / var(--band) / var(--out) round;
+  }
+
+  /* As in port.css: its page scrolls down to the edge. */
+  [data-patterns="usual"] .modal.modal.modal.port {
+    padding-bottom: 0;
+  }
+
+  /* What sets these apart was their border, so they have a line inside the edge instead. */
+  [data-patterns="usual"] .notices .raiders.paper.paper {
+    box-shadow: inset 0 0 0 2px var(--red);
+  }
+
+  [data-patterns="usual"] .card.lesson.lesson {
+    box-shadow: inset 0 0 0 1px var(--glow);
+  }
+
+  /* A fight goes to the edges of the screen, so it has the paper and no edge. */
+  [data-patterns="usual"] .battle {
+    background:
+      var(--mottle) 0 0 / 480px,
+      var(--sheet);
+  }
+
+  /* Edges need more room between them than lines did. */
+  [data-patterns="usual"] .notices {
+    gap: 0.75rem;
+  }
+}

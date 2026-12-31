@@ -487,7 +487,8 @@ describe("a raid met at sea", () => {
   });
 });
 
-const PORT = gameInPort("harbour");
+// One whose militia is worth fighting: 3.5, where others have as little as 2.
+const PORT = gameInPort("harbour d");
 
 /** At anchor in a free port, with a good ship. */
 function atPort(ship: Partial<Ship> = CUTTER) {

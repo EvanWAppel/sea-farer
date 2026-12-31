@@ -1,17 +1,26 @@
-import { type Good, type Goods, RECIPES, type Recipe, type RecipeId } from "../content/goods";
+import { DRIVES } from "../content/drives";
+import {
+  GOOD_IDS,
+  type Good,
+  type Goods,
+  RECIPES,
+  type Recipe,
+  type RecipeId,
+} from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
+import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
-import { roomFor } from "./cargo";
+import { bunker, capacity, cargoWeight, noGoods, roomFor, settleFuel } from "./cargo";
 import { mostHands } from "./fittings";
-import { depotHere, domainOn, inReach, shelve } from "./holdings";
+import { type Depot, depotHere, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
-import { endTrade } from "./trades";
+import { effectsOf, endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
 /** At anchor beside home, where the stores and the workshop are. */
@@ -47,6 +56,9 @@ export const noPort = (game: Game): Refusal => (portHere(game) ? "at-war" : "not
 export function inPort(game: Game): boolean {
   return depotHere(game)?.harbour === true || openPortHere(game) !== null;
 }
+
+/** Whether the sea is coming in through the hull. In port, somebody else's pump sees to it. */
+export const isLeaking = (game: Game): boolean => game.ship.hull < HULL.holed && !inPort(game);
 
 /** What the player has of a good at home and aboard, leaving out the other islands. */
 export function owned(game: Game, good: Good): number {
@@ -97,6 +109,74 @@ export function load(game: Game, good: Good, amount: number): GameEvent[] {
   return [];
 }
 
+/** Only an owned depot at anchor can supply the ship. Prefer home in a narrow channel. */
+export const storesInReach = depotHere;
+
+/** The net transfer for Q. Never unload and buy back the same supplies. */
+export function stowPlan(game: Game, depot: Depot) {
+  const { ship } = game;
+  const { stores, room } = depot;
+  const target = noGoods({ provisions: LOCAL.provisions });
+  if (ship.drive === "steam") {
+    target.coal = Math.min(LOCAL.fuel, ship.hold.coal + stores.coal);
+    target.timber = LOCAL.fuel - target.coal;
+  } else if (ship.drive === "diesel") target.oil = LOCAL.fuel;
+  const after = { ...ship.hold };
+  for (const good of GOOD_IDS) {
+    const change = ship.hold[good] - target[good];
+    const moved =
+      change < 0
+        ? Math.max(change, -stores[good])
+        : Math.min(change, Math.max(0, room - stores[good]));
+    after[good] -= moved;
+  }
+  // With full timber shelves, upgrading can push wood into the cargo hold.
+  let timber = 0;
+  if (ship.drive === "steam") {
+    const test = { ...ship, hold: after, bunkeredTimber: 0 };
+    const limit = capacity(game);
+    while (after.coal > ship.hold.coal && cargoWeight(test) > limit) after.coal--;
+    // Coal already aboard may have to remain as freight when neither shelf has room.
+    while (test.bunkeredTimber < Math.min(LOCAL.fuel, after.timber) && cargoWeight(test) > limit)
+      test.bunkeredTimber++;
+    const fuel = bunker(test);
+    timber = fuel.timber;
+    target.timber = timber;
+    target.coal = fuel.coal;
+  }
+  const stored: Partial<Goods> = {},
+    loaded: Partial<Goods> = {},
+    left: Partial<Goods> = {};
+
+  for (const good of GOOD_IDS) {
+    const n = ship.hold[good] - after[good];
+    if (n > 0) stored[good] = n;
+    if (n < 0) loaded[good] = -n;
+    if (after[good] > target[good]) left[good] = after[good] - target[good];
+  }
+  return {
+    stored,
+    loaded,
+    left,
+    timber,
+    can: Object.keys(stored).length + Object.keys(loaded).length > 0,
+  };
+}
+
+export function stow(game: Game): GameEvent[] {
+  const depot = storesInReach(game);
+  if (!depot) return refuse("not-in-port");
+  const { stored, loaded, left, timber, can } = stowPlan(game, depot);
+  if (!can) return refuse(Object.keys(left).length ? "no-room" : "short");
+  for (const good of GOOD_IDS) {
+    const change = (stored[good] ?? 0) - (loaded[good] ?? 0);
+    game.ship.hold[good] -= shelve(depot, good, change);
+  }
+  game.ship.bunkeredTimber = timber;
+  settleFuel(game.ship);
+  return [{ type: "stowed", stored, left, ...(Object.keys(loaded).length ? { loaded } : {}) }];
+}
+
 /** Whether this makes a fitting the ship has already. */
 export function isFitted(game: Game, id: RecipeId): boolean {
   const { makes }: Recipe = RECIPES[id];
@@ -121,19 +201,26 @@ export function craft(game: Game, recipe: RecipeId): GameEvent[] {
 }
 
 /** Points of hull or rig that this many go into: on a big ship, there is more of it to mend. */
-const spread = ({ ship }: Game, points: number): number => points / HULLS[ship.kind].tough;
+const spread = (game: Game, points: number): number =>
+  points / (HULLS[game.ship.kind].tough * effectsOf(game).mending);
 
 /** Timber needed to make the hull good. */
 export function repairCost(game: Game): number {
   return Math.ceil((HULL.max - game.ship.hull) / spread(game, HULL.perTimber));
 }
 
-/** Canvas needed to make the sails good. */
+/** What sails are mended with, or whatever else drives the ship. */
+export const rigGood = ({ ship }: Pick<Game, "ship">): "canvas" | "metal" =>
+  DRIVES[ship.drive].mends;
+
+/** How much of that it takes to make them good. */
 function rigCost(game: Game): number {
-  return Math.ceil((RIG.max - game.ship.rig) / spread(game, RIG.perCanvas));
+  return Math.ceil((RIG.max - game.ship.rig) / spread(game, RIG.per[rigGood(game)]));
 }
 
-export type RepairBill = { timber: number; canvas: number } | { coin: number };
+/** Timber for the hull, and canvas for sails or metal for an engine. Or coin for all of it. */
+type MendGoods = { timber: number } & { [good in "canvas" | "metal"]?: number };
+export type RepairBill = MendGoods | { coin: number };
 export type HireBill = { provisions: number } | { coin: number };
 
 /**
@@ -155,12 +242,15 @@ const coinFor = (game: Game, damage: number) => Math.ceil(damage / spread(game, 
  */
 export function repairBill(game: Game): RepairBill {
   const { hull, rig } = game.ship;
-  const goods = { timber: repairCost(game), canvas: rigCost(game) };
-  const some = (["timber", "canvas"] as const).some((g) => goods[g] > 0 && toHand(game, g) > 0);
-  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && some;
+  const goods: MendGoods = { timber: repairCost(game), [rigGood(game)]: rigCost(game) };
+  const penniless = depotHere(game)?.harbour === true && game.coin < 1 && hasSomeOf(game, goods);
   if (penniless || !chargesCoin(game, goods)) return goods;
   return { coin: coinFor(game, HULL.max - hull) + coinFor(game, RIG.max - rig) };
 }
+
+/** Whether there is any at all to hand of something these goods still ask for. */
+export const hasSomeOf = (game: Game, goods: Partial<Goods>): boolean =>
+  (Object.entries(goods) as [Good, number][]).some(([g, n]) => n > 0 && toHand(game, g) > 0);
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
@@ -168,7 +258,7 @@ export function hireBill(game: Game): HireBill {
   return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
 }
 
-/** Mend the hull, then the sails, as far as the goods or the coin go. */
+/** Mend the hull, then the sails or the works, as far as the goods or the coin go. */
 export function repair(game: Game): GameEvent[] {
   if (!inPort(game)) return refuse(noPort(game));
   const { ship } = game;
@@ -178,10 +268,11 @@ export function repair(game: Game): GameEvent[] {
 
 function mendForGoods(game: Game): GameEvent[] {
   const timber = Math.min(repairCost(game), toHand(game, "timber"));
-  const canvas = Math.min(rigCost(game), toHand(game, "canvas"));
-  if (timber + canvas === 0) return refuse("short");
-  pay(game, { timber, canvas });
-  mend(game, timber * spread(game, HULL.perTimber), canvas * spread(game, RIG.perCanvas));
+  const good = rigGood(game);
+  const rig = Math.min(rigCost(game), toHand(game, good));
+  if (timber + rig === 0) return refuse("short");
+  pay(game, { timber, [good]: rig });
+  mend(game, timber * spread(game, HULL.perTimber), rig * spread(game, RIG.per[good]));
   return [];
 }
 

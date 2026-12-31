@@ -1,5 +1,6 @@
 /** What a new player is told, one thing at a time and once each (T-901). Drafts, for Evan's edit. */
-import { CLAIM, GUARD, OFFICE, REGION } from "./holdings";
+import { MOVE } from "./battle";
+import { CLAIM, COMFORT, GUARD, OFFICE, REGION } from "./holdings";
 import { WIN } from "./hub";
 import { HULLS } from "./hulls";
 import { REGIONS } from "./tuning";
@@ -8,6 +9,7 @@ import { REGIONS } from "./tuning";
 export const HEADINGS = {
   sailing: "Sailing",
   living: "Making a living",
+  weather: "The weather",
   fighting: "Other boats, and fights",
   ships: "Ships and crew",
   islands: "Islands",
@@ -30,12 +32,14 @@ export type Spot =
   | "hull"
   | "crew"
   | "food"
+  | "gauge"
   | "hold"
   | "class"
   | "clock"
   | "chart"
   | "drawn"
   | "region"
+  | "level"
   | "empire"
   | "powers"
   | "envoy"
@@ -59,48 +63,68 @@ export const LESSONS = {
   sail: {
     title: "Sailing",
     text:
-      "(W) puts up more sail, (S) takes some in, and (A) and (D) steer. It needs some speed on to " +
-      "turn properly. Standing still, somebody has to row.",
+      "Here, I’ll give you a push! (W) puts up more sail, (S) takes some in, and (A) and (D) steer " +
+      "once you’re moving. In the Reasonable Sea, select a ship and click where you’d like to go " +
+      "for half speed, or double-click for full.",
     under: "sailing",
+    about: "helm",
+  },
+  storms: {
+    title: "Storms",
+    text:
+      "There goes the washing! Storms follow the wind, tear sails, slow engines, stop solar boats and " +
+      "sometimes break hulls. Anchor (E) in water your boat can manage with a sound hull and you’ll " +
+      "be quite safe, then (X) lets you wait it out.",
+    under: "weather",
+    about: "helm",
+  },
+  cloud: {
+    title: "Cloud",
+    text:
+      "Oh, the sun’s gone in. Your battery fills more slowly under a cloud, or runs down as it does " +
+      "at night. A storm lets hardly any light through and stops a solar boat altogether.",
+    under: "weather",
     about: "helm",
   },
   goal: {
     title: "What you are here for",
     text:
-      "First, muskets. The workshop at home makes them, out of ore and timber from home's own coast " +
-      "and salvage from a wreck or a port. After that you want islands, and after that the planet.",
+      "I asked about those muskets for you. We’ve got timber and ore along our coast, and if you " +
+      "bring salvage from a wreck or a port, we can make them in the workshop. How many islands did " +
+      "you want again, or was it the whole planet?",
     under: "sailing",
   },
   wind: {
     title: "The wind",
     text:
-      "The long needle is where the wind is going, and the short red one is where you are pointing. In " +
-      "the shaded wedge the sails do nothing, so steer out of it. The wind behind you is fastest.",
+      "See the long needle? That’s where the wind’s going, and the little red one points the way " +
+      "you’re facing. Steer out of the shaded wedge so your sails can catch it, and you’ll go fastest " +
+      "with it behind you.",
     under: "sailing",
     about: "helm",
   },
   anchor: {
     title: "The anchor",
     text:
-      "Stop beside a place and drop the anchor with (E). Nobody gathers, trades or goes ashore until it " +
-      "is down. Putting up sail brings it in again.",
+      "Oh, you can stop here! Come to a halt and drop anchor (E) so you can gather things, trade or " +
+      "come ashore. It comes up all by itself when you set off with (W).",
     under: "sailing",
     about: "place",
   },
   chart: {
     title: "The whole chart",
     text:
-      "(M) opens the whole chart, and closes it. Anything you have seen or been told about is on it, " +
-      "with a sign at each place there is something to gather. The red mark on the rim of the compass " +
-      "is the way home.",
+      "I put a little mark by each place you can gather things. Open the chart with (M) to see " +
+      "everywhere you’ve been or heard about, and press it again to close it. If you’d like to come " +
+      "home, follow the red mark on the compass.",
     under: "sailing",
     about: "chart",
   },
   time: {
     title: "The long way round",
     text:
-      "(1), (2) and (3) set how fast time goes, for a long crossing. (Space) stops it, and you can look " +
-      "at the chart and give orders for as long as you like while it is stopped.",
+      "It’s a long way round, isn’t it? (1), (2) and (3) change how fast time goes. (Space) stops it " +
+      "altogether, so you can look at the chart and give orders for as long as you like.",
     under: "sailing",
     about: "clock",
   },
@@ -108,52 +132,53 @@ export const LESSONS = {
   sites: {
     title: "Gathering",
     text:
-      "At anchor here the crew gathers by itself, and (G) stops them. Away from home, the longer they " +
-      "are at it, the less the place likes it, so leave when it turns uneasy, or it may saddle you with " +
-      "a bargain. It forgets you in a couple of days.",
+      "Just anchor here and your crew will gather what they can, unless you stop them with (G). " +
+      "You’re welcome to stay at home and on the calm shores you hold in the Reasonable Sea. " +
+      "Elsewhere, I’d leave as soon as the place gets uneasy, before it asks for a bargain.",
     under: "living",
     about: "place",
   },
   hold: {
     title: "The hold",
     text:
-      "The hold is filling up, and a full boat is a quarter slower. Take it all home before you go for " +
-      "more. The × beside a thing throws one overboard.",
+      "Oh, you’ve nearly filled the boat! She’s a quarter slower when she’s full, so anchor at home " +
+      "or at an island you hold and put the cargo ashore with (Q). Open your boat’s details and the × throws one overboard, " +
+      "if you can spare it.",
     under: "living",
     about: "hold",
   },
   home: {
     title: "Stores and the workshop",
     text:
-      "Go ashore with (F) and open the workshop: the stores are at the top, and what is in them is " +
-      "safe even if the boat isn't. Under them are what can be made, and the queue it goes on: " +
-      "planks from timber, metal from ore, then muskets. The queue carries on without you, " +
-      "and has more room the more you have done.",
+      "(Q) puts your cargo ashore and tops up food and fuel from our shelves. If you " +
+      "come in (F) and open the workshop, the stores are at the top. Queue planks from timber and " +
+      "metal from ore, then muskets, and we’ll carry on while you’re away.",
     under: "living",
     about: "shore",
   },
   food: {
     title: "Food",
     text:
-      "The crew eats every day, and there isn't much left. Gardens and shoals give provisions, and ports " +
-      "sell them. Nobody dies of hunger, but everything takes them half as long again.",
+      "Have you eaten? Your crew needs feeding every day and you’re running low, so I’d try a garden, " +
+      "a shoal or a port that sells provisions. Nobody starves to death, but everything takes half as " +
+      "long again.",
     under: "living",
     about: "food",
   },
   ports: {
     title: "Ports",
     text:
-      "Go ashore with (F) to buy and sell, sign on hands and have the boat mended. A port pays about " +
-      "double for whatever it is short of, and what it has too much of is cheap. Between two of them is " +
-      "a living.",
+      "Come ashore (F) and you can trade, hire hands and get the boat mended. They sell what they’ve " +
+      "got plenty of quite cheaply and pay about double for what they’re short of. Once one of your " +
+      "ships drops anchor here, you can look up prices and set a trade route from the chart.",
     under: "living",
     about: "shore",
   },
   damage: {
     title: "Damage",
     text:
-      "Have the hull mended at home, or in any port. Out at sea, (P) patches it with timber once it is " +
-      "below half, if you are nearly stopped. Below about a third it lets the sea in.",
+      "We can mend your hull at home, or any port will do. Below half, slow almost to a stop and " +
+      "patch it with timber (P). I’d do it before you get down to a third and the sea comes in.",
     under: "living",
     about: "hull",
   },
@@ -161,57 +186,61 @@ export const LESSONS = {
   boats: {
     title: "Other boats",
     text:
-      "(H) hails a boat alongside. Traders buy and sell out here, and talking is free: they may know of " +
-      "an island that you don't.",
+      "Do say hello! Select your ship and click another boat to follow and hail it, or use (H) " +
+      "alongside. Traders buy and sell out here, and they’ll tell you about islands for free if they " +
+      "know any.",
     under: "fighting",
     about: "boat",
   },
   pirates: {
     title: "Pirates",
     text:
-      "There is a pirate about. If it likes its chances it will come after you and want paying. Pay, " +
-      "refuse and fight, or anchor in a harbour first, where it won't follow.",
+      "There’s a pirate about, and if they think they can catch you they’ll ask for money. You can " +
+      "pay or refuse and fight. I’d anchor in a harbour before they get here, since they won’t follow " +
+      "you in.",
     under: "fighting",
   },
   fight: {
     title: "A fight",
     text:
-      "You take turns. In each of yours the boat can sail as far as its moves go, and give one order, in " +
-      "whichever order you like. (Space) ends the turn.",
+      "Oh, good, you take turns. You can sail as far as your moves allow and give one order each " +
+      "turn, whichever you’d like to do first. (Space) lets them have a go.",
     under: "fighting",
     about: "acts",
   },
   moving: {
     title: "Moving in a fight",
     text:
-      "(W) goes ahead and (Q) and (E) turn, or click a marked hex to sail there. Going close to the wind " +
-      "costs double, and nothing sails straight into it. So get upwind of them, and it is their problem.",
+      "Try (W) to go ahead, (Q) and (E) to turn, or click a marked hex. Under sail it costs twice as " +
+      "much to go close to the wind, and the crew spends the whole turn rowing straight into it. With " +
+      `an engine it’s ${MOVE.engine} per hex ahead whichever way the wind blows.`,
     under: "fighting",
     about: "steps",
   },
   firing: {
     title: "Firing",
     text:
-      "Muskets hit more from close by, and all of them can fire if they are abeam of you, where only half " +
-      "can past the bow. (1) goes for the sails, so they can't get away. (2) goes for the crew, who give " +
-      "up when there are few enough left.",
+      "I’d turn sideways and get close, so all your muskets can fire and more will hit. Only half can " +
+      "fire over the bow. (1) stops them getting away by hitting sails or engine, and (2) hits the " +
+      "crew until the few left give up.",
     under: "fighting",
     about: "acts",
   },
   boarding: {
     title: "Boarding",
     text:
-      "You are alongside, so (3) sends the crew over, and the button says how likely that is to work. If it " +
-      "does, the ship is yours, with everything in it. If it doesn't, nearly half of them stay there.",
+      "You’re close enough to send the crew across (3), and the button tells you your chances. If " +
+      "they manage it, you get the whole ship, right down to the last spoon. If they don’t, nearly " +
+      "half your people won’t come back.",
     under: "fighting",
     about: "acts",
   },
   running: {
     title: "Getting away",
     text:
-      "This isn't going well. Sail to the edge of the map, point the bow off it with a move left, and (7) gets you " +
-      "out, if you haven't given another order. " +
-      "Lose, and the boat goes with everything in it, but not what is in the stores at home.",
+      "You can come home, you know. Reach the edge of the map, point outwards and use (7) with a move " +
+      "to spare before giving another order. If you lose the boat, everything aboard goes too, but " +
+      "I’ve still got your things at home.",
     under: "fighting",
     about: "acts",
   },
@@ -219,79 +248,124 @@ export const LESSONS = {
   crew: {
     title: "More hands",
     text:
-      "There is room aboard for more hands, who work, fight and eat. Sign them on ashore (F), for coin in " +
-      "a port and for provisions at home. Some ports have somebody with a trade as well, who wants " +
-      "paying every day.",
+      "We’ve got people here who’ll work and fight for provisions, if you’ve room to feed them. Come " +
+      "ashore (F) to hire them, or pay coin in a port. Some ports have people with a trade who’ll " +
+      "want paying every day.",
     under: "ships",
     about: "crew",
   },
   ship: {
     title: "A bigger boat",
     text:
-      "A bigger boat has room for more cargo, more hands and more to fire. Queue one under Boats in " +
-      "the workshop at home and change to it on the Ship page when it is done, or keep one that you " +
-      `have beaten. A ${HULLS.cutter.name.toLowerCase()} wants ` +
-      `${HULLS.cutter.minHands} hands before it sails properly.`,
+      "A bigger boat would hold more cargo, hands and guns. Queue one under Boats in our workshop and " +
+      "switch on the Ship page when it’s ready, or keep one you’ve beaten. Mind you, a " +
+      `${HULLS.cutter.name.toLowerCase()} needs ${HULLS.cutter.minHands} hands to sail properly.`,
     under: "ships",
     about: "class",
+  },
+
+  choices: {
+    title: "A choice",
+    text:
+      "From level two on, you get to keep one of two things at each level. Have a look in your record " +
+      "(I) to see what they do before you decide. Take your time, it’ll keep.",
+    under: "ships",
+    about: "level",
+  },
+  engine: {
+    title: "An engine",
+    text:
+      "Oh, how handy, you can go straight there whichever way the wind blows! (W) gives you half " +
+      "speed, then full, (S) slows you down and stops you, and (A) and (D) steer. If you run out, " +
+      "everybody rows.",
+    under: "ships",
+    about: "helm",
+  },
+  fuel: {
+    title: "Fuel",
+    text:
+      "That’s how long you’ve got at full speed. You can gather fuel along the shore, buy coal in any " +
+      "port or oil in a few distant ones. A steamer fills the fuel hold first, then the cargo hold, " +
+      "and burns coal before timber, which only takes you half as far.",
+    under: "ships",
+    about: "gauge",
+  },
+  battery: {
+    title: "The battery",
+    text:
+      "Your engine uses up the charge and sunlight puts it back, even at anchor. Around noon you can " +
+      "fill up going full speed! After dark I’d look for an anchorage within about five hours, a " +
+      "little longer at half speed.",
+    under: "ships",
+    about: "gauge",
   },
 
   claim: {
     title: "Your first island",
     text:
-      `Take ${planks} planks, ${canvas} canvas and ${provisions} provisions to an island with nobody on ` +
-      "it, anchor, and claim it with (C). One of the crew stays there. A port will come over to you as " +
-      "well, once you have traded there for long enough and can pay.",
+      "Anchor your flagship and press (C) to ask about taking over, though ports like you to trade first. " +
+      `For an outpost you’ll need ${planks} planks, ${canvas} canvas, ${provisions} provisions and one hand. ` +
+      "Here in the Reasonable Sea we’ll send what you’re short of, and each new island sends a skiff and crew.",
     under: "islands",
   },
   holding: {
     title: "Looking after an island",
     text:
-      "It eats a little every day, and wants to see you about every five days, so go ashore with (F) and " +
-      "leave it provisions. (T) shows how all of them are. Forget one for long enough and it stops " +
-      "being yours.",
+      "They’d love to see you about every five days, and they do eat every day. Go ashore (F) with " +
+      "provisions, and check (T) to see how everyone’s getting on. Leave them alone long enough and " +
+      "they’ll go back to looking after themselves.",
     under: "islands",
     about: "empire",
   },
   regions: {
     title: "How you get the planet",
     text:
-      `Hold ${REGION.hold} islands in a region, and you control the region. Control ${WIN.regions} of the ` +
-      `${all}, and the island in the middle opens. What is under it is the last thing in your way.`,
+      `I counted for you! Hold ${REGION.hold} islands in a region and it’s yours, and ${WIN.regions} ` +
+      `regions out of ${all} will open the island in the middle. Then there’s just whatever’s ` +
+      "underneath it.",
     under: "islands",
     about: "region",
   },
   guards: {
     title: "Guards",
     text:
-      "Raiders like an island with nobody on guard. Leave hands there when you go ashore (F): " +
-      `${GUARD.inner} are enough near the middle of the planet, ${GUARD.middle} further out and ` +
-      `${GUARD.rim} at the rim. In a fort, each counts for two.`,
+      "It’s lovely having visitors, but raiders do take things. Leave guards when you go ashore (F), " +
+      `about ${GUARD.inner} near the middle, ${GUARD.middle} further out and ${GUARD.rim} at the rim. ` +
+      "In a fort each counts for two.",
     under: "islands",
     about: "empire",
   },
   unrest: {
     title: "An unhappy island",
     text:
-      "One of your islands has begun to grumble. (T) says what is wrong with it: food, guards, or not " +
-      "having seen you. Put that right, or raiders come next, and after them a revolt.",
+      "Oh, somebody’s unhappy. Have a look at (T) to see if they need food, guards or just a visit. " +
+      "I’d go soon, before the raiders come and the island revolts.",
+    under: "islands",
+    about: "empire",
+  },
+  comfort: {
+    title: "Too many islands",
+    text:
+      `That’s a lot of people to visit! You can manage ${COMFORT.islands} islands and ` +
+      `${COMFORT.perLevel} more each level, apart from regions with an office. Beyond that, unhappy ` +
+      "islands lose stability faster, and (T) shows how much.",
     under: "islands",
     about: "empire",
   },
   raids: {
     title: "Raids",
     text:
-      "Somebody is on their way to rob an island of yours, and (V) shows which. Be there when they land " +
-      "and you fight them at sea. Otherwise it is up to whoever you left on guard.",
+      "Someone’s coming to rob you, and (V) shows where. If you’re there when they land, you can meet " +
+      "them at sea. Otherwise I do hope you left somebody on guard.",
     under: "islands",
     about: "empire",
   },
   offices: {
     title: "A regional office",
     text:
-      "You control this region, so it can have an office. Go ashore (F) on one of your islands in it and " +
-      "build one. The islands there then feed each other, and do without your visits, for " +
-      `${OFFICE.coin} coin a day.`,
+      "Now you’ve got the region, why don’t you open an office? Go ashore (F) on one of your islands " +
+      `here and build one. For ${OFFICE.coin} coin a day they’ll feed each other and you can visit ` +
+      "when you like.",
     under: "islands",
     about: "region",
   },
@@ -299,68 +373,79 @@ export const LESSONS = {
   powers: {
     title: "The other powers",
     text:
-      "Four powers want the planet as well, and (O) shows what each of them holds and thinks of you. " +
-      "Trading in their ports helps with that. Robbing their boats doesn't.",
+      "Oh, four other people want the whole planet too! (O) shows what each power holds and how they " +
+      "feel about you. They do like it when you trade at their ports, though they’d rather you didn’t " +
+      "rob their boats.",
     under: "others",
     about: "powers",
   },
   envoys: {
     title: "Envoys and treaties",
     text:
-      "Answer an envoy with (Y) or (N), or later from the powers' page (O). Turning down a demand for " +
-      "coin annoys them, and ignoring it annoys them more. You can write to them from there too: gifts, " +
-      "truces, pacts and wars.",
+      "You’ve got a visitor! Answer with (Y) or (N), or write back later from (O), where you can send " +
+      "gifts, offer truces and pacts or declare war. They mind being refused money, but they mind " +
+      "being ignored even more.",
     under: "others",
     about: "envoy",
   },
   captains: {
     title: "Captains",
     text:
-      "Captains sail your other ships for you. Hire one ashore in a port, if you have a ship laid up to " +
-      "give them, and give them an order with (K): carry stores, guard a region, sail with you, or raid. " +
-      "They keep at it until told otherwise, as long as they are paid.",
+      "I know someone who’d love a boat of their own. After your first local claim, choose Assign " +
+      "route beside a spare ship at home to hire a captain and crew. (K) gives them supply, patrol, " +
+      "escort or raid orders, and a course on the chart pauses those orders until you resume them.",
     under: "others",
     about: "captains",
   },
 
+  depths: {
+    title: "Deep water",
+    text:
+      "I’d turn back at the warning, dear. Beyond that heavy line the water’s too deep and your boat " +
+      "will slow down and come apart. A skiff or cutter needs the shallows round the islands, a sloop " +
+      "can cross deep water between groups, and a frigate can cross the ocean.",
+    under: "sailing",
+    about: "helm",
+  },
   edge: {
     title: "The edge",
     text:
-      "The sea runs off the edge here, faster the nearer you get. If a red warning comes up, anchor with " +
-      "(E) or turn back at once. Over the edge, you lose the boat and everything in it.",
+      "The sea runs right off the edge here, faster the closer you get. If you see a red warning, " +
+      "anchor (E) or turn back straight away. I can’t get the boat or anything aboard back from down " +
+      "there.",
     under: "edge",
     about: "helm",
   },
   hazards: {
     title: "Wrong water",
     text:
-      "There is something the matter with the sea near here, and the chart has it marked. Cross a standing " +
-      "wave slowly, take the sails in where the old light goes round, and don't stop in a tide engine. " +
-      "What is beside one is often worth it.",
+      "See that mark on the chart? I’d cross a standing wave slowly, take in sail or stop the engine " +
+      "where the old light turns, and keep moving through a tide engine. There’s often something " +
+      "lovely just beside it.",
     under: "edge",
   },
   machinery: {
     title: "Old machinery",
     text:
-      "It still works, if somebody feeds it. Anchor beside it, and (B) gives it what it eats. Its card " +
-      "says what that is, and what comes of it.",
+      "Isn’t it nice that it still works? Anchor beside it and feed it with (B). The card tells you " +
+      "what it eats and what you’ll get back.",
     under: "edge",
     about: "edge",
   },
   creatures: {
     title: "Things that live out here",
     text:
-      "Nothing out here means you any harm, or has asked. The card says what it does and what it wants. " +
-      "If that is food, (B) throws it some.",
+      "Oh, look who’s come to see you! The card tells you what it does and what it wants. If it’s " +
+      "hungry you can throw it something with (B).",
     under: "edge",
     about: "edge",
   },
   landmarks: {
     title: "Places drawn in by hand",
     text:
-      "Some islands have a drawing on them, in somebody else's hand. Anchor beside one and find out why. " +
-      "A line in quotes on the whole chart (M) is what people say about one in that region that you " +
-      "haven't found.",
+      "Somebody’s been drawing little pictures on the islands. Anchor alongside one to see what they " +
+      "meant. On the whole chart (M), the words in quotes are what people say about a place in that " +
+      "region you haven’t found yet.",
     under: "edge",
     about: "drawn",
   },
@@ -368,17 +453,17 @@ export const LESSONS = {
   hub: {
     title: "The island in the middle",
     text:
-      "It is open: take your best ship there, and any captains who sail with you, anchor, and go down with " +
-      "(U). Powers that you have no pact with will send somebody to stop you. Lose or run, and it shuts " +
-      "for a few days.",
+      "It’s open! Take your best ship and any captains sailing with you, anchor there and go down " +
+      "with (U). Powers without a pact will send someone to stop you, and if you lose or leave it’ll " +
+      "shut for a few days.",
     under: "middle",
     about: "hub",
   },
   machine: {
     title: "The machine",
     text:
-      "You don't have to beat anybody. Get beside the machine and work on it with (0), as many times as " +
-      "it takes. Every other round it pushes everybody away, so get back to it.",
+      "You can do this without hurting anybody. Get beside the machine and work on it with (0) as " +
+      "many times as it takes. It’ll push you away every other round, so just come back.",
     under: "middle",
     about: "acts",
   },
@@ -388,7 +473,10 @@ export const LESSON_IDS = Object.keys(LESSONS) as LessonId[];
 
 /** Whoever had a game before there were lessons has learnt what is under these. */
 const EARLY: readonly HeadingId[] = ["sailing", "living"];
-export const EARLY_LESSONS = LESSON_IDS.filter((id) => EARLY.includes(LESSONS[id].under));
+export const EARLY_LESSONS = LESSON_IDS.filter(
+  // The sea was all one depth then.
+  (id) => EARLY.includes(LESSONS[id].under) && id !== "depths",
+);
 
 export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */
@@ -399,12 +487,17 @@ export const TEACHING = {
   /** When some of them are due: at so many days of food, points of hull, or share of the hold, */
   due: {
     food: 2,
+    /** So many seconds of fuel, or so much of the battery. */
+    fuel: 150,
+    charge: 0.6,
     hull: 70,
     full: 0.6,
     /** so many degrees off straight into the wind, this far from home, or this well thought of. */
     wind: 75,
     far: 2600,
     view: 25,
+    /** and so far short of water too deep for the ship. */
+    deep: 1100,
   },
 } as const;
 

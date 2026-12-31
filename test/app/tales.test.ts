@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
 import { afterOf, cameLines, cardOf } from "../../src/app/tales";
-import { EVENT_IDS, EVENTS } from "../../src/content/events";
+import type { DriveId } from "../../src/content/drives";
+import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../../src/content/events";
 import {
   LANDMARK_IDS,
   LANDMARKS,
@@ -10,12 +11,13 @@ import {
   type TaleChoice,
 } from "../../src/content/tales";
 import { newGame } from "../../src/sim/game";
-import type { Came } from "../../src/sim/state";
+import type { Came, TaleId } from "../../src/sim/state";
 import { bringAbout } from "../helpers/events";
 import { anchorBy } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 
 const FRAME = 1000 / 60;
+const SAIL = { drive: "sail" } as const;
 const NOTHING: Came = {
   goods: {},
   left: {},
@@ -97,9 +99,37 @@ describe("a card on the page", () => {
     expect(cardOf(letter, "letter").text).toContain(letter.captains[0]?.name);
   });
 
+  it("speaks of the engine of a ship that has one, and never of its sails", () => {
+    const game = bringAbout("bottle");
+    const said = (id: TaleId) => {
+      const { text, choices } = cardOf(game, id);
+      const all: readonly TaleChoice[] = TALES[id].choices;
+      const afters = all.flatMap(({ or }, choice) =>
+        (or ? [false, true] : [false]).map((other) =>
+          afterOf(game, { type: "told", id, choice, other, came: NOTHING }),
+        ),
+      );
+      return [text, ...choices.map((c) => c.about), ...afters].join(" ");
+    };
+    const wearing = [...LANDMARK_IDS, ...EVENT_IDS].filter((id) => {
+      const { choices }: { choices: readonly TaleChoice[] } = TALES[id];
+      const event: Happening | null = id in EVENTS ? EVENTS[id as EventId] : null;
+      return !event?.when?.sails && choices.some((c) => c.gives?.rig || c.or?.gives?.rig);
+    });
+    expect(wearing.length).toBeGreaterThan(5);
+    const about = (drive: DriveId, words: RegExp) => {
+      game.ship.drive = drive;
+      return wearing.filter((id) => words.test(said(id)));
+    };
+    // Only what isn't about anybody's ship in particular may be left over.
+    expect(about("steam", /your sails|of the sails/)).toEqual([]);
+    expect(about("sail", /your engine|of the engine/)).toEqual([]);
+    expect(about("solar", /your engine|of the engine/).length).toBeGreaterThan(5);
+  });
+
   it("says what came of it, a line for each thing", () => {
-    expect(cameLines(NOTHING)).toEqual([]);
-    const lines = cameLines({
+    expect(cameLines(NOTHING, SAIL)).toEqual([]);
+    const came = {
       ...NOTHING,
       goods: { ore: 3, glow: -2 },
       left: { ore: 4 },
@@ -115,16 +145,18 @@ describe("a card on the page", () => {
       gadget: null,
       trade: null,
       charts: 1,
-    });
+    };
+    const lines = cameLines(came, SAIL);
     expect(lines).toHaveLength(14);
     expect(lines[0]).toBe(TALE_WORDS.got("3 ore and 2 hands"));
     expect(lines[1]).toBe(TALE_WORDS.lost("2 glow and 5 coin"));
     expect(lines).toContain(TALE_WORDS.hull.down);
-    expect(lines).toContain(TALE_WORDS.rig.up);
+    expect(lines).toContain(TALE_WORDS.rig.sails.up);
+    expect(cameLines(came, { drive: "steam" })).toContain(TALE_WORDS.rig.engine.up);
     expect(lines).toContain(TALE_WORDS.view.up(TALE_WORDS.everybody));
     expect(lines).toContain(TALE_WORDS.goodwill.up);
     expect(lines).toContain(TALE_WORDS.stability.down);
-    expect(cameLines({ ...NOTHING, goodwill: 0, stability: 0 })).toEqual([]);
+    expect(cameLines({ ...NOTHING, goodwill: 0, stability: 0 }, SAIL)).toEqual([]);
     expect(lines).toContain(TALE_WORDS.left("4 ore"));
     expect(lines).toContain(TALE_WORDS.charts(1));
   });

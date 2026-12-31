@@ -113,6 +113,8 @@ button.primary {
 }
 
 .title .file {
+  /* Holds the input below, which would otherwise stretch the page itself once this is out of sight. */
+  position: relative;
   text-decoration: underline;
   cursor: pointer;
 }
@@ -147,6 +149,18 @@ button.primary {
   height: 100%;
 }
 
+/* Moved by part of a pixel in every frame, so it reaches a pixel past each side. */
+.sea {
+  overflow: clip;
+}
+
+.sea > canvas {
+  inset: -1px;
+  width: calc(100% + 2px);
+  height: calc(100% + 2px);
+  will-change: transform;
+}
+
 /* A finger or a pen on the chart moves the chart, and the browser leaves it be. */
 .sea canvas {
   touch-action: none;
@@ -166,12 +180,13 @@ button.primary {
   inset: 0;
   padding: 1rem;
   display: grid;
-  grid-template: auto 1fr auto / minmax(0, 1fr);
+  /*
+   * The toolbar has the first row, and the card beside it goes on into the second. What is on the left
+   * at the bottom has the third, and never more of it than that card leaves.
+   */
+  grid-template: auto minmax(min-content, 1fr) minmax(0, auto) / auto minmax(0, 1fr);
+  gap: 1rem;
   pointer-events: none;
-}
-
-.hud footer {
-  grid-row: 3;
 }
 
 .card,
@@ -186,14 +201,12 @@ button.primary {
 }
 
 .hud header {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 1rem;
-  justify-content: space-between;
-  align-items: flex-start;
+  display: contents;
 }
 
 .hud header .card {
+  grid-area: 1 / 1 / 3;
+  align-self: start;
   padding: 0.5rem 0.8rem;
   display: flex;
   flex-wrap: wrap;
@@ -201,49 +214,67 @@ button.primary {
   align-items: center;
 }
 
+.hud header > .card:not(nav) {
+  width: min(19.25rem, 100%);
+}
+
 .hud header nav.card {
+  grid-area: 1 / 2;
+  justify-self: end;
   gap: 0.35rem;
 }
 
-/* The menu's button that has nothing left to do, in a test game at the highest level. */
+/* A command at its limit keeps keyboard focus. */
 .menu button[aria-disabled="true"] {
   opacity: 0.6;
   cursor: default;
-}
-
-/* Out of use for now, and still where the keyboard left it. */
-.hud header nav button[aria-disabled="true"] {
-  opacity: 0.4;
-  cursor: default;
-}
-
-.hud header nav button[aria-disabled="true"]:hover {
-  background: transparent;
 }
 
 .hud .top {
   display: contents;
 }
 
-/* Under the toolbar, however many rows that takes, and over anything else down to the bottom. */
-.notices {
-  /* To the edge of the screen, wherever the last row ends. */
-  grid-area: 2 / 1 / auto / 2;
+.hud .notices {
+  grid-area: 2 / 1 / -1 / -1;
   position: absolute;
-  top: 0.35rem;
-  left: 50%;
-  max-height: calc(100% - 1rem);
-  translate: -50%;
-  width: max-content;
-  /* Clear of the ship card, which can be as tall as the screen. */
-  max-width: min(34rem, max(20rem, calc(100% - 36rem)));
+  z-index: 2;
+  right: 0;
+  top: 0;
+  width: min(23rem, 36vw);
+  max-height: 66cqh;
   display: flex;
   flex-direction: column;
+  align-items: stretch;
   gap: 0.5rem;
+  overflow: visible;
+}
+.hud .notices [hidden] {
+  display: none;
+}
+.notices .notice-tag,
+.notice-count {
+  flex: none;
+}
+.notices .notice-tag {
+  text-align: left;
+  border: 1px solid var(--ink);
+  border-left: 0.24rem solid var(--glow);
+  border-radius: 0.18rem;
+  box-shadow: 0 0.1rem 0.25rem #34281030;
+}
+.notice-count {
+  padding: 0.2rem 0.6rem;
+  background: var(--paper);
+  border: 1px solid var(--ink);
+  font-size: 0.82rem;
+}
+.sea:has(.course) .hud .notices {
+  max-height: 29cqh;
 }
 
 /* The rim comes before an envoy, and an envoy before the rest. */
-.notices [role="status"] {
+.notices [role="status"],
+.notice-list {
   display: contents;
 }
 
@@ -255,17 +286,130 @@ button.primary {
   border-block: 1px solid var(--ink);
 }
 
+.notices .notice-tag {
+  position: relative;
+  padding-inline-end: 2rem;
+}
+
+/* Extend the text label to the paper's edges, leaving its buttons independently clickable. */
+.notice-tag label {
+  cursor: pointer;
+  pointer-events: auto;
+}
+
+.notice-tag label::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+}
+
+.notice-tag button {
+  position: relative;
+}
+
+.notices .notice-tag .dismiss {
+  position: absolute;
+  top: 0.15rem;
+  right: 0.15rem;
+  width: 1.65rem;
+  height: 1.65rem;
+  padding: 0;
+  border: none;
+  font-style: normal;
+}
+
+.notice-tag .dismiss::before {
+  content: "×";
+  font-size: 1.2rem;
+}
+
 .helm {
-  width: max-content;
-  padding: 0.6rem 0.9rem;
-  display: flex;
-  gap: 0.9rem;
+  width: 19.25rem;
+  padding: 0.5rem 0.7rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  gap: 0.35rem 0.55rem;
   align-items: center;
 }
 
+.helm .position,
+.helm .depth-line {
+  grid-column: 1 / -1;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.14rem 0.5rem;
+}
+.helm .position {
+  padding-bottom: 0.22rem;
+  border-bottom: 3px double var(--ink);
+}
+.helm .position strong {
+  font-variant: small-caps;
+  letter-spacing: 0.025em;
+}
+.helm .depth-line {
+  border-top: 1px dotted var(--ink);
+  padding-top: 0.16rem;
+  font-size: 0.9em;
+  font-style: italic;
+}
 .helm svg {
-  width: 92px;
-  height: 92px;
+  width: 5.35rem;
+  height: 5.35rem;
+}
+.helm .bezel {
+  stroke: var(--ink);
+  stroke-width: 1.6;
+  fill: #d6ac62;
+}
+.helm .ring {
+  fill: none;
+  stroke: var(--ink);
+}
+.helm .rose {
+  color: var(--glow);
+  opacity: 0.42;
+}
+.helm text {
+  text-anchor: middle;
+  dominant-baseline: central;
+  fill: var(--ink);
+  font:
+    bold 11px Georgia,
+    serif;
+}
+.helm text:first-of-type {
+  fill: var(--red);
+}
+.helm[data-trouble] .bezel {
+  fill: var(--red);
+}
+.helm[data-trouble] .needle {
+  transform-origin: center;
+  transform-box: view-box;
+  animation: lost-bearing 1.15s linear infinite;
+}
+.helm[data-trouble] .needle[data-stopped] {
+  animation-play-state: paused;
+}
+@keyframes lost-bearing {
+  to {
+    transform: rotate(360deg);
+  }
+}
+.hud nav kbd {
+  font: inherit;
+  font-size: 0.78em;
+  border: 1px solid;
+  padding: 0.04em 0.22em;
+  border-radius: 3px;
+}
+.hud .quick-clock span {
+  font-variant-numeric: tabular-nums;
+  margin-left: 0.24rem;
+  font-size: 0.88em;
 }
 
 .helm .dial {
@@ -290,9 +434,9 @@ button.primary {
 
 .helm dl {
   display: grid;
-  grid-template-columns: auto auto;
-  gap: 0.15rem 0.8rem;
-  min-width: 10rem;
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  gap: 0.15rem 0.4rem;
+  overflow-wrap: anywhere;
 }
 
 .helm dd {
@@ -304,7 +448,7 @@ button.primary {
   color: var(--glow);
 }
 
-.ship details > :not(summary) {
+.flotilla details > :not(summary) {
   padding-left: 1rem;
 }
 
@@ -323,40 +467,6 @@ button.primary {
   padding: 1.5rem;
   display: grid;
   gap: 0.6rem;
-}
-
-.menu h2 {
-  font-weight: 400;
-  font-style: italic;
-  text-align: center;
-}
-
-.menu .kept {
-  text-align: center;
-}
-
-.modal.menu {
-  width: min(46rem, calc(100% - 2rem));
-}
-
-/* Beside each other where there is room, so that everything there is to press stays in sight. */
-.menu dl {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 19rem), 1fr));
-  gap: 0.15rem 1.2rem;
-}
-
-.menu dl > div {
-  display: grid;
-  grid-template-columns: 3.8rem 1fr;
-}
-
-.menu h3 {
-  margin-top: 0.4rem;
-}
-
-.menu dt {
-  font-weight: 700;
 }
 
 /* Which build this is: the last line of the title page's own card, and of the menu. */
@@ -403,13 +513,17 @@ button:disabled {
 }
 
 .notices .alarm {
+  border-left-color: var(--red);
   order: -1;
 }
 
 .hud footer {
+  position: relative;
+  grid-area: 2 / 1 / 4 / -1;
   display: grid;
+  grid-template-rows: subgrid;
   /* The middle card gives way before the outer two leave the screen. */
-  grid-template-columns: minmax(max-content, 1fr) minmax(0, 21rem) minmax(max-content, 1fr);
+  grid-template-columns: minmax(max-content, 1fr) minmax(0, 21rem) minmax(17rem, 1fr);
   gap: 1rem;
   align-items: end;
 }
@@ -460,38 +574,29 @@ button:disabled {
   display: contents;
 }
 
-/* Too much for the screen scrolls. The room around it is for the lines round the cards. */
+/* The actions for the nearest shore sit above the water. */
 .here {
-  max-height: calc(100cqh - 7rem);
+  position: absolute;
+  bottom: 0;
+  max-height: 100%;
+}
+
+/* The room around it is for the lines round the cards. */
+.here {
+  max-height: calc(100% + 10px);
   overflow: auto;
   margin: -5px;
   padding: 5px;
 }
 
-.ship {
-  grid-column: 3;
-  justify-self: end;
-  width: 17rem;
-  max-height: calc(100vh - 7rem);
-  overflow: auto;
-  padding: 0.7rem 0.9rem;
-  display: grid;
-  gap: 0.5rem;
-  font-size: 0.92rem;
-}
-
-.ship dl,
+.manifest dl,
 .site dl {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.3rem 0.8rem;
 }
 
-.ship dd button {
-  margin-top: 0.35rem;
-}
-
-.ship .goods {
+.manifest .goods {
   list-style: none;
   padding: 0;
   display: flex;
@@ -499,7 +604,7 @@ button:disabled {
   gap: 0.15rem 0.8rem;
 }
 
-.ship .goods button {
+.manifest .goods button {
   padding: 0 0.3rem;
   border: 0;
   color: var(--red);
@@ -542,16 +647,24 @@ button:disabled {
  */
 .hud .level {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
-  gap: 0.4rem;
-  white-space: nowrap;
+  gap: 0 0.4rem;
   width: 0;
   min-width: 100%;
+  padding: 0.1rem 0.4rem;
+  text-align: left;
+  font-size: 0.92rem;
 }
 
 .hud .level .bar {
   width: 3rem;
   margin-top: 0;
+}
+
+.hud .level strong {
+  flex-basis: 100%;
+  line-height: 1.25;
 }
 
 /*
@@ -598,26 +711,20 @@ button:disabled {
   color: var(--red);
 }
 
-/* Ships looked over: on the ship card, alongside, and in a fight. */
+/* Ships looked over: alongside, and in a fight. */
 .state {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 0.3rem 0.8rem;
 }
 
-.ship header {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 0 0.8rem;
-  align-items: baseline;
-}
-
-.ship summary {
+.flotilla summary {
   cursor: pointer;
 }
 
 .here {
-  grid-column: 2;
+  grid-area: 1 / 2 / -1 / 3;
+  inset-inline: 0;
   display: grid;
   gap: 0.9rem;
   align-items: end;
@@ -677,19 +784,42 @@ button:disabled {
   }
 }
 
-/* On the whole chart what is alongside goes over the ship's card, off the planet. */
+/* On the whole chart, keep nearby actions clear of the planet. */
 @container sea (min-width: 62.01rem) {
-  .hud[data-chart] .here {
+  .hud[data-chart] .side {
     position: absolute;
-    top: 5.2rem;
-    right: 1rem;
+    inset: var(--cards-height, 0px) 0 0 auto;
     width: 17rem;
-    max-height: calc(100cqh - 23rem);
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: 1rem;
+  }
+  .hud[data-chart] .here {
+    position: static;
+    max-height: 63%;
+    flex-shrink: 0;
     grid-template-columns: minmax(0, 1fr);
   }
 
   .hud[data-chart] .here > .card {
     grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/* A window with just room for the toolbar beside where the ship is, if its buttons sit closer. */
+@container sea (max-width: 75rem) {
+  .hud {
+    column-gap: 0.6rem;
+  }
+
+  .hud header nav.card {
+    padding-inline: 0.6rem;
+    gap: 0.25rem;
+  }
+
+  .hud nav button {
+    padding-inline: 0.4rem;
   }
 }
 
@@ -703,12 +833,11 @@ button:disabled {
     gap: 0.9rem;
   }
 
-  .hud header,
   .hud footer {
     display: contents;
   }
 
-  /* On one row at twice the size, zoom and all, so that a lesson over the compass covers none of it. */
+  /* On one row at twice the size, so that a lesson over the compass covers none of it. */
   .hud header nav.card {
     grid-area: 1 / 1 / auto / -1;
     justify-content: space-between;
@@ -725,14 +854,36 @@ button:disabled {
     align-self: start;
   }
 
-  .notices {
+  .hud .notices {
     grid-area: 2 / 2 / auto / -1;
     position: static;
     justify-self: end;
-    translate: 0;
-    max-width: 100%;
-    max-height: 9rem;
-    overflow: auto;
+    width: min(100%, 23rem);
+    max-height: 30cqh;
+    gap: 0.28rem;
+    align-self: start;
+  }
+  .hud .notices .notice-tag {
+    padding-block: 0.25rem;
+    font-size: 0.9rem;
+  }
+  .hud .notice-count {
+    font-size: 0.72rem;
+  }
+  .hud .notices:has(.envoy) {
+    max-height: 36cqh;
+  }
+  .hud .notices .envoy {
+    min-height: 0;
+  }
+  .hud .side .flotilla-expand {
+    align-self: center;
+    min-height: 2rem;
+  }
+  .hud .side .card.flotilla,
+  .hud .side .card.flotilla ol {
+    max-height: none;
+    overflow: visible;
   }
 
   .hud .low,
@@ -748,10 +899,16 @@ button:disabled {
 
   .hud .low {
     grid-area: 3 / 1;
+    justify-content: normal;
   }
 
   .hud .side {
     grid-area: 3 / 3;
+    scroll-padding-block: 0.35rem;
+    pointer-events: auto;
+  }
+  .hud .side .card.flotilla ol {
+    overscroll-behavior: auto;
   }
 
   /* With nothing being said, that is their room too. */
@@ -760,29 +917,33 @@ button:disabled {
   }
 
   .hud .side > * {
-    grid-column: 1;
+    grid-area: auto / 1;
   }
 
   .hud .helm,
-  .hud .ship,
   .hud .legend {
     width: 100%;
     max-width: none;
   }
 
   .hud .helm {
-    padding: 0.5rem 0.6rem;
-    gap: 0.6rem;
+    padding: 0.36rem 0.5rem;
+    font-size: 0.89rem;
+    gap: 0.3rem;
   }
 
+  .helm svg {
+    width: 3.9rem;
+    height: 3.9rem;
+  }
   .helm dl {
-    flex: 1;
+    font-size: 0.88rem;
     min-width: 0;
     gap: 0.15rem 0.5rem;
   }
 
-  .hud .here,
-  .hud .ship {
+  .hud .here {
+    position: static;
     max-height: none;
   }
 

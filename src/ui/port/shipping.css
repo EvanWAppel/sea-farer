@@ -1,0 +1,167 @@
+/* Keep the berth actions together and let longer labels wrap at large type sizes. */
+.port .laid-up .choices {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+}
+
+.modal.shipping {
+  width: min(70rem, calc(100% - 2rem));
+  grid-template-columns: minmax(0, 1fr);
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.shipping form,
+.shipping .plan {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.7rem;
+}
+.shipping header {
+  gap: 0.2rem 0.7rem;
+  padding-bottom: 0.6rem;
+  border-bottom: 3px double var(--ink);
+}
+.shipping header p {
+  color: var(--glow);
+}
+.shipping .dispatch {
+  display: flex;
+  gap: 1rem 1.5rem;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+.shipping .dispatch .ships {
+  flex: 1 1 16rem;
+  min-width: 0;
+}
+.shipping .instructions {
+  flex: 2.3 1 29rem;
+  min-width: 0;
+}
+.shipping .flagship {
+  margin-bottom: 0.5rem;
+  font-style: italic;
+}
+.shipping .ships button {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  text-align: left;
+  margin-bottom: 0.4rem;
+  gap: 0.24rem;
+  width: 100%;
+  padding: 0.5rem 0.65rem;
+}
+.shipping .ships button span {
+  font-size: 0.91rem;
+}
+.shipping .ships em {
+  border-top: 1px dotted currentColor;
+  padding-top: 0.25rem;
+}
+.shipping .instructions p:not(:empty),
+.shipping .route-actions {
+  margin-bottom: 0.4rem;
+}
+.shipping .route-actions {
+  display: flex;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+.shipping .instructions [role="status"] {
+  color: var(--glow);
+  font-weight: bold;
+}
+.shipping .plan p:not(:empty) {
+  font-style: italic;
+  font-size: 0.95rem;
+  margin: 0;
+}
+.shipping .fields {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 11rem), 1fr));
+  gap: 0.52rem 0.75rem;
+}
+.shipping label {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.12rem;
+  align-content: end;
+  font-size: 0.93rem;
+  color: var(--glow);
+  font-weight: bold;
+}
+.shipping select,
+.shipping input {
+  color: var(--ink);
+  background-color: var(--paper);
+  font: inherit;
+  font-weight: normal;
+  font-size: 1rem;
+  min-width: 0;
+  width: 100%;
+  padding: 0.26rem;
+  border: 1px solid currentColor;
+  border-radius: 3px;
+}
+.shipping fieldset {
+  margin: 0;
+  min-width: 0;
+  padding: 0.4rem 0.65rem 0.65rem;
+  border: 1px solid rgb(43 58 66 / 50%);
+  border-inline-start: 3px solid var(--glow);
+}
+.shipping legend {
+  font-style: italic;
+  font-size: 1.08rem;
+  padding-inline: 0.35rem;
+}
+.shipping .plan fieldset button {
+  margin-inline-end: 0.4rem;
+  margin-top: 0.45rem;
+  font-size: 0.875rem;
+}
+.shipping .plan .primary {
+  padding: 0.46rem;
+  font-weight: bold;
+}
+.shipping .ledgers {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  gap: 0.8rem;
+}
+.shipping .ledger {
+  padding: 0.6rem;
+  border: 1px solid rgb(43 58 66 / 40%);
+  background: rgb(209 182 121 / 11%);
+}
+.shipping .shelf-key {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 0.15rem 0.5rem;
+  justify-content: space-between;
+  color: var(--glow);
+}
+.shipping .ledgers .ledger p,
+.shipping .ledger .shelf-key span {
+  font-size: 0.875rem;
+  font-style: italic;
+}
+.shipping .ledger dl {
+  margin-top: 0.5rem;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: 0.35rem 0.7rem;
+}
+.shipping .ledger dl > div {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 0.1rem 0.35rem;
+  font-size: 0.9rem;
+}
+.shipping .ledger dd:last-child {
+  grid-column: 1 / -1;
+}
+.shipping .ledger .bar {
+  height: 0.32rem;
+}

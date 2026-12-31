@@ -25,6 +25,7 @@ import {
 import { type Port, priceOf } from "../sim/market";
 import {
   canAfford,
+  hasSomeOf,
   hireBill,
   inPort,
   isFitted,
@@ -38,7 +39,7 @@ import { barToQueue } from "../sim/queue";
 import { militiaOf } from "../sim/raids";
 import type { Holding } from "../sim/state";
 import { strengthOf } from "../sim/strength";
-import { isBusy, mayMake, RAW } from "./bot";
+import { isBusy, mayMake, RAW, toBurn } from "./bot";
 import { isBigger, layDown, pantry, payroll, takeOn } from "./captains";
 import { DARES } from "./claims";
 import { isFairTarget } from "./envoys";
@@ -126,10 +127,7 @@ function mendHere(game: Game): Command | null {
   const { hull, rig } = game.ship;
   if (hull > 85 && rig > 85) return null;
   const bill = repairBill(game);
-  const can =
-    "coin" in bill
-      ? bill.coin > 0 && game.coin >= 1
-      : (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
+  const can = "coin" in bill ? bill.coin > 0 && game.coin >= 1 : hasSomeOf(game, bill);
   return can ? { type: "repair" } : null;
 }
 
@@ -227,7 +225,8 @@ function atHomeQuay(game: Game, me: Landlord, depot: Depot): Command | null {
       return Math.min(all, wanted, Math.max(crewFood(game), all - pantry(game)));
     }
     const wanted = isForHome(game, me.project) ? 0 : Math.min(all, needs[good] ?? 0);
-    return wanted + Math.max(0, all - wanted - (SHELF[good] ?? 0));
+    const extra = Math.max(0, all - wanted - (SHELF[good] ?? 0));
+    return Math.max(wanted + extra, Math.min(all, toBurn(game, good)));
   };
   for (const good of GOOD_IDS)
     if (hold[good] > aboard(good))
@@ -290,7 +289,7 @@ function changeShip(game: Game): Command | null {
  * one more skiff in them, until there is nowhere left to build anything better.
  */
 function sellOld(game: Game, me: Landlord): Command | null {
-  if (!me.want.campaign) return null;
+  if (!me.want.campaign && !me.want.trades) return null;
   const { laidUp, home, ship, captains } = game;
   const isOld = (l: (typeof laidUp)[number]) =>
     l.island === home &&

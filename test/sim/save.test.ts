@@ -1,35 +1,56 @@
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
-import { CAPTAINS, LOYALTY } from "../../src/content/captains";
+import { CAPTAINS, HABITS, LOYALTY } from "../../src/content/captains";
+import { ROLE_IDS, TRAITS } from "../../src/content/crew";
 import { FITTINGS } from "../../src/content/fittings";
-import { GOOD_IDS, RECIPES } from "../../src/content/goods";
+import { GOOD_IDS, GOODS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS, HARBOUR_MARKET } from "../../src/content/harbour";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
 import { HULLS } from "../../src/content/hulls";
 import { LEVELS } from "../../src/content/levels";
+import { PERKS } from "../../src/content/perks";
 import { PORTS } from "../../src/content/ports";
 import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
 import { PLACED } from "../../src/content/tales";
-import { OLD_SITES, RIG, SITES, START } from "../../src/content/tuning";
+import { TRADES } from "../../src/content/trades";
+import {
+  DISC,
+  HULL,
+  OLD_SITES,
+  RIG,
+  SITES,
+  START,
+  TICKS_PER_SECOND,
+} from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
+import { SKY } from "../../src/content/weather";
+import { mostCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
+import { standingOf } from "../../src/sim/crews";
+import { tooDeepAt } from "../../src/sim/deeps";
+import { canReach, depthAt, draftOf } from "../../src/sim/depths";
 import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
-import { type Game, newGame, obey } from "../../src/sim/game";
+import { type Game, newGame, obey, step } from "../../src/sim/game";
+import { dist, polar } from "../../src/sim/geometry";
 import { learntBefore } from "../../src/sim/lessons";
+import { bringOil } from "../../src/sim/market";
+import { choicesFor } from "../../src/sim/perks";
+import { sailToward } from "../../src/sim/pilot";
 import { portHere } from "../../src/sim/port";
 import { roomOn, specOf, takenOn } from "../../src/sim/queue";
 import { controlled } from "../../src/sim/regions";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { sitesFor } from "../../src/sim/sites";
+import { clearSky } from "../../src/sim/sky";
 import { appetiteOf, madeOn } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { generateWorld, islandById } from "../../src/sim/world";
-import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
+import { anchorBy, anchorHome, clearTheSky, noPowers, ofType, run } from "../helpers/game";
 import { levelAt, raiseHome, usualStock } from "../helpers/harbour";
 import { below } from "../helpers/hub";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
@@ -85,24 +106,122 @@ function queueFrom(before: Loose, island: number, job: Loose, more: Loose[] = []
   );
 }
 
+/** Every ship there is in a game, whoever has it. */
+const shipsIn = (g: Loose): Loose[] => [
+  g.ship,
+  ...[g.laidUp, g.captains, g.boats].flatMap((some) => (some ?? []).map((s: Loose) => s.ship)),
+];
+
+/**
+ * A game opened from before version 14, without what that version added: choices, all of them still
+ * to make, and crews that have learnt nothing.
+ */
+function before14(game: Loose): Loose {
+  const {
+    visitedMarkets,
+    player,
+    flotilla,
+    claimedSkiffs,
+    firstDrive,
+    industry,
+    wrecks,
+    perks,
+    testing,
+    ...old
+  } = structuredClone(game) as Loose;
+  expect(player).toBeNull();
+  // Reconstruct the old unsigned peace for the exact comparison with the original save.
+  for (const { terms } of old.powers) {
+    if (terms.kind === "neutral") terms.kind = "peace";
+  }
+  const called = new Set([old, ...old.captains, ...old.laidUp].map((s) => s.ship.logbook.port));
+  for (const h of old.holdings) called.add(h.island);
+  expect(visitedMarkets).toEqual(
+    old.world.ports.map((p: Loose) => p.island).filter((id: number) => called.has(id)),
+  );
+  expect(claimedSkiffs).toEqual(old.holdings.map((h: Loose) => h.island));
+  expect(flotilla).toMatchObject({ name: expect.any(String), xp: 0, captain: { xp: 0 } });
+  for (const captain of old.captains) {
+    expect(captain.xp).toBe(0);
+    expect(captain.origin).toBe(captain.leg?.from ?? captain.island);
+    delete captain.xp;
+    delete captain.origin;
+  }
+  for (const { ship } of [old, ...old.captains, ...old.laidUp]) {
+    expect(ship.logbook.xp).toBe(0);
+    expect(ship.logbook.crew).toHaveLength(ship.hands);
+    delete ship.logbook;
+  }
+  expect({ firstDrive, industry, wrecks }).toEqual({ firstDrive: false, industry: [], wrecks: [] });
+  expect(perks).toEqual([]);
+  // The sea was all one depth, and still is.
+  expect(old.world.depths).toBe(false);
+  delete old.world.depths;
+  // Nor is any of the fixtures a test game, which version 12 began to mark.
+  expect(testing).toBe(false);
+  for (const ship of shipsIn(old)) {
+    expect(ship.xp).toBe(0);
+    delete ship.xp;
+  }
+  for (const system of old.sky.systems) {
+    expect(system.ridden).toBe(0);
+    delete system.ridden;
+  }
+  return old;
+}
+
+/**
+ * A game opened from before version 13, without what that version added: a sky, and a clear one, and
+ * something to drive every ship, which is the wind, with no fuel anywhere but in the markets.
+ */
+function before13(game: Loose): Loose {
+  const { sky, started, ...old } = before14(game);
+  expect(sky).toEqual(clearSky(old.seed));
+  expect(started).toBe("sail");
+  const unfuel = (goods: Loose, coal: number, oil: number) => {
+    expect([goods.coal, goods.oil]).toEqual([coal, oil]);
+    delete goods.coal;
+    delete goods.oil;
+  };
+  const others = [old.laidUp, old.captains, old.boats].flatMap((l) => l.map((o: Loose) => o.ship));
+  for (const ship of [old.ship, ...others]) {
+    expect([ship.drive, ship.fire, ship.charge]).toEqual(["sail", 0, 0]);
+    for (const key of ["drive", "fire", "charge"]) delete ship[key];
+    unfuel(ship.hold, 0, 0);
+  }
+  for (const stores of [old.stores, ...old.holdings.map((h: Loose) => h.stores)])
+    unfuel(stores, 0, 0);
+  // Some ports deal in oil, by the ring they are in on that planet, and every one of them in coal.
+  const dry = old.world.ports.map(({ island }: Loose) => ({ island, usual: {}, stock: {} }));
+  bringOil(old.seed, old.world, dry);
+  for (const [i, port] of old.world.ports.entries()) {
+    const oil = dry[i].usual.oil ?? 0;
+    unfuel(port.stock, PORTS.keeps.coal, oil);
+    unfuel(port.usual, PORTS.keeps.coal, oil);
+  }
+  const { market } = old.harbour;
+  if (market) {
+    expect([market.coal, market.oil]).toEqual([PORTS.keeps.coal, undefined]);
+    delete market.coal;
+  }
+  return old;
+}
+
 /**
  * A game opened from before version 11, without what that version did: the one queue of each place
  * is its workshop's one job again, hulls on the slip are among the ships laid up, and nobody has
  * any experience. What it did is checked on the way.
  */
 function before11(game: Loose, before: Loose): Loose {
-  const old = structuredClone(game) as Loose;
+  const old = before13(game);
   const home = before.home ?? old.home;
   const step = before.harbour?.ready
     ? [{ level: before.harbour.level + 1, ticks: Math.max(1, before.harbour.ready - before.tick) }]
     : [];
   expect(old.jobs).toEqual(queueFrom(before, home, before.job, step));
   expect(old.xp).toBeGreaterThanOrEqual(0);
-  // Nor was any of them a test game, which version 12 began to mark.
-  expect(old.testing).toBe(false);
   delete old.jobs;
   delete old.xp;
-  delete old.testing;
   old.job = before.job;
   for (const [i, holding] of (before.holdings ?? []).entries()) {
     expect(old.holdings[i].jobs).toEqual(queueFrom(before, holding.island, holding.job));
@@ -120,7 +239,75 @@ function before11(game: Loose, before: Loose): Loose {
 const asItWas = (game: Game, before: Loose): Loose =>
   before10(before11(withoutEdge(game, before), before), before.world.sites.length);
 
+/** Every save there is from an older version. All of them are from before there was deep water. */
+const FIXTURES = readdirSync(new URL("../fixtures/", import.meta.url)).flatMap((file) =>
+  file.endsWith(".json") ? [file.slice(0, -5)] : [],
+);
+
+describe("the sea an older game was begun on", () => {
+  it.each(FIXTURES)("is still all one depth, and any ship gets about on it: %s", (name) => {
+    const game = parseSave(fixture(name));
+    const { world, ship, home, holdings } = game;
+    expect(world.depths).toBe(false);
+    expect(parseSave(writeSave(game)).world.depths).toBe(false);
+    ship.kind = "skiff";
+    for (const island of [home, ...holdings.map((h) => h.island)])
+      expect(canReach(world, ship, islandById(world, island), "shallow")).toBe(true);
+    for (let i = 0; i < 400; i++) {
+      const at = polar(i * 2.4, DISC.radius * Math.sqrt(i / 400));
+      expect(depthAt(world, at)).toBe("shallow");
+      expect(tooDeepAt(game, at)).toBe(0);
+    }
+  });
+
+  it.each(FIXTURES)(
+    "lets its ship sail home from wherever it was, and come to no harm: %s",
+    (name) => {
+      const game = parseSave(fixture(name));
+      const { world, losses } = game;
+      noPowers(clearTheSky(game));
+      Object.assign(world, { hazards: [], relics: [] });
+      Object.assign(game, { tale: null, meeting: null, battle: null, stake: null, beasts: [] });
+      Object.assign(game.ship, { hull: HULL.max, rig: RIG.max });
+      const home = islandById(world, game.home);
+      const isThere = () => dist(game.ship, home) < home.reach + 200;
+      const said: string[] = [];
+      for (let i = 0; i < 1200 * TICKS_PER_SECOND && !isThere(); i++) {
+        game.boats = [];
+        game.nextEvent = game.tick + 1000;
+        said.push(...step(game, i % 10 === 0 ? sailToward(game, home) : []).map((e) => e.type));
+      }
+      expect(isThere()).toBe(true);
+      expect(said.filter((type) => /deep|sunk|founder/.test(type))).toEqual([]);
+      expect(game.losses).toBe(losses);
+      expect(game.ship.hull).toBe(HULL.max);
+    },
+  );
+
+  it("has nothing to do with a new one, which has depths, and says so", () => {
+    const { world, home, ship } = parseSave(writeSave(newGame("rich")));
+    expect(world.depths).toBe(true);
+    const away = world.regions.find((r) => r.ring === "rim") as (typeof world.regions)[number];
+    expect(canReach(world, islandById(world, home), away, draftOf(ship))).toBe(false);
+  });
+});
+
 describe("saves from older versions", () => {
+  it("version 21 keeps agreements, wars and progress, and treats unsigned peace as neutral", () => {
+    const file = JSON.parse(writeSave(newGame("treaty")));
+    file.version = 21;
+    const [one, two, three, four] = file.game.powers;
+    one.terms.kind = "peace";
+    one.view = 45;
+    two.terms.kind = "peace";
+    two.terms.tribute = { by: "you", coin: 2, until: ticksIn(1) };
+    three.terms.kind = "pact";
+    four.terms.kind = "war";
+    const after = parseSave(JSON.stringify(file));
+    one.terms.kind = "neutral";
+    expect(after).toEqual(file.game);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
   it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
     const game = parseSave(fixture(name));
     expect(game).toMatchObject({ coin: START.coin, boats: [], meeting: null, battle: null });
@@ -245,7 +432,11 @@ describe("saves from older versions", () => {
     expect(world.regions.map((r) => [r.theme, r.nick])).toEqual(
       fresh.regions.map((r) => [r.theme, r.nick]),
     );
-    expect(world.islands.map((i) => i.nick)).toEqual(fresh.islands.map((i) => i.nick));
+    // They come off one list in order. A new planet's islands are not the same ones, or as many.
+    const nicks = [world, fresh].map((w) => w.islands.map((i) => i.nick));
+    const both = Math.min(...nicks.map((n) => n.length));
+    expect(both).toBeGreaterThan(200);
+    expect(nicks[0]?.slice(0, both)).toEqual(nicks[1]?.slice(0, both));
 
     const had = before.world.sites.length;
     const added = world.sites.slice(had);
@@ -370,6 +561,8 @@ describe("saves from older versions", () => {
       [(g) => Object.assign(g.world.sites[3], { x: "east", island: {} }), /damaged \(sites\)/],
       [(g) => Object.assign(g.world.sites[3], { kind: 9, home: true }), /damaged \(sites\)/],
       [(g) => Object.assign(g, { seed: null }), /damaged \(header\)/],
+      [(g) => Object.assign(g, { seed: "planet#2:xyz" }), /damaged \(a planet there isn't\)/],
+      [(g) => Object.assign(g, { seed: "planet#1" }), /damaged \(a planet there isn't\)/],
       [(g) => Object.assign(g.world, { regions: [] }), /damaged \(world size\)/],
     ];
     for (const [change, why] of cases) {
@@ -462,8 +655,8 @@ describe("saves from older versions", () => {
       [{ recipe: "planks", ticks: 0, left: 2 }],
       [],
     ]);
-    expect(after.laidUp).toEqual([before.laidUp[0]]);
-    expect(after.harbour).toEqual({ level: 3, market: before.harbour.market });
+    expect(after.laidUp).toMatchObject([before.laidUp[0]]);
+    expect(after.harbour).toMatchObject({ level: 3, market: before.harbour.market });
     // Nothing else is touched.
     const had = before11(after, before);
     had.harbour.ready = before.harbour.ready;
@@ -537,20 +730,19 @@ describe("saves from older versions", () => {
     }
   });
 
-  it("version 11 keeps everything it had, and is no test game", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v11"));
-    expect(version).toBe(11);
-    expect("testing" in before).toBe(false);
-    const after = parseSave(fixture("save-v11"));
-    expect(findFault(after)).toBeNull();
-    expect(after.testing).toBe(false);
-    expect(after).toEqual({ ...before, testing: false });
-    // The same every time, and it plays on as the game it was.
-    expect(parseSave(fixture("save-v11"))).toEqual(after);
-    run(after, 300);
-    expect(after.testing).toBe(false);
-    expect(parseSave(writeSave(after))).toEqual(after);
-  });
+  it.each([12, 13])(
+    "version %i is the kind of game it says it is, or a real one if it doesn't say",
+    (version) => {
+      const { game } = JSON.parse(fixture(version === 12 ? "save-v11" : "save-v13"));
+      const at = (mark: Loose) =>
+        JSON.stringify({ app: "sea-farer", version, game: { ...game, ...mark } });
+      expect(parseSave(at({ testing: true }), true).testing).toBe(true);
+      expect(() => parseSave(at({ testing: true }))).toThrow(/test game/);
+      expect(parseSave(at({ testing: false })).testing).toBe(false);
+      if (version === 13) expect(parseSave(at({})).testing).toBe(false);
+      expect(() => parseSave(at({ testing: "yes" }))).toThrow(SaveError);
+    },
+  );
 
   /** Version 10 with nothing that needs a level: a skiff, a landing, nothing laid up, fitted or in hand, nobody hired. */
   function plainV10(): Loose {
@@ -787,6 +979,116 @@ describe("saves from older versions", () => {
     expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
   });
 
+  it("version 11 keeps everything it had, under a clear sky and under sail, and is no test game", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v11"));
+    expect(version).toBe(11);
+    const after = parseSave(fixture("save-v11"));
+    expect(findFault(after)).toBeNull();
+    expect(before13(after)).toEqual(before);
+    expect(parseSave(writeSave(after))).toEqual(after);
+    // The save this was made from has somebody else's boat and a captain's ship in it.
+    expect(before.boats.length * before.captains.length * before.laidUp.length).toBeGreaterThan(0);
+    // Some ports deal in oil and some don't, and never an inner one.
+    const { ports, islands, regions } = after.world;
+    const dealers = ports.filter((p) => p.usual.oil > 0);
+    expect(dealers.length).toBeGreaterThan(0);
+    expect(dealers.length).toBeLessThan(ports.length);
+    for (const { island } of dealers)
+      expect(regions[islands[island]?.region ?? 0]?.ring).toMatch(/middle|rim/);
+  });
+
+  it("version 11 with nonsense where there would be fuel is refused, and is nobody's crash", () => {
+    const cases: ((g: Loose) => void)[] = [
+      (g) => (g.ship.hold = null),
+      (g) => (g.stores = 4),
+      (g) => (g.laidUp = [null]),
+      (g) => (g.laidUp = "none"),
+      (g) => (g.captains = [7]),
+      (g) => (g.boats = {}),
+      (g) => (g.boats = [{ ship: 3 }]),
+      (g) => (g.holdings = [null]),
+      (g) => (g.harbour.market = []),
+      (g) => (g.world.ports = [null]),
+      (g) => (g.world.ports = 9),
+      (g) => (g.world.ports[0].usual = null),
+      (g) => (g.world = null),
+      (g) => (g.seed = null),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(fixture("save-v11"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
+    }
+  });
+
+  it("version 13 keeps everything it had, with its choices to make and every crew green", () => {
+    const { version, game: before } = JSON.parse(fixture("save-v13"));
+    expect(version).toBe(13);
+    // The save this was made from has a ship of every kind of owner in it, and weather.
+    for (const some of [before.boats, before.captains, before.laidUp, before.sky.systems])
+      expect(some.length).toBeGreaterThan(1);
+    const after = parseSave(fixture("save-v13"));
+    expect(findFault(after)).toBeNull();
+    expect(before14(after)).toEqual(before);
+    // It opens at level 6, and has the five choices that brings.
+    expect(levelOf(after)).toBe(6);
+    expect(choicesFor(after).map((pair) => pair.level)).toEqual([2, 3, 4, 5, 6]);
+    expect(standingOf(after.ship).name).toBe("Green");
+    expect(parseSave(fixture("save-v13"))).toEqual(after);
+    expect(parseSave(writeSave(after))).toEqual(after);
+    run(after, 300);
+    expect(parseSave(writeSave(after))).toEqual(after);
+  });
+
+  it("version 13 ties a refit on any queue to the ship the player has", () => {
+    const file = JSON.parse(fixture("save-v13"));
+    const { game: before } = file;
+    before.jobs.push({ drive: "steam", ticks: 0 });
+    before.holdings[1].jobs.push({ drive: "solar", ticks: 7 });
+    const after = parseSave(JSON.stringify(file));
+    const { called } = before;
+    expect(after.jobs.at(-1)).toEqual({ drive: "steam", for: called, ticks: 0 });
+    expect(after.holdings[1]?.jobs).toEqual([{ drive: "solar", for: called, ticks: 7 }]);
+    // Nothing else on a queue is any ship's.
+    expect(after.jobs.slice(0, -1)).toEqual(before.jobs.slice(0, -1));
+  });
+
+  it("version 13 keeps more captains than its level would let it hire", () => {
+    const file = JSON.parse(fixture("save-v13"));
+    const [captain] = file.game.captains.slice(1);
+    file.game.captains = Array.from({ length: CAPTAINS.most }, (_, i) => ({
+      ...captain,
+      id: i + 1,
+    }));
+    Object.assign(file.game, { nextCaptain: 99, xp: 0, boats: [] });
+    const game = parseSave(JSON.stringify(file));
+    expect(mostCaptains(game)).toBe(2);
+    expect(game.captains).toHaveLength(CAPTAINS.most);
+  });
+
+  it("version 13 with nonsense where a ship or the weather would be is refused, and is nobody's crash", () => {
+    const cases: ((g: Loose) => void)[] = [
+      (g) => (g.ship = null),
+      (g) => (g.laidUp = "none"),
+      (g) => (g.laidUp = [null]),
+      (g) => (g.captains = [7]),
+      (g) => (g.boats = {}),
+      (g) => (g.boats = [{ ship: 3 }]),
+      (g) => (g.sky = 4),
+      (g) => (g.sky.systems = "rain"),
+      (g) => (g.sky.systems = [null]),
+      (g) => (g.xp = "lots"),
+    ];
+    for (const change of cases) {
+      const file = JSON.parse(fixture("save-v13"));
+      change(file.game);
+      expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
+    }
+    expect(() => parseSave(JSON.stringify({ app: "sea-farer", version: 13, game: null }))).toThrow(
+      SaveError,
+    );
+  });
+
   it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
     const file = JSON.parse(fixture("save-v7"));
     for (let i = 0; i < 12; i++) {
@@ -921,12 +1223,12 @@ describe("a rich game", () => {
     }
   });
 
-  it("may have a market at home with anything in it but salvage and glow, which it never has", () => {
+  it("may have a market at home with anything in it but salvage, glow and oil, which it never has", () => {
     const game = richGame();
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
       GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
     );
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil"]);
     Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
     expect(parseSave(writeSave(game))).toEqual(game);
   });
@@ -970,6 +1272,20 @@ describe("a rich game", () => {
     laden.ship.hold.fibre = roomIn({ kind: "cutter", gear: ["hold"] });
     expect(() => parseSave(writeSave(laden))).not.toThrow();
   });
+
+  it("may have as much aboard as a trade, a perk and tidy people make room for, and no more", () => {
+    const game = newGame("laden");
+    for (const good of GOOD_IDS) game.ship.hold[good] = 0;
+    const packed = roomIn({ kind: "skiff", gear: ["hold"] }) * HABITS.packs.hold;
+    const odd =
+      TRADES.debt.effects.hold +
+      PERKS.packing.effects.hold +
+      TRAITS.tidy.effects.hold * ROLE_IDS.length;
+    game.ship.hold.fibre = Math.floor((packed + odd) / GOODS.fibre.weight);
+    expect(findFault(game)).toBeNull();
+    game.ship.hold.fibre++;
+    expect(findFault(game)).toBe("cargo");
+  });
 });
 
 type Damage = [string, (g: Loose) => void];
@@ -992,6 +1308,28 @@ const mostAt = (level: number) => Math.round(SITES.homeStock[1] * levelAt(level)
 const sized = (site: Loose, max: number) => Object.assign(site, { max, stock: max });
 
 const AT_SEA: Damage[] = [
+  // It is at level 6, and has "packing" and "hands".
+  ["perks", (g) => delete g.perks],
+  ["perks", (g) => (g.perks = {})],
+  ["perks", (g) => g.perks.push("wings")],
+  ["perks", (g) => g.perks.push("toString")],
+  ["perks", (g) => g.perks.push("hands")],
+  ["perks", (g) => g.perks.push("rations")],
+  ["perks", (g) => g.perks.push("helm")],
+  ["perks", (g) => (g.xp = xpFor(4) - 1)],
+  ["crew's standing", (g) => delete g.ship.xp],
+  ["crew's standing", (g) => (g.ship.xp = -1)],
+  ["crew's standing", (g) => (g.ship.xp = "many")],
+  ["crew's standing", (g) => (g.ship.xp = 1e300)],
+  ["a laid up ship's crew's standing", (g) => delete g.laidUp[0].ship.xp],
+  ["a captain's crew's standing", (g) => (g.captains[0].ship.xp = null)],
+  ["another boat's crew's standing", (g) => delete g.boats[0].ship.xp],
+  ["another boat's crew's standing", (g) => (g.boats[0].ship.xp = 5)],
+  ["weather", (g) => delete g.sky.systems[1].ridden],
+  ["weather", (g) => (g.sky.systems[1].ridden = -1)],
+  ["weather", (g) => (g.sky.systems[1].ridden = 1001)],
+  ["weather", (g) => (g.sky.systems[0].ridden = 1)],
+  ["weather", (g) => (g.sky.systems[0].ridden = null)],
   ["test mark", (g) => delete g.testing],
   ["test mark", (g) => (g.testing = "yes")],
   ["test mark", (g) => (g.testing = 1)],
@@ -1033,7 +1371,7 @@ const AT_SEA: Damage[] = [
   ["home's sites", (g) => (ownOf(g)[3].region = awayFrom(g))],
   // On home's island, or as far off it as a shoal lies, and no farther.
   ["home's sites", (g) => (ownOf(g)[0].x += 1000)],
-  ["home's sites", (g) => (ownOf(g)[4].x += 1000)],
+  ["home's sites", (g) => (ownOf(g)[4].x += 3000)],
   ["home's sites", (g) => Object.assign(ownOf(g)[1], { x: g.ship.x, y: g.ship.y })],
   [
     "home's sites",
@@ -1112,6 +1450,15 @@ const AT_SEA: Damage[] = [
   ["workshop", (g) => (stepOf(g).recipe = "cheese")],
   ["workshop", (g) => Object.assign(stepOf(g), { recipe: "planks", ticks: 5 })],
   ["workshop", (g) => Object.assign(stepOf(g), { hull: "skiff", called: "Both" })],
+  ["workshop", (g) => Object.assign(stepOf(g), { drive: "steam" })],
+  ["workshop", (g) => g.jobs.push({ drive: "oars", for: "Her", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", for: "Her", ticks: 9e5 })],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", for: "Her", ticks: 0, left: 1 })],
+  ["workshop", (g) => g.jobs.push(refit("steam"), refit("solar"))],
+  ["workshop", (g) => g.jobs.push({ drive: "steam", ticks: 5 })],
+  ["workshop", (g) => g.jobs.push({ ...refit("steam"), for: "" })],
+  ["workshop", (g) => g.jobs.push({ ...refit("steam"), called: "Her" })],
+  ["workshop", (g) => (g.jobs[0].for = "Her")],
   ["workshop", (g) => (stepOf(g).called = "Home")],
   ["workshop", (g) => (g.jobs[0].called = "Metal")],
   ["workshop", (g) => Object.assign(g.jobs[0], { hull: "skiff", called: "Both" })],
@@ -1133,6 +1480,31 @@ const AT_SEA: Damage[] = [
   ["rig", (g) => (g.ship.rig = -1)],
   ["rig", (g) => (g.ship.rig = 101)],
   ["rig", (g) => delete g.ship.rig],
+  ["start", (g) => delete g.started],
+  ["start", (g) => (g.started = "diesel")],
+  ["drive", (g) => delete g.ship.drive],
+  ["drive", (g) => (g.ship.drive = "oars")],
+  ["drive", (g) => (g.ship.drive = "constructor")],
+  ["fuel", (g) => (g.ship.fire = -0.1)],
+  ["fuel", (g) => (g.ship.fire = 1.1)],
+  ["fuel", (g) => delete g.ship.fire],
+  ["fuel", (g) => (g.ship.charge = 2)],
+  ["fuel", (g) => (g.ship.charge = null)],
+  // It has sails fitted, which are no use to an engine.
+  ["gear", (g) => (g.ship.drive = "steam")],
+  ["cargo", (g) => delete g.ship.hold.coal],
+  ["stores", (g) => delete g.stores.oil],
+  ["a laid up ship's drive", (g) => delete g.laidUp[0].ship.drive],
+  ["a captain's fuel", (g) => (g.captains[0].ship.fire = 9)],
+  ["another boat's drive", (g) => (g.boats[0].ship.drive = 4)],
+  ["ports", (g) => (g.world.ports[0].usual.coal = 0)],
+  [
+    "ports",
+    (g) =>
+      (Object.assign(g.world.ports[0], {
+        usual: { ...g.world.ports[0].usual, oil: 0 },
+      }).stock.oil = 1),
+  ],
   ["crew", (g) => (g.ship.hands = 11)],
   ["crew", (g) => (g.ship.hands = 0)],
   // Nine hands fit in a cutter and not in a skiff.
@@ -1387,6 +1759,8 @@ const AT_SEA: Damage[] = [
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
   ["current", (g) => (g.world.slack = 1.5)],
+  ["depths", (g) => delete g.world.depths],
+  ["depths", (g) => (g.world.depths = "some")],
   ["landmarks", (g) => (g.world.landmarks[0].id = "constructor")],
   ["landmarks", (g) => (g.world.landmarks[0].island = 99_999)],
   ["landmarks", (g) => (g.world.landmarks[0].told = 1)],
@@ -1565,6 +1939,7 @@ function setLevel(g: Loose, level: number): void {
 }
 
 /** The step up at home that is on the rich game's queue. */
+const refit = (drive: string): Loose => ({ drive, for: "Her", ticks: 0 });
 const stepOf = (g: Loose): Loose => g.jobs.find((job: Loose) => "level" in job);
 
 /** Home at this level, with one of its sites a size bigger than that level makes them. */
@@ -1572,6 +1947,33 @@ function outgrown(g: Loose, level: number): void {
   setLevel(g, level);
   sized(ownOf(g)[1], mostAt(level) + 1);
 }
+
+/** What is overhead. */
+const OVERHEAD: Damage[] = [
+  ["sky", (g) => delete g.sky],
+  ["sky", (g) => (g.sky.rng = {})],
+  ["sky", (g) => (g.sky.next = 1.5)],
+  ["sky", (g) => delete g.sky.brews],
+  ["sky", (g) => (g.sky.brews = -1)],
+  ["sky", (g) => delete g.sky.took],
+  ["sky", (g) => (g.sky.took = { rig: 1 })],
+  ["sky", (g) => (g.sky.took.hull = -1)],
+  ["sky", (g) => (g.sky.systems = Array(SKY.most + 1).fill(g.sky.systems[0]))],
+  ["weather", (g) => (g.sky.systems[0].id = 4)],
+  ["weather", (g) => (g.sky.systems[1].id = 5)],
+  ["weather", (g) => (g.sky.systems[0].kind = "drizzle")],
+  ["weather", (g) => (g.sky.systems[0].strength = 2)],
+  ["weather", (g) => (g.sky.systems[1].strength = SKY.strengths + 1)],
+  ["weather", (g) => (g.sky.systems[1].strength = 0)],
+  ["weather", (g) => (g.sky.systems[0].x = 1e6)],
+  ["weather", (g) => (g.sky.systems[0].y = null)],
+  ["weather", (g) => (g.sky.systems[0].reach = SKY.widest + 1)],
+  ["weather", (g) => (g.sky.systems[0].since = g.tick + 1)],
+  ["weather", (g) => (g.sky.systems[0].until = 0)],
+  ["weather", (g) => (g.sky.systems[0].until = 1e9)],
+  ["weather", (g) => (g.sky.systems[1].told = 1)],
+  ["weather", (g) => (g.sky.systems[0].told = true)],
+];
 
 /** The machine is only in the fight about it, with every warden there is on one side, and nobody else. */
 const MACHINE: Damage[] = [
@@ -1587,6 +1989,7 @@ const MACHINE: Damage[] = [
 describe("damaged saves", () => {
   it.each([
     ["at sea", richGame, AT_SEA],
+    ["overhead", richGame, OVERHEAD],
     ["in a meeting", meetingGame, MEETING],
     ["in a battle", battleGame, BATTLE],
     ["at the machine", () => below([{}, {}], [{}, {}]), MACHINE],
@@ -1654,7 +2057,8 @@ describe("damaged saves", () => {
       }
       anchorHome(game);
       for (const good of GOOD_IDS) {
-        game.stores[good] += 60;
+        // No more than a save may say there is, which is what the vandal may have put there.
+        game.stores[good] = Math.min(1e6, game.stores[good] + 60);
         obey(game, { type: "sell", good, amount: 5 });
         obey(game, { type: "buy", good, amount: 5 });
       }

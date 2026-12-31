@@ -1,16 +1,21 @@
 import { ROLES, TRAITS } from "../content/crew";
 import type { Gear } from "../content/goods";
+import { PERKS } from "../content/perks";
 import { type Effects, TRADE_IDS, TRADES, type Trade } from "../content/trades";
 import { UNEASE } from "../content/tuning";
+import { crewEffects } from "./crews";
+import { canGetTo } from "./deeps";
 import { combine, fittedEffects } from "./fittings";
 import { dist } from "./geometry";
 import { pick } from "./rng";
-import type { Ship } from "./sailing";
 import { type Game, type GameEvent, type HeldTrade, type Person, ticksIn } from "./state";
 import { atCoast, islandById, type Ring } from "./world";
 
-/** Everything strange the player lives with that isn't part of the ship: trades, and people. */
-type Company = Pick<Game, "trades" | "people">;
+/** Everything the player lives with that isn't part of the ship: trades, people, and what they have picked. */
+type Company = Pick<Game, "trades" | "people" | "perks">;
+
+/** A ship by what is fitted and who has sailed it. Nobody has, as far as is known, unless it says so. */
+type Manned = { gear: readonly Gear[]; xp?: number };
 
 /** What somebody with a name does for the ship they are on. */
 const personal = ({ role, trait }: Person): Partial<Effects>[] => [
@@ -18,22 +23,28 @@ const personal = ({ role, trait }: Person): Partial<Effects>[] => [
   TRAITS[trait].effects,
 ];
 
+/** What comes with a ship, whoever has it: its fittings, and how good its crew has become. */
+const ownEffects = (ship: Manned): Partial<Effects>[] => [
+  ...fittedEffects(ship),
+  ...crewEffects(ship.xp ?? 0),
+];
+
 /** What would be in force if the player were aboard this ship. */
-export function effectsWith(game: Company, ship: Pick<Ship, "gear">): Effects {
+export function effectsWith(game: Company, ship: Manned): Effects {
   return combine([
     ...game.trades.map(({ id }): Partial<Effects> => TRADES[id].effects),
     ...game.people.flatMap(personal),
-    ...fittedEffects(ship),
+    ...game.perks.map((id): Partial<Effects> => PERKS[id].effects),
+    ...ownEffects(ship),
   ]);
 }
 
-/** Everything in force aboard: strange trades, fittings and people, added up. */
-export const effectsOf = (game: Company & { ship: Pick<Ship, "gear"> }): Effects =>
+/** Everything in force aboard: strange trades, fittings, people, perks and the crew's standing, added up. */
+export const effectsOf = (game: Company & { ship: Manned }): Effects =>
   effectsWith(game, game.ship);
 
-/** The same for a boat of somebody else's, which has only its fittings. */
-export const effectsAboard = (ship: { gear: readonly Gear[] }): Effects =>
-  combine(fittedEffects(ship));
+/** The same for a ship the player isn't aboard: a captain's, or somebody else's, whose crew is always green. */
+export const effectsAboard = (ship: Manned): Effects => combine(ownEffects(ship));
 
 /** Saddle the player with something from this ring, unless they have enough on their hands. */
 export function strike(game: Game, ring: Exclude<Ring, "hub">): GameEvent[] {
@@ -59,9 +70,12 @@ function terms(game: Game, id: HeldTrade["id"]): HeldTrade {
   const { regions, islands } = game.world;
   const places = islands.filter((i) => regions[i.region]?.ring !== "hub" && i.id !== game.home);
   const away = (i: (typeof places)[number]) => dist(i, game.ship);
-  const fair = places.filter((i) => away(i) >= ending.near && away(i) <= ending.far);
+  // Somewhere the ship can get to, as long as there is anywhere.
+  const near = places.filter((i) => canGetTo(game, i));
+  const open = near.length > 0 ? near : places;
+  const fair = open.filter((i) => away(i) >= ending.near && away(i) <= ending.far);
   // On a planet with few islands, settle for the farthest.
-  const to = fair.length > 0 ? pick(game.rng, fair) : places.sort((a, b) => away(b) - away(a))[0];
+  const to = fair.length > 0 ? pick(game.rng, fair) : open.sort((a, b) => away(b) - away(a))[0];
   if (!to) throw new Error("nowhere to deliver to");
   to.seen = true;
   return { id, until: null, to: to.id };

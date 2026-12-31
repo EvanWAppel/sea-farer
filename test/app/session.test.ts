@@ -4,19 +4,20 @@ import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
 import { FIELD } from "../../src/content/battle";
 import { POINTS_FOR } from "../../src/content/empire-words";
-import { ASSAULT, CLAIM } from "../../src/content/holdings";
+import { ASSAULT, CLAIM, SUPPLY } from "../../src/content/holdings";
 import { SITE_KINDS } from "../../src/content/sites";
-import { NOTICE, REFUSED } from "../../src/content/text";
+import { NOTICE, REFUSED, STOW_BARS } from "../../src/content/text";
 import { TRADES } from "../../src/content/trades";
-import { DISC, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
+import { DISC, HULL, TICKS_PER_SECOND, UNEASE } from "../../src/content/tuning";
 import { windAt } from "../../src/sim/fields";
 import { type Game, newGame } from "../../src/sim/game";
 import { sailToward } from "../../src/sim/pilot";
 import { canAnchor } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Island } from "../../src/sim/world";
-import { anchorAt, anchorBy, noPowers, siteOf } from "../helpers/game";
-import { gameByEmptyIsland } from "../helpers/holdings";
+import { pastEdge } from "../helpers/deeps";
+import { anchorAt, anchorBy, freshGame, gameAt, noPowers, openSea, siteOf } from "../helpers/game";
+import { gameAtHolding, gameByEmptyIsland } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 
 const FRAME = 1000 / 60;
@@ -188,7 +189,8 @@ describe("Session", () => {
   });
 
   it("warns once when the rim has you, and stops saying so when it doesn't", () => {
-    const s = new Session(newGame("warn"));
+    // With no land there are no depths, only the rim.
+    const s = new Session(openSea(newGame("warn")));
     const told = (text: string) => s.notices.filter((n) => n.text === text).length;
     // Wind blowing straight out: far enough that it can't be fought, near enough to anchor.
     Object.assign(s.game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
@@ -209,9 +211,78 @@ describe("Session", () => {
     expect(s.adrift).toBeNull();
   });
 
+  it("warns of water too deep for the ship, for as long as it is, and slows down for it", () => {
+    const s = new Session(pastEdge(-900));
+    s.setSpeed(4);
+    const { ahead, in: inIt, left } = NOTICE.deep;
+    const told = (text: string) => s.notices.filter((n) => n.text === text).length;
+    for (let i = 0; i < 60 && s.adrift === null; i++) play(s, 0.25);
+    expect([s.adrift, told(ahead("deep", "Skiff")), s.speed]).toEqual([
+      ahead("deep", "Skiff"),
+      1,
+      1,
+    ]);
+    // The warning changes in the same moment as the news, or the two would contradict each other.
+    for (let i = 0; i < 600 && told(inIt("deep", "Skiff")) === 0; i++) play(s, 0.034);
+    expect([s.adrift, told(inIt("deep", "Skiff"))]).toEqual([inIt("deep", "Skiff"), 1]);
+    const home = s.game.world.islands[s.game.home] as Island;
+    Object.assign(s.game.ship, { x: home.x + home.reach + 80, y: home.y, speed: 0 });
+    play(s, 1);
+    expect(s.adrift).toBeNull();
+    expect(NOTICE.deep.foundered("home")).toContain("home");
+    expect(left).toBeTruthy();
+  });
+
+  describe("a hull that is letting in water", () => {
+    /** Out at sea with a hull like this, going as fast as time does, with nothing else to happen. */
+    const leaky = (hull: number) => {
+      const game = openSea(gameAt({ x: 0, y: 2000 }));
+      Object.assign(game.ship, { hull, sail: 0 });
+      Object.assign(game, { nextEvent: 1e9, quiet: 1e9 });
+      const s = new Session(game);
+      s.setSpeed(4);
+      return s;
+    };
+    const told = (s: Session, text: string) => s.notices.filter((n) => n.text === text).length;
+
+    it("slows the clock once, whatever holed it", () => {
+      const s = leaky(HULL.holed + 1);
+      play(s, 0.5);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([4, 0]);
+      s.game.ship.hull = HULL.holed - 1;
+      play(s, 0.1);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([1, 1]);
+      s.setSpeed(4);
+      play(s, 1);
+      expect(s.speed).toBe(4);
+    });
+
+    it("does so on leaving port, where nothing came in", () => {
+      const s = new Session(freshGame("told"));
+      Object.assign(s.game.ship, { hull: HULL.holed - 1 });
+      s.setSpeed(4);
+      play(s, 0.5);
+      expect(s.speed).toBe(4);
+      s.game.ship.anchored = false;
+      play(s, 0.1);
+      expect([s.speed, told(s, NOTICE.holed)]).toEqual([1, 1]);
+    });
+
+    it("slows it again before the ship goes down", () => {
+      const s = leaky(HULL.sinking + 1);
+      play(s, 0.1);
+      // It has said that there's a hole, and been told to hurry on.
+      s.setSpeed(4);
+      play(s, 0.1);
+      expect([s.speed, told(s, NOTICE.sinking)]).toEqual([4, 0]);
+      play(s, 2);
+      expect([s.speed, told(s, NOTICE.sinking), s.game.losses]).toEqual([1, 1, 0]);
+    });
+  });
+
   it("tells you what happened, in the words for it", () => {
     const told = (change: (g: Game) => void, seconds = 0.2) => {
-      const s = new Session(newGame("told"));
+      const s = new Session(freshGame("told"));
       s.setSpeed(2);
       change(s.game);
       play(s, seconds);
@@ -246,12 +317,14 @@ describe("Session", () => {
     s.order({ type: "patch" });
     expect(s.notices.at(-1)?.text).toBe(REFUSED["sound-enough"]);
 
-    const holed = told((g) => {
-      const island = g.world.islands.find((i) => i.region === 1) as Island;
-      anchorBy(g, island);
-      Object.assign(g.ship, { anchored: false, heading: Math.PI, speed: 120, hull: 60 });
-    }, 1);
-    expect(holed).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
+    const collision = (hull: number) =>
+      told((g) => {
+        const island = g.world.islands.find((i) => i.region === 1) as Island;
+        anchorBy(g, island);
+        Object.assign(g.ship, { anchored: false, heading: Math.PI, speed: 120, hull });
+      }, 1);
+    expect(collision(60).said).not.toContain(NOTICE.holed);
+    expect(collision(45)).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
   });
 
   it("introduces the game to anyone who hasn't gathered anything, even with an old save", () => {
@@ -262,6 +335,40 @@ describe("Session", () => {
     const begun = newGame("begun");
     begun.stores.timber = 1;
     expect(first(begun)).toBeUndefined();
+  });
+});
+
+describe("storing the hold from the deck", () => {
+  const said = (s: Session) => s.notices.filter((n) => n.reply).map((n) => n.text);
+
+  it("says what went in, and what there was no room for", () => {
+    const { game, holding } = gameAtHolding({ buildings: ["storehouse"] });
+    const s = new Session(game);
+    Object.assign(game.ship.hold, { ore: 3, fibre: 12, provisions: 9 });
+    holding.stores.fibre = SUPPLY.storehouse - 10;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([NOTICE.stowed("10 fibre and 3 ore", "2 fibre")]);
+    holding.stores.fibre = 0;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([NOTICE.stowed("2 fibre", "")]);
+    expect(said(s)[0]).toContain("2 fibre");
+  });
+
+  it("says plainly why it can't, each time in its own words", () => {
+    const { game, holding } = gameAtHolding();
+    const s = new Session(game);
+    game.ship.hold.ore = 3;
+    game.ship.anchored = false;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow["not-in-port"]]);
+    game.ship.anchored = true;
+    holding.buildings = ["storehouse"];
+    holding.stores.ore = SUPPLY.storehouse;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow["no-room"]]);
+    game.ship.hold.ore = 0;
+    s.order({ type: "stow" });
+    expect(said(s)).toEqual([STOW_BARS.stow.short]);
   });
 });
 
@@ -276,6 +383,19 @@ describe("pointing out islands on the chart", () => {
     return s;
   };
   const shown = (s: Session) => s.shown.map((n) => n.text);
+
+  it("are the ones to act on first, and then the newest, as the last of them may have to scroll", () => {
+    const s = new Session(newGame("order"));
+    s.notices = [];
+    s.notify("old");
+    s.notify("trouble", 9000, { urgent: true });
+    s.notify("new");
+    expect(shown(s)).toEqual(["trouble", "new", "old"]);
+    s.reply("you can't");
+    expect(shown(s)).toEqual(["you can't", "trouble", "new", "old"]);
+    s.notify("more trouble", 9000, { urgent: true });
+    expect(shown(s)).toEqual(["more trouble", "you can't", "trouble", "new"]);
+  });
 
   it("takes down the notices that are only about those islands", () => {
     const s = pointing();
@@ -410,7 +530,7 @@ describe("the rim warning", () => {
   // drops it if it holds. "turn" makes for home, and anchors only when a warning says to do nothing
   // else.
   const heed = (seed: string, windOff: number, first: "anchor" | "turn", speed = 100) => {
-    const s = new Session(newGame(seed));
+    const s = new Session(freshGame(seed));
     const { ship, world } = s.game;
     const out = (windOff * 1.7) % 6.28;
     const at = { x: Math.cos(out) * DISC.radius * 0.7, y: Math.sin(out) * DISC.radius * 0.7 };

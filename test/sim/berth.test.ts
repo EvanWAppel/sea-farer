@@ -11,8 +11,7 @@ import { type Site, siteInReach } from "../../src/sim/sites";
 import { secondsOf } from "../../src/sim/state";
 import { atCoast, generateWorld, type Island, islandById, type World } from "../../src/sim/world";
 import { gameAtYard } from "../helpers/fleet";
-import { anchorHome, openSea } from "../helpers/game";
-import { gameInPort } from "../helpers/ports";
+import { anchorBy, anchorHome, freshGame, openSea } from "../helpers/game";
 import { finishWork } from "../helpers/queue";
 
 const SEEDS = ["Trivet Major", "Gasket Proper", "Ladle Minor", "Colander Again", "Awning Minor"];
@@ -21,7 +20,7 @@ const MORE = Array.from({ length: 40 }, (_, i) => `berth-${i}`);
 describe("where a new boat waits", () => {
   it("is clear of every place to work, so home is what the player sees first", () => {
     for (const seed of [...SEEDS, ...MORE]) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       expect(siteInReach(game), seed).toBeNull();
       for (const site of game.world.sites)
         expect(dist(site, game.ship), seed).toBeGreaterThan(SITES.reach);
@@ -34,6 +33,19 @@ describe("where a new boat waits", () => {
     expect(siteInReach(game)).toBeNull();
     for (const site of game.world.sites) expect(dist(site, game.ship)).toBeGreaterThan(SITES.reach);
   });
+
+  // Only gaps lean downwind on these, and farther round there is more open water.
+  it.each(["scan-11", "scan-59", "scan-271"])(
+    "takes a gap downwind before going round: %s",
+    (seed) => {
+      const world = generateWorld(seed);
+      const home = islandById(world, world.home);
+      const ship = newShip(world, home, 0, START.provisions);
+      const off = wrap(ship.heading - windAt(world.wind, home, 0).to);
+      expect(Math.abs(off)).toBeLessThan(BERTH.lean);
+      expect(world.sites.some((site) => dist(site, ship) <= SITES.reach)).toBe(false);
+    },
+  );
 
   it("is clear on every one of three hundred planets", () => {
     const beside: string[] = [];
@@ -48,7 +60,7 @@ describe("where a new boat waits", () => {
 
   it("is still off the home island", () => {
     for (const seed of SEEDS) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       const home = game.world.islands.find((i) => i.id === game.home);
       if (!home) throw new Error("no home");
       expect(dist(home, game.ship)).toBeLessThan(home.reach + SITES.reach);
@@ -82,8 +94,12 @@ describe("a boat put beside an island that isn't home", () => {
     ["charted", true],
     ["uncharted", false],
   ])("washes up at a port clear of a site there, %s", (_, known) => {
-    const { game, port } = gameInPort();
-    const island = islandById(game.world, port.island);
+    // One a skiff could get home from.
+    const game = newGame("harbour");
+    const { ports, home } = game.world;
+    const isNear = ({ region }: Island) => region === islandById(game.world, home).region;
+    const island = ports.map((p) => islandById(game.world, p.island)).find(isNear) as Island;
+    anchorBy(game, island);
     island.seen = true;
     game.tick = 5000;
     // A site exactly where the boat would have been left.
@@ -181,7 +197,7 @@ describe("looking round the coast for a berth", () => {
 describe("the test helper that anchors at home", () => {
   it("anchors clear of home's sites", () => {
     for (const seed of [...SEEDS, ...MORE.slice(0, 10)]) {
-      const game = newGame(seed);
+      const game = freshGame(seed);
       anchorHome(game);
       expect(siteInReach(game), seed).toBeNull();
     }

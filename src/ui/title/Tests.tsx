@@ -8,8 +8,6 @@ import { Ask } from "./Ask";
 interface Props {
   /** What is where the test game is kept. Null if storage is blocked, and nothing is kept at all. */
   found: Found | null;
-  /** Whether the page has a planet's name to begin one with. If not, one is picked. */
-  named: boolean;
   /** Something under the pointer has changed, or is about to. */
   settle: () => void;
   /** Begin one, in place of whatever was there when that was asked. */
@@ -23,7 +21,7 @@ interface Props {
  * Test games (D-080), where they are offered: the one there is, a new one in its place, and getting
  * rid of it.
  */
-export function Tests({ found, named, settle, onBegin, onResume, onDelete }: Props) {
+export function Tests({ found, settle, onBegin, onResume, onDelete }: Props) {
   /** What a new one would replace, while that is being asked about. */
   const [asking, setAsking] = useState<Found | null>(null);
   const box = useRef<HTMLElement>(null);
@@ -41,12 +39,12 @@ export function Tests({ found, named, settle, onBegin, onResume, onDelete }: Pro
     setAsking(next);
   };
   const nameOf = (what: Found) =>
-    what.is === "game" ? PLACE.game(what.about.seed, what.about.day) : TEST_WORDS.whatever;
+    what.is === "game" ? PLACE.game(what.about) : TEST_WORDS.whatever;
 
   return (
     <section class="tests" aria-label={TEST_WORDS.title} ref={box}>
       <h2>{TEST_WORDS.title}</h2>
-      <p class="about">{TEST_WORDS.about(named)}</p>
+      <p class="about">{TEST_WORDS.about}</p>
       {found?.is === "bad" && <p class="bad">{TEST_WORDS.bad(found.why)}</p>}
       {asking ? (
         <Ask
@@ -63,7 +61,7 @@ export function Tests({ found, named, settle, onBegin, onResume, onDelete }: Pro
         <div class="main">
           {found?.is === "game" && (
             <button type="button" class="carry-on-test" onClick={onResume}>
-              {TEST_WORDS.resume} <small>{PLACE.game(found.about.seed, found.about.day)}</small>
+              {TEST_WORDS.resume} <small>{PLACE.game(found.about)}</small>
             </button>
           )}
           <button

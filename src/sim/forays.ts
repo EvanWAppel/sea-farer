@@ -1,16 +1,18 @@
 import { RAIDING, SUPPLY } from "../content/captains";
 import { COMPANY, FORAY } from "../content/company";
-import { GOODS } from "../content/goods";
 import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
-import { weightOf } from "./cargo";
-import { boatOfCaptain, goHome, letGo, nearestIsland, setOut } from "./convoy";
+import { fitsOn } from "./cargo";
+import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
+import { hasFought } from "./crews";
 import { offend } from "./dealings";
+import { canReach, draftOf } from "./depths";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
 import { powerOf } from "./powers";
 import { holdOdds } from "./raids";
+import { landOf } from "./regions";
 import { next } from "./rng";
 import { mealsFor, putAshore } from "./routes";
 import { appetiteOf } from "./stability";
@@ -26,7 +28,13 @@ export function passCompany(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   // One of them can be lost on the way through. Everybody else is seen to by passCaptains.
   for (const captain of [...game.captains]) {
+    if (captain.course) continue;
     const { order } = captain;
+    // Nobody leaves in the middle of a fight.
+    if (order?.kind === "escort" && !game.battle && isTooDeep(game, captain, order)) {
+      events.push(...turnBack(game, captain));
+      continue;
+    }
     if (order?.kind === "escort") follow(game, captain);
     if (order?.kind === "raid") events.push(...prowl(game, captain, order.on));
     if (!keepsCompany(captain)) continue;
@@ -44,12 +52,21 @@ function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
   return depot?.harbour ? depot : null;
 }
 
+/** They can't go where the player has gone, or where they were told to, and make for home instead. */
+export function turnBack(game: Game, captain: Captain): GameEvent[] {
+  delete captain.after;
+  delete captain.pickups;
+  captain.order = null;
+  if (!harbourOf(game, captain)) goHome(game, captain);
+  return [{ type: "captain-idle", id: captain.id, why: "deep" }];
+}
+
 // ---- Escorts out of sight
 
 /** From island to island, always the one nearest the player, until near enough to be seen. */
 function follow(game: Game, captain: Captain): void {
   if (boatOfCaptain(game, captain) || game.tick < (captain.leg?.lands ?? captain.ready)) return;
-  captain.leg = null;
+  endLeg(game, captain);
   const to = nearestIsland(game, game.ship);
   if (to !== captain.island) setOut(game, captain, to);
 }
@@ -90,8 +107,11 @@ function quarryAt(game: Game, captain: Captain, on: PowerId, island: number): Qu
  */
 export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | null {
   const here = captain.leg ? null : captain.island;
+  const from = landOf(game, captain.island);
+  const canGet = (id: number) =>
+    canReach(game.world, from, landOf(game, id), draftOf(captain.ship));
   const all = game.domains
-    .filter((d) => d.island !== here)
+    .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);
   const far = (q: Quarry) => wayTo(game, captain.island, q.island);
   return all.sort((a, b) => a.strength - b.strength || far(a) - far(b))[0] ?? null;
@@ -106,7 +126,7 @@ function prowl(game: Game, captain: Captain, on: PowerId): GameEvent[] {
   }
   if (captain.leg) {
     if (game.tick < captain.leg.lands) return [];
-    captain.leg = null;
+    endLeg(game, captain);
   }
   if (harbourOf(game, captain)) {
     if (game.tick >= captain.ready && captain.ship.hull >= FORAY.sound)
@@ -149,6 +169,7 @@ function raid(game: Game, captain: Captain, on: PowerId, quarry: Quarry): GameEv
     return [...events, { type: "captain-sunk", name, called }];
   }
   ship.hull -= hurt * HULL.max;
+  hasFought(ship, won);
   return [...events, ...feel(captain, won ? "won" : "lost")];
 }
 
@@ -164,7 +185,7 @@ function provision(game: Game, captain: Captain, { stores, holding }: Depot): vo
   const { hold } = captain.ship;
   const wants = Math.ceil(mealsFor(captain.ship, COMPANY.packs)) - hold.provisions;
   const keeps = holding ? Math.ceil(appetiteOf(game, holding).perDay * SUPPLY.keeps) : 0;
-  const room = Math.floor((captainRoom(captain) - weightOf(hold)) / GOODS.provisions.weight);
+  const room = fitsOn(captain.ship, captainRoom(captain), "provisions");
   const n = Math.max(0, Math.min(wants, room, stores.provisions - keeps));
   stores.provisions -= n;
   hold.provisions += n;

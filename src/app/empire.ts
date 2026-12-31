@@ -34,6 +34,7 @@ import {
   depotHere,
   depotOn,
   holdingOn,
+  missingForOutpost,
   roomAt,
   takeIsland,
 } from "../sim/holdings";
@@ -50,8 +51,10 @@ import {
   type Force,
   forcesOn,
   isHungry,
+  islandsMinded,
   isWorking,
   madeOn,
+  strainOn,
   troubleOn,
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
@@ -63,7 +66,7 @@ import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { queueLine } from "./queue";
-import { daysUntil, lackOf, listed, listGoods, namesOf, wordsFor } from "./words";
+import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
 
 /** Which ring an island is in. Nobody holds the hub. */
 export function ringOf(game: Pick<Game, "world">, island: number): Exclude<Ring, "hub"> {
@@ -229,7 +232,7 @@ function makingOn(game: Game, holding: Holding): string {
   const { island, stores } = holding;
   const pays = portOn(game, island) ? [EMPIRE.pays] : [];
   const { goods, perDay } = keptOn(game, holding);
-  const fits = goods.filter((g) => stores[g] < roomAt(holding));
+  const fits = goods.filter((g) => stores[g] < roomAt(holding, game));
   const made =
     goodsOn(game, island).length === 0
       ? EMPIRE.makesNothing
@@ -278,7 +281,7 @@ function reportOn(game: Game, holding: Holding): IslandReport {
     hands: garrison >= wants ? EMPIRE.handsEnough(garrison) : EMPIRE.handsHere(garrison, wants),
     buildings: buildingsOn(game, holding),
     makes: makingOn(game, holding),
-    workshop: queueLine(depotOn(game, island) as Depot),
+    workshop: queueLine(game, depotOn(game, island) as Depot),
     captains: callersAt(game, island),
     raid: raidOn(game, holding),
     worst: worstOn(game, holding),
@@ -355,6 +358,16 @@ export function empireReport(game: Game): EmpireReport {
     bill: open > 0 ? OFFICES.bill(open, duesOf(game), officePay(game), payLasts(game)) : null,
     machine: game.hub.answer === "keep" ? OFFICES.machine(ANSWERS.keep.coin) : null,
   };
+}
+
+/** How many islands the player can keep an eye on, next to how many they have to. */
+export function comfortOf(game: Game): { says: string; isOver: boolean } {
+  const { held, most } = islandsMinded(game);
+  const strain = strainOn(game);
+  const isOver = strain > 0;
+  const tended = game.holdings.length - held;
+  const says = isOver ? EMPIRE.over(held, most, asPercent(strain)) : EMPIRE.comfort(held, most);
+  return { says: tended > 0 ? `${says} ${EMPIRE.tended(tended)}` : says, isOver };
 }
 
 /** The line on the HUD: how many islands, and the worst trouble on any. Null with none held. */
@@ -464,7 +477,7 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
     goodwill,
     lacks: namesOf(port?.lacks ?? []),
     coin: Math.max(0, askingPrice(goodwill) - game.coin),
-    missing: lackOf(game, CLAIM.outpost),
+    missing: listGoods(missingForOutpost(game, island)),
   });
 }
 

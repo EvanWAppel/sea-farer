@@ -109,6 +109,7 @@ describe("when things happen", () => {
       { type: "holding-lost", island, why: null },
       { type: "envoy", power: "bureau", wants: { what: "truce" } as Demand },
       { type: "captain-offer", id: 1, by: "bureau", coin: 9 },
+      { type: "storm-coming", strength: 2, from: 0 },
       { type: "hub-open", alarmed: [] },
       { type: "terms", power: "bureau", kind: "war", by: "them" },
     ];
@@ -310,6 +311,7 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
   view: (g) => {
     for (const p of g.powers) p.view = -100;
   },
+  sails: (g) => (g.ship.drive = "steam"),
   war: (g) => {
     for (const p of g.powers) p.terms.kind = "truce";
   },

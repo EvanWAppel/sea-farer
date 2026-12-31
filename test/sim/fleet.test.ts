@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { FITTINGS, GADGETS } from "../../src/content/fittings";
+import { FITTING_IDS, FITTINGS, type Fitting, GADGETS } from "../../src/content/fittings";
 import {
   type Gear,
   GOOD_IDS,
@@ -22,11 +22,11 @@ import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { passHoldings } from "../../src/sim/stability";
 import { type Person, type Refusal, ticksIn } from "../../src/sim/state";
-import { coastRadius, islandById } from "../../src/sim/world";
+import { coastRadius, type Island, islandById } from "../../src/sim/world";
 import { addBoat } from "../helpers/fight";
 import { gameAtHome, gameAtYard, layDown, layUp } from "../helpers/fleet";
 import { anchorBy, ofType, run } from "../helpers/game";
-import { hold } from "../helpers/holdings";
+import { emptyIslands, hold } from "../helpers/holdings";
 import { finishWork } from "../helpers/queue";
 
 const refusal = (why: Refusal): GameEvent[] => [{ type: "refused", why }];
@@ -242,8 +242,8 @@ describe("changing ships", () => {
     game.ship.hold = noGoods({ timber: 40, provisions: 25, ore: 5 });
     layUp(game, "skiff", { hold: noGoods({ glow: 5 }) });
     expectDone(game, take());
-    expect(game.ship.hold).toEqual(noGoods({ glow: 5, provisions: 25, timber: 5 }));
-    expect(game.laidUp[0]?.ship.hold).toEqual(noGoods({ timber: 35, ore: 5 }));
+    expect(game.ship.hold).toEqual(noGoods({ glow: 5, provisions: 25, timber: 14 }));
+    expect(game.laidUp[0]?.ship.hold).toEqual(noGoods({ timber: 26, ore: 5 }));
   });
 
   it("counts the room that fittings, trades and people give or take there", () => {
@@ -387,7 +387,9 @@ describe("refitting", () => {
     expect(game).toMatchObject({ locker: ["hold", "guns"], ship: { gear: ["guns"] } });
   });
 
-  it.each(Object.keys(FITTINGS) as Gear[])("%s: on and off again", (id) => {
+  // A part of something else is never fitted to anything.
+  const whole = FITTING_IDS.filter((id) => !(FITTINGS[id] as Fitting).part);
+  it.each(whole)("%s: on and off again", (id) => {
     const game = gameAtHome();
     Object.assign(game.ship, { kind: "leviathan", hands: 30 });
     game.locker = [id];
@@ -622,8 +624,12 @@ describe("losing the island a ship is kept on", () => {
 
 describe("losing the ship you are in", () => {
   it("leaves the others where they are, one of them at the port you wash up at", () => {
-    const { game, holding } = gameAtYard();
-    const { island } = holding;
+    // At one a skiff could get home from.
+    const { game } = gameAtYard();
+    const { region } = islandById(game.world, game.home);
+    const { id: island } = emptyIslands(game).find((i) => i.region === region) as Island;
+    hold(game, island, { buildings: ["harbour", "yard"] });
+    anchorBy(game, islandById(game.world, island));
     game.people = crew("cook", "pilot");
     layUp(game, "brig", { gear: ["guns"] }, { called: "Spare", island });
     loseShip(game);

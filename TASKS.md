@@ -37,9 +37,10 @@ design. The calendar is set by the right-hand column. On 2026-12-26 Evan asked f
 ahead of the playtests (D-015): each milestone is a branch on top of the last, with its own PR, and still
 closes only when Evan has played it. M4 is still the point to stop and rethink if it isn't fun yet.
 
-By 2026-12-28 Evan had merged every one of them into `main`, and Home Waters after them (PR 12). `main`
-is the build to play: the worktrees under `.worktrees/` stop at their own milestones. A box below that
-is still open is open because of what it says, not because its code is missing.
+By 2026-12-28 Evan had merged M1 to M9 and Home Waters (PR 12) into `main`. Play the current
+Reasonable Sea build in `.worktrees/backlog`. The 2026-12-30 audit separates completed work
+from open playtests, decisions and fixes. Lettered items record the completed parts of a task
+whose original number still tracks the work left.
 
 ---
 
@@ -94,7 +95,7 @@ New:
   rules that no test noticed. Not changed: a full hold slows speed and turning alike, as PRD §4 says
 - [x] T-218 Review of those fixes: no high findings. Fixed: Space reopened the port after a mouse click,
   one free chance at the best finds, and slow boats lost by turning back instead of anchoring
-- [ ] T-208 Evan's playtest and edit of island and goods text
+- [ ] T-208 Evan's playtest. The island and goods text edit is tracked in T-V07.
 
 ## M3 · First Blood
 *Done when* an armed skiff can hail, trade with, beat, take or lose to a boat of similar level.
@@ -133,7 +134,9 @@ New:
 - [x] T-504 Gadgets: recovered machinery with side effects
 - [x] T-505 Keeping several ships: which to sail and what to do with the rest
 - [x] T-506 Crew as people you hire and lose
-- [ ] T-507 Bot: no hull or part that always wins (done, but bunks are close, and a brig has little use); Evan's playtest
+- [x] T-507a Check hulls and parts with the bot. None always wins. Bunks come close and the
+  brig has little use (`ed05a9c`, D-039).
+- [ ] T-507 Evan's playtest of hulls and fittings
 
 ## M6 · Other Powers
 *Done when* the map changes in interesting ways without you.
@@ -144,7 +147,7 @@ New:
 - [x] T-605 Attacks on your holdings, with time to respond
 - [x] T-606 Bot: whole-planet runs; no faction always wins and none always collapses
 - [x] T-607 Measure frame time with a full sea; over 8 ms reopens D-004 (Canvas 2D)
-- [ ] T-608 Evan's playtest and edit of faction voices
+- [ ] T-608 Evan's playtest. The faction voice edit is tracked in T-V07.
 
 ## M7 · Captains
 *Done when* a ten-island empire runs without you carrying every crate.
@@ -152,7 +155,10 @@ New:
 - [x] T-702 Standing orders: patrol, supply route, escort, raid
 - [x] T-703 Captains in battles: up to three a side
 - [x] T-704 Habits, loyalty, being bought off
-- [ ] T-705 Two reviews of the rules above; captain and route screens; Evan's playtest
+- [x] T-705a Build the captain and route screens and fix the screen review findings
+  (`88f67c9`, `e81cb86`, `e2e/captains.spec.ts`).
+- [x] T-705b First review of the captain rules and fixes (`a81e05a`, D-045)
+- [ ] T-705 Verify or complete the second rules review. Evan's playtest is still due.
 
 ## M8 · Rim and Hub
 *Done when* the game can be won. **[parallel]** T-801 to T-803.
@@ -161,7 +167,9 @@ New:
 - [x] T-802 Hand-designed landmarks and continents placed into generated planets
 - [x] T-803 Sea creatures and leftover machinery
 - [x] T-804 Unsealing the hub; the final contest
-- [ ] T-805 Victory, epilogue, playing on; Evan's playtest. Built. Open until Evan has played it. The bot has now got from a skiff to the epilogue (T-906)
+- [x] T-805a Victory, epilogue and playing on (`e2e/hub-pages.spec.ts`, D-047).
+  The bot reached the epilogue from a skiff (T-906a).
+- [ ] T-805 Evan's playtest of the rim, hub and ending
 
 ## M9 · Full Campaign
 *Done when* Evan has finished a campaign and would hand it to a friend. **[parallel]** T-901 to T-904.
@@ -170,7 +178,12 @@ New:
 - [x] T-903 Sound and music
 - [x] T-904 Accessibility: remappable keys, colour-safe borders, reduced motion, text size
 - [x] T-905 Several save slots
-- [ ] T-906 Balance: bot campaigns across many seeds land at 15 to 25 hours of play. Measured, and not met: 2 of 10 planets were won in that time, at 20 and 24 hours (D-054). Open until Evan decides whether that is enough
+- [x] T-906a Measure campaign length. The bot won on 2 of 10 planets in 20 and 24 hours
+  (D-054). In six runs on the shared planet on 2026-12-29, three held six regions after
+  12.8, 15.1 and 15.9 hours. None held the twelve needed for the hub by day 300, about
+  20 hours (`6de52b6`).
+- [ ] T-906 Meet the 15 to 25 hour campaign target across many seeds. Evan to decide
+  whether the measured results are enough (`BLOCKED.md`).
 - [x] T-907 Speed: 60 frames a second with a full late-game disc
 - [ ] T-908 Evan's full campaign; fixes; launch and a card on evanappel.me
 
@@ -192,12 +205,13 @@ Zoom:
   screen; M as a shortcut to the whole disc and back (D-060)
 - [x] T-H03 Drag to look around when zoomed out; a key and a button that bring the view back to the
   ship; the view follows the ship again close in
-- [~] T-H04 What is drawn at each zoom: names, soundings, sites and illustrations come and go by zoom;
-  frame time measured across the whole range against T-607's 8 ms. Done: the legend is up whenever
-  the chart is of regions (`VIEW.zoom.regions`), not only at the whole disc. Owed: frame time on a
-  quiet machine in a real browser. In headless software Chromium under load the whole chart took 9
-  to 14 ms, of which site drawings 0.7 to 2.3 and theme scatter 0.5 to 1.2; the counts in
-  `THEME_ART` are the lever if it is over
+- [x] T-H04a Show names, soundings, sites and illustrations by zoom. Show the legend
+  whenever the chart shows regions (`VIEW.zoom.regions`, `e2e/zoom.spec.ts`).
+- [x] T-H04b Measure frame time across zooms in headless Chromium (T-L04). Under load
+  the whole chart took 9 to 14 ms, including 0.7 to 2.3 for sites and 0.5 to 1.2 for theme
+  scatter. The later measurement was 9.2 ms (`0b7523a`).
+- [ ] T-H04 Measure across zooms on a quiet machine in a real browser against T-607's
+  8 ms. Revisit the counts in `THEME_ART` if it is over.
 
 Resources:
 - [x] T-H05 Region themes in the generator: about six, one to each outer region, by seed and ring;
@@ -208,11 +222,15 @@ Resources:
 - [x] T-H08 Save version up by one: 10, since M8 took 8 and M9 took 9 (D-070); a migration that gives an
   old planet its themes, its extra sites and home's sites, the same every time for the same save;
   fixture and tests
-- [ ] T-H09 Bots: time to first weapon with home's sites (T-207's measure); whether anything still
-  draws a player out in the first hour; what holdings make now their islands have more sites
-  (`SUPPLY.makes`); port prices. Retune stock and recovery from what they report. Sites are kept 400
-  apart, so about 140 of a planet's 215 islands still have one: if islands feel thin in play, let
-  sites sit closer (`SITES.apart`) and accept that a ship can be beside two
+- [x] T-H09a Measure the opening by bot on the shared planet (2026-12-29, `6de52b6`).
+  The first weapon took 14 to 19 minutes under sail and 11 to 14 with an engine. A cutter
+  took 22 to 29 minutes. The bot had a sloop by the second hour and earned 30 to 60 coin
+  a day mostly from sales in hours 1 to 5. Only rumours drew it out of the home cluster
+  in the first hour.
+- [ ] T-H09 Measure what holdings make with more sites (`SUPPLY.makes`) and check port
+  prices. Retune stock and recovery after Evan's first-hour decision (T-1010). At 400
+  apart, about 140 of 215 islands still had only one site. If islands feel thin in play,
+  reduce `SITES.apart` and accept that a ship can be beside two.
 
 Illustrations:
 - [x] T-H10 A drawing kit in `src/render`: inked shapes with a wash, placed by a fixed scatter for each
@@ -234,26 +252,30 @@ Harbour:
 - [x] T-H16 Home drawn at its level on the chart
 - [x] T-H17 The harbour screen's picture: a larger drawing at the top, for home and for islands you
   hold, that changes with level and buildings; the button to improve, with what it costs and adds
-- [ ] T-H18 Words for Evan's edit: level names and descriptions, theme names
+- [x] T-H18a Draft level names and descriptions and theme names in `src/content/harbour.ts`
+  and `src/content/themes.ts`.
+- [ ] T-H18 Evan's edit of the harbour and theme wording
 
 Closing:
-- [~] T-H19 Headless browser checks and screenshots: the zoom range, dragging, an island of each theme,
-  home at each level; narrow screens and big text, as the other screens are checked. Done: all of the
-  first four (`e2e/zoom`, `themes`, `illustrations`, `home-harbour`), home at 1024 by 700, and the
-  toolbar with its zoom buttons at 200% text. Owed: the harbour screen and its picture at 200% text
-  and on a screen shorter than 700
+- [x] T-H19 Headless checks and screenshots of zoom, dragging, each island theme and home at
+  each level (`e2e/zoom`, `themes`, `illustrations`, `home-harbour`). The harbour checks
+  now picture every page at 200% text and at 640 by 360 (`e2e/fleet.spec.ts` and
+  `e2e/harbour.ts`). The workshop also runs at 800 by 600 with 200% text.
 - [x] T-H20 Review in which the reviewer breaks each new rule on purpose in a copy; fixes. Two reviewers,
   rules and page: no high finding, six medium, 228 breaks of which 35 went unnoticed; fixed and tested
   (D-069). Left: a home site's first size is worked back from its level, not saved, so retuning a
   level's `sites` number needs a migration; the theme scatter's cost against 8 ms (with T-H04)
 - [x] T-H23 Joined to M8 and M9 once they had merged first (D-070); two reviews of the join, 63 breaks,
   no high finding; a moved zoom key that still zoomed from its old place, fixed
+- [x] T-H24a Prefer the downwind side on the second berth search (`71d08a1` and
+  `test/sim/berth.test.ts`).
+- [x] T-H24b Measure redrawing the Home Waters illustrations. In software Chromium they
+  took 2.2 ms of a 7.9 ms frame. Kept the redraw to avoid stale pictures (`420b5f2`).
 - [ ] T-H24 Left by the reviews, all low. A coast site added to a version 8 or 9 save can lie inside a
   relic's clear water (351 apart at the closest, against 450). On Nordic keyboards the key marked +
   zooms out, because zoom goes by where a key is before what it types: Evan's call. A save written by
-  the `home-waters` branch before the join is refused. `berth.ts`'s second pass doesn't prefer the
-  downwind lean. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
-  `faults.ts`. Home Waters' drawings are redrawn every frame and not kept in M9's layers (with T-H04)
+  the `home-waters` branch before the join is refused. `VIEW.zoom.free` (0.5) is under `THEME_ART.fine` (0.6). `SLACK` is inline in
+  `faults.ts`.
 - [ ] T-H21 Evan's playtest. On 2026-12-28 he played the M9 worktree, which has none of this in it, and
   saw one site near home and bare islands; `BLOCKED.md` sent him there, and now points at `main`
 
@@ -326,23 +348,31 @@ picked, because it changes what a planet is. T-906's balance and T-H09 are measu
 planet once it is frozen.
 
 - [x] T-1001 Interview; PRD, tasks and decisions, 2026-12-28
-- [ ] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
+- [x] T-1002 Depths in the generator: islands in clusters, shallows round each, deeper water between
   them, open ocean toward the rim; home's cluster has what a first hour needs. Saved with the planet;
   save version up, and a migration that gives an old planet its depths
-- [ ] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
+  Built 2026-12-29 (D-096): worked out from the land, so nothing new is saved.
+  Since the review (T-1009), a game begun before it keeps the sea it had
+- [x] T-1003 Deep water in the rules: a boat too small is slowed and its hull wears while it stays, by
   band and hull, numbers in `src/content`. Other boats and captains keep to water they can sail
-- [ ] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
+- [x] T-1004 Deep water on the local and world views: drawn darker by band, a warning on nearing it,
   and a lesson the first time
-- [ ] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
+  Built 2026-12-29 (D-099)
+- [x] T-1005 Six candidate planets for Evan on the world view, with what the bot makes of each (hours
   to a first cutter, to leaving home's cluster, to the hub)
-- [ ] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done)
-- [ ] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
+- [x] T-1006 Evan picks one (`BLOCKED.md` when T-1005 is done). Left to Claude for now: "Just
+  choose a planet when you get to that part". Brim Adjacent Again (D-100)
+- [x] T-1007 Freeze it: the planet kept as data in the repo, every new game starts on it with luck of
   its own, the "Planet name" box goes from the title screen; saves of other planets still open.
   Tests and bots keep the generator
-- [ ] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
+  Built 2026-12-29 (D-101). `pnpm freeze "<name>"` writes the planet again from another name
+- [x] T-1008 A way to add a story place by hand, and one placed to prove it. The story itself is a
   later interview
-- [ ] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
+  Built 2026-12-29: `src/content/story-places.ts` says how. The one placed is a bench beside home
+- [x] T-1009 Bots on the frozen planet (with T-906 and T-H09); review with rules broken on purpose;
   fixes
+  Done 2026-12-29. The review broke 98 rules and found one high fault, old games stranded by the new
+  deep water; fixed, with the rest. What the bots found is under T-906 and T-H09
 - [ ] T-1010 Evan's playtest
 
 ## M11 · Weather and Engines
@@ -351,24 +381,28 @@ other two don't. Version: the next minor when it merges. **[parallel]** T-1102 t
 
 Asked for by Evan on 2026-12-28 (PRD §4, §6 and §17; D-072 to D-074).
 
-- [ ] T-1101 Power as a fitting on any hull, in the rules and in saves (save version up, old ships
+- [x] T-1101 Power as a fitting on any hull, in the rules and in saves (save version up, old ships
   are sail); the choice of skiff at the start of a game; refitting at a shipyard
-- [ ] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
+- [x] T-1102 Steam: coal as a new good, at bare-rock sites and in ports; timber burns at half the
   distance; a fuel gauge; out of fuel she drifts and the crew rows
-- [ ] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
-- [ ] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
+- [x] T-1103 Solar: sunlight by place and hour, a battery that charges and runs down, a gauge
+- [x] T-1104 Weather systems: cloud and storms of three strengths that are born, move with the wind and
   die; the same for the same luck; kept in the save
-- [ ] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
+- [x] T-1105 What weather does, by power (the table in PRD §4): ripped sails, a stopped solar boat,
   slower and thirstier engines, hull damage in the strongest; anchoring weathers all of it
-- [ ] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
+- [x] T-1106 Seeing it coming: cloud and storms drawn on the local and world views with their heading,
   a warning with time to act, and lessons
-- [ ] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
+- [x] T-1107 Wait it out: offered at anchor in weather; the clock runs on until it passes, and stops for
   a boat alongside, a raid or low food
-- [ ] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
+  T-1104, T-1105 and T-1107 built 2026-12-29 (D-094). A storm about every other day; none sank a ship
+  in the trials. T-1101 to T-1103, T-1108 and T-1109 built the same day (D-097)
+- [x] T-1108 Other boats, captains and fights under weather (*drafted*: the same rules; a fight in a
   storm is fought with what the storm leaves)
-- [ ] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
-- [ ] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
+- [x] T-1109 Diesel and oil; nuclear and its part from a relic or the hub. Gated by level once M12 is in
+- [x] T-1110 Bots: each of the three starts reaches a first weapon and a first cutter in about the same
   time; what a storm costs; review with rules broken on purpose; fixes
+  Done 2026-12-29. The review broke 106 rules and found 13 faults: one high, a storm waited out on a
+  holed hull sank the ship in ten seconds unannounced. All fixed
 - [ ] T-1111 Evan's playtest
 
 ## M12 · Experience
@@ -377,34 +411,56 @@ to lose. Version: the next minor when it merges.
 
 Asked for by Evan on 2026-12-28 (PRD §6 and §17; D-076).
 
-- [ ] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
+- [x] T-1201 Built ahead as T-W02 (D-079). Left for here: experience from storms weathered, and
   retuning what earns it once deep water and weather are in
-- [ ] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
+  Not retuned: a table that keeps every level within ten minutes of its money also brings levels
+  sooner, and Evan is asked whether they come too soon as it is (T-W09)
+- [x] T-1202 Levels gate power (hulls are gated from T-W05), on top of price and yard; the gate shown wherever a hull or
   an engine is offered. With deep water this is the ladder out of home's cluster: check it by bot
-- [ ] T-1203 Levels raise how many captains can be hired and islands held comfortably
-- [ ] T-1204 Perks: one of two at each level. A first list for Evan's edit
-- [ ] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
+- [x] T-1203 Levels raise how many captains can be hired and islands held comfortably
+- [x] T-1204 Perks: one of two at each level. A first list for Evan's edit
+- [x] T-1205 Each ship's crew: experience from what the ship does, what a seasoned crew does better
   under way and in a fight, lost with the ship; captains' ships too
-- [ ] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
+- [x] T-1206 On screen: a level and its bar on the HUD, a page for perks, the crew's standing on the
   ship card, a card and a sound at each level
-- [ ] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
+- [x] T-1207 Bots: levels against hours played, so no hull waits on a level for long once it can be
   afforded; review with rules broken on purpose; fixes
+  Built 2026-12-29 (D-098). The review broke 100 rules and found one high
+  fault, a seasoned crew lost with no warning on taking a ship; fixed, with the rest
 - [ ] T-1208 Evan's playtest
 
 ## L · Look *(side track)*
 *Done when* an island looks like land, a boat looks like its kind, and a menu looks like it has been
 to sea. Asked for by Evan on 2026-12-28 (PRD §12 and §17). **[parallel]** T-L01 to T-L03.
 
-- [ ] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
+- [x] T-L01 Contours as hills: a height for each island with peaks, ridges and valleys, fixed with the
   planet; lines closer where it is steep; every fifth line heavier; a spot height; hachures on the
   steep side; a hand-drawn wobble. Site and theme drawings sit on the ground they are given
-- [ ] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
+  Built 2026-12-28 (D-090). Contours run under a theme's trees; the frame time waits for T-L04
+- [x] T-L02 Boats: an outline and a deck for each hull, sails that set to the wind, damage, cargo and
   guns shown; funnel and smoke, panels and a reactor when M11 brings them
-- [ ] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
+  Built 2026-12-28 (D-092), with the five kinds of power drawn ahead of M11. At the closest zoom boats
+  cost about two and a half times what they did: T-L04
+- [x] T-L03 Old paper on menus, cards and the HUD: singed edges, water stains, foxing, made in code;
   contrast and 200% text checked as they are now; nothing that moves when motion is off
-- [ ] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
-- [ ] T-L05 Evan's look, and changes; the trailer cut again (`pnpm trailer`), with a fight that is fought
-  both ways and a late-game ship that looks the part
+  Built 2026-12-28 (D-091). Tried in Chromium only; how long it takes to draw at the start waits for
+  T-L04
+- [x] T-L04 Frame time with all three against 8 ms (with T-H04); browser checks and pictures
+  Paper, measured 2026-12-29: no cost to the player. A change of tab takes as long with it as without.
+  Only PNG screenshots got slower, so `fleet.spec.ts` saves its pictures as JPEG
+  Boats at the closest zoom, still to settle: 7.7 ms for twelve, against 3.1 ms
+  Measured 2026-12-29 at 1280x720 in headless Chromium, which draws without a graphics card, so a real
+  screen should do better. Middle frame before and after, in ms: usual zoom 4.1 to 4.6, twelve boats
+  close in 4.8 to 5.2, farthest local 4.3 to 4.7, world view 10.4 to 9.2, a strong storm 5.9. The world
+  view was over 8 before and still is
+  The review of the look, 2026-12-29, broke 51 rules and found one high fault, sea and land left black
+  after a graphics reset; fixed, with the rest. Zooming by wheel still has its worst frames at 30 to 37
+  ms without a graphics card, down from 40 to 56, by making the chart's kept pictures only once it has
+  held still for four frames. Left, low: smoke shortens at once when an engine stops
+- [x] T-L05a Recut the trailer on the shared planet, 2026-12-29 (`fa455db`, `829f5a4`).
+  Its 11 scenes run 73 seconds and include a two-sided fight and a fully fitted frigate.
+- [ ] T-L05 Evan to review the hills, boats, paper and trailer. Make the changes he requests.
+  Watch a new cut before sharing it. The recording catches listed swear words but misses innuendo.
 
 ## S · Small things *(side track)*
 Asked for by Evan on 2026-12-28. Each is its own small PR.
@@ -416,11 +472,12 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
   with captions. First cut made 2026-12-28 (65 seconds, nine scenes); `pnpm trailer` makes it again
   (PR 16). Made again when the look changes (T-L05). Watch all of a new cut before sharing it: only
   hidden notices and the choice of planet keep the crew's swearing off the screen
-- [ ] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
+- [x] T-S03 The sea judders under sail. Find out why and fix it. Suspect: since M9 the chart is slid by
   whole pixels so that its kept pictures line up (D-053), which steps the sea at low speed while the
-  ship moves smoothly
-- [ ] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
-  of home or of an island of yours with a storehouse; in the key list and the lessons
+  ship moves smoothly. That was it. Fixed 2026-12-28 (D-093); `scripts/judder.mjs` measures it
+- [x] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
+  of home or of an island of yours with a storehouse; in the key list and the lessons. Built
+  2026-12-28, on Q
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds
@@ -442,10 +499,259 @@ places are saved with the planet (T-H08).
   fact first. Browser tests that match on words follow
 - [x] T-V08 The opening hint still sends the player to "the islands around home" for the basics.
   Rewrite it once home has them (T-H07)
-- [ ] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
-- [ ] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
+- [x] T-V06 Bring over what other branches wrote in the old tone (M8's tales, rim and hub; Home Waters)
+- [x] T-V09 A pass for sense. Evan, 2026-12-28, of the event card "The mail": he likes it, "but the
   text is incomprehensible." Every card, tale and offer has to be followable on one reading: what
   has happened, who did it, and what each choice does. Start with the 50 event cards, then tales and
   the hub's pages. The voice stays; the riddles go
+  Done 2026-12-28, all 50 cards, the landmarks, the hub, trades and captains' offers. Lines came out
+  about 15% longer. Still Evan's to edit (T-V07)
+- [x] T-V10 A double click on a captain's offer no longer pays for the next one too, found while
+  rewording it
 - [ ] T-V07 Evan's edit. This takes the place of the edits of words left open in T-208, T-608 and T-705
 
+
+## R · The Reasonable Sea
+Evan's playtest, 2026-12-30. Work on the home cluster first. Use the existing shipyard,
+stores and captain orders. Keep other regions and later story work out of this pass.
+
+- [x] T-R01 Record the new requirements in PRD §§4–9 and §12. Check what the existing
+  supply run does. It chooses shortages itself on both legs (T-702).
+- [x] T-R02 Choose the first drive free at home. Buy a skiff and change ships, or pay for a refit.
+- [x] T-R03 Put a known, workable coal seam on home from the first day.
+- [x] T-R04 Give steam its own fuel hold. Count only excess coal and timber against cargo.
+- [x] T-R05 Show speed in knots and on a gauge beside the compass.
+- [x] T-R06 Half ahead around islands and to hail. Earn the full-ahead hail at level 3.
+- [x] T-R07 Show details on hover for charted islands, sites, vessels and weather.
+- [x] T-R08 Limit stores at home too. Buy additional warehouses and show each stock against capacity.
+- [x] T-R09 Build collectors at local sites. Stop at capacity and resume after collection.
+- [x] T-R10 Show stores on the island card and mark fullness on the chart.
+- [x] T-R11 Give a crewed boat a repeating cargo order, one resource each way at first,
+  an optional return load and more choices at later levels.
+- [x] T-R12 Let exposed NPCs founder in storms. Identify fresh wrecks and remove them on expiry.
+- [x] T-R13 Verify old saves, new saves, replay, the HUD and the complete trip in local checks.
+  Checked 2026-12-30. The full run during development flagged five failures across four files.
+  All four passed in the final 22-file run (884 checks). Headless checks covered the home
+  controls, chart, warehouse, collector, ship purchase and cargo orders. Balance in D-103–106.
+- [ ] T-R14 Evan plays the Reasonable Sea and confirms the rules and balance.
+
+### R · Island industries and charts (2026-12-30) [parallel]
+
+- [x] T-R15 Audit the existing checklist. Separate completed engineering and measurements
+  from outstanding playtests, edits, decisions and fixes.
+- [x] T-R16 Let an island produce basic goods without a natural site. Test a farm on a coal
+  island, costs, duplicate purchases, storage limits, resuming and version 15 saves.
+- [x] T-R17 Offer the five industries in stores with costs, outputs and production status.
+- [x] T-R18 Draw the island survey with a coastal vignette, shelf gauges and collector status.
+- [x] T-R19 Engrave the home waters and draw hamlets with smoke, windmills and stores.
+  Update the harbour picture on purchase. Check zoom, legibility, reduced motion and
+  discovery boundaries.
+- [x] T-R20 Check the integrated build, saves, map and warehouse screens. Passed 974
+  targeted Vitest cases and 23 distinct headless checks, including the harbour picture
+  after a farm purchase. Lint and typecheck passed. Playtest remains T-R14.
+
+### R · Fleet orders and local play (2026-12-30) [parallel]
+
+- [x] T-R21 Offer Assign route beside Change and Sell at home, including a captain and crew
+  after the first local claim. Show fees, wages, fleet orders, ports and stock gauges.
+- [x] T-R22 Load at a selected port. Deliver a quantity or top up to a target at ordered
+  stops. Protect pickups for the return leg. Show the whole circuit on the chart.
+- [x] T-R23 Supply the workshop shortfall and start construction. Resume a suspended loop
+  or go home idle. Test partial loads, fresh stock, two ships and a lost port.
+- [x] T-R24 Select the flagship or a captain on the chart, click for half ahead, double-click
+  for full, and resume suspended orders explicitly. Keep panning and manual steering.
+- [x] T-R25 Save itineraries and diversions and import version 16 games.
+- [x] T-R26 Draw the sea serpent, group the sailing HUD on the left and shrink the activity
+  card. Test narrow screens and keep the centre clear.
+- [x] T-R27 Make calm claimed shores safe and reduce danger elsewhere in the starting sea.
+- [x] T-R28 Separate the live dev server from a pinned local production build and test
+  promotion, failed builds, isolation and stable play. Keep the fleet work on dev.
+- [x] T-R29a Check the new fleet orders, steering, UI, saves and local servers. The 24
+  focused interface cases and two live server checks passed. Lint and typecheck passed.
+- [x] T-R29 Check collision warnings with the inshore speed cap at 60 and 45 hull.
+  The playtest stays open under T-R14.
+- [x] T-R30 Show the selected ship’s live route on the chart, including a paused circuit,
+  delivery rules, pickups and workshop materials. Check map selection and resuming orders.
+- [x] T-R31 Select a ship and resource, anchor and work through depletion and regrowth.
+  Wait for room in that ship's hold. Warn across the map and stop from the warning.
+  Save the order in version 18 and verify version 17 imports.
+- [x] T-R32 Dismiss message tags by click or keyboard. Keep separate actions and new warnings.
+- [x] T-R33 Promote the checked fleet and route card locally. Keep ongoing gathering and
+  message changes in dev.
+- [x] T-R34 Share games between the two local builds. Check existing saves, simultaneous
+  tabs, test games and what stable does with dev-only orders.
+- [x] T-R35 Show the semantic version and Dev or Stable on the start screen. Check both
+  running builds and check the layout with large text and a full library.
+
+- [x] T-R36 Pay for local outposts aboard first and from home second. Grant one locally
+  staffed skiff per first claim. Keep the hiring allowance separate.
+- [x] T-R37 Give the flotilla, ships, captains and named hands separate service records.
+  Migrate older saves to version 19 without duplicating ships on existing holdings.
+- [x] T-R38 Simulate repeating sales and capped purchases at independent local markets.
+- [x] T-R39 Select a ship from a persistent flotilla list and show its passage progress.
+- [x] T-R40 Open ports from the chart, inspect ships and stores and assign trade routes.
+- [x] T-R41 Pursue a moving vessel, slow as needed and hail automatically.
+- [x] T-R42 Stack dismissible notices at the right edge with no scrolling.
+- [x] T-R43 Verify dev and the fleet pin can keep sharing games. All five live checks
+  passed with save version 19, including two tabs and orders parked in stable.
+- [x] T-R44 Keep all five flotilla gauges, the hold, helm and harvest controls in view
+  at 1024×700 and 1280×800. Check keyboard and mouse dismissal while paused.
+- [x] T-R45 Reclaim a local outpost after saving. Verify the same ship and crew remain
+  and that the new claim still costs supplies.
+- [x] T-R46 Keep the legend, fleet and port controls clear of one another on the whole
+  chart. Verify dragging, persistent command and returning to the moving ship's position.
+- [x] T-R47 Verify non-scrolling notices, the coastal speed cap and the damage ceiling.
+- [x] T-R48 Have islands cover idle local crews and verify income over ten days.
+- [x] T-R49 Teach the balance bot to use home stock for individual local claims and
+  land a small skiff's actual food requirement. Both twelve-day island tests pass.
+- [x] T-R50 Derive development patches from Git and show the build number on the title,
+  in the menu and in saves. Test branch switches and patch resets.
+- [x] T-R51 Assign minors in merged PR order and tag only verified commits.
+- [x] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
+- [ ] T-R53 After the first approved PR merges, confirm its tag in GitHub and verify
+  the automatic update on localhost. The local rehearsal used a temporary repository.
+
+## Story · Arcadia
+
+- [x] T-R54 Name the player, label saves and exports, and land on Arcadia on the chosen planet.
+- [x] T-R55 Show Clara’s portrait and beach exchange. Offer lessons in her voice with a way to stop.
+
+## Story · Lignite Mountain and Birch Landing
+
+- [x] T-R56 Give Herschel and Beth illustrated claim conversations. Confirm the outpost
+  cost before Herschel responds. Keep the coal site and harbour open for ordinary work.
+- [x] T-R57 Remember the first anchorage at a market by any player ship. Unlock market
+  prices and trade routes then. Keep settlement stores and management behind a claim.
+
+## Story · The Reasonable Sea
+
+- [x] T-R58 Correct Lignite Mountain and name Monument Island, Lesser Arcadia, Sabot
+  and the Island of the Old Man for new games. See T-R61 for saved charts.
+- [x] T-R59 Illustrate the Docent, Demeter, George, Lewis and Lisa. Show their conversations
+  on Claim and the monument story on first anchoring.
+- [x] T-R60 Draw the statue, mine runoff and a single tree that returns each morning.
+  Keep farming, jewellery and the plank stack in the illustrations and story.
+- [x] T-R61 Refresh default names when reopening games on Brim Adjacent Again.
+  Keep the landmark identity, visits, claims and player progress.
+- [x] T-R62 Draw loose logs drifting from Birch Landing with the game clock.
+- [x] T-R63 Sign the flagship with the character’s name and rank. Check every five-level
+  boundary and both conditions for God Emperor.
+
+## Chart and sailing controls
+
+- [x] T-R64 Keep a remote location under the pointer all the way to maximum zoom.
+  Support dragging there. Return to the helm on Ship or R.
+- [x] T-R65 Replace the second ship panel with a watch line and expandable flagship
+  controls. Keep the gauges, Clara’s highlights, repairs, cargo and crew accessible.
+- [ ] T-R66 Check the updated layout and zoom on the dev page during play.
+
+## Helm, stores and diplomacy · parallel work on the helm, workshop and captains
+
+- [x] T-R67 Move sailing commands to Esc and the day, sea and depth to the helm.
+  Draw the compass rose and signal immediate supernatural danger.
+- [x] T-R68 Warn only about imminent crossings and clear the alarm after turning away.
+- [x] T-R69 Separate food, fuel and freight across loading, fitting, crew and salvage.
+  Let Q store cargo and resupply locally, including with short supplies or full shelves.
+  Recheck coastal steering and low-speed approaches with the lighter freight load.
+  Use the same freight weight for the gathering bot’s return trips.
+- [x] T-R70 Size workshop jobs by spaces. Support dragging to move or remove a job,
+  keyboard operation, refunds and abandonment safeguards.
+- [x] T-R71 Show ship and crew together and separate the two legs of a supply run.
+- [x] T-R72 Start powers Unaware. Cover first contact, borders, treaties, attacks
+  and migration of earlier agreements.
+- [ ] T-R73 Play through the command page, alarm timing, dragging, resupply and new
+  captains layout at normal and enlarged text sizes.
+
+## Island welcomes
+
+- [x] T-R74 Show the local contact ashore and on known island pages. Keep claims
+  separate and preserve the original dialogue and confirmation.
+- [x] T-R75 Give all eight contacts distinct wary, neutral and warm greetings and
+  portraits. Test market goodwill, non-market stability and Clara’s welcome.
+- [ ] T-R76 Play through Beth’s changing welcome, Herschel’s handover and a return
+  to Clara. Check the picture and text together on a small display.
+
+## Before the pull request
+
+- [x] **T-R77 Make the browser checks pass.** Reproduced all 17 failures from the quiet run
+  on 2026-12-30. After `pnpm build`, all 225 checks in the 11 files below passed with
+  `BUILT=1 pnpm exec playwright test <files> --workers=4`. The four test changes account
+  for the redesign. The visibility thresholds, input guards and timeouts are unchanged.
+
+  | Original check | Finding | Resolution |
+  |---|---|---|
+  | `access:382` lesson | Game | At double text size, reserve space for notice buttons and let the lesson text scroll. |
+  | `access:400` | Game | Display the weather reply immediately so the paused stack and count update together. |
+  | `lessons:178` ports | Game | Reveal the highlighted shore card when the side panel or target changes size. |
+  | `record:252`, two sizes | Game | Leave clearance for the fuel gauge and crew text at the scroll edges. |
+  | `stow:87` | Game | Let the longer resupply command wrap inside the island card. |
+  | `workshop:508` 1280x800 | Game | Share the hold row with provisions where they fit, leaving the third recipe visible. |
+  | `version:109`, three sizes | Test | T-R67 puts the version last in the actions column beside the key guide. |
+  | `fleet:392` | Test | T-R69 reserves 18 provisions outside freight. Load 55 units beyond those and verify capacity with and without the fitting. |
+  | `captains-slips:71` twice | Game performance | Skip drawing the chart and refreshing the HUD behind orders. Keep autosaves and both double-press checks. |
+  | `captains-slips:231` click | Test timing | Offer expiry waits for the hourly check, about 10 seconds of a 12-second budget. No unintended acceptance reproduced. Leave the check intact. |
+  | `events:71` | Test | T-R72 requires Bureau contact before a tagged fish can appear. Keep the natural event roll. |
+  | `paper:209` | Game | Prepare the paper textures before the asynchronous game import. |
+  | `zoom:130` | Test | T-R67 put the compass under the pointer. Verify the new off-centre point hits the chart before wheeling. |
+
+- [x] **T-R78 Make the tests cheaper.** Asked for by Evan 2026-12-30: "We only need to do the tests that
+  are relevant to the scope of the change." Measured that day:
+  - `pnpm check` starts the unit tests and the browser at once. The load reached 200 on 16 cores, it took
+    17 minutes, and 19 browser checks and one unit test failed only for that reason.
+  - Changing one rule or one word affects 202 of 227 test files, since most load the whole game.
+  - Twelve files take half the time. The longest are `test/bot/hunting`, `test/sim/tales`,
+    `test/bot/pace` and `test/sim/orders-a`, `-b` and `-c`.
+  - `test/bot/hunting` takes 190 to 255 seconds alone, against a limit of 300.
+
+  Done when the browser and unit tests don't starve each other, no file comes near its limit alone, and a
+  change of words runs a small part of the suite. No rule loses the test that would notice it breaking.
+
+  **Checked 2026-12-30.** After the build, `pnpm check` runs lint, types and a single six-worker
+  Vitest pool together. The browser gets the machine next, with two workers locally and four
+  in CI. A stand-in verified the order, failure report and exit status. The orchestrator runs
+  the browser checks.
+
+  The six-worker unit run took **229.81 s** for 6,155 tests in 230 files. Vitest's affected-file
+  graph for a single changed path picked 57 files for `src/content/contacts.ts`, 56 for
+  `src/sim/queue.ts` and none for `src/ui/Hud.tsx`. The seven checks that read files directly
+  bring those totals to **64, 63 and 7**. Story validation runs once at the root. The hook defers
+  146 named files in `test/helpers/slow.ts`, including groups that cost at least 400 ms each
+  and run together on most edits. New files remain eligible by default.
+
+  **Seconds per file.** Before comes from focused runs with up to four workers in this worktree.
+  After comes from the full six-worker run. Load varied, so these measure elapsed time under
+  different conditions. Each game a test changes is a private copy or a new game. All seeds,
+  days, choices, save checks and the hunt's stopping rule remain in place.
+
+  | File under `test/` | Before | After |
+  | --- | ---: | ---: |
+  | `app/queue.test.ts` | 0.81 | 0.49 |
+  | `app/session.test.ts` | 26.83 | 25.66 |
+  | `bot/bot.test.ts` | 21.52 | 19.02 |
+  | `bot/empire.test.ts` | 27.26 | 27.83 |
+  | `bot/hunting.test.ts` | 107.71 | 81.02 |
+  | `bot/pace.test.ts` | 49.73 | 46.48 |
+  | `render/bands.test.ts` | 19.57 | 17.07 |
+  | `render/themes.test.ts` | 27.58 | 11.95 |
+  | `sim/berth.test.ts` | 21.47 | 25.41 |
+  | `sim/boats.test.ts` | 39.01 | 30.58 |
+  | `sim/drives.test.ts` | 13.44 | 9.99 |
+  | `sim/hulls.test.ts` | 26.26 | 29.83 |
+  | `sim/orders-a.test.ts` | 58.81 | 47.49 |
+  | `sim/orders-b.test.ts` | 67.87 | 46.64 |
+  | `sim/orders-c.test.ts` | 57.63 | 50.02 |
+  | `sim/pilot.test.ts` | 25.98 | 19.73 |
+  | `sim/queue.test.ts` | 8.67 | 6.18 |
+  | `sim/schemes.test.ts` | 34.01 | 28.58 |
+  | `sim/sieges.test.ts` | 23.41 | 6.03 |
+  | `sim/sites.test.ts` | 27.04 | 48.16 |
+  | `sim/tales.test.ts` | 43.20 | 36.73 |
+  | `check.test.ts` | new | 1.11 |
+
+- [x] **T-R79 Fix what the review of PR #19 found.** Approved by Evan 2026-12-30.
+  - Chasing a patrol that is already hunting the player opens the fight. Today the fight starts, its event is
+    dropped, and the game stands still with nothing on screen.
+  - A market route keeps its crew's food aboard and doesn't stop in silence when the island has none.
+  - A captain diverted just after serving a stop doesn't serve it twice.
+  - An island pays its captain between orders only while they sail a skiff.
+  - A commit runs a changed file's own tests, even those `test/helpers/slow.ts` puts off.

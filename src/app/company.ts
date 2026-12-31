@@ -15,6 +15,7 @@ import {
   type Game,
   type Side,
 } from "../sim/state";
+import { worksOf } from "./drives";
 import type { Joined, Scene, SceneNote, Shown } from "./replay";
 import { listed } from "./words";
 
@@ -76,9 +77,11 @@ export function statesOf(scene: Scene, who: number): State[] {
 }
 
 /** A ship in one line, for a card with no room for more. */
-export const briefly = ({ kind, hull, rig, hands, look }: Shown): string => {
-  const state = [HULLS[kind].name, Math.ceil(hull), Math.round(rig)] as const;
-  return look === "warden" ? AT_WORKS.brief(...state) : TOGETHER.brief(...state, hands);
+export const briefly = ({ kind, hull, rig, hands, look, drive }: Shown): string => {
+  const [name, sound, left] = [HULLS[kind].name, Math.ceil(hull), Math.round(rig)];
+  return look === "warden"
+    ? AT_WORKS.brief(name, sound, left)
+    : TOGETHER.brief(name, sound, worksOf({ drive }), left, hands);
 };
 
 // ---- Playing it back
@@ -165,24 +168,29 @@ export function toldTogether(scene: Scene, note: BattleNote, run: number): strin
     case "drifted":
       return said.drifted;
     case "mended":
-      return said.mended(partyIn(scene, note.who), note.part, note.by);
+      return said.mended(
+        partyIn(scene, note.who),
+        note.part === "rig" ? worksOf(at(scene, note.who)) : note.part,
+        note.by,
+      );
     case "boarded": {
       const { who, at, won, lost, felled } = note;
       return said.boarded(partyIn(scene, who), partyIn(scene, at), won, lost, felled);
     }
     case "fired": {
       const { hits, shots, lost, aim, by = "muskets", felled = 0 } = note;
-      const [who, at] = [partyIn(scene, note.who), partyIn(scene, note.at)];
-      if (hits === 0) return said.missed(who, at, shots, by);
+      const [who, target] = [partyIn(scene, note.who), partyIn(scene, note.at)];
+      if (hits === 0) return said.missed(who, target, shots, by);
       if (aim === "crew")
-        return lost === 0 ? said.grazed(who, at, hits) : said.felled(who, at, lost);
+        return lost === 0 ? said.grazed(who, target, hits) : said.felled(who, target, lost);
       if (aim === "hull") {
-        const worse = said.hull(who, at, hits, shots, percent(lost), by);
-        return felled > 0 ? worse + said.splinters(at, felled) : worse;
+        const worse = said.hull(who, target, hits, shots, percent(lost), by);
+        return felled > 0 ? worse + said.splinters(target, felled) : worse;
       }
+      const works = worksOf(at(scene, note.at));
       return lost === 0
-        ? said.bare(who, at, hits, shots, by)
-        : said.sails(who, at, hits, shots, percent(lost), by);
+        ? said.bare[works](who, target, hits, shots, by)
+        : said[works](who, target, hits, shots, percent(lost), by);
     }
     default:
       return null;

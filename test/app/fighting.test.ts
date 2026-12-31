@@ -1,8 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
+import { SPOILS_WORDS } from "../../src/content/fight-words";
 import type { HullId } from "../../src/content/hulls";
+import { STANDING_WORDS, STANDINGS, type Standing } from "../../src/content/standing";
 import { newGame } from "../../src/sim/game";
 import type { BattleAct, Fighter, Game, Person } from "../../src/sim/state";
+import { goAbroad } from "../helpers/deeps";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { another } from "../helpers/routes";
 
@@ -58,6 +61,78 @@ describe("a fight as it is told", () => {
       expect(session.salvaged[good]).toBe(hold[good] - before[good]);
     session.leaveFight();
     expect(session.ended).toBeNull();
+  });
+
+  it("says that the crew has got better at it once the fight is over, and not before", () => {
+    const able = STANDINGS[1] as Standing;
+    const nearly = () => {
+      const game = setUp({ hull: 1 });
+      game.ship.xp = able.from - 1;
+      return game;
+    };
+    const session = playUntil(nearly, sinking, (s) => s.ended === "they-sank");
+    const text = STANDING_WORDS.reached(able.name, able.about);
+    expect(session.notices.map((n) => n.text)).not.toContain(text);
+    session.leaveFight();
+    expect(session.notices.map((n) => n.text)).toContain(text);
+  });
+
+  describe("and moving into the beaten ship", () => {
+    const [green, able] = STANDINGS as readonly [Standing, Standing];
+    /** A beaten ship to see to, and how the player's crew counts before it is taken. */
+    const taking = (xp: number, prepare = (_: Game) => {}) => {
+      const game = setUp({ hands: 1 }, { out: "struck" });
+      game.ship.xp = xp;
+      prepare(game);
+      const session = new Session(game);
+      session.notices = [];
+      session.order({ type: "battle", act: { do: "brace" } });
+      session.showRest();
+      session.order({ type: "spoils", choose: "commandeer", take: {} });
+      expect(session.game.called).toBe("Civil Apology");
+      return session.notices.map((n) => n.text);
+    };
+    const { startedAgain, after } = SPOILS_WORDS;
+
+    it("says that a crew that was better than green starts again, and says it once", () => {
+      const said = `${startedAgain(green.name)} ${after.commandeer}`;
+      expect(taking(able.from)).toEqual([said]);
+      // Not that it got better either, in a ship that is gone.
+      expect(taking(able.from - 1)).toEqual([said]);
+    });
+
+    it("says nothing of a green one", () => {
+      expect(taking(0)).toEqual([after.commandeer]);
+    });
+
+    it("says first that it can't get home, if the old ship could", () => {
+      const there = (kind: HullId) => (game: Game) => {
+        goAbroad(game, "deep");
+        game.ship.kind = kind;
+      };
+      const [said] = taking(able.from, there("sloop"));
+      expect(said).toMatch(
+        /^It can't cross the deep water to .*\. Your crew counts as green in this one/,
+      );
+      expect(taking(0, there("sloop"))[0]).toMatch(
+        /^It can't cross the deep water to .*\. You move/,
+      );
+      // No better off in the old one.
+      expect(taking(0, there("cutter"))).toEqual([after.commandeer]);
+    });
+  });
+
+  it("says that the crew has got worse at it once the fight is over, if it wasn't won", () => {
+    const able = STANDINGS[1] as Standing;
+    const thinned = () => {
+      const game = setUp({ hull: 1 }, { out: "fled" });
+      Object.assign(game.ship, { xp: able.from, hands: 3 });
+      for (const f of game.battle?.fighters ?? []) f.began = 6;
+      return game;
+    };
+    const session = playUntil(thinned, { do: "brace" }, (s) => s.ended === "they-fled");
+    session.leaveFight();
+    expect(session.notices.map((n) => n.text)).toEqual([STANDING_WORDS.fell("Green")]);
   });
 
   it("names whoever is lost as it happens, and again at the end", () => {

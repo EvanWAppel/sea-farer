@@ -3,20 +3,27 @@ import { ashoreOn, canLand, offersHere, standingOf } from "../app/empire";
 import { crewCallsIt, officialName } from "../app/places";
 import { ownerWords } from "../app/powers";
 import type { Session } from "../app/session";
+
 import { ISLAND_CARD } from "../content/empire-words";
 import { OWNED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { levelOf } from "../sim/harbour";
-import { atHome, openPortHere } from "../sim/port";
+import { atHome, openPortHere, storesInReach, stowPlan } from "../sim/port";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
 import { CrewName } from "./CrewName";
 import { Key } from "./keys";
+import { Press } from "./Press";
+import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
 import { SiteCard } from "./SiteCard";
+
+const homeName = (game: Game) =>
+  game.player ? SITE.homeNamed(officialName(game, game.home)) : SITE.home;
 
 interface Props {
   session: Session;
@@ -57,7 +64,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const port = atHome(game) ? null : openPortHere(game);
   const owner = !holding && port ? ownerWords(game, port.island) : null;
   const at = (holding ?? port)?.island;
-  const name = at === undefined ? SITE.home : officialName(game, at);
+  const name = at === undefined ? homeName(game) : officialName(game, at);
   const about = holding
     ? standingOf(game, holding)
     : port
@@ -75,8 +82,22 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       <button type="button" class="primary" onClick={onPort}>
         {SITE.ashore} <Key of="F" />
       </button>
+
+      <Stow session={session} />
       {claim}
     </Place>
+  );
+}
+
+/** Puts the whole hold in the stores from here, if there are any that would have it. */
+function Stow({ session }: { session: Session }) {
+  const depot = storesInReach(session.game);
+  if (!depot) return null;
+  const fits = stowPlan(session.game, depot).can;
+  return (
+    <Press can={fits} onPress={() => session.order({ type: "stow" })}>
+      {SITE.stow} <Key of="Q" />
+    </Press>
   );
 }
 
@@ -98,7 +119,7 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
   if (siteInReach(session.game))
     return (
       <>
-        <section class="card site brief" aria-label={name}>
+        <section class="card site brief" style={paper(name)} aria-label={name}>
           <strong>
             {name}
             {level && (
@@ -118,7 +139,7 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
       </>
     );
   return (
-    <section class="card site" aria-label={name}>
+    <section class="card site" style={paper(name)} aria-label={name}>
       <h2>
         {owner && <Sign of={owner.by} />} {name}
       </h2>
@@ -167,7 +188,7 @@ function Nearby({ session }: { session: Session }) {
     );
   }
   const at = due?.to ?? (home ? undefined : (held?.island ?? port?.island));
-  const name = at === undefined ? SITE.home : officialName(game, at);
+  const name = at === undefined ? homeName(game) : officialName(game, at);
   const owner = !held && port ? ownerWords(game, port.island) : null;
   const abroad = held ? standingOf(game, held) : (owner?.says ?? SITE.portAbout);
   const about = home ? SITE.homeAbout : abroad;
@@ -198,7 +219,7 @@ interface AnchorProps {
 
 function Anchor({ session, name, level, crew, label = name, about, owner }: AnchorProps) {
   return (
-    <section class="card site" aria-label={label}>
+    <section class="card site" style={paper(name)} aria-label={label}>
       <h2>
         {owner && <Sign of={owner} />} {name}
       </h2>

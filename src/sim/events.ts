@@ -11,6 +11,7 @@ import {
 } from "../content/events";
 import { HULLS } from "../content/hulls";
 import { HULL } from "../content/tuning";
+import { isSailing } from "./drives";
 import { dist } from "./geometry";
 import { domainOn, holdingOn, inReach, portOn } from "./holdings";
 import { spareHands } from "./people";
@@ -20,6 +21,7 @@ import { regionOf } from "./regions";
 import { next, range } from "./rng";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
+import { stormOn } from "./storm";
 import { show } from "./tales";
 
 /** Things that happen by themselves: when, and which. What is on the card is in the content, and what it does in tales.ts. */
@@ -40,6 +42,7 @@ const PRESSING: ReadonlySet<GameEvent["type"]> = new Set([
   "holding-lost",
   "envoy",
   "captain-offer",
+  "storm-coming",
   "hub-open",
   "terms",
 ]);
@@ -127,9 +130,9 @@ const within = (n: number, { least = n, most = n }: Span): boolean => n >= least
 
 /** Whether everything that it needs is so. */
 function isSo(game: Game, when: When): boolean {
-  const { rings, night, role, talks, view = {}, war, hub, follows } = when;
+  const { rings, night, role, talks, view = {}, sails, war, hub, follows } = when;
   const { ring } = game.world.regions[game.region] ?? {};
-  const standing = game.powers.filter((p) => p.seat !== null);
+  const standing = game.powers.filter((p) => p.seat !== null && p.terms.kind !== "unaware");
   const atWar = standing.filter((p) => p.terms.kind === "war").map((p) => p.id);
   const facts = Object.keys(FACTS) as Fact[];
   return (
@@ -138,7 +141,10 @@ function isSo(game: Game, when: When): boolean {
     (night === undefined || night === isNight(game)) &&
     (!role || game.people.some((p) => p.role === role)) &&
     (!talks || (standing.some((p) => p.id === talks) && !atWar.includes(talks))) &&
-    game.powers.every((p) => within(p.view, view[p.id] ?? {})) &&
+    game.powers.every(
+      (p) => !view[p.id] || (p.terms.kind !== "unaware" && within(p.view, view[p.id] ?? {})),
+    ) &&
+    (!sails || isSailing(game.ship)) &&
     (!war || atWar.length > 0) &&
     (!hub || (hub === "settled" ? game.hub.stage === "settled" : game.hub.answer === hub)) &&
     (!follows || hasFollowed(game, follows))
@@ -163,7 +169,7 @@ export function isInTrouble(game: Game): boolean {
     boats.some((b) => b.mood === "chasing") ||
     world.hazards.some((h) => dist(h, ship) < h.reach + HAPPENS.hazard) ||
     holdings.some((h) => h.raid !== null && h.raid.lands - tick < ticksIn(HAPPENS.raid)) ||
-    (!ship.anchored && !isClear(game)) ||
+    (!ship.anchored && (!isClear(game) || stormOn(game) !== null)) ||
     edgeRisk(game) !== "none"
   );
 }

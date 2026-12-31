@@ -7,6 +7,7 @@ import { type Outcome, TALE_LEAVES, TALES, type Tale, type TaleChoice } from "..
 import { HULL, RIG } from "../content/tuning";
 import { sway } from "./captains";
 import { roomFor } from "./cargo";
+import { thinOut } from "./crews";
 import { dismay, please } from "./dealings";
 import { gain } from "./experience";
 import { mostHands } from "./fittings";
@@ -88,6 +89,7 @@ function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[
   ship.hands = shift(ship.hands, hands, ship.hands - spareHands(game), mostHands(ship));
   game.coin = Math.max(0, game.coin + coin);
   const joined = ship.hands - was.hands;
+  thinOut(ship, was.hands, ship.hands);
   const came: Came = {
     ...stow(game, outcome.goods ?? {}),
     unberthed: Math.max(0, hands - joined),
@@ -146,13 +148,18 @@ function stow(game: Game, goods: Partial<Goods>): Pick<Came, "goods" | "left"> {
 /** Change what the powers think. One with nothing left has nobody to think it. */
 function impress(game: Game, view: NonNullable<Outcome["view"]>): Came["view"] {
   const said: Came["view"] = {};
-  if (view.all) {
+  if (view.all && game.powers.some((p) => p.terms.kind !== "unaware")) {
     dismay(game, -view.all);
     said.all = view.all;
   }
   for (const id of POWER_IDS) {
     const by = view[id];
-    if (!by || !game.domains.some((d) => d.by === id)) continue;
+    if (
+      !by ||
+      game.powers.some((p) => p.id === id && p.terms.kind === "unaware") ||
+      !game.domains.some((d) => d.by === id)
+    )
+      continue;
     please(game, id, by);
     said[id] = by;
   }

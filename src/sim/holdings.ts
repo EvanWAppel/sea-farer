@@ -1,6 +1,7 @@
 import type { Good, Goods } from "../content/goods";
 import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content/holdings";
 import { LEVELS, QUEUE } from "../content/levels";
+import { TEST_GAME } from "../content/test-games";
 import { noGoods } from "./cargo";
 import { gain } from "./experience";
 import { mostHands } from "./fittings";
@@ -8,11 +9,13 @@ import { holdingLost } from "./fleet";
 import { disband } from "./fleets";
 import { dist } from "./geometry";
 import { levelOf } from "./harbour";
+import { localIsland } from "./industry";
 import { type Port, warm } from "./market";
 import { barToOffice, buildAtHome } from "./offices";
 import { spareHands } from "./people";
-import { canAfford, pay } from "./port";
+import { canAfford, owned, pay, toHand } from "./port";
 import { powerOf } from "./powers";
+import { savePart } from "./refits";
 import { controls } from "./regions";
 import {
   type Domain,
@@ -57,15 +60,23 @@ export interface Depot {
   room: number;
 }
 
+function extraRoom(game: Game, island: number) {
+  return (
+    (game.industry.find((w) => w.island === island)?.warehouses ?? 0) *
+    (SUPPLY.storehouse - SUPPLY.room)
+  );
+}
+
 /** The most of any one good kept on an island you hold. */
-export const roomAt = ({ buildings }: Pick<Holding, "buildings">): number =>
-  buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room;
+export const roomAt = (holding: Pick<Holding, "buildings" | "island">, game?: Game): number =>
+  (holding.buildings.includes("storehouse") ? SUPPLY.storehouse : SUPPLY.room) +
+  (game ? extraRoom(game, holding.island) : 0);
 
 /** The depot on an island, wherever the ship is. Null if the island isn't yours. */
 export function depotOn(game: Game, island: number): Depot | null {
   if (island === game.home) {
     const { stores, jobs } = game;
-    const room = Number.POSITIVE_INFINITY;
+    const room = SUPPLY.storehouse + extraRoom(game, island) + (game.testing ? TEST_GAME.goods : 0);
     const { yard, benches } = levelOf(game);
     const works = { workshop: true, jobs, benches, harbour: true, yard };
     return { island, stores, holding: null, ...works, room };
@@ -82,7 +93,7 @@ export function depotOn(game: Game, island: number): Depot | null {
     benches: QUEUE.benches,
     harbour: buildings.includes("harbour") || portOn(game, island) !== null,
     yard: buildings.includes("yard"),
-    room: roomAt(holding),
+    room: roomAt(holding, game),
   };
 }
 
@@ -107,6 +118,12 @@ export function depotHere(game: Game): Depot | null {
   return here ? depotOn(game, here.island) : null;
 }
 
+/** The harbour of the player's that the ship is at anchor in, if it is. */
+export function harbourHere(game: Game): Depot | null {
+  const depot = depotHere(game);
+  return depot?.harbour ? depot : null;
+}
+
 /** The held island the ship is anchored at, if it is, even with home in reach as well. */
 export const holdingHere = (game: Game): Holding | null => inReach(game, game.holdings)[0] ?? null;
 
@@ -129,6 +146,26 @@ export interface Claim {
   bar: ClaimBar | null;
 }
 
+const outpostGoods = Object.entries(CLAIM.outpost) as [Good, number][];
+export function missingForOutpost(game: Game, island: number): Partial<Goods> {
+  if (game.testing) return {};
+  const count = localIsland(game, island) ? owned : toHand;
+  return Object.fromEntries(
+    outpostGoods
+      .map(([good, n]) => [good, n - count(game, good)] as const)
+      .filter(([, n]) => n > 0),
+  );
+}
+function supplyOutpost(game: Game, island: number) {
+  if (!localIsland(game, island)) return pay(game, CLAIM.outpost);
+  if (game.testing) return;
+  for (const [good, n] of outpostGoods) {
+    const aboard = Math.min(n, game.ship.hold[good]);
+    game.ship.hold[good] -= aboard;
+    game.stores[good] -= n - aboard;
+  }
+}
+
 /** What stands in the way of claiming an island that could be claimed like this. */
 export function barTo(
   game: Game,
@@ -141,7 +178,7 @@ export function barTo(
   if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
   if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
-    if (!canAfford(game, CLAIM.outpost)) return "short";
+    if (Object.keys(missingForOutpost(game, island)).length) return "short";
     return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
   const goodwill = portOn(game, island)?.goodwill ?? 0;
@@ -149,7 +186,7 @@ export function barTo(
   return game.coin < askingPrice(goodwill) ? "no-coin" : null;
 }
 
-const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
+export const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
   id !== home && world.regions[region]?.ring !== "hub";
 
 /** Nobody comes to an agreement about somebody else's island. */
@@ -182,7 +219,7 @@ export function claim(game: Game, how: "agreement" | "outpost"): GameEvent[] {
   if (bar) return refuse(bar);
   if (how === "agreement") game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
   else {
-    pay(game, CLAIM.outpost);
+    supplyOutpost(game, island);
     game.ship.hands -= CLAIM.hands;
   }
   return takeIsland(game, island, how);
@@ -293,7 +330,7 @@ export function bewary(game: Game, island: number, days: number): void {
   game.wary = [...others, { island, until: game.tick + ticksIn(days) }];
 }
 
-/** Let an island go. Whatever and whoever is there stays there. */
+/** Let an island go. Whatever and whoever is there stays there, but for what nobody can make another of. */
 export function abandon(game: Game, island: number): GameEvent[] {
   const holding = holdingOn(game, island);
   if (!holding) return refuse("not-yours");
@@ -304,7 +341,14 @@ export function abandon(game: Game, island: number): GameEvent[] {
   bewary(game, island, CLAIM.wary);
   const port = portOn(game, island);
   if (port) warm(port, CLAIM.abandoned);
-  const events = holdingLost(game, holding, null);
+  const engines = [
+    ...game.laidUp.flatMap((l) => (l.island === island && l.how === "kept" ? [l.ship] : [])),
+    ...holding.jobs.flatMap((job) => ("drive" in job ? [job] : [])),
+  ];
+  const events = [
+    ...holdingLost(game, holding, null),
+    ...engines.flatMap(({ drive }) => savePart(game, drive)),
+  ];
   if (had && !controls(game, region)) events.push({ type: "region-lost", region });
   return events;
 }

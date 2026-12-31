@@ -1,8 +1,8 @@
 import { days, hands, start } from "./empire-words";
 import type { HullId, Slot } from "./hulls";
-import type { REFUSED } from "./text";
+import { DEPTH_NAMES, type REFUSED } from "./text";
 import { type Effects, NO_EFFECTS } from "./trades";
-import { HULL } from "./tuning";
+import { type Depth, HULL } from "./tuning";
 
 /**
  * Ships, what is fitted to them, and people with names. Drafted by Claude for Evan's edit (T-507).
@@ -53,13 +53,37 @@ export const WANTED = {
   leviathan: "Carries, takes and holds the most of everything. Turns when it's good and ready.",
 } as const satisfies Record<HullId, string>;
 
+/** Changing what a ship goes by. */
+export const REFIT = {
+  title: "What drives it",
+  /** The one it has. */
+  now: (name: string, about: string) => `${name}, now. ${about}`,
+  /** Where another would come from. */
+  elsewhere: "A workshop at a harbour of yours can fit another. It's under Boats.",
+  /** What one takes beside goods and days. */
+  yard: "It takes a shipyard.",
+  part: (name: string) => `It is built round one of these: ${name}.`,
+  /** Beside a hull that could be built. */
+  asBuilt: "It comes under sail. To go by anything else, it takes a refit once it's launched.",
+  /** One that is made, and why it isn't in the ship it is for. Given what that is called. */
+  waits: (called: string) =>
+    `Made, for the ${called} and nothing else. It goes in when you anchor here in that ship.`,
+  same: (called: string) =>
+    `Made, but the ${called} has one like it already. Take it off for what it cost.`,
+  led: (called: string) =>
+    `Made, but a captain has the ${called}. It waits, or you can take it off for what it cost.`,
+  gone: (called: string) =>
+    `Made, but the ${called} isn't yours any more. Take it off for what it cost.`,
+} as const;
+
 export const YARD = {
   title: "Ships",
   laidUp: "Laid up here",
   /** A ship on its way to being useful. */
   ready: "Ready to sail",
   coming: (n: number) => `On its way, here in ${days(n)}`,
-  state: (hull: string, sails: string) => `Hull: ${lower(hull)}. Sails: ${lower(sails)}.`,
+  /** Given what the ship goes by as well, sails or an engine. */
+  state: (hull: string, by: string, rig: string) => `Hull: ${lower(hull)}. ${by}: ${lower(rig)}.`,
   aboard: "Aboard",
   nothing: "Nothing and nobody",
   fitted: "Fitted",
@@ -75,6 +99,11 @@ export const YARD = {
       ? `Everyone and everything comes along. The ${called} stays here.`
       : `${start(stays.join(" and "))} would stay here, in the ${called}.`;
   },
+  /** Given what the crew counts as in the ship it has, and in the other, if that isn't the same. */
+  changeCrew: (was: string, is: string) =>
+    `Your crew counts as ${was.toLowerCase()} in this one, and as ${is.toLowerCase()} in that one.`,
+  /** The line about it, in the table of the two. */
+  crew: "What the crew counts as",
   changeShort: (has: number, needs: number) =>
     `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
   sell: "Sell it",
@@ -114,6 +143,18 @@ export const FIGURES = {
     says: (n: number) => (n === 1 ? "a skiff's" : `${n} times a skiff's`),
   },
 } as const;
+/** The water a hull is fit for, by the deepest of it. */
+export const WATER: { name: string; says: Record<Depth, string> } = {
+  name: "Can sail",
+  says: {
+    shallow: "Shallow water only",
+    deep: "Shallow and deep",
+    ocean: "Anywhere, ocean too",
+  },
+};
+/** Of a ship that would put home out of reach: the water in the way that is too deep for it. */
+export const CUT_OFF = (depth: Depth, home: string) =>
+  `It can't cross the ${DEPTH_NAMES[depth].toLowerCase()} to ${home}.`;
 export const PLACES = (slot: string) => `Places for ${slot.toLowerCase()}`;
 
 /** Ships kept anywhere, on the empire screen. */
@@ -263,6 +304,11 @@ const EFFECT_WORDS: Record<keyof Effects, EffectWords> = {
     more: (n) => `loses ${n} more hands in a fight`,
     less: (n) => `loses ${n} fewer hands in a fight`,
   },
+  mending: {
+    good: "less",
+    more: (n) => `mending in port takes ${n} more`,
+    less: (n) => `mending in port takes ${n} less`,
+  },
 };
 
 /** One effect in words, straight from its number, or null if it changes nothing. */
@@ -326,11 +372,22 @@ export const FLEET_NOTICE = {
     `The ${called} is finished, and waits for you at ${place}. It's a ${hull.toLowerCase()}, and it's been warned about you.`,
   broughtIn: (called: string, hull: string, place: string) =>
     `The ${called} has been brought in to ${place}: one ${hull.toLowerCase()}, slightly used. Your hands are still aboard it.`,
+  refitted: (called: string, drive: string) =>
+    `The ${called} goes by ${drive.toLowerCase()} now. The crew has been told which parts are hot, and has touched them all to check.`,
+  /** The same, back under sail. */
+  rigged: (called: string) =>
+    `The ${called} is back under sail. It's quiet again, and the crew has had to start talking to each other.`,
   found: (name: string, does: string, fitted: boolean) =>
     `Under the rest was something somebody made: ${name.toLowerCase()}. ${does} ` +
     (fitted
       ? "It has fitted itself. Nobody's arguing."
       : "It's in the locker, until there's somewhere to put it."),
+  /** A part of something bigger, which is no use yet. Given what it is called. */
+  foundPart: (name: string) =>
+    `Something in there has let go of ${name.toLowerCase()}, and seems glad to be rid of it. It's in the locker. A shipyard could build an engine round it, if anybody there is that fucking stupid.`,
+  /** It has come out of an engine that is no more. */
+  savedPart: (name: string) =>
+    `${name} is back in the locker. Whoever took the rest was glad not to be asked about it. It's still fucking warm.`,
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
@@ -361,6 +418,15 @@ export const BARS = {
     "no-yard":
       "Too big to build here. It takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
   },
+  refit: {
+    fitted: "That is what drives it now.",
+    "no-part":
+      "That is built round a part nobody can make. Old machinery at the rim may give one up when it is fed. So might whatever is in the middle.",
+    busy: "One engine at a time. There is one on the queue here already, or made and not taken off it.",
+    short: "There isn't enough here to make one with.",
+    "no-yard":
+      "That takes a shipyard: home built all the way up, or an island of yours with a harbour and a yard.",
+  },
   "take-ship": {
     "not-now": "It isn't ready to go anywhere yet.",
     "no-hands": NO_BERTHS,
@@ -370,6 +436,7 @@ export const BARS = {
       "Not while it is being built or brought in, or has anybody or anything aboard. Change to it and clear it out.",
   },
   fit: {
+    part: "That is no use to a ship by itself. A shipyard builds an engine round it.",
     short: "There isn't one in the locker.",
     fitted: "The ship has as many of those as it can use.",
     "too-small": "This hull is too small for one. It has offered to try.",

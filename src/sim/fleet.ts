@@ -1,3 +1,4 @@
+import { STARTERS, type StarterId } from "../content/drives";
 import { FITTINGS, type Fitting, GADGETS } from "../content/fittings";
 import {
   type Gear,
@@ -10,18 +11,20 @@ import {
 } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { LOCAL } from "../content/reasonable";
 import { FLEET, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
-import { moor } from "./berth";
+import { moor, newShip } from "./berth";
 import { newName } from "./boats";
-import { capacity, weightOf } from "./cargo";
+import { capacity, cargoWeight, fitsOn, settleFuel, weightOf } from "./cargo";
 import { crewFor } from "./company";
 import { levelOf } from "./experience";
 import { barToFit, mostHands, roomIn } from "./fittings";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { type Depot, depotHere, depotOn } from "./holdings";
+import { type Depot, depotOn, harbourHere } from "./holdings";
 import { spareHands } from "./people";
 import { barToQueue, enqueue } from "./queue";
+import { savePart } from "./refits";
 import { forgetIsland } from "./routes";
 import type { Ship } from "./sailing";
 import {
@@ -32,6 +35,7 @@ import {
   type LaidUp,
   type Refusal,
   refuse,
+  secondsOf,
 } from "./state";
 import { effectsWith } from "./trades";
 import { islandById } from "./world";
@@ -49,12 +53,6 @@ export const AT_REST = {
   hungry: false,
   meal: 0,
 } as const satisfies Partial<Ship>;
-
-/** The harbour of the player's that the ship is at anchor in, if it is. */
-function harbourHere(game: Game): Depot | null {
-  const depot = depotHere(game);
-  return depot?.harbour ? depot : null;
-}
 
 /** Whether one more ship can be kept on an island, counting those on its queue or on their way. */
 export function hasBerth(game: Game, island: number): boolean {
@@ -116,6 +114,8 @@ export function takeShip(game: Game, which: number): GameEvent[] {
   const { heading } = old;
   Object.assign(ship, AT_REST, clearOf(game, depot.island, ship.kind), { heading });
   Object.assign(old, AT_REST);
+  game.firstDrive = false;
+  delete game.course;
   game.ship = ship;
   game.called = berthed.called;
   game.work = null;
@@ -129,7 +129,8 @@ export function moveOver(from: Ship, to: Ship, room: number): void {
   to.hands = Math.min(hands, mostHands(to));
   from.hands = hands - to.hands;
   for (const good of ["provisions", ...GOOD_IDS] as const) {
-    const fits = Math.floor((room - weightOf(to.hold)) / GOODS[good].weight);
+    settleFuel(to);
+    const fits = fitsOn(to, room, good);
     const n = Math.min(from.hold[good], Math.max(0, fits));
     from.hold[good] -= n;
     to.hold[good] += n;
@@ -162,7 +163,7 @@ function worthOf(id: Gear): number {
   return needs.reduce((sum, [good, n]) => sum + GOODS[good].value * n, 0);
 }
 
-/** Sell a ship that is laid up here. */
+/** Sell a ship that is laid up here, all but what nobody can make another of. */
 export function sellShip(game: Game, which: number): GameEvent[] {
   const depot = harbourHere(game);
   if (!depot) return refuse("not-in-port");
@@ -171,7 +172,7 @@ export function sellShip(game: Game, which: number): GameEvent[] {
     return refuse("not-now");
   game.coin += offerFor(berthed);
   game.laidUp.splice(which, 1);
-  return [];
+  return savePart(game, berthed.ship.drive);
 }
 
 /** Move a fitting from the locker to the ship, or back. */
@@ -179,7 +180,7 @@ export function putOn(game: Game, id: Gear): GameEvent[] {
   if (!harbourHere(game)) return refuse("not-in-port");
   if (!game.locker.includes(id)) return refuse("short");
   const gear = [...game.ship.gear, id];
-  const bar = barToFit(game.ship, id) ?? barToRefit(game, gear);
+  const bar = barToFit(game.ship, id) ?? barToChange(game, gear);
   if (bar) return refuse(bar);
   game.ship.gear = gear;
   game.locker = without(game.locker, id);
@@ -190,7 +191,7 @@ export function takeOff(game: Game, id: Gear): GameEvent[] {
   if (!harbourHere(game)) return refuse("not-in-port");
   if (!game.ship.gear.includes(id)) return refuse("short");
   const gear = without(game.ship.gear, id);
-  const bar = barToRefit(game, gear);
+  const bar = barToChange(game, gear);
   if (bar) return refuse(bar);
   game.ship.gear = gear;
   game.locker.push(id);
@@ -200,11 +201,11 @@ export function takeOff(game: Game, id: Gear): GameEvent[] {
 const without = (gear: readonly Gear[], id: Gear): Gear[] => gear.toSpliced(gear.indexOf(id), 1);
 
 /** Whether what is aboard would no longer fit with these fittings. */
-function barToRefit(game: Game, gear: Gear[]): "too-heavy" | "crew-full" | null {
+function barToChange(game: Game, gear: Gear[]): "too-heavy" | "crew-full" | null {
   const after = { ...game.ship, gear };
   if (after.hands > mostHands(after)) return "crew-full";
   const room = roomWith(game, after);
-  return room < capacity(game) && weightOf(after.hold) > room ? "too-heavy" : null;
+  return room < capacity(game) && cargoWeight(after) > room ? "too-heavy" : null;
 }
 
 /** Ships that have been brought home. One that was built is launched off its queue. */
@@ -280,4 +281,27 @@ export function holdingLost(
   const ships = loseFleet(game, holding);
   const lost: GameEvent = { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
   return [lost, ...forgetIsland(game, island)];
+}
+
+/** A ready skiff at home. As with building one, change command from the Ship page. */
+export function buySkiff(game: Game, drive: StarterId): GameEvent[] {
+  if (harbourHere(game)?.island !== game.home) return refuse("not-in-port");
+  if (!STARTERS.includes(drive)) return refuse("not-now");
+  if (!hasBerth(game, game.home)) return refuse("no-room");
+  const cost = LOCAL.skiff[drive];
+  if (game.coin < cost) return refuse("no-coin");
+  const island = game.home;
+  const ship = newShip(
+    game.world,
+    islandById(game.world, island),
+    secondsOf(game),
+    0,
+    "skiff",
+    drive,
+  );
+  ship.hands = 0;
+  const called = newName(game, game.rng);
+  game.coin -= cost;
+  game.laidUp.push({ called, ship, island, how: "kept", ready: game.tick });
+  return [{ type: "launched", called, hull: "skiff", island }];
 }

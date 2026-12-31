@@ -15,9 +15,10 @@ import {
 } from "../../src/app/dealing";
 import { most } from "../../src/app/prices";
 import { type Gear, GOODS } from "../../src/content/goods";
+import { PORTS } from "../../src/content/ports";
 import { TRADE_IDS, TRADES, type Trade } from "../../src/content/trades";
 import { CREW } from "../../src/content/tuning";
-import { noGoods, weightOf } from "../../src/sim/cargo";
+import { cargoWeight, noGoods, weightOf } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { roomAt } from "../../src/sim/holdings";
 import type { Port } from "../../src/sim/market";
@@ -134,7 +135,7 @@ describe("trading alongside", () => {
     expect(ore()?.cant).toBeNull();
     game.coin = 1;
     expect(ore()).toMatchObject({ cant: "poor", mostToBuy: 0 });
-    game.ship.hold = noGoods({ provisions: 40 });
+    game.ship.hold = noGoods({ provisions: 58 });
     expect(ore()?.cant).toBe("full");
     boat.ship.hold.ore = 0;
     game.ship.hold.ore = 1;
@@ -148,7 +149,7 @@ describe("trading alongside", () => {
       makes: ["ore"],
       lacks: ["glow"],
       stock: noGoods({ ore: 30, canvas: 2 }),
-      usual: noGoods(),
+      usual: noGoods(PORTS.keeps),
       goodwill: 0,
     };
     const rows = marketRows(game, port);
@@ -214,8 +215,8 @@ describe("what a beaten ship is worth", () => {
     expect(fits).toEqual(floats);
     expect(floats).toMatchObject({ salvage: 4, metal: 2, planks: 5, canvas: 4, ore: 0 });
     game.ship.hold = noGoods({ timber: 10 }); // half of a skiff's hold, at 2 each
-    game.ship.hold.provisions = 11;
-    expect(weightOf(game.ship.hold)).toBe(31);
+    game.ship.hold.provisions = 29;
+    expect(cargoWeight(game.ship)).toBe(31);
     const packed = wreckageOf(game, "cutter").fits;
     expect(packed.salvage * GOODS.salvage.weight).toBeGreaterThan(9 - GOODS.salvage.weight);
     expect(weightOf(packed)).toBeLessThanOrEqual(9);
@@ -237,4 +238,14 @@ describe("what a beaten ship is worth", () => {
     // They have their own.
     expect(isLocked({ gear: ["muskets"] }, { kind: "skiff", gear: ["muskets"] })).toBe(false);
   });
+});
+
+it("plans the loose cargo and the fuel hold together when looting", () => {
+  const { ship } = newGame("Cargo", "steam");
+  ship.hold = noGoods({ coal: 4 });
+  const hold = noGoods({ ore: 5, coal: 3, timber: 4 });
+  expect(bestLoad(hold, 0, 0, ship)).toEqual({ coal: 3, timber: 1 });
+  expect(canAdd({ coal: 3 }, "timber", hold, 0, ship)).toBe(true);
+  expect(canAdd({ coal: 3, timber: 1 }, "timber", hold, 0, ship)).toBe(false);
+  expect(loadWeight({ coal: 3, timber: 2 }, ship)).toBe(2);
 });

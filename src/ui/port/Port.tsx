@@ -9,7 +9,8 @@ import { namesOf } from "../../app/words";
 import type { Category } from "../../content/levels";
 import { harbourLine, PORT_WORDS } from "../../content/ports";
 import { OWNED } from "../../content/power-words";
-import { PORT } from "../../content/text";
+import { PORT, SITE } from "../../content/text";
+import { hamlet } from "../../render/hamlets";
 import type { Command, Game } from "../../sim/game";
 import { builtAt } from "../../sim/harbour";
 import { type Port as Harbour, homeMarket } from "../../sim/market";
@@ -69,10 +70,14 @@ function Home({ session, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
-      name={PORT.title}
+      island={game.home}
+      name={game.player ? SITE.homeNamed(island.name) : PORT.title}
       crew={crewCallsIt(game, game.home)}
       picture={
-        <Picture place={{ of: "home", island, harbour: builtAt(game) }} label={homeInWords(game)} />
+        <Picture
+          place={{ of: "home", island, harbour: builtAt(game), village: hamlet(game, island) }}
+          label={homeInWords(game)}
+        />
       }
       says={aside ?? PORT.waits}
       pages={AT_HOME.filter((page) => page !== "market" || market)}
@@ -97,6 +102,7 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
   return (
     <Shore
       game={game}
+      island={port.island}
       name={officialName(game, port.island)}
       crew={crewCallsIt(game, port.island)}
       picture={

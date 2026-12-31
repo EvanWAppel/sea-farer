@@ -2,11 +2,17 @@ import { useRef, useState } from "preact/hooks";
 import { everythingAshore } from "../../app/dealing";
 import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
+import { SUPPLY } from "../../content/holdings";
+import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
+import { SITE_KINDS } from "../../content/sites";
 import { PORT, SHIP } from "../../content/text";
-import { capacity, roomFor, weightOf } from "../../sim/cargo";
+import { bunker, capacity, cargoWeight, diesel, rations, roomFor } from "../../sim/cargo";
 import { depotHere } from "../../sim/holdings";
+import { localIsland } from "../../sim/industry";
 import { toHand } from "../../sim/port";
+import { Bar } from "../Condition";
 import { Press } from "../Press";
+import { IslandWorks } from "./IslandWorks";
 import { EVERYTHING, type Section } from "./section";
 
 /** The buttons to a good, in the order they are in: one and all ashore, then one and all aboard. */
@@ -30,10 +36,22 @@ const KEYS: Record<string, (at: number) => number> = {
 /** At home or on an island of yours: moving things between the hold and the shelves. */
 export function Stores({ game, order }: Section) {
   const { hold } = game.ship;
+  const fuel = bunker(game.ship);
   const depot = depotHere(game);
   if (!depot) throw new Error("there are no stores here");
   const { stores, room } = depot;
-  const rows = GOOD_IDS.filter((g) => toHand(game, g) > 0);
+  const works = game.industry.find((w) => w.island === depot.island);
+  const sites = game.world.sites.filter((s) => s.known && s.island === depot.island);
+  const rows = GOOD_IDS.filter(
+    (g) =>
+      toHand(game, g) > 0 ||
+      works?.collectors.some((c) => "good" in c && c.good === g) ||
+      sites.some(
+        (s) =>
+          SITE_KINDS[s.kind].good === g &&
+          works?.collectors.some((c) => "site" in c && c.site === s.id),
+      ),
+  );
   const cargo = everythingAshore(game);
   const food = cargo.find(([good]) => good === "provisions")?.[1] ?? 0;
   const stays = depot.holding ? hold.provisions - food : 0;
@@ -56,8 +74,44 @@ export function Stores({ game, order }: Section) {
     <section aria-label={PORT.goods} class="goods">
       <div class="hold-line">
         <h3>{PORT.goods}</h3>
+        <details class="industry">
+          <summary>
+            {LOCAL_WORDS.stores} · {ASHORE.room(room)}
+          </summary>
+          <p>{LOCAL_WORDS.build}</p>
+          <div>
+            <button
+              type="button"
+              disabled={game.coin < LOCAL.warehouse}
+              onClick={() => order({ type: "warehouse" })}
+            >
+              {LOCAL_WORDS.warehouse(SUPPLY.storehouse - SUPPLY.room)}
+            </button>
+            {sites.map((site) => {
+              const name = GOODS[SITE_KINDS[site.kind].good].name;
+              return works?.collectors.some((c) => "site" in c && c.site === site.id) ? (
+                <span key={site.id}>
+                  {LOCAL_WORDS.works(name)}{" "}
+                  {stores[SITE_KINDS[site.kind].good] >= room && LOCAL_WORDS.full}
+                </span>
+              ) : (
+                <button
+                  type="button"
+                  key={site.id}
+                  disabled={game.coin < LOCAL.collector}
+                  onClick={() => order({ type: "collector", site: site.id })}
+                >
+                  {LOCAL_WORDS.collector(name)}
+                </button>
+              );
+            })}
+          </div>
+          {localIsland(game, depot.island) && (
+            <IslandWorks game={game} order={order} depot={depot} />
+          )}
+        </details>
         <p>
-          {SHIP.hold}: {weightOf(hold)} / {capacity(game)}{" "}
+          {SHIP.hold}: {cargoWeight(game.ship)} / {capacity(game)}{" "}
           <Press
             can={cargo.length > 0}
             onPress={() => {
@@ -67,9 +121,25 @@ export function Stores({ game, order }: Section) {
             {PORT.allAshore}
           </Press>
         </p>
+        <p>
+          {GOODS.provisions.name} · {rations(game.ship)} / {LOCAL.provisions}
+          {game.ship.drive === "diesel" && (
+            <>
+              {" "}
+              · {GOODS.oil.name} {diesel(game.ship)} / {LOCAL.fuel}
+            </>
+          )}
+        </p>
       </div>
+      {game.ship.drive === "steam" && (
+        <p>
+          {LOCAL_WORDS.bunker} · {fuel.coal + fuel.timber} / {LOCAL.fuel} · {GOODS.coal.name}{" "}
+          {fuel.coal} · {GOODS.timber.name} {fuel.timber}
+          <Bar share={(fuel.coal + fuel.timber) / LOCAL.fuel} />
+        </p>
+      )}
       {stays > 0 && <p data-testid="stays">{ASHORE.stays(stays)}</p>}
-      {Number.isFinite(room) && <p>{ASHORE.room(room)}</p>}
+
       {rows.length === 0 ? (
         <p>{PORT.noGoods}</p>
       ) : (
@@ -130,6 +200,7 @@ export function Stores({ game, order }: Section) {
                           </td>
                           <td class="count" data-testid={`stores-${good}`}>
                             {stores[good]}
+                            <Bar share={stores[good] / room} alarm={stores[good] >= room} />
                           </td>
                           <td>
                             <span class="move">{moves.slice(2)}</span>

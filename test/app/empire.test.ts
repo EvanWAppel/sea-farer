@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
+  comfortOf,
   eachEats,
   empireLine,
   empireReport,
@@ -16,7 +17,7 @@ import { TOGETHER } from "../../src/content/company-words";
 import { CLAIMING, EMPIRE, STAGE_WORDS, WORST } from "../../src/content/empire-words";
 import type { Good } from "../../src/content/goods";
 import { TROUBLES } from "../../src/content/holding-words";
-import { BONUSES, CLAIM, REGION, SUPPLY } from "../../src/content/holdings";
+import { BONUSES, CLAIM, COMFORT, REGION, SUPPLY } from "../../src/content/holdings";
 import { QUEUE_WORDS } from "../../src/content/levels";
 import { obey } from "../../src/sim/game";
 import type { ClaimBar } from "../../src/sim/holdings";
@@ -24,6 +25,7 @@ import { bonusOf, regionOf } from "../../src/sim/regions";
 import { type Game, type Holding, ticksIn } from "../../src/sim/state";
 import { alongside, command } from "../helpers/captains";
 import { bringAlongside, emptyIslands, gameByEmptyIsland } from "../helpers/holdings";
+import { tended } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
 import { addSite, bareGame, firstOut, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
 
@@ -51,6 +53,35 @@ const content = (game: Game, island: number, more: Partial<Holding> = {}) => {
   holding.stores.provisions = 30;
   return holding;
 };
+
+describe("how many islands can be held comfortably", () => {
+  const { islands: first, perLevel, strains } = COMFORT;
+  const most = first + perLevel;
+  const holding = (count: number) => {
+    const game = bareGame();
+    for (const { id } of game.world.islands.filter((i) => i.id !== game.home).slice(0, count))
+      hold(game, id);
+    return game;
+  };
+
+  it("is said next to how many there are, and what comes of more", () => {
+    expect(comfortOf(holding(most))).toEqual({
+      says: `${most} of ${most} islands held comfortably.`,
+      isOver: false,
+    });
+    const { says, isOver } = comfortOf(holding(most + 2));
+    expect(isOver).toBe(true);
+    expect(says).toBe(EMPIRE.over(most + 2, most, Math.round(200 * strains)));
+    expect(says).toContain("6% faster");
+  });
+
+  it("leaves out those that an office sees to, and says so", () => {
+    const { game, holdings } = tended();
+    expect(comfortOf(game).says).toBe(
+      `${EMPIRE.comfort(0, most)} ${EMPIRE.tended(holdings.length)}`,
+    );
+  });
+});
 
 describe("the worst of what is wrong", () => {
   it("is nothing on an island that is looked after", () => {

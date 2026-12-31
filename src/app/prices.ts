@@ -4,8 +4,9 @@ import { PORT_WORDS } from "../content/ports";
 import { MARKET } from "../content/text";
 import { mostHands } from "../sim/fittings";
 import { type Market, quote } from "../sim/market";
-import { canAfford, hireBill, repairBill, toHand } from "../sim/port";
+import { canAfford, hasSomeOf, hireBill, repairBill } from "../sim/port";
 import type { Game } from "../sim/state";
+import { worksOf } from "./drives";
 import { listGoods } from "./words";
 
 /** What amounts of one good cost and fetch, and how much coin the other side has to pay with. */
@@ -46,13 +47,15 @@ export function mending(game: Game): Service {
     const { coin } = bill;
     if (coin === 0) return { says: PORT_WORDS.sound, can: false };
     const partly = coin > game.coin && game.coin > 0;
-    return { says: (partly ? MARKET.partly : PORT_WORDS.repairCost)(coin), can: game.coin > 0 };
+    const says = partly ? MARKET.partly(coin) : PORT_WORDS.repairCost(coin, worksOf(game.ship));
+    return { says, can: game.coin > 0 };
   }
   const goods = listGoods(bill);
   if (goods === "") return { says: PORT_WORDS.sound, can: false };
-  const some = (["timber", "canvas"] as const).some((g) => bill[g] > 0 && toHand(game, g) > 0);
-  if (!some) return { says: ASHORE.short(goods), can: false };
-  return { says: (canAfford(game, bill) ? ASHORE.mendGoods : ASHORE.mendPartly)(goods), can: true };
+  if (!hasSomeOf(game, bill)) return { says: ASHORE.short(goods), can: false };
+  const all = canAfford(game, bill);
+  const says = all ? ASHORE.mendGoods(goods, worksOf(game.ship)) : ASHORE.mendPartly(goods);
+  return { says, can: true };
 }
 
 /** Signing on one more hand, paid for the same way. */

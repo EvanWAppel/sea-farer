@@ -1,0 +1,62 @@
+.islander {
+  position: relative;
+  display: block;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 1;
+  border: 1px solid var(--ink);
+  outline: 1px solid var(--ink);
+  outline-offset: 3px;
+}
+.islander img {
+  display: block;
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  max-width: none;
+  height: auto;
+}
+.welcome-ashore {
+  display: grid;
+  grid-template-columns: clamp(3.25rem, 8vh, 5rem) minmax(0, 1fr);
+  align-items: center;
+  gap: 1rem;
+  padding: 0.4rem;
+  line-height: 1.2;
+}
+.welcome-ashore .islander {
+  border-radius: 50%;
+}
+.welcome-ashore strong {
+  color: var(--glow);
+  font-size: 1.1rem;
+}
+.welcome-ashore p {
+  margin: 0.15rem 0 0;
+  font-style: italic;
+}
+
+/* Share the existing harbour illustration strip so tabs and work stay in reach. */
+.port-scene {
+  display: grid;
+  grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr);
+  gap: 1rem;
+  align-items: center;
+}
+.port-scene > .picture {
+  position: static;
+  display: block;
+  width: 100%;
+  height: var(--picture);
+  border: 1px solid var(--ink);
+}
+@media (max-width: 46rem) {
+  .port-scene {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .port-scene > .picture {
+    height: 4rem;
+  }
+}

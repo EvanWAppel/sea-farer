@@ -1,3 +1,4 @@
+import type { Works } from "./fight-words";
 import { ASSAULT, CLAIM, OFFICE, REGION, STABILITY, type Stage, SUPPLY } from "./holdings";
 import { WIN } from "./hub";
 
@@ -65,11 +66,19 @@ export const EMPIRE = {
   first: [
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
-      "That makes an outpost, and the island yours.",
+      "In the Reasonable Sea, home supplies what the hold lacks. The first claim brings a skiff and a local crew.",
     `An island with a harbour can be talked round. Buy what it makes and bring what it doesn't until its goodwill reaches ${CLAIM.goodwill}, ` +
       "then bring coin.",
     "With muskets, it can also be argued round.",
   ],
+  /** How many the player can keep an eye on. Those with an office to see to them aren't counted. */
+  comfort: (held: number, most: number) => `${held} of ${most} islands held comfortably.`,
+  over: (held: number, most: number, percent: number) =>
+    `${held} islands to keep an eye on, and you can hold ${most} comfortably. ` +
+    `Until that is put right, every island that is losing stability loses it ${percent}% faster. ` +
+    "Another level helps, and so does an office open in a region.",
+  tended: (n: number) =>
+    `${start(islands(n))} more ${n === 1 ? "has" : "have"} an office to see to ${n === 1 ? "it" : "them"}, and ${n === 1 ? "doesn't" : "don't"} count.`,
   /** On the HUD, once there is something to say. */
   line: (n: number) => (n === 1 ? "1 island" : `${n} islands`),
   worst: (island: string, trouble: string) => `${island}: ${trouble}`,
@@ -195,7 +204,8 @@ export const CLAIMING = {
     outpost: {
       title: "An outpost",
       name: (island: string) => `Found an outpost on ${island}`,
-      costs: (goods: string) => `${start(goods)}, and ${hands(CLAIM.hands)} who stays`,
+      costs: (goods: string) =>
+        `${start(goods)}, and ${hands(CLAIM.hands)} who stays. In the Reasonable Sea, home covers any shortfall`,
     },
     agreement: {
       title: "By agreement",
@@ -288,7 +298,7 @@ export const ASHORE = {
     `you back for ${CLAIM.wary} days.`,
   letGoSure: "Let it go for good",
   keep: "Keep it",
-  mendGoods: (goods: string) => `${start(goods)} to make the hull and sails good`,
+  mendGoods: (goods: string, works: Works) => `${start(goods)} to make the hull and ${works} good`,
   mendPartly: (goods: string) => `All of it takes ${goods}. They will do what they can with less.`,
   hireGoods: (goods: string) => `${start(goods)}, and they will want feeding`,
   short: (goods: string) => `Takes ${goods}. There isn't enough here.`,

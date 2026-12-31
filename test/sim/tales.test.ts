@@ -1,3 +1,4 @@
+import { deepStrictEqual } from "node:assert/strict";
 import { describe, expect, it } from "vitest";
 import { walkOn } from "../../src/bot/bot";
 import { EVENT_IDS, EVENTS, type Happening } from "../../src/content/events";
@@ -5,8 +6,8 @@ import { GOOD_IDS } from "../../src/content/goods";
 import { STABILITY } from "../../src/content/holdings";
 import {
   LANDMARK_IDS,
-  LANDMARKS,
-  type LandmarkId,
+  MARKS,
+  type MarkId,
   type Outcome,
   TALE_LEAVES,
   TALES,
@@ -14,7 +15,7 @@ import {
   type TaleChoice,
 } from "../../src/content/tales";
 import { HULL, RIG, UNEASE } from "../../src/content/tuning";
-import { capacity, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight } from "../../src/sim/cargo";
 import { type Game, type GameEvent, newGame, obey, step } from "../../src/sim/game";
 import { next } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -22,13 +23,14 @@ import type { TaleId } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { goTo } from "../helpers/events";
+import { fresh } from "../helpers/fresh";
 import { anchorBy, ofType, run } from "../helpers/game";
 import { emptyIslands, hold } from "../helpers/holdings";
 import { luckyRng } from "../helpers/rng";
 import { richGame } from "../helpers/saves";
 
 /** Put this landmark on an island nobody has, with the ship at anchor beside it. */
-function beside<T extends Game>(game: T, id: LandmarkId): T {
+function beside<T extends Game>(game: T, id: MarkId): T {
   const island = emptyIslands(game).at(-3);
   if (!island) throw new Error("no empty islands");
   anchorBy(game, island);
@@ -37,7 +39,7 @@ function beside<T extends Game>(game: T, id: LandmarkId): T {
   return game;
 }
 
-const isLandmark = (id: TaleId): id is LandmarkId => id in LANDMARKS;
+const isLandmark = (id: TaleId): id is MarkId => id in MARKS;
 
 /** The same with its card up, or that of something that happens, with whoever it is about aboard. */
 function reading<T extends Game>(game: T, id: TaleId): T {
@@ -59,23 +61,23 @@ function withLuck(game: Game, chance: number, other: boolean): Game {
 }
 
 /** Plenty of everything, in a ship with room for it. */
-function rich(): Game {
+const rich = fresh((): Game => {
   const game = richGame();
   game.coin = 500;
   const all = Object.values(TALES).flatMap((t) => t.choices as readonly TaleChoice[]);
   for (const good of GOOD_IDS)
     game.ship.hold[good] = Math.max(...all.map((c) => c.costs?.goods?.[good] ?? 0));
   return game;
-}
+});
 
 /** A skiff with one hand, no coin, nothing in the hold and hardly any boat left. */
-function poor(): Game {
+const poor = fresh((): Game => {
   const game = newGame("poor");
   Object.assign(game, { coin: 0 });
   Object.assign(game.ship, { hands: 1, hull: 3, rig: 2 });
   for (const good of GOOD_IDS) game.ship.hold[good] = 0;
   return game;
-}
+});
 
 const every = [...LANDMARK_IDS, ...EVENT_IDS].flatMap((id) =>
   (TALES[id] as Tale).choices.flatMap((choice, at) =>
@@ -148,14 +150,14 @@ describe("a landmark's card", () => {
 });
 
 describe("every choice", () => {
-  const sound = (game: Game) => expect(parseSave(writeSave(game))).toEqual(game);
+  const sound = (game: Game) => deepStrictEqual(parseSave(writeSave(game)), game);
 
   it.each(every)("from a rich ship: $name", ({ id, at, choice, other }) => {
     const game = withLuck(reading(rich(), id), choice.or?.chance ?? 0, other);
     sound(game);
     const told = ofType(obey(game, { type: "choose", choice: at }), "told");
     expect(told).toMatchObject([{ id, choice: at, other }]);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     sound(game);
     run(game, 60);
     sound(game);
@@ -167,7 +169,7 @@ describe("every choice", () => {
     const [first] = obey(game, { type: "choose", choice: at });
     if (choice.costs) {
       expect(first).toMatchObject({ type: "refused" });
-      expect(game).toEqual(before);
+      deepStrictEqual(game, before);
       return;
     }
     expect(first).toMatchObject({ type: "told", other });
@@ -226,12 +228,12 @@ describe("what a choice does", () => {
   it("leaves behind what there is no room for, and says so", () => {
     const { game, came } = get({ goods: { glow: 5, metal: 9 } }, (g) => {
       for (const good of GOOD_IDS) g.ship.hold[good] = 0;
-      g.ship.hold.provisions = capacity(g) - 6;
+      g.ship.hold.provisions = capacity(g) + 18 - 6;
     });
     expect(came.goods.metal ?? 0).toBeLessThan(9);
     for (const good of ["glow", "metal"] as const)
       expect((came.goods[good] ?? 0) + (came.left[good] ?? 0)).toBe(good === "glow" ? 5 : 9);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
   });
 
   it("never takes more than there is", () => {
@@ -249,6 +251,15 @@ describe("what a choice does", () => {
     expect(came).toMatchObject({ goods: { ore: -2 }, coin: -40, hands: -7 });
   });
 
+  it("takes what the hands it takes knew with them, and brings nobody who knows anything", () => {
+    const seasoned = (g: Game) => {
+      Object.assign(g.ship, { hands: 8, xp: 400 });
+    };
+    // Half of a quarter of them.
+    expect(get({ hands: -2 }, seasoned).game.ship.xp).toBe(350);
+    expect(get({ hands: 1 }, seasoned).game.ship.xp).toBe(400);
+  });
+
   it("doesn't mend a wreck by damaging it", () => {
     const { game, came } = get({ hull: -20, rig: -20, hands: -1 }, () => {}, poor);
     expect(game.ship).toMatchObject({ hull: 3, rig: 2, hands: 1 });
@@ -264,12 +275,16 @@ describe("what a choice does", () => {
 
   it("changes what powers think, one by one or all of them, but not the fallen", () => {
     const view = (g: Game, id: string) => g.powers.find((p) => p.id === id)?.view ?? Number.NaN;
-    const one = get({ view: { bureau: -3 } });
+    const introduced = (game: Game) => {
+      for (const power of game.powers) power.terms.kind = "neutral";
+    };
+    const one = get({ view: { bureau: -3 } }, introduced);
     expect(view(one.game, "bureau")).toBe(view(one.before, "bureau") - 3);
     expect(view(one.game, "salvage")).toBe(view(one.before, "salvage"));
-    const all = get({ view: { all: 2 } });
+    const all = get({ view: { all: 2 } }, introduced);
     for (const { id } of all.game.powers) expect(view(all.game, id)).toBe(view(all.before, id) + 2);
     const gone = get({ view: { bureau: 3 } }, (g) => {
+      introduced(g);
       g.domains = g.domains.filter((d) => d.by !== "bureau");
     });
     expect(gone.came.view).toEqual({});

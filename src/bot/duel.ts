@@ -11,6 +11,7 @@ import { newGame } from "../sim/game";
 import { polar, TAU } from "../sim/geometry";
 import { hexDistance } from "../sim/hex";
 import { goDown, hubIsland, sealed } from "../sim/hub";
+import { meet as meetPower } from "../sim/powers";
 import { int, next, pick, range, seedRng } from "../sim/rng";
 import type { Ship } from "../sim/sailing";
 import type { BattleAct, BattleNote, Boat, Captain, Game, GameEvent, Side } from "../sim/state";
@@ -93,6 +94,7 @@ function meet(game: Game, seed: string, you: Fit, them: Fit): void {
     meeting: null,
     trades: [],
     people: [],
+    perks: [],
     captains: [],
     tick: int(rng, 0, 500_000),
   });
@@ -308,6 +310,7 @@ export function descend(
   Object.assign(game, { nextBoat: 10, domains: game.domains.map((d) => ({ ...d, strength: 1 })) });
   const favoured = pick(rng, game.domains);
   favoured.strength = 1000;
+  if (!cleared) meetPower(game, favoured.by);
   const events = goDown(game);
   const against = cleared ? CONTEST.wardens[yours.length - 1]?.many : yours.length;
   const sides = (["you", "them"] as const).map(

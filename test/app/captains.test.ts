@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { callersAt } from "../../src/app/callers";
 import {
   captainReport,
+  captainsAllowed,
   escortWords,
   hiringHere,
   idlers,
@@ -36,19 +37,20 @@ import {
   promoteFee,
 } from "../../src/sim/captains";
 import { sailDays } from "../../src/sim/convoy";
+import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { quarryFor } from "../../src/sim/forays";
 import { type Game, obey } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { defenceOf, raidOdds } from "../../src/sim/raids";
 import { landOf, regionOf } from "../../src/sim/regions";
-import { type Applicant, type LaidUp, ticksIn } from "../../src/sim/state";
+import { type Applicant, type Captain, type LaidUp, ticksIn } from "../../src/sim/state";
 import { alongside } from "../helpers/captains";
 import { atWar, neighbours } from "../helpers/dealings";
 import { gameAtHome, layUp } from "../helpers/fleet";
 import { anchorHome } from "../helpers/game";
 import { gameInPort } from "../helpers/ports";
 import { archipelago, commission, HOUR, passFor } from "../helpers/routes";
-import { hold, islandsOut } from "../helpers/upkeep";
+import { hold, islandsIn, islandsOut } from "../helpers/upkeep";
 
 const ada: Applicant = { name: "Ada Quill", habit: "grand" };
 
@@ -112,6 +114,8 @@ describe("somebody looking for a ship", () => {
     expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"]["no-coin"]);
     for (let i = 0; i < CAPTAINS.most; i++) commission(game, game.home);
     expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"]["crew-full"]);
+    game.captains.pop();
+    expect(bars()?.[0]).toBe(CAPTAIN_BARS["hire-captain"].level);
   });
 
   it("is on the tab, but not before pay that is owed", () => {
@@ -144,7 +148,7 @@ describe("what is said about a captain", () => {
     const captain = commission(game, game.home, { order: supply, called: "Late Ledger" });
     const name = officialName(game, a);
     expect(captainReport(game, captain)).toMatchObject({
-      ship: "Late Ledger, a cutter",
+      ship: "Late Ledger, a sloop",
       where: "At home",
       order: `Supply run, home to ${name}`,
     });
@@ -156,10 +160,42 @@ describe("what is said about a captain", () => {
     expect(captainReport(game, captain).where).toBe("At home, being mended");
   });
 
+  it("says how good the crew is, what that does, and how far it is to being better", () => {
+    const { game } = archipelago();
+    const { ship } = commission(game, game.home, { called: "Late Ledger" });
+    const crew = () => captainReport(game, game.captains[0] as Captain).crew;
+    expect(crew()).toBe("Green. No help to anybody yet. 0% of the way to able.");
+    ship.xp = 200;
+    expect(crew()).toMatch(/^Able\. 2% faster, .*\. 50% of the way to seasoned\.$/);
+    ship.xp = 9000;
+    expect(crew()).toMatch(/^Old hands\. 6% faster, .*\. There is nothing left to teach them\.$/);
+  });
+
+  it("says how many there can be, and which level brings another", () => {
+    const { game } = archipelago();
+    const hire = (n: number) => {
+      while (game.captains.length < n) commission(game, game.home);
+    };
+    expect(captainsAllowed(game)).toBe(
+      "0 of the 2 captains your level allows. Level 3 brings room for another.",
+    );
+    hire(4);
+    expect(captainsAllowed(game)).toBe(
+      "4 captains, and your level allows 2. They all stay, but nobody else will sign on.",
+    );
+    game.xp = xpFor(5);
+    expect(captainsAllowed(game)).toBe(
+      "4 of the 5 captains your level allows. Level 7 brings room for another.",
+    );
+    game.xp = xpFor(TOP_LEVEL);
+    expect(captainsAllowed(game)).toBe("4 of the 8 captains your level allows.");
+  });
+
   it("says each order in words", () => {
     const game = neighbours();
     const region = regionOf(game, game.home);
-    const name = game.world.regions[region]?.name;
+    // In a sentence it doesn't begin.
+    const name = game.world.regions[region]?.name.replace(/^The /, "the ");
     expect(orderWords(game, { kind: "patrol", region })).toBe(`Patrol, ${name}`);
     expect(orderWords(game, { kind: "raid", on: "salvage" })).toBe("Raiding the Company");
     expect(orderWords(game, { kind: "escort" })).toBe("Escort, with you");
@@ -228,9 +264,9 @@ describe("what is said about a captain", () => {
   });
 
   it("says where an escort is by whether the player can see them", () => {
-    const { game, islands } = archipelago(1);
+    const { game } = archipelago(1);
     anchorHome(game);
-    const [island = 0] = islands;
+    const [island = 0] = islandsIn(game, regionOf(game, game.home));
     const leg = { from: game.home, left: game.tick, lands: game.tick + ticksIn(1) };
     const captain = commission(game, island, { order: { kind: "escort" }, leg });
     expect(captainReport(game, captain).where).toBe(
@@ -266,7 +302,7 @@ describe("what is said about a captain", () => {
 
   it("says what they are owed, and what an offer would take to match", () => {
     const { game } = archipelago();
-    const captain = commission(game, game.home, { owed: 6.8, loyalty: 10 });
+    const captain = commission(game, game.home, { owed: 6.8, loyalty: 10 }, { kind: "cutter" });
     expect(captainReport(game, captain).owed).toBe("Owed 6 coin, which is 2 days of it");
     expect(offerFrom(game, captain)).toBeNull();
     captain.offer = { by: "bureau", coin: 60, until: game.tick + ticksIn(1.5) };

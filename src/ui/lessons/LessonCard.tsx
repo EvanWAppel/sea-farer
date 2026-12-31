@@ -1,7 +1,11 @@
-import { useLayoutEffect } from "preact/hooks";
+import { useLayoutEffect, useRef } from "preact/hooks";
+import { CLARA } from "../../content/arcadia";
 import { LESSON_CARD, LESSONS, type Lesson, type LessonId } from "../../content/lessons";
 import { Key, Says } from "../keys";
+import { portraitUrl } from "../portrait";
+import { useScrolls } from "../scrolls";
 import "./lessons.css";
+import { paper } from "../paper";
 import { pointAt } from "./spots";
 
 interface Props {
@@ -17,20 +21,49 @@ interface Props {
  */
 export function LessonCard({ id, onDone, onStop }: Props) {
   const lesson: Lesson | null = id && LESSONS[id];
-  useLayoutEffect(() => pointAt(lesson?.about ?? null));
-  useLayoutEffect(() => () => pointAt(null), []);
+  const words = useScrolls<HTMLParagraphElement>();
+  const target = useRef<Element | null>(null);
+  const observer = useRef<ResizeObserver | null>(null);
+  useLayoutEffect(() => {
+    const next = pointAt(lesson?.about ?? null);
+    if (next === target.current) return;
+    observer.current?.disconnect();
+    target.current = next;
+    const side = next?.closest(".side");
+    if (!next || !side) return;
+    // A larger type size can move the shore below the fleet after the lesson appears.
+    const reveal = () => next.scrollIntoView({ block: "nearest", inline: "nearest" });
+    observer.current = new ResizeObserver(reveal);
+    observer.current.observe(side);
+    observer.current.observe(next);
+  });
+  useLayoutEffect(
+    () => () => {
+      observer.current?.disconnect();
+      pointAt(null);
+    },
+    [],
+  );
   return (
     <div class="lessons" aria-live="polite">
       {lesson && (
         <section
           class="card lesson"
+          style={paper(lesson.title)}
           aria-label={lesson.title}
           data-testid="lesson"
           data-about={lesson.about}
           key={id}
         >
-          <h2>{lesson.title}</h2>
-          <p>
+          <div class="teacher">
+            <img src={portraitUrl(CLARA)} alt={CLARA.name} />
+            <div>
+              <strong>{CLARA.name}</strong>
+              <h2>{lesson.title}</h2>
+            </div>
+          </div>
+          {/* biome-ignore lint/a11y/useSemanticElements: This scrollable text is not a group of form controls. */}
+          <p role="group" ref={words} aria-label={lesson.title}>
             <Says text={lesson.text} />
           </p>
           <div>

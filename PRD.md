@@ -15,6 +15,16 @@ machinery nobody understands.
 
 ## 1. What the player does
 
+**Local play.** Dev and stable share a browser library, with one writer per game.
+Version 21 keeps market visits alongside character names, service records and first claims.
+Keep stable pinned to the fleet
+build until the first passing PR, then follow passing release tags. Ask before stable takes over a dev game.
+Keep dev orders parked across that visit unless the player replaces them.
+
+**Current focus (2026-12-30).** Build out the Reasonable Sea first. A player should be able
+to see a warehouse filling, sail out to collect its goods, then put a crew on the run and
+watch the same goods arrive at home. Leave new regions for later.
+
 1. **Sail** a disc of islands in real time, working with wind and current.
 2. **Gather** by anchoring at a site and letting the crew work while the boat sits exposed.
 3. **Craft** gear, weapons and eventually bigger ships.
@@ -49,17 +59,44 @@ is what opens up fighting, and winning fights is what opens up territory.
 - **Size** (*start values*): 24 regions (1 hub, 5 inner, 8 middle, 10 rim) and about 215 islands.
   Radius 16,800 units; a starter skiff makes about 126 units a second at best. The rim is about 3.5
   minutes from home.
-- **One planet, for now** (D-071; Evan, 2026-12-28). Everybody plays the same planet, because a story
-  is going to be built on it as the game goes. It is one of the generator's planets, picked by Evan
-  from a short list and then frozen: its regions, islands, sites and landmarks are the same in every
-  new game, and story places are added to it by hand. Luck is not frozen: weather, event cards, other
-  boats and fights fall differently each time. The generator stays in the code as the tool that made
-  the planet and as what the tests and bots run on. Until the planet is picked, each new game still
-  builds one from a name, as before.
+- **One planet, for now** (D-071, D-100, D-101). Everyone starts on Brim Adjacent Again.
+  Regions, islands, sites and landmarks stay put. Weather, events, other boats and fights vary.
+  The generator remains available for tests and bots.
+- **The beach at Arcadia** (D-121). The player names their character before landing on the
+  home island, formerly Mild Biscuit, in the Reasonable Sea. Arcadia has enough of everything.
+  Other powers have never found it worth conquering. Clara, a cheerful, guileless farm woman
+  of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
+  her tutorial cards. The player can stop them on any card and turn them back on in Settings.
+  Resuming or importing a game goes straight back to play.
+- **Island contacts** (D-122, D-133). Going ashore brings a portrait and a greeting.
+  A visited market or owned settlement also shows its contact on the island page.
+  Use local goodwill for a wary, neutral or warm reception, and stability at holdings
+  without a market. Clara always welcomes the player warmly at home. With the flagship
+  anchored, open Claim (C) for the separate claim conversation. At Lignite Mountain
+  (formerly Nearer Umbrage), Herschel warns about coal dust. The player can work the coal site independently. Founding an outpost needs
+  supplies and a hand. Confirm the cost before Herschel hands over responsibility.
+  At Birch Landing (formerly Damp Shin), Beth asks what the player can offer. This timber
+  harbour retains its agreement and force options. Trading alone never opens Claim.
+- **The other local shores** (D-123). A folded-arm Art Deco statue towers over
+  Monument Island. The docents keep watch, afraid to leave a man whose name is lost.
+  The first anchorage brings the inscription story. The Docent hears claims there.
+  Demeter of Lesser Arcadia boasts of the market and harbour. George of Sabot worries
+  about the future of weaving. Lewis watches the only tree on the Island of the Old Man
+  return each morning. Lisa and the farmers of Widow’s Kettle make gold jewellery.
+  Dark mine runoff streams from Lignite Mountain. Logs drift from two river mouths at
+  Birch Landing. Both effects leave yields and sailing unchanged. On loading an older
+  game on this planet, update the old default names and the monument while preserving
+  visits, ownership and completed stories (D-124).
+- **Flagship identity** (D-125). Label the flagship with its ship name and, underneath,
+  the character’s name and title. Five levels each give the wanderer, peregrine and boss.
+  Level 12 remains the cap. Reserve Baron, Count, Duke, Prince, King and Emperor in that
+  order for later levels. Holding every claimable island with no surviving rival power
+  grants God Emperor at any level.
 - **Deep water** (D-075). The sea has depths, in bands. Shallows lie round each cluster of islands and
   any boat can sail them. The deeper water between clusters wants a sloop or bigger, and the open
   ocean toward the rim a frigate or bigger (*start values*). Deep water is drawn darker, with a
-  warning as you near it. A boat too small for it is slowed and its hull wears for as long as it
+  warning only when the current course and speed would carry the ship over the line
+  within a second (D-128). A boat too small for it is slowed and its hull wears for as long as it
   stays, as at the rim: a dash across a narrow strait is a gamble, and a real crossing isn't possible.
   A new player keeps to the home cluster until they have the level and the hull to leave it (§6).
 - **Themes.** Every outer region has a theme, chosen by the seed and weighted by ring. There are about
@@ -90,13 +127,16 @@ is what opens up fighting, and winning fights is what opens up territory.
   **Anchoring** lets any boat weather any of it. At anchor in weather the player is offered **wait it
   out**: the clock runs quickly until it has passed, the crew eating as usual, and stops early if a
   boat comes alongside, a raid starts or food runs low. Other boats live under the same weather
-  (*drafted*).
+  and can founder in storms. A fresh wreck has a distinct chart mark and disappears after a
+  short time. Anchor beside it to take salvage. Existing wreck sites remain in place.
+- Within landing range of an island, boats can make at most half ahead.
 - Heavier boats turn wider, and a full hold costs up to a quarter of your speed and turning.
 - **Hitting land damages the hull**, by speed: a nudge scratches, full sail cracks it. A holed boat takes
   on water and sinks if it isn't patched or brought home. No single hit sinks a sound boat.
 - **One zoom.** The wheel, the + and − keys and two buttons on screen all run the same zoom, without a
-  break, from the deck out to the whole disc. Close in, the view follows the ship. Zoomed out, drag to
-  look around, and one key (R) brings the view back to the ship at the helm's usual zoom. M still jumps
+  break, from the deck out to the whole disc. The helm starts by following the flagship. After a
+  drag or zoom toward another location, keep that location in view up to maximum zoom (D-126).
+  The Ship button or R returns to the helm and resumes following. M still jumps
   straight to the whole disc and back. The two ends have names for talking about them: the **world**
   view is the whole disc, which the game calls the chart, and the **local** view is the sea around the
   ship. Zooming in from the world view goes toward the pointer, so any part of it can be looked at
@@ -108,23 +148,37 @@ is what opens up fighting, and winning fights is what opens up territory.
 
 - **Sites** sit on islands (timber, fibre, ore, provisions) and at sea (fish, salvage, glow).
   Anchor beside one and the crew gathers over game time. Other boats can find you there.
-- **An island has one to four sites**, by its size (*start value*), leaning toward whatever its region's
+- **An ordinary island has one to four sites**, by its size (*start value*), leaning toward whatever its region's
   theme is known for (§3).
-- **Home has the basics.** The home island has timber, fibre, ore and a garden, with a shoal just off
+- **Home has the basics.** The home island has timber, fibre, ore, a coal seam and a garden, with a shoal just off
   it, so a new player can gather, craft and arm the skiff without sailing anywhere. Home's sites are
   safe: they never notice you and never offer a strange trade. They are also modest: enough for muskets
   and the first upgrades, not for a fleet. Volume, salvage and glow are elsewhere, and so is everything
   worth claiming. You leave home to expand, not to get started.
 - Sites **run down and recover**, so there is a reason to keep exploring.
+- In the Reasonable Sea, select the flagship or a deployed captain and click a known
+  resource to sail there, anchor and keep gathering into that ship's own hold. Wait for
+  stock, hold space or reopening. A new course or **Stop harvesting** ends the job.
+  Allow for hull width when planning coastal routes. Aim for open water inside
+  gathering range and anchor as soon as the site is in reach.
+  Keep a diverted captain's route paused until the player resumes it.
+- At the last warning, show the ship and resource with a prominent **Stop harvesting**
+  button, even if the ship is off screen. Continue gathering until stopped. Clicking
+  an ordinary message tag dismisses it. Preserve the actions on the tag and allow later
+  warnings to appear.
 - **Pushing your luck.** The longer you work a site, the more it notices. Staying turns up better things,
   and eventually a **strange trade**: something that both helps and hinders, and stays until you deal
   with it. A passenger who eats as much as the crew, though the wind favours you while they are aboard.
-  It calms down only once you leave.
+  In the Reasonable Sea, ordinary sites take twice as long to reach the limit and risky loads
+  have half the usual chance of a strike. A calm claimed shore is safe. Offshore sites keep
+  their own risk. Existing closures run their course.
 - **Provisions** run down with days at sea. Running out makes the crew slow, never dead.
 - **Holds are limited.** What to carry is a decision.
-- **Store everything with one key.** Within reach of home, or of an island of yours with a storehouse,
-  one key puts the whole hold into the stores without going ashore. Provisions and fuel stay aboard
-  (*drafted*: the key is Q, which can be moved like any other).
+- **Store cargo and resupply** (D-129). At anchor at home or a claimed settlement, Q
+  unloads freight into local stores, fills the provisions hold to 18 and takes up to
+  eight units of suitable fuel. Steam takes coal first, then timber. Diesel takes oil.
+  Use only what is on board and on these shelves. Leave any excess aboard when the
+  shelves are full. Show the goods stored, taken aboard and left over.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
   take game days, so you line them up and sail off.
 - **The workshop is one screen and one queue** (D-078; Evan, 2026-12-28). The stores are at the top:
@@ -139,6 +193,9 @@ is what opens up fighting, and winning fights is what opens up territory.
   - Goods are taken when an item is queued, so the queue goes on working while you are away. An item
     not yet started can be moved up or down, or taken off for everything it cost; one in hand can be
     abandoned for nothing.
+  - Show each job on one line in a row as tall as its space cost. Drag waiting jobs to
+    reorder them or drag them outside the queue to remove them. Keep keyboard controls
+    and confirm abandonment of work already underway (D-130).
   - Only what your level can make is listed, and what the next level will bring, shown locked.
   - Each island of yours with a workshop has a queue of its own, by the same rules.
   You start with one port, your home island; claimed and friendly islands can add more. Home itself
@@ -161,22 +218,49 @@ is what opens up fighting, and winning fights is what opens up territory.
   or salvaged, and can be swapped in port.
 - Gadgets are recovered machinery: useful, and imperfectly understood.
 - Bigger hulls are **built at a shipyard** from refined goods, or captured (§7).
-- You command one ship at a time. Others belong to your captains (§9).
+- Keep the chosen ship selected across orders, port visits and encounters until the
+  player switches or deselects it. Click an owned vessel to select it. Click another
+  vessel to follow its position and hail automatically, slowing before the hail until
+  player level 3. A captain calling from a distance can relay a conversation and part
+  company. Trading cargo or fighting in person still needs the flagship. A diverted
+  captain waits for an explicit order to resume the route.
+- On the chart, show the flotilla as expandable rows with hull, engine or rig, fuel,
+  hands, cargo, activity and passage progress. Use one row for the flagship (D-127).
+  Keep food, coin, emergency repairs, shortages and the initial drive choice in view.
+  Expand that row for individual cargo actions, trades, fuel estimates and crew details.
+  On a working ship show the crossing,
+  destination, percentage complete, expected arrival and instructions at each call.
+  Clicking a known local port opens its chart entry. Owned ports show shelf levels and
+  the whole flotilla. A sighted trading port offers directions. Once any player ship anchors
+  there, show prices and the route form on future visits to the chart. Actual shore services
+  and claims still require the flagship at anchor. On the whole chart, keep the fleet
+  above the legend and leave room below the notices for port actions.
+- Stack event cards on the right. Clicking a card or its dismiss button clears just
+  that occurrence. Preserve action buttons. Reveal waiting messages as space opens.
+- The flagship answers to the helm. In the Reasonable Sea, select it or a captain's ship on
+  the chart, click a destination for half ahead or double-click for full ahead. The coast still
+  limits speed. Aim for the water off a clicked shore. Take the helm to cancel a plotted
+  course. A captain waits there until the player resumes orders (§9).
 
 ### Power
 
-What drives a ship is fitted to its hull, and any hull can take any of them (D-072). A new game starts
-with a choice of skiff: **sail, steam or solar**. A shipyard can refit one for another.
+Any hull can take any drive (D-072). Choose sail, steam or solar for free at home during play.
+The title screen no longer asks. At the home workshop, buy a ready skiff with the drive you
+want, then change ships on the Ship page. Or pay for a refit on a boat you already own.
+Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need a shipyard.
 
 | Power | Limited by | Comes |
 |---|---|---|
-| Sail | The wind: where it blows, and how hard (§4) | At the start |
-| Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | At the start |
-| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | At the start |
+| Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
+| Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | Available from the first harbour |
+| Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
 | Diesel | Fuel. Oil, a new good found toward the rim or bought in ports. Faster than steam | Earned: a level (below) and a shipyard |
 | Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
 
-Each kind has its own weather (§4). All numbers are start values (D-073).
+Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
+outside the cargo hold. Only overflow counts against cargo capacity. A refit that
+changes the fuel type waits until any displaced goods fit in cargo.
+Each drive handles weather differently (§4). All numbers are start values (D-073).
 
 ### Experience and levels
 
@@ -192,7 +276,7 @@ There are two kinds (D-076).
   sails and fights better. It belongs to the ship: lose her and it is gone. Captains' ships have it too.
 
 The player's level is built first, with the workshop (§5), because the queue's room and the recipes on
-offer go by it (D-079). Perks, crews' experience and the gate on power follow in M12.
+offer go by it (D-079). Perks, crews' experience and the gate on power came with M12 (D-098).
 
 Levels, hulls and deep water (§3) are one ladder: the level allows the hull, and the hull crosses the
 water. Home's harbour levels (§8) still decide what can be built there.
@@ -200,6 +284,7 @@ water. Home's harbour levels (§8) still decide what can be built there.
 ## 7. Meeting other boats
 
 - Traders, patrols, pirates and faction fleets sail the same sea by the same rules.
+- Slow to half ahead or less to hail. At level 3 you can hail at full ahead in open water.
 - Hailing opens a choice: **trade, talk, demand, attack or leave**. They can hail you first.
 - Boats show a rough strength before you commit. Early encounters are matched to your level;
   the outer rings are not so polite.
@@ -233,36 +318,88 @@ water. Home's harbour levels (§8) still decide what can be built there.
 - Rival attacks can take a holding outright if its defences fail.
 - **Only game time counts.** Close the tab and the planet waits.
 
+### Stores and collection
+Each resource has limited space, including at home. Buy more warehouses on the island to
+increase it. Build a collection facility for a local resource and it fills that shelf over game
+time, drawing from the same site the player can work. When the shelf is full the facility
+stops. It resumes when a ship takes goods away. The map gauge shows the fullest shelf.
+
+In **The Reasonable Sea**, a player can also buy one of each of five industries at home or
+on a claimed island. They work without a matching site. A farm on a coal island supplies
+provisions while the seam supplies coal. A woodlot supplies timber, a flax field supplies fibre,
+a prospector's shaft supplies ore and a charcoal kiln supplies coal. They work more slowly than
+a collector on a natural site, keep their own schedules and share the same storage limits.
+A visiting captain can collect the output. Rare finds and refined goods still require travel
+or workshop orders (D-107).
+
 ### The home harbour
 Home is a settlement, and it grows. It climbs five levels, each paid for in goods and game days like
 any building. Names are for Evan's edit; the order and the costs are *start values* (D-065).
 
 | Level | Working name | What it adds |
 |---|---|---|
-| 1 | Landing | What you start with: unlimited stores, one workshop bench, repairs, hiring, hulls up to a sloop |
-| 2 | Jetty | Richer sites: home's timber, fibre, ore, garden and shoal hold more, and so grow back more in a day |
+| 1 | Landing | What you start with: finite stores, one workshop bench, repairs, hiring, hulls up to a sloop |
+| 2 | Jetty | Richer sites: home's timber, fibre, ore, coal, garden and shoal hold more, and so grow back more in a day |
 | 3 | Harbour | A market. Traders call, and you buy and sell at home by a free port's rules. It deals in no salvage and no glow: those are still elsewhere (§5, D-069) |
 | 4 | Port | A second workshop bench, so two jobs run at once |
 | 5 | Great Port | A shipyard for the big hulls, and a third bench |
 
 - Every level after the first also makes home's sites a little richer, so the modest start of §5 grows
   with the settlement.
-- Home doesn't take the six buildings that an island you hold can. Its stores are already unlimited,
-  and it is never raided or neglected, so only the shipyard would do anything there. The levels stand
-  in for them (D-065).
+- Home can add warehouses and collectors. It remains safe from raids and neglect. Harbour
+  levels still govern benches, the market and the shipyard (amends D-065).
 - **You can see it** (§12). Home is drawn at its level, and every building on an island you hold is
   drawn on that island.
 
 ## 9. Captains
 
-- From the middle of the game you hire captains and give them ships.
+- Each first claim in the Reasonable Sea brings one sailing skiff, a named captain
+  from that island and a local crew. The flagship must still anchor and satisfy the
+  ordinary claim conditions. For outposts, spend goods aboard first and draw only the
+  shortfall from home. A second claim cannot produce another boat. These local commands
+  leave the player's hiring allowance intact. The island pays the crew while idle in a
+  skiff, even at a waypoint with a suspended route. In a larger hull the player pays. The player pays the ordinary rate on orders,
+  including periods waiting for a harvest to resume. Outstanding wages stay due.
+  Hired captains still draw pay between assignments.
+- Start with a named flotilla based in the home region. Each ship records its last port
+  of call. Track the player's progress separately from the flotilla, each hull, each
+  captain and each named hand. Credit sea service and actual loads gathered to those
+  involved. The first playtest uses thresholds of 20, 60, 120, 220 and 400 service XP.
+- A deployed captain can run a repeating voyage from any owned local depot to a visited
+  open market. Sell one good there, optionally buy another up to a coin limit per visit
+  (initial suggestion 20), and bring the return cargo and unsold goods back. Reserve food.
+  Stop the route if trade closes or ownership changes.
+- After the first claim in the Reasonable Sea, choose **Assign route** beside a spare ship
+  in the home port. Hire one local captain and any missing hands together, with the total
+  fee and daily wage shown before payment. The usual rules for hiring elsewhere still apply.
+- **Shipping routes** lists the fleet, each ship's port or destination, standing and paused
+  orders, and stock and shelf limits at home and every claimed island. Local assignments can
+  start at any of these ports in the Reasonable Sea.
+- Select a working ship on the chart to read its current port or ETA, ordered stops,
+  deliveries, pickups and workshop shortfall. Keep the itinerary visible during a diversion.
+- For a repeating circuit, choose a loading port and ordered calls. At each stop deliver a
+  quantity per visit or fill up to a target stock level. Optionally collect a good for the
+  return to the loading port. Reserve food for sailing. Respect space on board and ashore.
+- **Build a workshop** sends only missing materials and checks the shortfall again at arrival.
+  Wait for missing supplies or another building project. Spend the local materials and start
+  construction automatically. The job then expires. Return home and resume the suspended loop
+  if there is one, otherwise wait at home. Other ships keep their orders throughout.
 - Each follows a **standing order**: patrol a region, run a supply route, escort you, or raid.
+- A **trade route** gives a crewed ship a repeating run between two of your islands. Choose one
+  resource to carry out and optionally one to bring back. For example, carry timber out and
+  ore home. Levels 4 and 7 each add a slot per leg. Leave **Choose cargo**
+  unticked for the existing automatic supply run.
+- On the captains page, identify the assigned ship in the roster and show it in the
+  report. Group orders by leg, with the ports named and shortages distinct from surplus.
 - They have names, wages and habits. They can be sunk, bought off or promoted.
 
 ## 10. Rivals
 
 - **Four factions** (*start value*) begin with territory and fleets. They expand, trade, fight
   each other, and take holdings that look weak, including yours.
+- Each starts **Unaware** of the player. Making contact or meeting a power at its
+  border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
+  still start war. Preserve agreements when loading older games (D-131).
 - Each has an attitude to you, driven by what you do to them and their enemies.
 - **Independent islands**, traders and pirates fill the gaps. Independent islands trade, repair ships
   and can be talked or forced into joining you. They arrive in M3, before the factions do.
@@ -290,7 +427,24 @@ any other existing work.
 
 - A **living nautical chart**: inked coastlines, contour lines, compass roses and annotations that
   move, with ancient technology showing through as light.
-- All art is drawn in code. No sprite sheets.
+- Group sailing instruments at the left and keep the activity card compact. Preserve the split
+  layout at narrow widths, large text sizes and on the whole chart.
+- Esc opens a full page of sailing controls, including speed, chart, zoom, ship,
+  empire, powers and captains. Keep quick pause and menu access at sea. Group region,
+  day and depth with the compass, heading and wind. The compass spins while an eldritch
+  danger threatens the flagship. Preserve a readable bearing and a static warning
+  for reduced motion (D-128).
+- Show speed in knots and as a gauge beside the lower-left compass. Use bars alongside
+  figures for stores and fuel. Hovering over a known island, site, vessel or weather system
+  shows its details. Owned islands show quantities and limits on the card and a fullness mark
+  on the map so a player can spot a collection trip without opening each port.
+- Give the Reasonable Sea a hand-engraved chart. Leave space for bearings and soundings
+  around a scaled sea serpent, a compass rose and curling waves. Show inhabited islands with hearth
+  smoke, farms with windmills and extra stores with sheds. Update the harbour picture when
+  the player builds, so a new windmill appears before they leave. The island survey shows local
+  sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
+  and keep the whole-disc chart clear (D-108).
+- Island contacts have illustrated cartoon portraits. The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line
   is heavier, the summit has a spot height, the steep side is shaded with hachures, and the line
@@ -349,12 +503,16 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **Playwright with headless Chromium** checks the real page. This is an exception, granted by Evan
   for this repo only, to the global no-browser rule. It never touches Evan's own Chrome.
 - **A balance bot** plays without a screen from M2 onward and reports how long each stage takes.
+  In the Reasonable Sea it checks home supplies before fetching another load for an
+  outpost. It delivers a small crew's full food requirement even on a partly laden ship.
 - **Saves** live in the browser, are versioned, and can be exported to a file and imported.
-- **Versions** follow semver, from 2026-12-28 (D-077). Each milestone is a minor version: M1 to M9 were
-  0.1.0 to 0.9.0 and Home Waters is 0.10.0. A fix between milestones is a patch (0.10.1), and 1.0.0 is
-  the launch. The number is in `package.json`, on the title screen and in the menu, and each save
-  records the version that wrote it. This is not the save version, which counts changes to a save's
-  shape.
+  Character names label slots and exports. Older games retain their ship labels and island names.
+- **Versions** follow semver (D-119, amends D-077). Keep 0.12.0 as the package
+  baseline. Count new commits on the development branch as patches. A merged PR
+  on main advances the minor and resets the patch to zero. The first such PR is
+  0.13.0. Only passing merges receive release tags. Keep the build number on
+  the title screen, in the menu and in saved games. The save format number
+  changes separately when the data shape changes.
 - **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
   hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
@@ -371,7 +529,20 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   to begin, to carry on with, or to delete, asked twice. While one is played, a
   label at the top edge of the window says "Test game" over every screen: the sea, a fight, a page
   and the menu.
-- No accounts, server, database, tracking or API keys.
+- No accounts, game backend, database, tracking or API keys.
+- Run two independent local copies for playtesting. Dev reloads on edits. The stable copy
+  follows the latest passing merged PR. CI checks the exact merge on main and tags it
+  after both the unit and interface jobs pass. A direct push cannot issue a release.
+  Show the semantic version beside **Dev** or **Stable**
+  on the start screen. Share one browser library across both builds. Bring over older
+  dev saves only into free places and keep the originals. Only the latest playing tab
+  saves to a given place. Warn before stable takes over a dev save. Pause unsupported
+  harvesting, pursuit and market orders in stable. Resume them in dev unless replaced.
+  Finish any remote hail on handoff. Load the game once the library is ready.
+  The local stable server checks origin once a minute. Stage releases separately from
+  development. If fetching, checking dependencies or building fails, keep the current
+  game playable. Open tabs keep their assets until refreshed. Ordinary build and test
+  runs leave the pinned copy intact.
 - Target: 60 frames a second on a 2019-era laptop with a full disc.
 
 ### Not in scope

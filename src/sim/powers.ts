@@ -2,12 +2,12 @@ import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/
 import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { outerRing } from "./regions";
+import { holdsRegion, landOf, outerRing } from "./regions";
 import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
 import { think } from "./schemes";
 import { type Domain, type Game, type GameEvent, type Power, ticksIn } from "./state";
-import { type Island, islandById } from "./world";
+import { atCoast, type Island, islandById, regionAt } from "./world";
 
 /** The other powers: where they are, what they live on, and what they do from day to day (T-601). */
 
@@ -20,12 +20,43 @@ export function powerOf(game: Pick<Game, "powers">, id: PowerId): Power {
   return power;
 }
 
+/** Contact never overwrites a treaty, a war or an earlier introduction. */
+export function meet(game: Game, id: PowerId): void {
+  const { terms } = powerOf(game, id);
+  if (terms.kind === "unaware") terms.kind = "neutral";
+}
+
+/** Crossing into controlled waters or reaching one of their coasts is an introduction. */
+export function meetNeighbours(game: Game): void {
+  if (!game.powers.some((p) => p.terms.kind === "unaware")) return;
+  const ships = [
+    game.ship,
+    ...game.boats.filter((b) => b.captain !== undefined).map((b) => b.ship),
+  ];
+  const regions = new Set(ships.map((ship) => regionAt(game.world, ship).id));
+  for (const { id, terms } of game.powers) {
+    if (terms.kind !== "unaware") continue;
+    if (
+      [...regions].some((region) => holdsRegion(game, id, region)) ||
+      game.domains.some(
+        (d) => d.by === id && ships.some((ship) => atCoast(landOf(game, d.island), ship)),
+      )
+    )
+      meet(game, id);
+  }
+}
+
+/** The islands each power begins with, its seat first. */
+export type Realms = Record<PowerId, readonly number[]>;
+
 /**
  * Where the powers begin. It belongs to the planet, not to chance, and leaves alone whatever the
- * player already has, so that a game begun before there were powers can have them too.
+ * player already has, so that a game begun before there were powers can have them too. With `realms`
+ * they have been told where, and only how strong they are there and what they think is left to draw.
  */
 export function seatPowers(
   game: Pick<Game, "seed" | "world" | "home" | "holdings" | "tick">,
+  realms?: Realms,
 ): Pick<Game, "powers" | "domains"> {
   const { seed, world, tick } = game;
   const rng = seedRng(`powers:${seed}`);
@@ -42,12 +73,13 @@ export function seatPowers(
   const seats: Island[] = [];
   const powers = POWER_IDS.map((id): Power => {
     const { ring, islands, coin, walls } = POWERS[id];
+    const given = realms?.[id].map((island) => islandById(world, island));
     const places = [...free].filter((i) => outerRing(game, i.region) === ring);
-    const seat = seatFor(rng, places, [home, ...seats]);
+    const seat = given ? (given[0] ?? null) : seatFor(rng, places, [home, ...seats]);
     if (seat) seats.push(seat);
-    const near = seat
-      ? [...free].sort((a, b) => dist(a, seat) - dist(b, seat)).slice(0, islands)
-      : [];
+    const nearest = (to: Island) =>
+      [...free].sort((a, b) => dist(a, to) - dist(b, to)).slice(0, islands);
+    const near = given ?? (seat ? nearest(seat) : []);
     for (const island of near) {
       free.delete(island);
       const usual = REALM.strength[outerRing(game, island.region)] * walls;
@@ -61,7 +93,7 @@ export function seatPowers(
       view: VIEW.starts[id],
       toward: { bureau: 0, salvage: 0, unmoored: 0, attendants: 0 },
       wars: [],
-      terms: { kind: "peace", until: null, tribute: null },
+      terms: { kind: "unaware", until: null, tribute: null },
       wants: null,
       // Not all at once.
       thinks: tick + int(rng, 1, 1000),
@@ -70,7 +102,8 @@ export function seatPowers(
   });
   for (const [i, one] of powers.entries())
     for (const other of powers.slice(i + 1)) {
-      const view = Math.round(range(rng, ...VIEW.others));
+      // JSON saves turn negative zero into zero. Start with the same value.
+      const view = Math.round(range(rng, ...VIEW.others)) || 0;
       one.toward[other.id] = view;
       other.toward[one.id] = view;
     }

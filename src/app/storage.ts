@@ -1,37 +1,22 @@
+import { planetNamed } from "../content/planet";
 import { TEST_WORDS } from "../content/test-games";
-import { PLACES } from "../content/tuning";
 import { dayOf, type Game } from "../sim/game";
 import { regionsHeld } from "../sim/hub";
 import { parseSave, SaveError, writeSave } from "../sim/save";
+import { forSaving } from "./edition";
+import { ALL_PLACES, named, type Place, type Slot, TEST_PLACE } from "./slots";
 
-/** One of the places the browser keeps a game in, counted from 1. */
-export type Place = number;
-export const ALL_PLACES: readonly Place[] = Array.from({ length: PLACES }, (_, i) => i + 1);
+export { ALL_PLACES, named, type Place, type Slot, TEST_PLACE } from "./slots";
 
-/**
- * Where the one test game is kept (D-080): apart from every place, so that trying something out
- * can't cost anybody a real game, and a real game is never saved over it.
- */
-export const TEST_PLACE = "test";
-/** Anywhere a game is kept: one of the places, or where the test game is. */
-export type Slot = Place | typeof TEST_PLACE;
-
-/**
- * The first place has the names from when there was only one, so nothing had to be moved, and a tab
- * still running that version of the page shares it properly: same game, same claim.
- */
-const named = (what: "save" | "owner", slot: Slot) =>
-  slot === TEST_PLACE
-    ? `sea-farer:test:${what}`
-    : slot === 1
-      ? `sea-farer:${what}`
-      : `sea-farer:${what}:${slot}`;
 /** The place that was played last. */
 const LAST = "sea-farer:last";
 
 /** What the title page says about a game. */
 export interface About {
+  /** What no two games on one planet have in common. It isn't for showing: `planet` is. */
   seed: string;
+  planet: string;
+  player?: string;
   day: number;
   regions: number;
   /** Held, other than home. */
@@ -66,18 +51,21 @@ function read(text: string | null, slot: Slot): Found {
     console.warn("a saved game won't open", error);
     return { is: "bad", why: error instanceof SaveError ? error.message : `It broke: ${error}.` };
   }
-  const about: About = {
-    seed: game.seed,
-    day: dayOf(game),
-    regions: regionsHeld(game),
-    islands: game.holdings.length,
-    hull: game.ship.kind,
-    called: game.called,
-    settled: game.hub.answer !== null,
-    played: playedIn(text),
-  };
-  return { is: "game", about };
+  return { is: "game", about: { ...aboutOf(game), played: playedIn(text) } };
 }
+
+/** The same for a game that is already open. */
+export const aboutOf = (game: Game): Omit<About, "played"> => ({
+  seed: game.seed,
+  planet: planetNamed(game.seed),
+  ...(game.player && { player: game.player }),
+  day: dayOf(game),
+  regions: regionsHeld(game),
+  islands: game.holdings.length,
+  hull: game.ship.kind,
+  called: game.called,
+  settled: game.hub.answer !== null,
+});
 
 /** What was found where, and in what. A save takes a while to read, and most of them never change. */
 const known = new Map<Slot, { text: string | null; found: Found }>();
@@ -146,6 +134,16 @@ export class Keeper {
     this.was = place === null ? null : localStorage.getItem(named("save", place));
   }
 
+  /** Read only the header here. Earlier v18 autosaves were all made in dev. */
+  get fromDev(): boolean {
+    if (!this.was) return false;
+    const header = this.was.slice(0, this.was.indexOf(',"game":'));
+    return (
+      header.includes('"edition":"dev"') ||
+      (header.includes('"version":18,') && !header.includes('"edition":'))
+    );
+  }
+
   /** Throws if the browser refuses, for example when storage is full or switched off. */
   keep(game: Game): Kept {
     const { place } = this;
@@ -162,7 +160,10 @@ export class Keeper {
       this.owner = claim(place);
     }
     if (localStorage.getItem(named("owner", place)) !== this.owner) return this.lost(place, game);
-    localStorage.setItem(named("save", place), writeSave(game, Date.now()));
+    localStorage.setItem(
+      named("save", place),
+      writeSave(forSaving(game), Date.now(), import.meta.env.DEV ? "dev" : "stable"),
+    );
     // The game to go on with is the last real one, whatever has been tried out since.
     if (place !== TEST_PLACE) remember(place);
     return "saved";
@@ -210,20 +211,26 @@ export const isFull = (error: unknown): boolean =>
   error instanceof DOMException && error.name === "QuotaExceededError";
 
 export function downloadSave(game: Game): void {
-  download(writeSave(game), fileName(game.seed, dayOf(game), game.testing));
+  download(writeSave(forSaving(game)), fileName(aboutOf(game), game.testing));
 }
 
 /** Give the player what is kept in a place, as it is. */
 export function downloadPlace(place: Place): void {
   const found = lookAt(place);
-  const name =
-    found.is === "game" ? fileName(found.about.seed, found.about.day) : `sea-farer-place-${place}`;
+  const name = found.is === "game" ? fileName(found.about) : `sea-farer-place-${place}`;
   download(textIn(place), name);
 }
 
-/** A test game's file says that it is one, as the game itself does. */
-const fileName = (seed: string, day: number, testing = false) =>
-  `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${seed.replace(/[^\w-]+/g, "-")}-day-${day}`;
+/** By planet and player, falling back to the ship, as nearly every game is on the same planet. A test game's says that it is one. */
+const fileName = (
+  { planet, player, called, day }: Pick<About, "planet" | "player" | "called" | "day">,
+  testing = false,
+): string => {
+  const names = [planet, player ?? called]
+    .map((name) => name.replace(/[^\p{L}\p{N}\p{M}_-]+/gu, "-"))
+    .join("-");
+  return `sea-farer-${testing ? TEST_WORDS.fileMark : ""}${names}-day-${day}`;
+};
 
 function download(text: string, name: string): void {
   const url = URL.createObjectURL(new Blob([text], { type: "application/json" }));

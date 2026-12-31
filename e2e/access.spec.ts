@@ -5,6 +5,7 @@ import { HELP, LESSON_CARD, LESSONS } from "../src/content/lessons";
 import { ACTIONS, SETTINGS } from "../src/content/settings-words";
 import { HUD, SITE } from "../src/content/text";
 import { newGame } from "../src/sim/game";
+import { hubGame } from "../test/helpers/hub";
 import { gameInPort } from "../test/helpers/ports";
 import { open } from "./open";
 import { goTo, SCREENS, type Screen } from "./screens";
@@ -57,36 +58,36 @@ test("a key is moved by keyboard alone, and is the new one everywhere from then 
   await expect(status(page)).toHaveText(HUD.anchored);
   await toSettings(page);
 
-  // The anchor goes on I, which did nothing.
+  // The anchor goes on Z, which did nothing.
   await tabTo(page, action(page, "sea", "KeyE"));
   await page.keyboard.press("Enter");
   await expect(said(page)).toHaveText(WORDS.asks(ACTIONS.sea.KeyE));
-  await page.keyboard.press("KeyI");
-  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "I"));
+  await page.keyboard.press("KeyZ");
+  await expect(said(page)).toHaveText(WORDS.moved(ACTIONS.sea.KeyE, "Z"));
   await expect(action(page, "sea", "KeyE")).toBeFocused();
-  // And then on W, which had something to do. That goes to I.
+  // And then on W, which had something to do. That goes to Z.
   await page.keyboard.press("Enter");
   await page.keyboard.press("KeyW");
-  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "I"));
-  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "I"));
+  await expect(said(page)).toHaveText(WORDS.swapped(ACTIONS.sea.KeyE, "W", ACTIONS.sea.KeyW, "Z"));
+  await expect(action(page, "sea", "KeyW")).toHaveAccessibleName(WORDS.move(ACTIONS.sea.KeyW, "Z"));
   await page.screenshot({ path: "shots/access-keys.png", animations: "disabled" });
 
   // The menu says so, and everything there is to press in it is in sight.
   await page.keyboard.press("Escape");
   const menu = dialog(page, HUD.menu);
-  await expect(menu.locator("dt", { hasText: "I / S" })).toBeVisible();
+  await expect(menu.locator("dt", { hasText: "Z / S" })).toBeVisible();
   for (const b of await menu.getByRole("button").all())
     await expect(b).toBeInViewport({ ratio: 1 });
   await page.screenshot({ path: "shots/access-menu.png", animations: "disabled" });
   await page.keyboard.press("Escape");
   await expect(menu).toBeHidden();
-  // E does nothing now, W weighs anchor and I sets sail.
+  // E does nothing now, W weighs anchor and Z sets sail.
   await page.keyboard.press("KeyE");
   await page.waitForTimeout(250);
   await expect(status(page)).toHaveText(HUD.anchored);
   await page.keyboard.press("KeyW");
   await expect(status(page)).not.toHaveText(HUD.anchored);
-  await page.keyboard.press("KeyI");
+  await page.keyboard.press("KeyZ");
   await expect(status(page)).toHaveText(new RegExp(`${HUD.sails[1]}|${HUD.slack}`));
 
   // A new visit remembers.
@@ -314,7 +315,7 @@ const outOfReach = (page: Page) =>
       const own = [...el.childNodes].some((n) => n.nodeType === 3 && n.textContent?.trim());
       if (el.closest("svg, .unseen, .file input, option") || !(own || el.matches("button")))
         continue;
-      if (!el.checkVisibility()) continue;
+      if (!el.checkVisibility({ visibilityProperty: true })) continue;
       const what = `${nameOf(el)} “${el.textContent?.trim().slice(0, 30)}”`;
       el.scrollIntoView({ block: "nearest", inline: "nearest" });
       const box = el.getBoundingClientRect();
@@ -361,7 +362,10 @@ const outOfReach = (page: Page) =>
 const unnamed = (page: Page) =>
   page.evaluate(() =>
     [...document.querySelectorAll<HTMLElement>("button, input, select, canvas, [tabindex='0']")]
-      .filter((el) => el.checkVisibility() && !el.closest("[aria-hidden='true']"))
+      .filter(
+        (el) =>
+          el.checkVisibility({ visibilityProperty: true }) && !el.closest("[aria-hidden='true']"),
+      )
       .filter((el) => {
         const labels = (el as HTMLInputElement).labels ?? [];
         const isControl = el.matches(
@@ -393,16 +397,55 @@ test("the title and the settings can be got to at twice the size", async ({ page
   expect(await outOfReach(page)).toEqual([]);
 });
 
+test("at twice the size a stack of notices can be dismissed by keyboard and mouse without scrolling", async ({
+  page,
+}) => {
+  await choose(page, { text: 200 });
+  // A cutter can't follow through the deep water round the middle, so its captain says so and turns back.
+  const game = hubGame(1);
+  for (const { ship } of [...game.captains, ...game.boats]) ship.kind = "cutter";
+  await open(page, game);
+  const notices = page.getByRole("group", { name: HUD.notices });
+  await expect(notices).toContainText("has turned for home");
+  await page.getByTestId("pause").click();
+  // Ask about the weather while the captain's message is still waiting.
+  await page.keyboard.press("KeyX");
+  const cards = notices.locator(".notice-tag");
+  const shown = notices.locator(".notice-tag:visible");
+  await expect(cards.nth(1)).toBeAttached();
+  const total = await cards.count();
+  const hidden = total - (await shown.count());
+  if (hidden > 0)
+    await expect(notices.locator(".notice-count")).toHaveText(HUD.waitingNotices(hidden));
+  expect(await outOfReach(page)).toEqual([]);
+  await expect(notices).toHaveCSS("overflow-y", "visible");
+  const close = notices.getByRole("button", { name: HUD.dismiss }).first();
+  await tabTo(page, close);
+  await expect(close).toBeInViewport({ ratio: 1 });
+  await close.hover();
+  await page.mouse.wheel(0, 200);
+  expect(await notices.evaluate((el) => el.scrollTop)).toBe(0);
+  await page.keyboard.press("Enter");
+  await expect(cards).toHaveCount(total - 1);
+  const next = shown.first().locator("label");
+  await expect(next).toBeInViewport({ ratio: 1 });
+  await next.click();
+  await expect(cards).toHaveCount(total - 2);
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
+  await expect(status(page)).toHaveText(HUD.anchored);
+});
+
 test("a card at sea too tall for its place scrolls by wheel and by keyboard", async ({ page }) => {
   await choose(page, { text: 200 });
   await goTo(page, SCREENS["sea-hub"]);
   const side = page.getByRole("group", { name: HUD.side });
   const go = button(page, /^Go down/);
   const at = () => side.evaluate((el) => el.scrollTop);
+  // The first notice takes room from the card, which moves down for it.
+  await expect(page.locator(".notices p")).not.toHaveCount(0);
   await expect(go).not.toBeInViewport({ ratio: 1 });
-  const box = await side.boundingBox();
-  if (!box) throw new Error("the side isn't there");
-  await page.mouse.move(box.x + box.width / 2, box.y + 40);
+  const { width = 0 } = (await side.boundingBox()) ?? {};
+  await side.hover({ position: { x: width / 2, y: 40 } });
   await page.mouse.wheel(0, 200);
   await expect.poll(at).toBeGreaterThan(100);
   await page.mouse.wheel(0, -500);
@@ -428,11 +471,11 @@ for (const text of [100, 200]) {
     await expect(epilogue.getByRole("heading").first()).toBeFocused();
     const last = epilogue.getByTestId("account").locator("dd").last();
     const at = () => epilogue.evaluate((el) => el.scrollTop);
-    let before = -1;
-    while ((await at()) !== before) {
-      before = await at();
+    const toGo = () => epilogue.evaluate((el) => el.scrollHeight - el.clientHeight - el.scrollTop);
+    while ((await toGo()) > 1) {
+      const before = await at();
       await page.keyboard.press("PageDown");
-      await page.waitForTimeout(250);
+      await expect.poll(async () => (await at()) > before || (await toGo()) <= 1).toBe(true);
     }
     await expect(last).toBeInViewport({ ratio: 1 });
     await tabTo(page, epilogue.locator(".choice"));

@@ -1,8 +1,9 @@
-import { FLASH, FOUGHT } from "../content/fight-words";
+import { FLASH, FOUGHT, type Works } from "../content/fight-words";
 import { WORKS_WORDS } from "../content/hub-words";
 import type { BattleNote, Side } from "../sim/state";
 import { isCompany, toldTogether } from "./company";
-import { type Scene, type SceneNote, sideOf } from "./replay";
+import { worksOf } from "./drives";
+import { type Scene, type SceneNote, type Shown, sideOf } from "./replay";
 import { listed } from "./words";
 
 export interface LogLine {
@@ -11,6 +12,9 @@ export interface LogLine {
   side: Side | null;
   text: string;
 }
+
+/** What one of the ships in it goes by. */
+const worksIn = (scene: Scene, who: number): Works => worksOf(scene.fighters[who] as Shown);
 
 const percent = (n: number) => Math.max(1, Math.round(n));
 
@@ -30,14 +34,15 @@ function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: 
       return you ? FOUGHT.drifted.you() : FOUGHT.drifted.them(who);
     case "fired": {
       const { hits, shots, lost, aim, by = "muskets" } = note;
+      const works = worksIn(scene, note.at);
       if (hits === 0)
         return you ? FOUGHT.missed.you(shots, by) : FOUGHT.missed.them(who, shots, by);
       if (aim === "rig" && lost === 0)
-        return you ? FOUGHT.bare.you(hits, shots, by) : FOUGHT.bare.them(who);
+        return you ? FOUGHT.bare[works].you(hits, shots, by) : FOUGHT.bare[works].them(who);
       if (aim === "rig")
         return you
-          ? FOUGHT.sails.you(hits, shots, percent(lost), by)
-          : FOUGHT.sails.them(who, hits, shots, percent(lost), by);
+          ? FOUGHT[works].you(hits, shots, percent(lost), by)
+          : FOUGHT[works].them(who, hits, shots, percent(lost), by);
       if (aim === "hull") {
         const { felled = 0 } = note;
         const worse = you
@@ -52,7 +57,7 @@ function sentence(scene: Scene, note: BattleNote, side: Side, who: string, run: 
       if (scene.fighters[note.who]?.look === "warden") return FOUGHT.braced.built(who);
       return you ? FOUGHT.braced.you() : FOUGHT.braced.them(who);
     case "mended": {
-      const words = FOUGHT.mended[note.part];
+      const words = FOUGHT.mended[note.part === "rig" ? worksIn(scene, note.who) : note.part];
       return you ? words.you(note.by) : words.them(who);
     }
     case "boarded":
@@ -125,14 +130,17 @@ export function happened(scene: Scene): LogLine | null {
 }
 
 /** A word or two to show over a ship as something happens to it. */
-export function flashOf(note: SceneNote | undefined): { over: number; text: string } | null {
+export function flashOf(
+  scene: Scene,
+  note: SceneNote | undefined,
+): { over: number; text: string } | null {
   switch (note?.what) {
     case "fired": {
       const { at: over, lost, hits, aim, felled = 0 } = note;
       if (hits === 0) return { over, text: FLASH.missed };
       if (lost === 0) return { over, text: FLASH.hit };
       if (aim === "crew") return { over, text: FLASH.hands(lost) };
-      const worse = FLASH[aim === "rig" ? "sails" : "hull"](percent(lost));
+      const worse = FLASH[aim === "rig" ? worksIn(scene, over) : "hull"](percent(lost));
       return { over, text: felled > 0 ? FLASH.both(worse, FLASH.hands(felled)) : worse };
     }
     case "braced":

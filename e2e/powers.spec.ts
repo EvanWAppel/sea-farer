@@ -39,6 +39,7 @@ const bigText = (page: Page) => page.addStyleTag({ content: ":root { font-size: 
 /** A planet a hundred days on, seen all over, with an empire of the player's on it. */
 function hundredDays(): Game {
   const game = settled("Trivet Major", 100);
+  for (const power of game.powers) agreed(game, power.id, {});
   for (const island of game.world.islands) island.seen = true;
   const home = landOf(game, game.home);
   const near = emptyIslands(game)
@@ -139,7 +140,7 @@ test("a gift, a pact and a war, by keyboard alone", async ({ page }) => {
   await page.keyboard.press("KeyO");
   const powers = screen(page);
   await expect(powers.getByTestId("power-bureau")).toBeFocused();
-  await expect(powers.getByTestId("paper")).toContainText("nobody has signed anything");
+  await expect(powers.getByTestId("paper")).toContainText("peace treaty");
   await powers.getByRole("button", { name: /^Give 100 coin/ }).press("Enter");
   await expect(powers.getByTestId("said")).toContainText(VOICES.bureau.thanks);
   await expect(powers.getByTestId("coin-left")).toContainText("900 coin");
@@ -165,6 +166,7 @@ test("a gift, a pact and a war, by keyboard alone", async ({ page }) => {
 
 test("the same by mouse, with a no on the way", async ({ page }) => {
   await open(page, neighbours());
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: POWER_WORDS.open, exact: true }).click();
   const powers = screen(page);
   await powers.getByTestId("power-unmoored").click();
@@ -173,7 +175,7 @@ test("the same by mouse, with a no on the way", async ({ page }) => {
   await expect(pact).toContainText("They would refuse.");
   await powers.getByRole("button", { name: /^Declare war/ }).click();
   await powers.getByRole("button", { name: DEALING.warKeep }).click();
-  await expect(powers.getByTestId("paper")).toContainText("nobody has signed anything");
+  await expect(powers.getByTestId("paper")).toContainText("peace treaty");
   await powers.getByRole("tab", { name: POWER_WORDS.pages.news }).click();
   await expect(powers).toContainText("Nothing has reached you");
   await powers.getByRole("button", { name: /Back to sea/ }).click();
@@ -256,8 +258,7 @@ test("an envoy answered at sea leaves the keyboard somewhere", async ({ page }) 
   await open(page, visited(1.5));
   await page.getByRole("button", { name: /^Refuse/ }).press("Enter");
   await expect(page.getByTestId("envoy")).toBeHidden();
-  const powers = page.getByRole("button", { name: POWER_WORDS.open, exact: true });
-  await expect(powers).toBeFocused();
+  await expect(page.getByRole("button", { name: "Menu", exact: true })).toBeFocused();
 });
 
 test("the second of two presses on an envoy isn't for what was under it", async ({ page }) => {
@@ -295,7 +296,7 @@ test("an envoy never covers the toolbar, whatever the size of the text", async (
       const box = (at: string) => document.querySelector(at)?.getBoundingClientRect();
       const envoy = box(".notices .envoy");
       return {
-        above: (envoy?.top ?? 0) - (box(".hud header")?.bottom ?? 0),
+        above: (envoy?.top ?? 0) - (box(".hud header nav")?.bottom ?? 0),
         below: innerHeight - (envoy?.bottom ?? 0),
       };
     });

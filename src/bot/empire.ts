@@ -8,14 +8,15 @@ import {
   type RecipeId,
 } from "../content/goods";
 import { BUILDINGS, CLAIM, OFFICE, REGION, STABILITY } from "../content/holdings";
-import { HULLS, type HullId } from "../content/hulls";
+import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { REALM } from "../content/powers";
 import { SITE_KINDS } from "../content/sites";
 import { CREW, DAY_SECONDS, HULL, WORK } from "../content/tuning";
 import { capacity, roomFor, weightOf } from "../sim/cargo";
+import { levelOf } from "../sim/experience";
 import type { Command, Game, GameEvent } from "../sim/game";
 import { dist, type Vec } from "../sim/geometry";
-import { domainOn, holdingOn, inReach } from "../sim/holdings";
+import { barTo, domainOn, holdingOn, inReach } from "../sim/holdings";
 import { hubIsland } from "../sim/hub";
 import { barToOffice, isTended, officeBill } from "../sim/offices";
 import { sailToward } from "../sim/pilot";
@@ -31,12 +32,14 @@ import { coastRadius, type Region, regionAt } from "../sim/world";
 import {
   anchorage,
   isBusy,
+  isLow,
   isReady,
   nearest,
   newBot,
   offCoast,
   safe,
   think,
+  toBurn,
   toGather,
   walkOn,
 } from "./bot";
@@ -49,6 +52,7 @@ import {
   type Ambition,
   bestPrice,
   bestRoute,
+  canPay,
   comfort,
   crewFood,
   crewKept,
@@ -75,8 +79,10 @@ import {
   spoilsIn,
   type Why,
 } from "./outlook";
+import { pickPerk } from "./perks";
 import { ashore, isForHome, nextRecipe } from "./quay";
 import { heed } from "./rim";
+import { shelter } from "./shelter";
 import { report, wage } from "./war";
 
 export const newLandlord = (want: Ambition): Landlord => ({
@@ -136,8 +142,10 @@ export function hear(game: Game, me: Landlord, events: readonly GameEvent[]): vo
   }
 }
 
-/** The orders for now. */
-export function rule(game: Game, me: Landlord): Command[] {
+/** The orders for now, as far as the weather lets it. */
+export const rule = (game: Game, me: Landlord): Command[] => shelter(game, reason(game, me));
+
+function reason(game: Game, me: Landlord): Command[] {
   if (game.tale) return [walkOn(game.tale.id)];
   if (me.armer.plan.length > 0) {
     if (!isFitted(game, "muskets")) return think(game, me.armer);
@@ -152,6 +160,8 @@ export function rule(game: Game, me: Landlord): Command[] {
     (campaign && !ship.anchored ? heed(game) : null) ??
     flee(game, armed);
   if (urgent) return urgent;
+  const perk = pickPerk(game);
+  if (perk) return [perk];
   const last = campaign ? settle(game) : null;
   if (last) return [last];
   if (me.want.campaign) wage(game, me);
@@ -167,6 +177,8 @@ export function rule(game: Game, me: Landlord): Command[] {
   if (prey) return prey;
   // What was near enough for the last ship may not be for this one.
   if (me.errand && me.errand.why !== "raid" && !safe(me.errand.at, game)) me.errand = null;
+  if (!ship.anchored && me.errand?.why !== "raid" && me.errand?.why !== "fuel")
+    me.errand = stoke(game, me) ?? me.errand;
   me.errand ??= choose(game, me);
   const { errand } = me;
   if (me.out?.errand !== errand) me.out = { errand, since: game.tick };
@@ -231,6 +243,7 @@ function workAt(game: Game, me: Landlord, site: Site, why: Why): Command[] | nul
   if (!game.work || moodOf(site) === 2) return null;
   const { good } = SITE_KINDS[site.kind];
   if (why === "food" && hold.provisions >= crewFood(game) + foodOwed(game)) return null;
+  if (why === "fuel" && hold[good] >= toBurn(game, good)) return null;
   if (why === "kit" && (rawWanted(game, me)[good] ?? 0) < 1) return null;
   if (weightOf(hold) > capacity(game) * 0.95) return null;
   return [];
@@ -290,6 +303,22 @@ function choose(game: Game, me: Landlord): Errand {
     if (isFresh(game, me, errand)) return errand;
   }
   return { ...toIsland(game, "look", game.home) };
+}
+
+/** Something to burn, before there is none: from home if there is any there, or else from where it is dug or cut. */
+function stoke(game: Game, me: Landlord): Errand | null {
+  if (!isLow(game)) return null;
+  const { coal, timber } = game.stores;
+  const ways = [
+    ...(coal + timber >= WORTH_LANDING ? [toIsland(game, "fuel", game.home)] : []),
+    ...sitesOf(game, ["coal", "timber"]).map((site) => toSite(game, "fuel", site)),
+  ].filter((errand) => isFresh(game, me, errand));
+  return (
+    nearest(
+      ways.map((errand) => ({ ...errand.at, errand })),
+      game.ship,
+    )?.errand ?? null
+  );
 }
 
 /** Home, for a better ship than this one, if there is one waiting. */
@@ -413,8 +442,11 @@ function eat(game: Game, me: Landlord): Errand | null {
 /** Whichever island needs a visit soonest, by way of somewhere with food if there isn't enough. */
 function keep(game: Game, me: Landlord): Errand | null {
   // Captains can only carry what there is at home.
-  if (game.stores.provisions < pantry(game) * LOW) {
-    if (spareFood(game) >= WORTH_LANDING) return toIsland(game, "food", game.home);
+  const wanted = pantry(game);
+  if (game.stores.provisions < wanted * LOW) {
+    // A single local skiff needs less than a full load. Gathering stops when the pantry is covered.
+    if (spareFood(game) >= Math.min(WORTH_LANDING, wanted - game.stores.provisions))
+      return toIsland(game, "food", game.home);
     // Without coin or anything to sell, earning some first gets more food than looking for it does.
     if (purseOf(game, me) < WORTH_SHOPPING && hungriest(game) > HUNGRY) return null;
     // Nor is there any sense in going from port to port with a hold that is full of something else.
@@ -538,6 +570,15 @@ function pursue(game: Game, me: Landlord): Errand | null {
     const hiring = hireAt(game);
     if (hiring) return hiring;
   }
+  // A local outpost can draw the shortfall from home without a voyage to fetch it.
+  // Campaigns provision several claims at once, so keep their combined checklist.
+  if (
+    !me.want.campaign &&
+    what === "claim" &&
+    project.how === "outpost" &&
+    !barTo(game, island, "outpost")
+  )
+    return packFor(game, me, project) ?? toIsland(game, "claim", island);
   // What has been landed there already counts, because the biggest buildings take two trips.
   const there = what === "build" ? holdingOn(game, island)?.stores : undefined;
   const lack = entries(project.needs).filter(([g, n]) => hold[g] + (there?.[g] ?? 0) < n);
@@ -658,6 +699,8 @@ function canBuyAt(game: Game, me: Landlord, port: number, list: Partial<Goods>):
 export function isPointless(game: Game, me: Landlord, project: Project): boolean {
   const holding = holdingOn(game, project.island);
   if (project.what === "fit") return isFitted(game, project.gear);
+  if (project.what === "ship" && me.want.trades)
+    return !isBigger({ kind: project.hull }, game.ship) || hullsOrdered(game).length > 0;
   if (project.what === "ship")
     return wantsShip(game) !== project.hull && (project.hull !== FLAGSHIP || hasSpare(game));
   if (!isFitted(game, "muskets")) return true;
@@ -721,9 +764,23 @@ function wantsShip(game: Game): HullId | null {
   return has.every((s) => isBigger({ kind }, s)) ? kind : null;
 }
 
+/**
+ * The next hull up from its own, for somebody who puts what a trade makes into the next ship: once it
+ * could pay for it, and home could build it. With a project in hand it would stop trading too soon.
+ */
+function nextHull(game: Game): HullId | null {
+  const { ship, laidUp } = game;
+  const kinds = [ship, ...laidUp.map((l) => l.ship)].map((s) => HULL_IDS.indexOf(s.kind));
+  const next = HULL_IDS[Math.max(...kinds) + 1];
+  if (!next || !HULLS[next].home) return null;
+  const { level, needs } = HULLS[next];
+  if (level > levelOf(game) || !canPay(game, needs)) return null;
+  return hullsOrdered(game).length > 0 ? null : next;
+}
+
 /** What it needs before another island: an office for each region, and in a campaign a ship to hold it with. */
 function nextStep(game: Game, { want }: Landlord): Project | null {
-  const hull = want.campaign ? wantsShip(game) : null;
+  const hull = want.campaign ? wantsShip(game) : want.trades ? nextHull(game) : null;
   if (hull) return { what: "ship", hull, island: game.home, needs: HULLS[hull].needs };
   if (!want.builds.includes("office")) return null;
   if (game.coin < (officeBill(game) + OFFICE.coin) * PAID) return null;

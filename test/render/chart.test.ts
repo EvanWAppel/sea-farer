@@ -3,17 +3,20 @@ import { settled } from "../../src/bot/powers";
 import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { onDisc } from "../../src/render/cells";
-import { drawChart, prepareChart } from "../../src/render/chart";
+import { drawChart, forgetPictures, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
-import { snapped } from "../../src/render/layer";
+import { Steady } from "../../src/render/layer";
+import { sameWaters } from "../../src/sim/depths";
 import { type Game, newGame } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
+import { clearTheSky } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
 import { bareGame, hold, islandsIn } from "../helpers/upkeep";
+import { addWeather } from "../helpers/weather";
 
 /** Everything drawn for one view of a game, in order. */
 function drawing(game: Game, zoom: number, open: number, point?: number[]): string[] {
@@ -57,6 +60,8 @@ describe("the chart", () => {
     const game = unseen();
     const known = structuredClone(game);
     known.world.islands = known.world.islands.filter((i) => i.seen);
+    // Where it is shallow is on the chart from the start, as the regions' names are.
+    sameWaters(game.world, known.world);
     known.world.sites = known.world.sites.filter((s) => s.known);
     expect(game.world.islands.length - known.world.islands.length).toBeGreaterThan(150);
     expect(drawing(game, ...view)).toEqual(drawing(known, ...view));
@@ -132,7 +137,7 @@ describe("the chart", () => {
     const { game, holding } = holder();
     const circles = (point?: number[]) =>
       drawing(game, 0.62, 0, point).filter((l) => l.startsWith("arc("));
-    const camera = snapped(viewFor(game.ship, 0.62, 0, 1280, 800), 1);
+    const { camera } = new Steady().aim(viewFor(game.ship, 0.62, 0, 1280, 800), 1);
     const at = toScreen(camera, islandById(game.world, holding.island));
     const rings = (point?: number[]) =>
       circles(point).filter((l) => l.startsWith(`arc(${at.x},${at.y},`)).length;
@@ -208,9 +213,17 @@ describe("the chart", () => {
     const log = drawing(game, 0.62, 1);
     const clip = log.findIndex((l) => l.startsWith("clip("));
     const strokes = (some: string[]) => some.filter((l) => l.startsWith("stroke("));
-    const lines = prepareChart(game.world).borders.length;
-    expect(lines).toBeGreaterThan(20);
-    expect(strokes(log.slice(0, clip))).toHaveLength(1 + lines);
+    const { borders, bands } = prepareChart(game.world);
+    expect(borders.length).toBeGreaterThan(20);
+    const first = strokes(log.slice(0, clip));
+    expect(log.slice(0, clip)).toContain("stroke()");
+    expect(first.filter((l) => /^stroke\(moveTo[^;]*;lineTo[^;]*\)$/.test(l))).toHaveLength(
+      borders.length,
+    );
+    // And every line where it gets deeper.
+    expect(bands.edges.length).toBeGreaterThan(20);
+    for (const { path } of bands.edges)
+      expect(first).toContain(`stroke(${(path as unknown as FakePath).ops.join(";")})`);
     // So they have to stop at the rim by themselves.
     const drawn = log.findIndex((l) => l.startsWith("stroke("));
     const spokes = log.slice(0, drawn).filter((l) => l.startsWith("lineTo("));
@@ -293,6 +306,57 @@ describe("the part of a line on the disc", () => {
   });
 });
 
+describe("the chart under sail", () => {
+  beforeAll(() => {
+    vi.stubGlobal("Path2D", FakePath);
+    vi.stubGlobal(
+      "OffscreenCanvas",
+      class {
+        #ctx = fakeCanvas().ctx;
+        getContext = () => this.#ctx;
+      },
+    );
+  });
+  afterAll(() => vi.unstubAllGlobals());
+
+  const SAILING = 20;
+  /** What is drawn in each frame while this ship sails slowly and then stops, and how far the canvas is to be moved. */
+  function underSail(at: { x: number; y: number }) {
+    const { game } = gameInPort("steady");
+    // What is drawn of the weather is all over the place.
+    clearTheSky(game);
+    const art = prepareChart(game.world);
+    return Array.from({ length: SAILING + 8 }, (_, frame) => {
+      const i = Math.min(frame, SAILING);
+      const ship = { ...game.ship, x: at.x + i * 0.13, y: at.y + i * 0.09 };
+      const camera = viewFor(ship, 0.62, 0, 1280, 801);
+      const { ctx, log } = fakeCanvas();
+      const off = drawChart(ctx, art, { camera, ship, wake: [], boats: [], game, dpr: 2 });
+      return { camera, log, off };
+    });
+  }
+
+  it("has the world where the camera wants it, under way or stopped, to a small part of a pixel", () => {
+    for (const { camera, log, off } of underSail({ x: 3000, y: 2000 })) {
+      const worlds = log.filter((l) => l.startsWith("setTransform(1.24,"));
+      expect(worlds.length).toBeGreaterThan(3);
+      for (const line of worlds) {
+        const [, , , , x = 0, y = 0] = line.match(/-?[\d.]+(e-?\d+)?/g)?.map(Number) ?? [];
+        expect(x + off.x * 2).toBeCloseTo(1280 - camera.x * 1.24, 6);
+        expect(y + off.y * 2).toBeCloseTo(801 - camera.y * 1.24, 6);
+      }
+    }
+  });
+
+  it("leaves the stars where they are while everything else is moved", () => {
+    for (const { log, off } of underSail({ x: DISC.radius - 99.7, y: 0.3 }).slice(0, SAILING)) {
+      const sky = log.slice(0, log.indexOf(`translate(${off.x},${off.y})`));
+      expect(sky).toContain(`translate(${-off.x},${-off.y})`);
+      expect(sky.filter((l) => l.startsWith("fillRect("))).toHaveLength(161);
+    }
+  });
+});
+
 describe("the pictures the chart keeps of what stands still", () => {
   beforeAll(() => {
     vi.stubGlobal("Path2D", FakePath);
@@ -319,8 +383,7 @@ describe("the pictures the chart keeps of what stands still", () => {
       drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
       return log.filter((l) => l.startsWith("drawImage(")).length;
     };
-    pictures();
-    pictures();
+    for (let i = 0; i < 5; i++) pictures();
     const before = pictures();
     change(game);
     return [before, pictures()];
@@ -349,4 +412,27 @@ describe("the pictures the chart keeps of what stands still", () => {
   ])("have the names painted again when %s", (_, change) => {
     expect(kept(change)).toEqual([4, 3]);
   });
+
+  it.each([0, 1])(
+    "are all forgotten with the boats' and the weather's when the canvas loses them (open %d)",
+    (open) => {
+      const game = settled("pictures", 40);
+      clearTheSky(game);
+      addWeather(game, { strength: 1, reach: 400 });
+      const art = prepareChart(game.world);
+      const { ctx, log } = fakeCanvas();
+      const pictures = () => {
+        log.length = 0;
+        const camera = viewFor(game.ship, 0.62, open, 1280, 800);
+        drawChart(ctx, art, { camera, ship: game.ship, wake: [], boats: [], game, dpr: 1 });
+        return log.filter((l) => l.startsWith("drawImage(")).length;
+      };
+      expect(pictures()).toBe(0);
+      for (let i = 0; i < 6; i++) pictures();
+      // One of the ship, at least one of the storm, and the chart's own.
+      expect(pictures()).toBeGreaterThanOrEqual(open ? 6 : 4);
+      forgetPictures(ctx, art);
+      expect(pictures()).toBe(0);
+    },
+  );
 });

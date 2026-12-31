@@ -8,6 +8,7 @@ import { ASHORE, EMPIRE, STAGE_WORDS, WORST } from "../../content/empire-words";
 import { CREW_WORDS } from "../../content/fleet-words";
 import type { Category } from "../../content/levels";
 import { PORT } from "../../content/text";
+import { hamlet } from "../../render/hamlets";
 import { mostHands } from "../../sim/fittings";
 import type { Game } from "../../sim/game";
 import { spareHands } from "../../sim/people";
@@ -62,11 +63,17 @@ export function Ashore({ session, order, onLeave }: Props) {
   return (
     <Shore
       game={game}
+      island={island}
       name={officialName(game, island)}
       crew={crewCallsIt(game, island)}
       picture={
         <Picture
-          place={{ of: "held", island: islandById(game.world, island), holding }}
+          place={{
+            of: "held",
+            island: islandById(game.world, island),
+            holding,
+            village: hamlet(game, islandById(game.world, island)),
+          }}
           label={holdingInWords(game, holding)}
         />
       }

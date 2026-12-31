@@ -5,6 +5,7 @@ import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
 import { standsFor, zoomKey } from "../app/keys";
+import { choicesWaiting } from "../app/levels";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
 import { settings } from "../app/settings";
@@ -14,11 +15,11 @@ import { levelUp } from "../app/testing";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { EDGE_CARD } from "../content/edge-words";
 import { ISLAND_CARD, ISLAND_NEWS } from "../content/empire-words";
+import { planetNamed } from "../content/planet";
 import type { SeaKey } from "../content/settings-words";
 import { NOTICE, REFUSED } from "../content/text";
 import { VIEW } from "../content/view";
 import {
-  isClose,
   isWhole,
   namesRegions,
   newView,
@@ -27,7 +28,6 @@ import {
   toShip,
   type View,
   zoomBy,
-  zoomOf,
 } from "../render/view";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
@@ -38,6 +38,7 @@ import { useSettle } from "./settle";
 import { Tale } from "./Tale";
 import "./captains/captains.css";
 import { Chart } from "./Chart";
+import { ChartPort } from "./ChartPort";
 import "./dealing.css";
 import { Claim } from "./empire/Claim";
 import { Empire } from "./empire/Empire";
@@ -55,7 +56,10 @@ import { Meeting } from "./Meeting";
 import { Menu } from "./Menu";
 import { Port } from "./port/Port";
 import { Powers } from "./powers/Powers";
+import { SeaControls } from "./SeaControls";
 import "./powers/powers.css";
+import { PlayerRecord } from "./record/Record";
+import "./record/record.css";
 import { Settings } from "./settings/Settings";
 import { useSound } from "./useSound";
 
@@ -64,11 +68,13 @@ type Screen =
   | "menu"
   | "settings"
   | "help"
+  | "chart-port"
   | "port"
   | "claim"
   | "empire"
   | "powers"
   | "captains"
+  | "record"
   | "below"
   | "epilogue"
   | null;
@@ -78,11 +84,13 @@ const CLOSES = {
   menu: null,
   settings: null,
   help: null,
+  "chart-port": null,
   port: "KeyF",
   claim: "KeyC",
   empire: "KeyT",
   powers: "KeyO",
   captains: "KeyK",
+  record: "KeyI",
   below: "KeyU",
   epilogue: "KeyU",
 } as const;
@@ -119,6 +127,14 @@ export function Sea({ game, keeper, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
   const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
+  const [inspected, inspect] = useState(game.home);
+  const [selection, select] = useState<{
+    id: number | null;
+    outside?: boolean;
+    folded?: boolean;
+  } | null>(null);
+  const selected = selection?.id;
+  const onSelect = (id: number | null) => select({ id });
   const [screen, setScreen] = useState<Screen>(null);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
@@ -235,7 +251,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     s.hud += ms;
     s.save += ms;
     // A fight that begins by itself doesn't wait its turn.
-    if (s.hud > HUD_MS || session.scene) {
+    if ((screen !== "captains" && s.hud > HUD_MS) || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
@@ -271,10 +287,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
       Digit3: () => session.setSpeed(4),
       KeyG: () => session.toggleWork(),
       KeyP: () => session.order({ type: "patch" }),
+      KeyX: () => {
+        session.waitOut();
+        // The reply changes the stack of notices even when the clock is paused.
+        refresh(undefined);
+      },
       KeyF: () => {
         if (canLand(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
       },
+      KeyQ: () => order({ type: "stow" }),
       KeyH: () => {
         const boat = boatToHail(session.game);
         if (boat) order({ type: "hail", boat: boat.id });
@@ -301,6 +323,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         if (knowsCaptains(session.game)) showCaptain(null);
         else session.reply(CAPTAIN_WORDS.notYet);
       },
+      KeyI: () => show("record"),
       KeyY: () => answer(true),
       KeyN: () => answer(false),
       KeyV: () => {
@@ -322,6 +345,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     const down = (e: KeyboardEvent) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
+      if (code !== "KeyX") session.stopWaiting();
       if (teaching.current.take(meant(e)) || (screen === null && ownKeys.current?.(meant(e)))) {
         e.preventDefault();
         return;
@@ -393,6 +417,10 @@ export function Sea({ game, keeper, onLeave }: Props) {
   return (
     <div
       class="sea"
+      onPointerDownCapture={(e) => {
+        // Anything at all ends the wait. Its own button does by itself, and this would start it again.
+        if (!(e.target as Element).closest("[data-wait]")) session.stopWaiting();
+      }}
       onClickCapture={(e) => {
         // A mouse click leaves focus on the button, where the next Space would press it again.
         // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
@@ -417,23 +445,30 @@ export function Sea({ game, keeper, onLeave }: Props) {
         </Keys.Provider>
       ) : (
         <>
-          <Chart session={session} view={view} onFrame={onFrame} />
+          <Chart
+            coveredByOrders={screen === "captains"}
+            session={session}
+            view={view}
+            onFrame={onFrame}
+            focus={selection}
+            setFocus={select}
+            onPort={(id) => {
+              inspect(id);
+              show("chart-port");
+            }}
+          />
           <Hud
+            selected={selected}
+            onSelect={onSelect}
             session={session}
             settling={settling}
             chartOpen={isWhole(view.current)}
             legend={namesRegions(view.current)}
-            zoomed={{
-              in: zoomOf(view.current) >= VIEW.zoom.max,
-              out: isWhole(view.current),
-              close: isClose(view.current),
-            }}
             onChart={toggleChart}
-            onZoom={zoom}
-            onShip={backToShip}
             onMenu={() => show("menu")}
             onPort={() => show("port")}
             onClaim={() => show("claim")}
+            onRecord={() => show("record")}
             onEmpire={() => show("empire")}
             onPowers={() => show("powers")}
             onCaptains={() => showCaptain(null)}
@@ -441,7 +476,6 @@ export function Sea({ game, keeper, onLeave }: Props) {
             onShow={pointOut}
             onOrder={order}
             lesson={lessons.card}
-            onSpeed={(speed) => session.setSpeed(speed)}
             refresh={() => refresh(undefined)}
           />
           {meeting && (
@@ -473,7 +507,12 @@ export function Sea({ game, keeper, onLeave }: Props) {
           {levelled && screen === null && (
             <LevelCard
               levelled={levelled}
+              waiting={choicesWaiting(game)}
               keys={ownKeys}
+              onRecord={() => {
+                session.closeLevel();
+                show("record");
+              }}
               onClose={() => {
                 // The second half of a double click would land on whatever is behind it.
                 settling.settle();
@@ -504,6 +543,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
             />
           )}
           {screen === "below" && <Below game={game} order={order} onClose={() => show(null)} />}
+          {screen === "chart-port" && (
+            <ChartPort
+              game={game}
+              island={inspected}
+              selected={selected}
+              onSelect={onSelect}
+              order={order}
+              show={show}
+            />
+          )}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
             <Claim session={session} order={order} onClose={() => show(null)} />
@@ -513,6 +562,9 @@ export function Sea({ game, keeper, onLeave }: Props) {
           )}
           {screen === "powers" && (
             <Powers session={session} order={order} onClose={() => show(null)} />
+          )}
+          {screen === "record" && (
+            <PlayerRecord session={session} order={order} onClose={() => show(null)} />
           )}
           {screen === "captains" && (
             <Captains session={session} at={asked} order={order} onClose={() => show(null)} />
@@ -528,7 +580,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}
       {screen === "menu" && (
         <Menu
-          name={game.seed}
+          name={planetNamed(game.seed)}
           place={keeper.place}
           levelUp={levelUp(game)}
           onLevelUp={() => order({ type: "test-level" })}
@@ -543,7 +595,28 @@ export function Sea({ game, keeper, onLeave }: Props) {
           onLeave={() => {
             if (problem || save()) onLeave();
           }}
-        />
+        >
+          {!fighting && !meeting && !card && !page && !levelled && (
+            <SeaControls
+              session={session}
+              view={view.current}
+              onChart={() => {
+                toggleChart();
+                show(null);
+              }}
+              onZoom={zoom}
+              onShip={backToShip}
+              onClock={(speed) => {
+                if (speed === null) session.togglePause();
+                else session.setSpeed(speed);
+                show(null);
+              }}
+              onEmpire={() => show("empire")}
+              onPowers={() => show("powers")}
+              onCaptains={() => showCaptain(null)}
+            />
+          )}
+        </Menu>
       )}
     </div>
   );

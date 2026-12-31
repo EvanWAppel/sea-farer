@@ -417,3 +417,403 @@ The wardens are matched to the ships you bring, counting each as at least three 
 **Chose:** in a test game coin and home's stores are kept at 100,000 coin and 999 of each good at least, anything that asks a price in goods takes none, and the player's crew doesn't eat. Goods the player moves, sells or loses are real, coin prices are charged, and time, the queue's room, benches, level gates, hold room, fights, wear and the rim all go by the rules. Its menu has a button that goes up one level a press. There is one test game, kept under its own keys, never in one of the five places; its file is a record and opens nowhere. A red "Test game" tab hangs from the top edge over every screen.
 **Rejected:** waiving levels, which leaves nothing of the workshop's gates to try; a label in the HUD, which a fight and an open page hide; a band across the top in test games, which gives room for bigger words but makes a test game's layout differ from the real one's; opening a test game's file, which is one more door between the two kinds of game.
 **Why:** D-080 says "everything else goes by the rules", and the point is to try the real game quickly. Cost: the tab is small at the usual size of text, because no deeper strip is clear on every screen; and a save file edited by hand can still be opened as a real game, which nothing short of signing it would stop.
+
+## D-090 · 2026-12-28 · Hills are worked out, not saved *(drafted, awaiting Evan's confirmation)*
+**Chose:** each island's height comes from its number, its coast and its region's theme, by the same sum every time, in feet, with 20 to a contour. It is worked out the first time an island is near enough to show. The whole disc draws no contours. Hachures and the summit's number give way to known sites and settlements; contours give way only to sites. Small landmark islands and the named continents get no number.
+**Rejected:** saving a height map with the planet, which would grow every save and need a new version for a drawing; working out every island as the game opens, which took a third of a second or more.
+**Why:** nothing in the rules asks how high a hill is, so it can be a drawing. If something ever does, the same function answers. Cost: the first sight of a continent draws one slow frame.
+
+## D-091 · 2026-12-28 · The paper is drawn once, and goes away for contrast *(drafted, awaiting Evan's confirmation)*
+**Chose:** burnt edges and stains made in code as SVG when the game opens, then used by the stylesheet like any picture. A card's stains come from its name, so it always looks the same. The darkest stain behind words is lighter than the old card colour, and the burn stays where words never go. "Stronger patterns", or a computer set to more contrast, brings back the old plain cards. Cards at sea are now solid, where they were 93%.
+**Rejected:** painting it pixel by pixel, which took about 230 ms at the start; image files, which are more to load and can't follow the palette; a filter over each card, which costs time on every frame.
+**Why:** it is the look Evan asked for, and no word is harder to read for it. Cost: cards are 6 px bigger each way, and a new card has to ask for its paper by name.
+
+## D-092 · 2026-12-28 · Boats are drawn from their state, by one drawing *(drafted, awaiting Evan's confirmation)*
+**Chose:** one drawing for the chart and the battle map, made from the ship as she is: hull, sails to the wind, holes, cargo, guns and what drives her. Far out it falls back to an outline. Whose she is still shows by hull and sail colour. The leviathan is an animal with a deck on its back. Smoke goes by the game's clock, and stops when motion is off.
+**Rejected:** pictures drawn once for each hull, which can't show a hole or a full hold; more detail on the battle map, where it was noise at that size.
+**Why:** what Evan asked for is a ship that looks like what has happened to her. Cost: more drawing close in, still to be measured on a quiet machine (T-L04).
+
+## D-093 · 2026-12-28 · The sea is moved by part of a pixel *(drafted, awaiting Evan's confirmation; amends D-053)*
+**Chose:** draw everything by whole pixels as before, then move the finished picture by the part of a pixel that is left. When the ship stops, one sharp frame is painted right where it is.
+**Rejected:** drawing the kept pictures at parts of a pixel, which cost about 4 ms a layer and still had the names stepping; leaving it, which is the judder Evan saw.
+**Why:** at low speed the sea stood still for four frames and then jumped. Now every step is the same to within a twentieth of a pixel. Cost: thin lines are a little soft while she moves.
+
+## D-094 · 2026-12-29 · Storms are made at the rim, and an anchor is safe *(drafted, awaiting Evan's confirmation)*
+**Chose:** weather is made mostly near the rim, drifts in on the planet's own wind and wears out, from a generator of its own in the save. A storm is told about 25 seconds ahead, and at anchor it does nothing. Under way it rips sails, less with them taken in and half as much with storm canvas; only the worst hurts a hull, and never below 25 points. Engines are slowed, and solar stops. The wait at anchor runs the clock at 16 times, for storms only, and isn't saved.
+**Rejected:** damage at anchor, which would leave nothing to do but be lucky; a storm that can sink a ship outright; weather that follows the wind the player has changed with the bellows, which would let them park a storm on somebody.
+**Why:** a storm should be a decision: anchor and wait, go round, or push on and pay. Measured at a point: one every other day in the middle and at the rim, one in three days near home and mostly weak. Cost: a ship left to it at 25 points of hull leaks, and the leak can still sink it; the game stops the fast clock and says so.
+
+## D-095 · 2026-12-29 · All the weather shows on the world view *(drafted, awaiting Evan's confirmation)*
+**Chose:** the world view shows every storm and cloud on the planet, over water nobody has charted too. A storm's strength is told by its hatching, rain and feathers, never by colour alone. Lightning is one small bolt, never a flash of the screen, and rain falls at the same pace whatever speed the game goes at.
+**Rejected:** showing weather only over charted water, since the chart knows which islands have been seen but not which sea has; a whirl that turns, which cost about 2 ms a frame.
+**Why:** a storm that can be seen coming can be planned round. Cost: a storm over the whole screen added about 2 ms a frame on a busy machine, and has yet to be timed on a quiet one (T-L04).
+
+## D-096 · 2026-12-29 · Depth is worked out from the land, and home is a cluster a skiff can't leave *(drafted, awaiting Evan's confirmation)*
+**Chose:** the sea has three bands, shallow, deep and ocean, worked out from the islands rather than saved. Each region's islands sit in one cluster with shallows between them. A skiff and a cutter belong in the shallows, a sloop and a brig in deep water too, a frigate and a leviathan anywhere. Out of its depth a hull is slowed to a half, or a third in the ocean, and wears; one that dashes 1,200 across deep water arrives with about half its hull, and one that tries for the next cluster but one sinks. Captains, convoys and other boats keep to water they can sail. Changing into a hull that can't get home is allowed, and said first. Whether a planet has depths is saved with it, and a game begun before there were any keeps the sea it had. People name places the ship can reach first, and say which hull it takes to get to any other.
+**Rejected:** deep water in old games, where a ship already far from home could be stranded; saving the depths, which would go stale if the land changed; a wall that a small ship can't cross at all, which would take away the dash.
+**Why:** a bigger hull should open the planet up. A bot now climbs from skiff to sloop in about 1.4 hours, against 2 before, with nothing sunk. Costs: new planets are laid out differently from old ones of the same name, a skiff meets fewer fights, and a skiff can no longer reach the rim. A dash that gets across may have no way back but losing the ship, which puts the player home.
+
+## D-097 · 2026-12-29 · Engines ignore the wind and pay for it in fuel, or in daylight *(drafted, awaiting Evan's confirmation)*
+**Chose:** steam runs at about two thirds of a hull's best speed whatever the wind, and burns coal, or timber at half the distance. Solar is a little slower, burns nothing, and has about five hours of battery after dark; it stops dead in a storm. Diesel is faster, wants oil and level 5; nuclear burns nothing, wants level 8 and a part from a relic or the machine. Refits go on the workshop's queue. Out of fuel, the crew rows. In a fight an engine pays the same two moves for every hex, whatever the wind. Any harbour can change one of the three starting drives for another; diesel and nuclear need a shipyard, and every new hull comes under sail. A refit is for the ship it was ordered for, and waits for that ship. A steam skiff starts with 4 coal, so that all three starts reach a first weapon and a cutter within about a sixth of each other.
+**Rejected:** headwinds that slow an engine, which would give up the one thing it is for; slowing steam to match the others, which made it slower than solar before the times met; fuel for captains' and other boats, which the player could neither see nor help.
+**Why:** each start should have a bad day that the others don't: sail in a headwind, steam far from fuel, solar at night and in storms. Measured on the one planet, ten games each: steam and solar are about a quarter faster to a first weapon, some four minutes, and within 7% by the cutter. Cost: in a fight between equals an engine beats sail about three times in five.
+
+## D-098 · 2026-12-29 · A level gives room and a small choice; a crew's standing goes down with its ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** each level from the second offers one of two small perks, for good, in force aboard whatever the player sails; it also raises how many captains can be hired (2 at the start, 8 at level 9) and how many islands sit comfortably (6 at first, and 2 more a level), past which the islands grow restless. Each ship's crew has a standing of its own, earned by distance, fights and storms, thinned when hands are lost, and gone if the ship is. The record is on I. A fight that is won never leaves a crew knowing less; one that is lost or run from does, and a drop is told in the log. Moving into a beaten ship starts the crew again as green, and the page says so first.
+**Rejected:** a tree of perks, which asks for a plan before the player knows the game; perks for captains' ships, which would double each choice; a flat ban on more islands, where a cost says the same and leaves the choice; one standing for the whole fleet, which nothing could put at risk.
+**Why:** a level should be wanted, and a seasoned ship should be hated to lose. Cost: pirates come out stronger for a better crew, so part of what is gained is met. Levels run far ahead of money for a player who claims islands, and up to three hours behind it for a trader who wants the largest hull. A table that mends the second is measured and waits for Evan's word on the pace (T-W09).
+
+## D-099 · 2026-12-29 · The chart shows every shelf from the start *(drafted, awaiting Evan's confirmation)*
+**Chose:** the deep and the ocean are each drawn darker, on both views, with a line where the bottom falls away: strokes on the deep side, sand on the shallow side. An edge the ship can't cross is heavy and says so in words, until it has a hull that can. All of it shows from the first day, charted or not, though never what is on it.
+**Rejected:** hiding a shelf until its region is found, which leaves a new player with a warning and no reason; colour alone, which some players can't tell apart; the exact line of the rule, which is jagged, so the drawn one can be up to 50 units off.
+**Why:** a limit the player can see is a goal, and one they can't is a trap. Cost: the world view gives away roughly where the islands are, and zooming out to it takes about half as long again to draw.
+
+## D-100 · 2026-12-29 · The planet is Brim Adjacent Again *(chosen by Claude at Evan's word; Evan's to change)*
+**Chose:** of 512 names tried, 156 passed every limit and six were measured by bot. This one has all seven kinds of site around home, coal included, two free ports and a wreck in sight of a coast; the nearest power is 8,000 off; and a sloop can reach a continent. Home's cluster has no landmark, which leaves room for a story.
+**Rejected:** Gasket Secundus Proper, a close second with wider gaps and the best campaign, because the Bureau is next door and three islands at home are called Nearer; Plughole Minor Pending, the funniest name, because coal is 5,500 away; Colander Proper Again, whose one wreck at home a player could miss, and without it there is no first weapon.
+**Why:** the first hour is what every player sees. Evan has said he isn't attached to any planet yet, so the name that is shown is one line, apart from the map. Cost: three words are a mouthful, and no bot reached the hub on any of the six in 80 days.
+
+## D-101 · 2026-12-29 · The planet is kept as data, and only luck differs *(drafted, awaiting Evan's confirmation)*
+**Chose:** land, names, places to work, ports, landmarks, hazards, winds, home and where the powers start are the same in every game. Weather, traffic, news, prices, fights, events, the powers' tempers and ships' names go by a luck of its own that each game is given. A save holds a mark for the planet and that luck. Saved games are told apart by the ship's name, since the planet's is always the same. A story place is a line in a list, by the name of an island or a point at sea, and shows in new games only.
+**Rejected:** making the planet from its name each time, which would change it whenever the generator does; winds by luck, which would make the way home a different lesson each time; keeping the name box for those who want another planet.
+**Why:** a planet everybody shares can be talked about, and can hold a story. Cost: 42 kB more to download, and renaming the planet renames it in games already begun.
+
+## D-102 · 2026-12-29 · Notices stop above the ship *(drafted, awaiting Evan's confirmation)*
+**Chose:** the stack of notices ends above the middle of the screen, whatever its size, and scrolls past that. The urgent ones come first, then the newest. A storm that is on both the sails and the hull says so once.
+**Rejected:** fewer notices, which would lose a fact; a stack at the side, where the cards are; letting it cover the ship, which it did for 18 seconds in the worst storms, with a coast ahead.
+**Why:** a warning that hides the thing it warns of is no warning. Cost: on a small screen the end of an envoy's card is below the fold, though its keys still work.
+
+## D-103 · 2026-12-30 · Pick a drive at home *(Evan's rule, balance drafted for play)*
+
+Amends D-072 and D-097. Start afloat at home. The first sail, steam or solar fitting is free.
+Steam comes with four coal. A second skiff costs 60, 120 or 150 coin respectively and waits
+for you to change ships. This gives an immediate purchase alongside the slower material
+refits and hull orders. Existing saves keep their drive and stock. Only new voyages get the
+extra seam, so existing site numbers and work in progress stay intact.
+
+Steam has eight fuel places shared between coal and timber. Fuel already aboard keeps its
+place. The rest uses ordinary cargo space by weight. Keep a count of reserved timber so a
+later delivery of lighter coal can't turn an earlier timber load into excess cargo.
+
+## D-104 · 2026-12-30 · Making way near land *(Evan's rule)*
+
+Within landing range, cap speed at the helm's existing half setting (55%). Keep the helm
+order so it resumes offshore. The pilot still needs enough way to turn upwind. At sea
+refuse a full-ahead hail until level 3, giving the player a reason to learn the throttle.
+
+## D-105 · 2026-12-30 · Collection rounds *(drafted for play)*
+
+A shelf holds 90 units at home and 30 on a holding, or 90 with a storehouse. Each additional
+warehouse costs 80 coin and adds 60 per good. Test games have room for their extra starting
+stock. Preserve overfull old shelves and block deposits until there is space. Show the fullest
+shelf on the chart because an average can hide a stopped collector.
+
+A collector costs 40 coin per known shore site. It moves up to four units a day from the site
+into local stores. It shares the site's stock and recovery with hand gathering. A captain's
+supply run can name goods instead of guessing shortages. Start with one good each way, with
+the return optional. Add a place on each leg at levels 4 and 7. Split space among selected
+goods, then fill spare room in the order given. This keeps crew, travel time and losses in
+the existing simulation.
+
+## D-106 · 2026-12-30 · Fresh wrecks *(drafted for play)*
+
+Storm damage can sink an exposed NPC ship. Keep the protection for the player's own ships
+and captains. Mark the loss with a circled cross for two days or until the three units of
+salvage are gone. Keep up to 200 recent losses separately so they can expire without
+renumbering permanent wreck sites.
+
+## D-107 · 2026-12-30 · A farm on a coal island *(Evan's rule, balance drafted for play)*
+
+A site collector costs 40 coin and can draw four units a day from its site. A farm,
+woodlot, flax field, prospector's shaft or charcoal kiln costs 60 coin and supplies one
+unit a day independently. Allow one of each per island in the home region, even beside
+a matching natural site. Both use the same shelf and forgo production when it fills.
+
+This makes an outpost more self-sufficient while giving a naturally well-supplied island
+a reason to trade. Keeping oil, glow, salvage and manufactured goods out of this list
+preserves the trips and recipes that provide them. Save version 16 accepts the existing
+site orders unchanged and also records facilities that name a good.
+
+## D-108 · 2026-12-30 · The Reasonable Sea on paper *(drafted for play)*
+
+Keep the engraved sea beast and compass in open water within the home region. Let them
+move to a new gap when discoveries need the space. A fixed plate would be cheaper, but
+could cover a site or give an unseen island away. Leave small ornament off the world view.
+Use the same village drawing ashore and on the chart so purchases are visible immediately.
+On the chart, place it uphill of the flag to keep the landing prompt clear. The curls above
+chimneys and the windmill sails follow game time and stand still with reduced motion.
+
+## D-109 · 2026-12-30 · Orders at home *(Evan's rules, local hire drafted for play)*
+
+Offer one active local hire from the first claim. **Assign route** quotes the existing sign-on
+price, crew shortfall and wage before hiring. The home captain has the loyal habit for now
+and counts toward the existing limit. This brings shipping forward while preserving the
+incentive to visit other harbours to expand a fleet.
+
+Separate an island's desired stock from the number to drop on every visit. Each repeating
+call names one delivery and optionally one pickup. Load in call order within hold limits,
+reserve provisions for sailing and keep pickups for the loading port. This can favour early
+calls on an undersupplied run. The automatic run remains available.
+
+A workshop order interrupts one loop. Recheck the shortfall at both ends and spend only
+local stock to start the normal construction timer. Spare materials come back. Starting work
+ends the order and frees the ship for the loop, or it waits back at home. The example cost
+is eight planks and four metal, taken from the workshop recipe.
+
+## D-110 · 2026-12-30 · Steering ships on the chart *(Evan's rules, arrival distance drafted)*
+
+In home waters a single click orders half ahead and a double-click orders full ahead.
+Select a ship first so panning and ordinary clicks stay harmless. Keep the inshore speed
+limit. Use the sailing pilot and approach clicked land from the water. Try a 42-unit arrival
+radius. Direct orders suspend the captain's voyage clock until explicit resumption. This
+keeps the captain from delivering cargo while the player sails the ship elsewhere. Save 17
+records the diversion, calls, pickups and interrupted loop. Older saves start without these.
+
+## D-111 · 2026-12-30 · Local shores and the chart *(drafted for play)*
+
+Use the existing Calm stage for safe harvesting on claimed shores. As at home, remove both
+danger and the chance of rare finds there. Elsewhere in the Reasonable Sea, ordinary sites
+take 24 normal loads to reach their limit and rich sites retain 40. After the warning and
+grace load, try a 10% strike chance per risky load, certain at the limit. Keep the outer
+regions unchanged. Leave the sea serpent and compass clear of the new left-hand instruments
+where possible. Narrow layouts keep their split so text remains usable.
+
+## D-112 · 2026-12-30 · Two local games *(Evan's choice)*
+
+Dev on localhost:5173 reloads the working tree. Local production on localhost:4173 serves
+a pinned copy from .play/published, independent of ordinary builds and tests. First pin the
+last pre-fleet game with save version 16. Only an explicit local promotion switches the
+entry page. Keeping assets from earlier promotions takes disk space but protects open games.
+Browser saves are separate by origin. Export a file to move from the older build to dev.
+
+## D-113 · 2026-12-30 · Working a site from the chart *(draft)*
+
+Show a ship's live itinerary on selection. Leave route editing in port to keep the chart
+small. A resource click diverts that ship and suspends its loop like any other map order.
+Evan chose a persistent warning and a stop button over automatic recall. An empty site,
+a closure or a full hold pauses gathering until the problem clears. The ship stays put.
+Save version 18 keeps the targeted site and progress. Version 17 courses stay ordinary
+waypoints. The fleet build is the current local stable game.
+
+## D-114 · 2026-12-30 · One local game library *(Evan's choice, implementation drafted)*
+
+Supersedes the separate saves in D-112. Evan chose shared progress with a warning before
+stable saves over dev progress. Keep games in the browser. Both pages run under port 4173
+so they share the existing slot ownership check. Dev still loads live code from 5173.
+Shared dev play requires the stable server. Stable remains independent of dev. The dev
+entry copies old saves to free places, leaving originals in place for recovery.
+
+The fleet pin can read version 18. Keep dev harvest orders attached to their original
+course when saving, but park those ships during stable play. Cancelling or replacing a
+course also drops the suspended order. Show the release and build label together so
+players can check which controls are available even when the version is the same.
+
+## D-115 · 2026-12-30 · Island commands and trade *(Evan's choices, tuning drafted)*
+
+Keep the anchoring and garrison rules. Draw outstanding supplies from home so a short
+hold does not mean a second trip. Each island sends a crew and skiff once. Count claims
+already held in old games as granted to avoid a surprise fleet and wage bill. Keep these
+ships outside the paid hiring limit. Their wages and loyalty still matter. Use a separate
+seed for names so a muster cannot change the weather or the next encounter.
+
+Use a repeating sale and optional purchase at a known market. A per-visit ceiling keeps
+the captain from spending the entire purse. Reserve food and check depot room before
+buying. Keep shortages, levels and prices under the ordinary trading rules.
+
+## D-116 · 2026-12-30 · Direct command on the chart *(draft)*
+
+Keep selection in the sea screen so an encounter or port visit cannot clear it.
+Separate selection from the route card. Resuming orders folds the card and leaves
+the ship selected. Clicking a different owned ship switches command. A foreign sail
+is a moving destination. Use the pursuing vessel's position to check hail range.
+Show the current leg separately from the complete circuit so a return crossing
+can be read even when the stop list contains only the outbound destination.
+
+Use the same register in a port and afloat. Keep the whole cargo ledger at the port,
+with the five essential gauges per ship always available at sea. Fit complete event
+cards above the route controls and queue the rest so the stack never needs scrolling.
+
+## D-117 · 2026-12-30 · Save compatibility on the fleet pin *(draft)*
+
+Use the committed fleet sources at 2315643 with the current save reader, build label
+and order parking. Building the live branch with the previous interface alone would
+change simulation rules in stable. The separate build costs some bundle size and
+requires the pinned commit locally. Do not replace the served page until it builds.
+Pause independent trading in stable. A crossing already in progress can end without
+a sale. Park pursuit like harvesting. End a relayed conversation so a distant ship
+cannot exchange cargo with the flagship.
+
+## D-118 · 2026-12-30 · Pay for island crews *(Evan's choice)*
+
+Amends D-115. A first claim provides a staffed skiff whether the player needs it
+immediately or not. Charging from that moment consumed most of a small island's
+earnings. Its island now pays between orders. Active work still has a cost, including
+an assigned harvest waiting for stock. Pausing a route and stopping at a waypoint
+returns the wage to the island. Arrears remain the player's responsibility.
+
+## D-119 · 2026-12-30 · Build versions *(Evan's choice, mechanics drafted)*
+
+Replace milestone numbering in D-077 with a patch for each new development commit
+after 746d0e5. Read first-parent history so merging a side branch counts once.
+Derive the build version at startup and build time. Editing package.json for each
+commit would require a hook in every clone and invite conflicts on parallel branches.
+
+Number merged PRs in main's history after PR #18 at ca73140. Failed checks leave a gap.
+An older retry keeps its number and cannot displace a newer passing release.
+The package baseline stays at 0.12.0. Save format 19 is independent of the release.
+
+## D-120 · 2026-12-30 · Stable follows CI tags *(Evan's choice, implementation drafted)*
+
+The local main branch was at PR #2 when the update process started. Origin was at
+PR #18. Count only PRs merged after the latter, starting at 0.13.0.
+
+Keep stable local. CI tags the tested main commit only after both jobs pass. The
+server checks origin once a minute using separate Git refs. It stages the exact
+tagged sources with the local build tools and guards against lockfile differences.
+This avoids a hosted site, credentials in the game and checking out over local edits.
+It costs a local build and needs matching dependencies. Keep the previous page
+on fetch or build failure and retain assets needed by tabs that are already open.
+
+## D-121 · 2026-12-30 · Clara on the beach at Arcadia *(story and portraits chosen by Evan, implementation drafted)*
+
+New games rename the home island on Brim Adjacent Again as the map is loaded. Changing the
+frozen data would make the change harder to repeat if the map is generated again. Old saves
+keep their own chart. The character name stays with the player through changes of ship.
+Save version 20 gives older games a null player name so their ship labels still work.
+
+Clara asks before the clock starts. The answer sets the existing browser-wide lesson switch.
+This keeps the stop button and Settings in agreement, at the cost of sharing that preference
+across games. Development test games keep their quick start. Illustrated portraits are the
+exception to the rule about drawing art in code. The portrait and prompt are in
+`public/contacts/clara.jpg` and `docs/CLARA.md`.
+
+## D-122 · 2026-12-30 · Market visits and island contacts *(Evan’s rules, migration drafted)*
+
+A sighting lets a player send a ship to port. Anchoring any player ship there unlocks
+prices and trade routes. Keep settlement management for owners. Start the conversation
+when the anchored flagship opens Claim so a visit to mine coal or sell a cargo goes
+uninterrupted. Keep the existing outpost cost at Andesite Mountain and give Herschel
+his final line only after the player confirms and the claim succeeds. Birch Landing
+keeps its existing harbour terms. Both names apply to new games on the chosen planet.
+The portrait prompts are in `docs/CONTACTS.md`.
+
+Save version 21 records market visits separately from sightings. Earlier versions only
+recorded each ship’s last port and current holdings. Credit those ports on import.
+Players may need to revisit other markets, including destinations of old trade orders.
+A route alone cannot establish that a ship arrived.
+
+## D-123 · 2026-12-30 · The statue, the mine and the returning tree *(Evan’s choices, wording and art drafted)*
+
+Apply the new names to fresh charts. The correction from Andesite to Lignite supersedes
+D-122 for new games. Old charts still have Herschel under the earlier name. Keep the
+original landmark ID and both outcomes, including the optional two coin. Choose the
+picture and wording from the chart so a saved Public Bench stays a bench. This requires
+keeping the older text and drawing but avoids rewriting player history.
+
+Keep the one-time discovery separate from the claim conversation. The Docent’s greeting
+and the narration accompanying the other contacts are drafts. The statue, coal runoff
+and returning tree are drawn in code. Use the existing day and night cycle to show
+the stump and planks after dusk. There is no new production rule or sailing penalty.
+The five illustrated portrait prompts are in `docs/CONTACTS.md`.
+
+## D-124 · 2026-12-30 · Update old island names on load *(Evan’s choice, wording drafted)*
+
+Supersedes the saved-name rule in D-121 through D-123. On Brim Adjacent Again an old
+default name can hide a contact and leave the chart showing a bench where players
+expect a monument. Refresh those names when opening a game. Leave unrelated names
+and other planets alone. Keep the landmark ID so a completed visit stays completed.
+Logs off Birch Landing use game time and give no cargo.
+
+## D-125 · 2026-12-30 · Titles follow the player *(draft for Evan)*
+
+Use the player’s level for the flagship signature. Five-level ranks can extend beyond
+the current twelve levels without changing XP, perks or balance. The first three are
+the wanderer, peregrine and boss. The proposed order after boss is Baron, Count, Duke,
+Prince, King and Emperor. Reserve God Emperor for owning every claimable island with
+no rival domains left, independent of level. Home is already held and the hub cannot
+be claimed. Recompute on display so no saved rank can get out of step with ownership.
+Older saves with no character name show the ship name alone.
+
+## D-126 · 2026-12-30 · Keep the chosen view *(draft for Evan)*
+
+Let players inspect an island at deck scale from across the sea. Zoom alone used
+to return the view to the helm. A detached view now stays detached at every scale
+short of the whole disc. The player may need to use Ship or R to resume following.
+Keep following while zooming over the flagship itself or using the zoom keys from
+the helm.
+
+## D-127 · 2026-12-30 · One flagship row at sea *(draft for Evan)*
+
+The lower card repeated the fleet gauges and competed with the controls for nearby
+shores. Keep the gauges in the fleet. Show food, money, the first drive choice and
+urgent actions there too. Expand the flagship to inspect the manifest, throw cargo
+overboard or read the detailed estimates. This adds one click to cargo handling and
+leaves more chart visible at the helm.
+
+## D-128 · 2026-12-30 · The view from the helm *(draft for Evan)*
+
+Put the command bar on the Esc page. Keep pause, speed feedback and the menu within
+reach while steering. The extra step to reach commands leaves more sea visible.
+Keep the region, day, depth and bearing together. A spinning needle tells the player
+when the sea takes an interest. Keep the bearing in figures and use colour and words
+with reduced motion. Shorten the deep-water warning to a second of actual travel.
+This gives less time to turn at full speed but avoids sounding the alarm while
+travelling slowly beside a boundary.
+
+## D-129 · 2026-12-30 · Food, fuel and freight *(draft for Evan)*
+
+Count the first 18 provisions and eight compatible fuel units separately from cargo.
+Derive all three holds from existing inventory so an old ship keeps every unit it had.
+This frees cargo space even on older ships. Q works at any owned anchorage without
+a warehouse. Use a single transfer against the local shelves to avoid buying supplies
+or losing cargo. Coal takes priority over timber where the displaced wood will fit.
+A full shelf can leave freight aboard and an empty shelf can leave the crew short.
+
+## D-130 · 2026-12-30 · Moving workshop jobs *(draft for Evan, revises D-085)*
+
+A row occupies the space the job costs. A tall hull can push later jobs below the
+fold, but the cost of adding it is visible. Keep one line of information per job,
+with full details on hover. Dragging a waiting job off the list returns its materials
+when there is room. Keep buttons for the keyboard and a separate confirmation for
+giving up work already started, since that loses the materials.
+
+## D-131 · 2026-12-30 · Introductions and treaties *(draft for Evan)*
+
+Reserve Peace for negotiated terms. A new game begins with all four powers Unaware.
+An introduction or encounter in their waters makes a power Neutral. An attack can
+start a war directly. Save version 22 treats old default peace as Neutral, since
+the old format records no introduction or signature for it. Giving those games
+another first meeting could erase the effect of established relations. Keep
+reputations, demands, tribute, wars, truces and pacts.
+
+## D-132 · 2026-12-30 · Clearance under lighter loads *(draft for Evan)*
+
+With rations out of the freight calculation, a cutter hit land too hard on a familiar
+route and a skiff overshot the flax field at half sail. Measure the pilot’s clearance
+from the hull edge and set the waypoint for shore resources farther out in the working
+area. This can lengthen a coastal route. Keep the original collision damage, time
+limits and gathering radius.
+
+## D-133 · 2026-12-30 · A familiar face ashore *(draft for Evan, revises D-122)*
+
+Show a welcome beside the harbour scene without opening a second dialog or asking
+the player to claim anything. Keep the original lines for Claim. Reuse goodwill
+and stability to keep the welcome tied to events the player already understands.
+No separate relationship score is saved. At a market, negative goodwill is wary
+and the agreement threshold of 60 is warm. Elsewhere a settlement is wary below
+55 and warm at 65 or above. Unclaimed shores without a market start neutral.
+Clara is always glad to see the player.
+
+Use the existing portrait for neutral and two sheets of original illustrations
+for wary and warm. Each sheet loads four characters together, so the first visit
+costs more to download but subsequent visits can reuse the same art.
+
+## D-134 · 2026-12-30 · Market rations and island pay *(Evan's choices)*
+
+Keep the crew's round-trip ration aboard at the source so the garrison can't eat
+it. Take what the shelf can spare and sail short if need be. Only surplus food
+is for sale.
+
+Amends D-118. The island pays between orders only while its captain sails a skiff.
+In a larger hull the player pays the usual wage. Island captains remain outside
+the hiring limit.

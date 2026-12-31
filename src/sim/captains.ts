@@ -8,16 +8,20 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { LOCAL } from "../content/reasonable";
 import { CREW } from "../content/tuning";
-import { letGo } from "./convoy";
+import { isTooDeep, letGo } from "./convoy";
+import { levelOf } from "./experience";
 import { roomIn } from "./fittings";
 import { AT_REST, hasBerth, moveOver } from "./fleet";
 import { mostOn } from "./fleets";
 import { dist } from "./geometry";
 import { leastHands } from "./handling";
 import { depotOn, domainOn } from "./holdings";
+import { localIsland } from "./industry";
+import { calls, validRun } from "./itinerary";
 import { freshName } from "./people";
-import { noPort, openPortHere, portHere } from "./port";
+import { atHome, noPort, openPortHere, portHere } from "./port";
 import { powerOf } from "./powers";
 import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
@@ -34,6 +38,7 @@ import {
   type Order,
   type Refusal,
   refuse,
+  type Supply,
   ticksIn,
 } from "./state";
 import { strengthOf } from "./strength";
@@ -54,6 +59,18 @@ export const captainWage = (
   captain: Pick<Captain, "habit">,
   { kind }: Pick<Captain["ship"], "kind">,
 ): number => CAPTAINS.wage[kind] * (habitOf(captain).wage ?? 1);
+
+/** An island supports its crew between orders only while they sail a skiff.
+ * A manual course suspends the old loop. Waiting for a site to refresh is still work. */
+export function islandPays({ islander, ship, course, order, leg }: Captain): boolean {
+  if (!islander || ship.kind !== "skiff") return false;
+  if (course) return !!course.arrived && !course.harvest;
+  return order === null && leg === null;
+}
+
+/** The current daily cost to the player. The contract rate still sets fees and arrears. */
+export const captainBill = (captains: readonly Captain[]): number =>
+  captains.reduce((sum, c) => sum + (islandPays(c) ? 0 : captainWage(c, c.ship)), 0);
 
 /** What their ship comes to in a fight, with them in it. */
 export const captainStrength = (captain: Captain): number =>
@@ -85,12 +102,17 @@ export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
   Math.ceil(captainWage(applicant, berthed.ship) * CAPTAINS.signOn) +
   missingHands(berthed.ship) * CREW.signOn;
 
+/** The most captains the player can have at their level. An older game can have more, and keeps them. */
+export const mostCaptains = (game: Pick<Game, "xp">): number =>
+  CAPTAINS.byLevel[levelOf(game) - 1] ?? CAPTAINS.most;
+
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
 export function barToHire(game: Game, which: number): Refusal | null {
   if (!openPortHere(game)) return noPort(game);
   const applicant = applicantHere(game);
   if (!applicant) return "no-hands";
-  if (game.captains.length >= CAPTAINS.most) return "crew-full";
+  if (game.captains.filter((c) => !c.islander).length >= CAPTAINS.most) return "crew-full";
+  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
   const berthed = game.laidUp[which];
   if (berthed?.how !== "kept") return "not-now";
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;
@@ -109,10 +131,13 @@ export function hireCaptain(game: Game, which: number): GameEvent[] {
   if (bar) return refuse(bar);
   const { bridge } = openPortHere(game) as { bridge: { captain: Applicant | null } };
   const { name, habit } = bridge.captain as Applicant;
+  bridge.captain = null;
+  return commission(game, which, { name, habit });
+}
+function commission(game: Game, which: number, { name, habit }: Applicant): GameEvent[] {
   const berthed = game.laidUp[which] as LaidUp;
   const { ship, called, island } = berthed;
   game.coin -= hireFee({ name, habit }, berthed);
-  bridge.captain = null;
   ship.hands += missingHands(ship);
   game.laidUp.splice(which, 1);
   const id = game.nextCaptain++;
@@ -133,13 +158,52 @@ export function hireCaptain(game: Game, which: number): GameEvent[] {
   return [{ type: "captain-hired", id }];
 }
 
+const localApplicant = { name: "", habit: LOCAL.localHabit };
+export const dispatchFee = (laid: LaidUp) => hireFee(localApplicant, laid);
+export const dispatchWage = (laid: LaidUp) => captainWage(localApplicant, laid.ship);
+
+export function barToDispatch(game: Game, which: number, order: Supply): Refusal | null {
+  if (!atHome(game)) return "not-in-port";
+  const laid = game.laidUp[which];
+  if (laid?.how !== "kept" || laid.island !== game.home) return "not-now";
+  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
+  if (game.captains.some((c) => c.local)) return "crew-full";
+  if (!validRun(game, order) || !calls(order).every((id) => localIsland(game, id)))
+    return "not-now";
+  if (game.coin < dispatchFee(laid)) return "no-coin";
+  const candidate: Captain = {
+    ...localApplicant,
+    id: game.nextCaptain,
+    called: laid.called,
+    ship: laid.ship,
+    loyalty: LOYALTY.starts,
+    owed: 0,
+    ready: game.tick,
+    leg: null,
+    order: null,
+    offer: null,
+    island: game.home,
+  };
+  return barToOrder(game, candidate, order);
+}
+
+export function dispatch(game: Game, which: number, order: Supply): GameEvent[] {
+  const bar = barToDispatch(game, which, order);
+  if (bar) return refuse(bar);
+  const events = commission(game, which, { ...localApplicant, name: freshName(game) });
+  const captain = game.captains.at(-1) as Captain;
+  captain.local = true;
+  captain.order = { ...order };
+  return events;
+}
+
 /** The captain an order is about. Null once they are gone, which the screen may not know yet. */
 const captainIn = (game: Game, id: number): Captain | null =>
   game.captains.find((c) => c.id === id) ?? null;
 
 /** Whether they are at rest in a harbour of the player's. */
-const isInHarbour = (game: Game, { leg, island }: Captain): boolean =>
-  leg === null && depotOn(game, island)?.harbour === true;
+const isInHarbour = (game: Game, { leg, island, course }: Captain): boolean =>
+  !course && leg === null && depotOn(game, island)?.harbour === true;
 
 /** What stands in the way of letting a captain go, or null if nothing does. */
 export function barToPayOff(game: Game, captain: Captain): Refusal | null {
@@ -210,13 +274,31 @@ export function promote(game: Game, id: number, which: number): GameEvent[] {
 
 /** What stands in the way of an order, or null if nothing does. */
 export function barToOrder(game: Game, captain: Captain, order: Order): Refusal | null {
+  return barByRights(game, captain, order) ?? (isTooDeep(game, captain, order) ? "too-deep" : null);
+}
+
+function barByRights(game: Game, captain: Captain, order: Order): Refusal | null {
   // They have had enough, and are only bringing the ship back.
   if (captain.loyalty <= 0) return "goodwill";
   switch (order.kind) {
     case "supply": {
-      const ours = depotOn(game, order.from) && depotOn(game, order.to);
-      if (!ours) return "not-yours";
-      return order.from === order.to ? "not-now" : null;
+      if (!validRun(game, order))
+        return depotOn(game, order.from) && depotOn(game, order.to) ? "not-now" : "not-yours";
+      if (order.workshop) {
+        const dest = depotOn(game, order.to);
+        if (dest?.workshop || dest?.holding?.building?.id === "workshop") return "built";
+        if (
+          game.captains.some(
+            (c) =>
+              c !== captain &&
+              c.order?.kind === "supply" &&
+              c.order.workshop &&
+              c.order.to === order.to,
+          )
+        )
+          return "busy";
+      }
+      return null;
     }
     case "patrol":
       return heldIn(game, order.region) > 0 ? null : "not-yours";
@@ -236,6 +318,10 @@ export function orderCaptain(game: Game, id: number, order: Order | null): GameE
   if (!captain) return refuse("not-now");
   const bar = order && barToOrder(game, captain, order);
   if (bar) return refuse(bar);
+  if (order?.kind === "supply" && order.workshop) {
+    if (captain.order?.kind === "supply" && !captain.order.workshop) captain.after = captain.order;
+  } else delete captain.after;
+  delete captain.pickups;
   captain.order = order && { ...order };
   return [];
 }
@@ -264,7 +350,7 @@ export const daysBehind = (captain: Captain): number =>
 export function driftOf(captain: Captain): number {
   const { idle, content, unpaid } = LOYALTY;
   const behind = captain.owed < 1 ? 0 : daysBehind(captain);
-  if (captain.order !== null && behind === 0) return content;
+  if ((captain.order !== null || captain.course) && behind === 0) return content;
   return ((captain.order === null ? idle : 0) + unpaid * behind) * sulksOf(captain);
 }
 
@@ -279,8 +365,10 @@ function pay(game: Game, captain: Captain): void {
 function payday(game: Game, days: number): void {
   let due = false;
   for (const captain of game.captains) {
-    const wage = captainWage(captain, captain.ship);
-    captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+    if (!islandPays(captain)) {
+      const wage = captainWage(captain, captain.ship);
+      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+    }
     due ||= captain.owed >= 1;
   }
   if (!due || game.coin < 1) return;
@@ -301,7 +389,9 @@ function seatOf(game: Game, by: PowerId): Domain | null {
 
 /** Powers that still exist, think little of the player, and would like to have another ship. */
 const bidders = (game: Game): PowerId[] =>
-  game.powers.filter((p) => p.view < LOYALTY.view && seatOf(game, p.id)).map((p) => p.id);
+  game.powers
+    .filter((p) => p.terms.kind !== "unaware" && p.view < LOYALTY.view && seatOf(game, p.id))
+    .map((p) => p.id);
 
 /** Somebody may make them an offer. If nobody has matched it by the time it runs out, they take it. */
 function tempt(game: Game, captain: Captain, days: number): GameEvent[] {
@@ -352,17 +442,17 @@ const HOUR = ticksIn(1 / 24);
 
 /** Everything captains do over the `days` that end now, and who is looking for a ship to command. */
 export function passCaptains(game: Game, days: number): GameEvent[] {
+  const events: GameEvent[] = [];
   for (const captain of game.captains) {
     eat(game, captain, days);
-    land(game, captain);
+    events.push(...land(game, captain));
   }
   const since = game.tick - Math.round(ticksIn(days));
   const hours = Math.floor(game.tick / HOUR) - Math.floor(since / HOUR);
-  if (hours === 0) return [];
+  if (hours === 0) return events;
   passBridges(game);
   const passed = (hours * HOUR) / ticksIn(1);
   payday(game, passed);
-  const events: GameEvent[] = [];
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
     if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));

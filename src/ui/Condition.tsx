@@ -1,3 +1,4 @@
+import { goesBy, rigWords } from "../app/drives";
 import { wordsFor } from "../app/words";
 import { AT_WORKS } from "../content/hub-words";
 import { SHIP } from "../content/text";
@@ -20,7 +21,7 @@ export function Bar({ share, alarm = false }: { share: number; alarm?: boolean }
 /** Below this the sails are as bad as a holed hull, and marked the same way. */
 const RAGGED = 35;
 
-export type Afloat = Pick<Ship, "kind" | "hull" | "rig" | "hands" | "gear">;
+export type Afloat = Pick<Ship, "kind" | "hull" | "rig" | "drive" | "hands" | "gear">;
 
 /** The state of a hull in words, with a bar. */
 export function HullState({ ship }: { ship: Afloat }) {
@@ -35,7 +36,7 @@ export function HullState({ ship }: { ship: Afloat }) {
 export function RigState({ ship }: { ship: Afloat }) {
   return (
     <>
-      <span data-testid="sails">{wordsFor(ship.rig, SHIP.rigWords)}</span>
+      <span data-testid="sails">{rigWords(ship)}</span>
       <Bar share={ship.rig / RIG.max} alarm={ship.rig < RAGGED} />
     </>
   );
@@ -48,22 +49,33 @@ interface CrewProps {
   effects?: Effects;
 }
 
-/** Who is aboard, what they are holding, and whether there are enough of them. */
-export function CrewState({ ship, brief = false, effects = effectsAboard(ship) }: CrewProps) {
-  const least = leastHands(ship.kind, effects);
+export function Hands({ ship, brief }: Pick<CrewProps, "ship" | "brief">) {
   const muskets = ship.gear.includes("muskets") && !brief;
   return (
+    <span data-testid="crew">
+      {SHIP.hands(ship.hands)}
+      {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
+    </span>
+  );
+}
+
+export function ShortHanded({ ship, effects = effectsAboard(ship) }: CrewProps) {
+  const least = leastHands(ship.kind, effects);
+  if (ship.hands >= least) return null;
+  return (
+    <span class="alarm" data-testid="short" title={SHIP.shortAbout(least)}>
+      {" "}
+      {SHIP.short}
+    </span>
+  );
+}
+
+/** Who is aboard, what they are holding, and whether there are enough of them. */
+export function CrewState(props: CrewProps) {
+  return (
     <>
-      <span data-testid="crew">
-        {SHIP.hands(ship.hands)}
-        {isArmed(ship) && `, ${muskets ? SHIP.muskets(ship.hands) : SHIP.armed}`}
-      </span>
-      {ship.hands < least && (
-        <span class="alarm" data-testid="short" title={SHIP.shortAbout(least)}>
-          {" "}
-          {SHIP.short}
-        </span>
-      )}
+      <Hands {...props} />
+      <ShortHanded {...props} />
     </>
   );
 }
@@ -87,7 +99,7 @@ export function ShipState({
       <dd>
         <HullState ship={ship} />
       </dd>
-      <dt>{SHIP.sails}</dt>
+      <dt>{goesBy(ship)}</dt>
       <dd>
         <RigState ship={ship} />
       </dd>

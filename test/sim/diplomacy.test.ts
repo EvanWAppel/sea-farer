@@ -212,6 +212,7 @@ function settled(seed: string): Game {
   const near = free.sort((a, b) => dist(a, home) - dist(b, home)).slice(0, 6);
   for (const { id } of near) hold(game, id, { garrison: 10 });
   game.coin = 5000;
+  for (const to of POWER_IDS) obey(game, { type: "introduce", to });
   return game;
 }
 

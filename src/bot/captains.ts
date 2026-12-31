@@ -3,7 +3,8 @@ import { GOOD_IDS, GOODS } from "../content/goods";
 import { STABILITY } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { CREW } from "../content/tuning";
-import { applicantHere, barToHire, captainWage } from "../sim/captains";
+import { applicantHere, barToHire, captainBill, mostCaptains } from "../sim/captains";
+import { isTooDeep } from "../sim/convoy";
 import { barToBuild } from "../sim/fleet";
 import type { Command, Game } from "../sim/game";
 import { dist } from "../sim/geometry";
@@ -61,7 +62,7 @@ const tributes = (game: Game): number =>
 
 /** Coin it doesn't spend, or its captains would be somebody else's and its offices shut by the end of the week. */
 export function payroll(game: Game): number {
-  const wages = game.captains.reduce((sum, c) => sum + captainWage(c, c.ship), 0);
+  const wages = captainBill(game.captains);
   return Math.ceil((wages + officeBill(game) + tributes(game)) * PAYS);
 }
 
@@ -74,7 +75,8 @@ export function command(game: Game, patrols: number): Command | null {
     const isHome = order?.kind === "supply" && island === game.home;
     if (leg || !(order === null || isHome)) continue;
     const watching = game.captains.filter((c) => c.order?.kind === "patrol").length;
-    const next = order === null && watching < patrols ? patrolFor(game) : supplyFor(game, captain);
+    const next =
+      order === null && watching < patrols ? patrolFor(game, captain) : supplyFor(game, captain);
     if (next === null || (isHome && next.kind === "supply" && next.to === order.to)) continue;
     return { type: "order-captain", id, order: next };
   }
@@ -82,11 +84,12 @@ export function command(game: Game, patrols: number): Command | null {
 }
 
 /** Round whichever region has most to lose. */
-function patrolFor(game: Game): Order | null {
+function patrolFor(game: Game, captain: Captain): Order | null {
   const watched = game.captains.flatMap((c) => (c.order?.kind === "patrol" ? c.order.region : []));
   const regions = [...new Set(game.holdings.map((h) => regionOf(game, h.island)))];
   const [region] = regions
     .filter((r) => !watched.includes(r))
+    .filter((region) => !isTooDeep(game, captain, { kind: "patrol", region }))
     .sort((a, b) => heldIn(game, b) - heldIn(game, a));
   return region === undefined ? null : { kind: "patrol", region };
 }
@@ -96,7 +99,9 @@ function supplyFor(game: Game, captain: Captain): Order | null {
   const others = suppliers(game).filter((c) => c !== captain);
   const taken = others.flatMap((c) => (c.order?.kind === "supply" ? c.order.to : []));
   const round = servedBy(game);
-  const free = (round.length > 0 ? round : game.holdings).filter((h) => !taken.includes(h.island));
+  const isOpen = ({ island: to }: Holding) =>
+    !taken.includes(to) && !isTooDeep(game, captain, { kind: "supply", from: game.home, to });
+  const free = (round.length > 0 ? round : game.holdings).filter(isOpen);
   // Where an office sees to everything, there is still what they have made to bring home.
   const [first] = free.toSorted((a, b) =>
     round.length > 0 ? lateness(game, b) - lateness(game, a) : cargoOn(b) - cargoOn(a),
@@ -114,9 +119,10 @@ function lateness(game: Game, holding: Holding): number {
   return Math.max(unseen, STABILITY.lately + 1 - appetiteOf(game, holding).lasts);
 }
 
-/** Whether it wants another captain, counting the ships there are for one. */
-const wants = ({ captains, holdings }: Game, most: number): boolean =>
-  captains.length < most && holdings.length >= CAPTAINS.islands;
+/** Whether it wants another captain, and is let have one. */
+const wants = (game: Game, most: number): boolean =>
+  game.captains.length < Math.min(most, mostCaptains(game)) &&
+  game.holdings.length >= CAPTAINS.islands;
 
 /** Sign on whoever is looking for a ship here, if there is one for them. */
 export function takeOn(game: Game, most: number): Command | null {

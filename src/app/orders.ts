@@ -1,6 +1,6 @@
 import { BRACE, GRAPNELS, GUNS, WEAPONS } from "../content/battle";
 import { TOGETHER } from "../content/company-words";
-import { BATTLE } from "../content/fight-words";
+import { BATTLE, type Works } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
 import {
   battleOf,
@@ -31,6 +31,7 @@ import {
 import type { Ship } from "../sim/sailing";
 import type { Aim, BattleAct, Game, Part, Step, Weapon } from "../sim/state";
 import { calledIn, chasesOf, isCompany, lookAroundAll, stillAt, takenOnLeaving } from "./company";
+import { worksOf } from "./drives";
 import type { Scene, Shown } from "./replay";
 import { isBeside, tendOrder, worksAround } from "./works";
 
@@ -147,11 +148,9 @@ const shipWithTurn = (game: Game, { turn }: Pick<Scene, "turn">): Ship =>
 
 export const asPercent = (share: number): number => Math.round(share * 100);
 
-export function saysShot(aim: Aim, { shots, chance, expect }: ShotOdds): string {
-  const does =
-    aim === "crew"
-      ? BATTLE.fells(expect.toFixed(1))
-      : BATTLE[aim === "rig" ? "tears" : "holes"](Math.round(expect));
+export function saysShot(aim: Aim, { shots, chance, expect }: ShotOdds, at: Works): string {
+  const harm = aim === "rig" ? BATTLE.tears[at] : BATTLE.holes;
+  const does = aim === "crew" ? BATTLE.fells(expect.toFixed(1)) : harm(Math.round(expect));
   return `${BATTLE.shots(shots, asPercent(chance))}: ${does}`;
 }
 
@@ -260,9 +259,9 @@ export function ordersFor(
   const fire = (aim: Aim, key: string) => {
     const odds = ship.gear.includes(by) ? shotOdds(game, who, at, aim, undefined, by) : null;
     const act: BattleAct = { do: "fire", at, aim, by };
-    const says = odds && saysShot(aim, odds);
+    const says = odds && saysShot(aim, odds, worksOf(them));
     const not = aim === "crew" && isBuilt ? AT_WORKS.noCrew : whyNot(ship, scene, at, by);
-    return order(aim, key, BATTLE[aim], act, says, not);
+    return order(aim, key, aim === "rig" ? BATTLE.rig[worksOf(them)] : BATTLE[aim], act, says, not);
   };
   const mend = (part: Part, key: string, name: string) => {
     const by = mendable(game, who, part);
@@ -316,7 +315,7 @@ export function ordersFor(
       (isCaptains ? TOGETHER : BATTLE).braceDoes(asPercent(1 - BRACE.shelter)),
       "",
     ),
-    mend("rig", "5", BATTLE.mendRig),
+    mend("rig", "5", BATTLE.mendRig[worksOf(you)]),
     mend("hull", "6", BATTLE.mendHull),
     // Being held comes first: nothing else that could be done would help.
     hooked ? { ...run, says: why.hooked } : run,

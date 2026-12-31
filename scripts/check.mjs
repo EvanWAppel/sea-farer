@@ -1,18 +1,12 @@
-// Runs every check at once and prints the output of any that fail. The game is built first,
-// for the browser run.
-// Unit tests run in shards, because the slowest files otherwise queue behind each other.
+// Build once for the browser, then give it the machine after all the other checks finish.
 import { spawn } from "node:child_process";
-
-const SHARDS = 4;
-const shard = (n) => [`unit ${n}/${SHARDS}`, `vitest run --shard=${n}/${SHARDS} --maxWorkers=2`];
 
 const CHECKS = {
   lint: "biome check .",
   "types (tests)": "tsc --noEmit -p .",
   "types (app)": "tsc --noEmit -p tsconfig.app.json",
   "types (sim)": "tsc --noEmit -p tsconfig.sim.json",
-  ...Object.fromEntries(Array.from({ length: SHARDS }, (_, i) => shard(i + 1))),
-  browser: "playwright test",
+  unit: "vitest run --maxWorkers=6",
 };
 
 function run(name, command) {
@@ -38,6 +32,7 @@ if (built.code !== 0) {
   process.exit(1);
 }
 const results = await Promise.all(Object.entries(CHECKS).map(([n, c]) => run(n, c)));
+results.push(await run("browser", "playwright test"));
 const failed = results.filter((r) => r.code !== 0);
 for (const f of failed) console.log(`\n--- ${f.name} ---\n${f.output}`);
 process.exit(failed.length === 0 ? 0 : 1);

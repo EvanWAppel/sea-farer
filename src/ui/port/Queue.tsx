@@ -1,7 +1,9 @@
-import { useLayoutEffect, useRef } from "preact/hooks";
+import { useLayoutEffect, useRef, useState } from "preact/hooks";
+import { type Drop, queueDrop } from "../../app/queue-drag";
 import { type Bench, benchHere, type Row } from "../../app/workshop";
 import { QUEUE_WORDS } from "../../content/levels";
 import { depotHere } from "../../sim/holdings";
+import type { Job } from "../../sim/state";
 import { Bar } from "../Condition";
 import { Press } from "../Press";
 import { Twice } from "../Twice";
@@ -32,7 +34,6 @@ export function Queue({ game, order, say }: Props) {
         : box.current.querySelector<HTMLElement>(`[data-which="${to.which}"] [data-act=${to.act}]`);
     (button ?? box.current.querySelector<HTMLElement>("h3"))?.focus();
   });
-  if (!bench) return null;
   const jobs = depotHere(game)?.jobs ?? [];
   const roomNow = () => benchHere(game)?.room ?? "";
 
@@ -51,8 +52,9 @@ export function Queue({ game, order, say }: Props) {
     order({ type: "take-off", which });
     if (jobs.length === before) return;
     say(QUEUE_WORDS.takenOff(name, roomNow()));
-    const waiting = benchHere(game)?.waiting ?? [];
-    const row = waiting.find((r) => r.which >= which) ?? waiting.at(-1);
+    const { waiting = [], made = [] } = benchHere(game) ?? {};
+    const others = [...waiting, ...made.filter((r) => r.spare)];
+    const row = others.find((r) => r.which >= which) ?? others.at(-1);
     next.current = row ? { which: row.which, act: "off" } : "top";
   };
   /**
@@ -69,13 +71,24 @@ export function Queue({ game, order, say }: Props) {
     next.current = row ? { which: row.which, act: "abandon" } : "top";
   };
 
+  const drag = useQueueDrag(jobs, bench, (row, to) => {
+    if (to === "off") takeOff(row);
+    else move(row, to, to < row.which ? "up" : "down");
+  });
+  if (!bench) return null;
   const { hand, waiting, made } = bench;
   const isEmpty = hand.length + waiting.length + made.length === 0;
   // Nothing on a queue has a name of its own, and a row is known by its place alone. So a question
   // asked of one row would be left open on whatever took its place: any change puts them all away.
   const asOf = [...hand, ...waiting, ...made].map((row) => row.name).join("\n");
   return (
-    <section aria-label={QUEUE_WORDS.title} class="queue" data-testid="queue" ref={box}>
+    <section
+      aria-label={QUEUE_WORDS.title}
+      class="queue"
+      data-testid="queue"
+      ref={box}
+      {...drag.events}
+    >
       <h3 tabIndex={-1}>
         {QUEUE_WORDS.title} <em data-testid="room">{bench.room}</em>
       </h3>
@@ -86,8 +99,8 @@ export function Queue({ game, order, say }: Props) {
           <h4>{QUEUE_WORDS.inHand}</h4>
           <ol aria-label={QUEUE_WORDS.inHand} data-testid="in-hand">
             {hand.map((row) => (
-              <li key={row.which} data-which={row.which} data-testid="job">
-                <About row={row} says={row.standing} />
+              <li key={row.which} {...drag.slip(row)} data-testid="job">
+                <About row={row} />
                 <Twice
                   key={asOf}
                   listed
@@ -119,8 +132,8 @@ export function Queue({ game, order, say }: Props) {
           <h4>{QUEUE_WORDS.waiting}</h4>
           <ol aria-label={QUEUE_WORDS.waiting} data-testid="waiting">
             {waiting.map((row) => (
-              <li key={row.which} data-which={row.which}>
-                <About row={row} says={row.standing} />
+              <li key={row.which} {...drag.slip(row)}>
+                <About row={row} />
                 <span class="ways">
                   <Way row={row} act="up" to={row.up} onMove={move} />
                   <Way row={row} act="down" to={row.down} onMove={move} />
@@ -138,18 +151,19 @@ export function Queue({ game, order, say }: Props) {
           </ol>
         </>
       )}
-      <Made rows={made} />
+      <Made drag={drag} rows={made} onTakeOff={takeOff} />
       {!isEmpty && <p class="rules">{QUEUE_WORDS.rules}</p>}
     </section>
   );
 }
 
 /** What a row is, how much room it takes, and how it stands. */
-function About({ row: { name, spaces }, says }: { row: Row; says: string }) {
+function About({ row: { name, spaces, standing } }: { row: Row }) {
   return (
-    <div>
-      <strong>{name}</strong> <small>{QUEUE_WORDS.spaces(spaces)}</small>
-      <p>{says}</p>
+    <div class="queue-line" title={[name, QUEUE_WORDS.spaces(spaces), standing].join(" · ")}>
+      <small>{QUEUE_WORDS.spaces(spaces)}</small>
+      <strong>{name}</strong>
+      <span>{standing}</span>
     </div>
   );
 }
@@ -176,19 +190,164 @@ function Way({ row, act, to, onMove }: WayProps) {
   );
 }
 
-/** What is made and still here, for want of room in the stores. */
-function Made({ rows }: { rows: Bench["made"] }) {
+/** What is made and still here, for want of room in the stores, or of a ship to put it in. */
+function Made({
+  rows,
+  onTakeOff,
+  drag,
+}: {
+  rows: Bench["made"];
+  onTakeOff: (row: Row) => void;
+  drag: ReturnType<typeof useQueueDrag>;
+}) {
   if (rows.length === 0) return null;
   return (
     <>
       <h4>{QUEUE_WORDS.madeTitle}</h4>
       <ul aria-label={QUEUE_WORDS.madeTitle} data-testid="made">
         {rows.map((row) => (
-          <li key={row.which}>
-            <About row={row} says={row.standing} />
+          <li key={row.which} {...drag.slip(row)}>
+            <About row={row} />
+            {row.spare && (
+              <Press
+                can
+                act="off"
+                label={QUEUE_WORDS.takeOff.made(row.name)}
+                onPress={() => onTakeOff(row)}
+              >
+                {QUEUE_WORDS.takeOff.on}
+              </Press>
+            )}
           </li>
         ))}
       </ul>
     </>
   );
+}
+
+interface Grab {
+  id: number;
+  startX: number;
+  startY: number;
+  row: Row;
+  job: Job;
+}
+
+/** Keep the paper in place until release. The insertion rule marks the destination.
+ * Releasing a cancelled gesture or a stale job must never remove the next job. */
+function useQueueDrag(
+  jobs: Job[],
+  bench: Bench | null,
+  commit: (row: Row, to: Exclude<Drop, null>) => void,
+) {
+  const held = useRef<Grab | null>(null);
+  const frame = useRef<number | null>(null);
+  const [preview, setPreview] = useState<{ from: number; to: Drop } | null>(null);
+  const stopScroll = () => {
+    if (frame.current !== null) cancelAnimationFrame(frame.current);
+    frame.current = null;
+  };
+  useLayoutEffect(() => stopScroll, []);
+  const cancel = () => {
+    stopScroll();
+    held.current = null;
+    setPreview(null);
+  };
+  function point(box: HTMLElement, grab: Grab, x: number, y: number): Drop {
+    const rows = Array.from(box.querySelectorAll<HTMLElement>("[data-waiting]"), (el) => {
+      const { top, bottom } = el.getBoundingClientRect();
+      return { which: Number(el.dataset.which), top, bottom };
+    });
+    return queueDrop(grab.row, { x, y }, box.getBoundingClientRect(), rows);
+  }
+  function previewAt(box: HTMLElement, grab: Grab, x: number, y: number) {
+    const from = grab.row.which;
+    const to = point(box, grab, x, y);
+    setPreview((old) => (old?.from === from && old.to === to ? old : { from, to }));
+    const page = box.closest(".page");
+    if (!page || to === "off") return;
+    const bounds = page.getBoundingClientRect();
+    const { scrollEdge, scrollStep } = QUEUE_WORDS.drag;
+    // Never let scrolling carry the queue past the pointer and turn a move into a refund.
+    const queue = box.getBoundingClientRect();
+    const step =
+      y < bounds.top + scrollEdge
+        ? -Math.min(scrollStep, y - queue.top)
+        : y > bounds.bottom - scrollEdge
+          ? Math.min(scrollStep, queue.bottom - y)
+          : 0;
+    if (Math.abs(step) < 1) return;
+    const before = page.scrollTop;
+    page.scrollTop += step;
+    if (before !== page.scrollTop)
+      frame.current = requestAnimationFrame(() => previewAt(box, grab, x, y));
+  }
+  function moving(e: PointerEvent) {
+    const grab = held.current;
+    if (!grab || grab.id !== e.pointerId || jobs[grab.row.which] !== grab.job) return null;
+    return Math.hypot(e.clientX - grab.startX, e.clientY - grab.startY) >= QUEUE_WORDS.drag.distance
+      ? grab
+      : null;
+  }
+  return {
+    events: {
+      onPointerDown(e: PointerEvent) {
+        if (
+          !bench ||
+          !e.isPrimary ||
+          e.button !== 0 ||
+          !(e.target instanceof Element) ||
+          e.target.closest("button")
+        )
+          return;
+        const slip = e.target.closest<HTMLElement>("li[data-which]");
+        if (!slip || !(e.currentTarget instanceof HTMLElement)) return;
+        const which = Number(slip.dataset.which);
+        const row =
+          bench.waiting.find((r) => r.which === which) ??
+          bench.made.find((r) => r.which === which && r.spare);
+        const job = jobs[which];
+        if (!row || !job) return;
+        e.currentTarget.setPointerCapture(e.pointerId);
+        held.current = { id: e.pointerId, startX: e.clientX, startY: e.clientY, row, job };
+      },
+      onPointerMove(e: PointerEvent) {
+        if (held.current?.id !== e.pointerId || !(e.currentTarget instanceof HTMLElement)) return;
+        stopScroll();
+        const grab = moving(e);
+        if (grab) previewAt(e.currentTarget, grab, e.clientX, e.clientY);
+        else setPreview(null);
+      },
+      onPointerUp(e: PointerEvent) {
+        if (held.current?.id !== e.pointerId || !(e.currentTarget instanceof HTMLElement)) return;
+        const grab = moving(e);
+        cancel();
+        if (!grab) return;
+        const to = point(e.currentTarget, grab, e.clientX, e.clientY);
+        if (to !== null) commit(grab.row, to);
+      },
+      onLostPointerCapture: cancel,
+      onPointerCancel: cancel,
+    },
+    slip(row: Row) {
+      const source = preview?.from === row.which;
+      return {
+        style: { "--spaces": row.spaces },
+        "data-which": row.which,
+        "data-working": row.state === "hand" || undefined,
+        "data-waiting": row.state === "waiting" || undefined,
+        "data-spare": row.spare || undefined,
+        "data-held": source || undefined,
+        "data-drop":
+          preview?.to === row.which
+            ? preview.from > row.which
+              ? "before"
+              : "after"
+            : source && preview?.to === "off"
+              ? "off"
+              : undefined,
+        "data-release": source && preview?.to === "off" ? QUEUE_WORDS.drag.remove : undefined,
+      };
+    },
+  };
 }

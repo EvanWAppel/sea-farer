@@ -4,6 +4,9 @@ Instructions for any coding agent working here: Codex, Claude, or others.
 
 ## Read first
 
+- **`docs/canon/README.md`** — the rules of the disc. Check every request against it, including
+  Evan's own. If one breaks a rule, name the rule and ask which should change. Working unattended,
+  leave the task and log it in `BLOCKED.md`. Only Evan changes canon.
 - **`CLAUDE.md`** — this project's house rules: tooling, boundaries, conventions. Despite the
   name, they apply to every agent. Lines starting with `@` are Claude imports; open the named
   file yourself if the task needs it (`VOICE.md` matters only when writing prose).
@@ -15,13 +18,32 @@ Instructions for any coding agent working here: Codex, Claude, or others.
 If anything is unclear, stop and ask Evan. Don't guess. Running headless under an
 orchestrator's brief: stop and report the question instead.
 
+## How the work is split
+
+- Claude plans with Evan and fills the backlog. Codex builds. Claude reviews. Evan can ask either for
+  anything.
+- One agent to a worktree. Don't edit another agent's.
+- Run only the tests that bear on the change. The commit hook runs affected tests and checks that
+  read files directly. A slow test in `test/helpers/slow.ts` runs on commit if it or its matching
+  source file changed. The rest wait for `pnpm check`, once before a merge. Never run the whole
+  suite in two worktrees at the same time.
+- Every pull request ends with **Faster next time**: what cost the most time or tokens, and one thing to
+  change so it costs less.
+- Commits are patches, pull requests are minors and deploys are majors, until beta.
+
 ## Project-specific rules
 
 - TypeScript, not Python: pnpm, Vitest, Biome, `tsc --noEmit`, prek.
 - `src/sim` stays pure and seeded: no DOM, clock or `Math.random`. See "Boundaries" in `CLAUDE.md`.
 - Numbers and words go in `src/content`.
 - Headless Playwright is allowed here; driving Evan's Chrome is not.
+- Evan wants regular local commits. Commit each coherent, checked group on the working branch
+  with its PRD, task and decision updates. Keep pushes and merges subject to explicit approval.
 - A milestone closes only when Evan has played it and says so.
+- The queue of approved work is **the backlog**: one file each in `docs/backlog`, with the older ones in
+  `TASKS.md`. Build only what is marked **Ready**. When Evan adds something to it, interview Evan then and
+  there, and put it in only once nothing is left open. Claude or Codex works through it at night when
+  Evan says so.
 - `IDEAS.md` holds proposals, not approved work. Check with Evan and get his go-ahead before
   implementing any idea in it.
 

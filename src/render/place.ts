@@ -3,6 +3,7 @@ import { PLACE_ART } from "../content/harbour";
 import type { builtAt } from "../sim/harbour";
 import type { Holding } from "../sim/state";
 import type { Island } from "../sim/world";
+import { drawHillside, type Hamlet } from "./hamlets";
 import { HOME_KIT, homeParts } from "./home";
 import { type Picture, paintPicture, rolls } from "./illustrations";
 import { INK, LAND } from "./ink";
@@ -24,7 +25,7 @@ import {
  */
 
 /** Where the player is ashore, as far as a picture of it goes. */
-export type Place = { island: Pick<Island, "id" | "coast" | "reach"> } & (
+export type Place = { village?: Hamlet | null; island: Pick<Island, "id" | "coast" | "reach"> } & (
   | { of: "home"; harbour: ReturnType<typeof builtAt> }
   | { of: "held"; holding: Pick<Holding, "buildings" | "building"> }
   | { of: "port" }
@@ -69,7 +70,20 @@ export function placeKey(place: Place): string {
       : place.of === "held"
         ? partsOf(place.holding)
         : [];
-  return `${place.of} ${parts.map((p) => `${p.kind}${p.done ? "" : "?"}`).join()}`;
+  const v = place.village;
+  const key = `${place.of} ${parts.map((p) => `${p.kind}${p.done ? "" : "?"}`).join()}`;
+  if (!v) return key;
+  return [
+    key,
+    "hamlet",
+    v.farm && "windmill",
+    v.roof && "roof",
+    v.warehouse && "stores",
+    v.grove && "woodlot",
+    v.solitary && (v.felled ? "stump" : "oak"),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 /** The drawing of whatever stands in a place, about the middle of it, in the island's own units. */
@@ -159,6 +173,7 @@ export function drawPlace(ctx: CanvasRenderingContext2D, place: Place, paper: Pa
   }
   ctx.globalAlpha = 1;
 
+  if (place.village) drawHillside(ctx, place.village, width, level);
   const key = placeKey(place);
   let have = kept.get(place.island);
   if (!have || have.key !== key) {

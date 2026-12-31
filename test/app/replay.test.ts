@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { flashOf, happened, logLines } from "../../src/app/log";
 import { fallenIn, type Scene, type SceneNote, sceneOf, showNote } from "../../src/app/replay";
+import type { DriveId } from "../../src/content/drives";
 import { newGame } from "../../src/sim/game";
 import type { BattleNote } from "../../src/sim/state";
 import { addBoat, joinBattle } from "../helpers/fight";
@@ -21,10 +22,11 @@ describe("playing a fight back", () => {
   it("shows the real ships behind the fighters, and doesn't touch them", () => {
     const game = newGame("copies");
     const boat = addBoat(game, "pirate", { rig: 80 });
+    game.ship.drive = "steam";
     const scene = sceneOf(joinBattle(game, boat));
     expect(scene.fighters).toMatchObject([
-      { name: null, look: "player", hands: 3 },
-      { name: "Civil Apology", look: "pirate", rig: 80 },
+      { name: null, look: "player", hands: 3, drive: "steam", spent: true },
+      { name: "Civil Apology", look: "pirate", rig: 80, drive: "sail", spent: false },
     ]);
     showNote(scene, { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 2, lost: 14 });
     showNote(scene, { what: "moved", who: 1, from: { q: 2, r: -2 }, to: at, facing: 3 });
@@ -168,7 +170,7 @@ describe("the log of a fight", () => {
     expect(happened(both)?.text).toContain("3 hands. Ada Marrow and Hob Pell are gone.");
     expect(both.fighters[0]?.hands).toBe(1); // counted once
     expect(fallenIn(both)).toEqual(["Ada Marrow", "Hob Pell"]);
-    expect(flashOf(both.log.at(-1))).toEqual({ over: 0, text: "Ada Marrow and Hob Pell" });
+    expect(flashOf(both, both.log.at(-1))).toEqual({ over: 0, text: "Ada Marrow and Hob Pell" });
   });
 
   it("puts your losses first in a boarding, whoever started it", () => {
@@ -195,18 +197,49 @@ describe("the log of a fight", () => {
     });
   });
 
+  it("speaks of an engine where there is one, and of sails where there are some", () => {
+    const shot = { what: "fired", aim: "rig", shots: 3, hits: 1 } as const;
+    const mend = { what: "mended", part: "rig", by: 9 } as const;
+    const told = (yours: DriveId, theirs: DriveId, note: BattleNote) => {
+      const scene = having(note);
+      Object.assign(scene.fighters[0] as object, { drive: yours });
+      Object.assign(scene.fighters[1] as object, { drive: theirs });
+      return [logLines(scene).at(-1)?.text, flashOf(scene, note)?.text].join(" ");
+    };
+    for (const lost of [0, 7]) {
+      // It goes by the ship that is hit, and for mending by the ship that is mended.
+      const [at, by] = [
+        { ...shot, lost, who: 0, at: 1 } as const,
+        { ...shot, lost, who: 1, at: 0 } as const,
+      ];
+      expect(told("sail", "steam", at)).toMatch(/engine/);
+      expect(told("sail", "steam", at)).not.toMatch(/sails/);
+      expect(told("sail", "steam", by)).toMatch(/sails/);
+      expect(told("solar", "sail", at)).toMatch(/sails/);
+      expect(told("solar", "sail", by)).toMatch(/engine/);
+      expect(told("solar", "sail", by)).not.toMatch(/sails/);
+    }
+    for (const who of [0, 1]) {
+      expect(told("diesel", "diesel", { ...mend, who })).toMatch(/engine/);
+      expect(told("sail", "sail", { ...mend, who })).toMatch(/sails/);
+    }
+  });
+
   it("shows damage over the ship that took it", () => {
+    const scene = having();
     const fired = { what: "fired", who: 0, at: 1, aim: "rig", shots: 3, hits: 1, lost: 7 } as const;
-    expect(flashOf(fired)).toEqual({ over: 1, text: "sails −7%" });
-    expect(flashOf({ ...fired, hits: 0 })?.text).toBe("missed");
-    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9 })).toMatchObject({ over: 0 });
+    expect(flashOf(scene, fired)).toEqual({ over: 1, text: "sails −7%" });
+    expect(flashOf(scene, { ...fired, hits: 0 })?.text).toBe("missed");
+    expect(flashOf(scene, { what: "mended", who: 0, part: "hull", by: 9 })).toMatchObject({
+      over: 0,
+    });
     // Not "+0%", nor more digits than anybody wants.
-    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 0.4 })?.text).toBe("mended");
-    expect(flashOf({ what: "mended", who: 0, part: "hull", by: 9.7 })?.text).toBe("+9%");
-    expect(flashOf(step(0))).toBeNull();
+    expect(flashOf(scene, { what: "mended", who: 0, part: "hull", by: 0.4 })?.text).toBe("mended");
+    expect(flashOf(scene, { what: "mended", who: 0, part: "hull", by: 9.7 })?.text).toBe("+9%");
+    expect(flashOf(scene, step(0))).toBeNull();
     const holed = { ...fired, by: "guns", aim: "hull", lost: 12 } as const;
-    expect(flashOf(holed)?.text).toBe("hull −12%");
-    expect(flashOf({ ...holed, felled: 2 })?.text).toBe("hull −12%, −2 hands");
-    expect(flashOf({ what: "sank", who: 1 })).toEqual({ over: 1, text: "goes down" });
+    expect(flashOf(scene, holed)?.text).toBe("hull −12%");
+    expect(flashOf(scene, { ...holed, felled: 2 })?.text).toBe("hull −12%, −2 hands");
+    expect(flashOf(scene, { what: "sank", who: 1 })).toEqual({ over: 1, text: "goes down" });
   });
 });

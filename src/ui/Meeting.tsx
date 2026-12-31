@@ -15,7 +15,7 @@ import { HULLS } from "../content/hulls";
 import { REFUSED } from "../content/text";
 import { isArmed } from "../sim/battle";
 import { isEnemy } from "../sim/boats";
-import { capacity, weightOf } from "../sim/cargo";
+import { capacity, cargoWeight } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
 import { type Boat, boatById, type Game, type Meeting as Met } from "../sim/state";
@@ -49,6 +49,7 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
   const name = ours?.name ?? boat.name;
   const stranger = `${BOATS[kind].name}, ${HULLS[ship.kind].name.toLowerCase()}. ${BOATS[kind].about}`;
   const { toll } = meeting;
+  const relay = game.captains.find((c) => c.id === meeting.via);
   const flag = flagOf(game, boat);
   // Nobody fights their own captain, so nobody joins in.
   const would = ours ? { you: null, them: null } : joinersAgainst(game, boat);
@@ -67,6 +68,31 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
     };
   });
 
+  if (relay)
+    return (
+      <Modal label={name} class="meeting" onClose={leave}>
+        <header>
+          <h2>{name}</h2>
+          <p>
+            {relay.name} · {relay.called}
+          </p>
+        </header>
+        <p>{stranger}</p>
+        <p class="said" role="status" data-testid="said">
+          <Says text={session.aside ?? openingLine(game)} />
+        </p>
+        <div class="choices">
+          <Choice
+            name={MEETING.talk}
+            says={meeting.talked ? MEETING.talked : AT_SEA.talkAbout}
+            first
+            can={!meeting.talked}
+            onChoose={() => order({ type: "talk" })}
+          />
+          <Choice name={MEETING.leave} says={AT_SEA.leaveAbout} hotkey="Esc" onChoose={leave} />
+        </div>
+      </Modal>
+    );
   return (
     <Modal label={name} class="meeting" onClose={leave}>
       <header>
@@ -250,7 +276,7 @@ function Barter(props: { game: Game; boat: Boat; order: (command: Command) => vo
   return (
     <section aria-label={BARTER.title} class="barter">
       <p>
-        {BARTER.coin(game.coin, boat.coin)} {BARTER.room(capacity(game) - weightOf(game.ship.hold))}
+        {BARTER.coin(game.coin, boat.coin)} {BARTER.room(capacity(game) - cargoWeight(game.ship))}
       </p>
       {rows.length === 0 ? (
         <p>{BARTER.nothing}</p>

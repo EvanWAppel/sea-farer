@@ -3,6 +3,7 @@ import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
+import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
 import {
@@ -29,6 +30,8 @@ import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
+import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
+import { isLost } from "../content/planet";
 import {
   ERRANDS,
   NEWS,
@@ -41,20 +44,24 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
-import { LANDMARK_IDS } from "../content/tales";
+import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, HULL, ISLANDS, RIG, SITES, UNEASE } from "../content/tuning";
-import { weightOf } from "./cargo";
-import { freeSlots, mostHands, mostRoom } from "./fittings";
+import { DISC, HULL, ISLANDS, PLAYER_NAME_LENGTH, RIG, SITES, UNEASE } from "../content/tuning";
+import { SKY, WEATHER_KINDS } from "../content/weather";
+import { cargoWeight } from "./cargo";
+import { levelAt } from "./experience";
+import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
-import { ticksIn } from "./state";
+import { type Game, type Supply, ticksIn } from "./state";
 
 /**
  * What is wrong with a save, which may be a file from anywhere. Everything the game reads is
@@ -121,10 +128,11 @@ const point = (v: Rec, reach = 0) =>
 const soon = (v: unknown, now: number, days: number) => count(v, now + ticksIn(days));
 
 /** Room that strange trades and people can add. What it held stays aboard when they go. */
-const oddRoom = ({ effects }: Trade | Trait) => Math.max(0, effects.hold ?? 0);
-/** Each trade can be held once, but any number of people can have the same trait. */
+const oddRoom = ({ effects }: Trade | Trait | Perk) => Math.max(0, effects.hold ?? 0);
+/** Each trade can be held once, and one perk of each pair, but any number of people can have the same trait. */
 const ODD_ROOM =
   Object.values<Trade>(TRADES).reduce((sum, trade) => sum + oddRoom(trade), 0) +
+  PERK_PAIRS.reduce((sum, { of }) => sum + Math.max(...of.map((id) => oddRoom(PERKS[id]))), 0) +
   Math.max(...Object.values<Trait>(TRAITS).map(oddRoom)) * ROLE_IDS.length;
 /** Some captains get more into a hold than there is room for, and it is still there when they go. */
 const PACKED = Math.max(...Object.values<Habit>(HABITS).map(({ hold = 1 }) => hold));
@@ -134,13 +142,26 @@ const mostAboard = (kind: HullId) => mostRoom(kind) * PACKED + ODD_ROOM;
 export function findFault(game: unknown): Fault {
   if (!isRecord(game)) return "no game";
   if (!text(game.seed) || !count(game.tick, AGES) || !count(game.losses)) return "header";
+  const name = game.player;
+  if (
+    name !== null &&
+    (!text(name) ||
+      !name ||
+      name !== name.trim() ||
+      name.length > PLAYER_NAME_LENGTH ||
+      /[\r\n]/.test(name))
+  )
+    return "player name";
+  if (isLost(game.seed)) return "a planet there isn't";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
   return (
     faultInWorld(game) ??
     faultInShip(game.ship, 1) ??
+    faultInStart(game) ??
     faultInPurse(game) ??
+    faultInPerks(game) ??
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
     faultInHoldings(game) ??
@@ -159,14 +180,29 @@ export function findFault(game: unknown): Fault {
     faultInHub(game) ??
     faultInBeasts(game) ??
     faultInTale(game) ??
-    faultInEvents(game)
+    faultInEvents(game) ??
+    faultInSky(game) ??
+    faultInLocal(game)
   );
 }
+
+/** What a lost ship is made up for with. */
+const faultInStart = ({ started }: Rec): Fault => (oneOf(started, STARTERS) ? null : "start");
 
 function faultInPurse({ stores, coin, xp }: Rec): Fault {
   if (!goods(stores)) return "stores";
   if (!upTo(xp, RICH)) return "experience";
   return count(coin, RICH) ? null : "coin";
+}
+
+/** What the player has picked: things there are, once each, one of a pair, and none before its level. */
+function faultInPerks({ perks, xp }: Rec): Fault {
+  if (!distinct(perks, PERK_IDS)) return "perks";
+  // The purse has passed, so this is a level there is.
+  const level = levelAt(xp as number);
+  const picked = PERK_PAIRS.filter(({ of }) => of.some((id) => perks.includes(id)));
+  const each = picked.length === perks.length;
+  return each && picked.every((pair) => pair.level <= level) ? null : "perks";
 }
 
 /**
@@ -310,18 +346,25 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
   if (!upTo(ship.rig, RIG.max)) return "rig";
-  if (!fittings(ship.gear, kind)) return "gear";
+  const { drive, fire, charge } = ship;
+  if (!oneOf(drive, DRIVE_IDS)) return "drive";
+  if (!share(fire) || !share(charge)) return "fuel";
+  if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
-  if (!goods(ship.hold) || weightOf(ship.hold) > mostAboard(kind)) return "cargo";
+  if (ship.bunkeredTimber !== undefined && !count(ship.bunkeredTimber, LOCAL.fuel)) return "cargo";
+  if (!goods(ship.hold) || cargoWeight(ship as unknown as Ship) > mostAboard(kind)) return "cargo";
+  if (!upTo(ship.xp, RICH)) return "crew's standing";
   return null;
 }
 
 /** No more of each than a hull has room for, whatever was allowed when they were fitted. */
-function fittings(gear: unknown, kind: HullId): gear is Gear[] {
+function fittings(gear: unknown, kind: HullId, drive: DriveId): gear is Gear[] {
   if (!Array.isArray(gear) || !gear.every((g) => oneOf(g, FITTING_IDS))) return false;
-  const empty = { kind, gear };
-  return SLOTS.every((slot) => freeSlots(empty, slot) >= 0);
+  // A part of something isn't any use to a ship by itself.
+  if (gear.some((id) => fittingOf(id).part)) return false;
+  const fitted = { kind, drive, gear };
+  return SLOTS.every((slot) => freeSlots(fitted, slot) >= 0);
 }
 
 function faultInFleet({ called, laidUp, locker, holdings, home, tick }: Rec): Fault {
@@ -429,13 +472,14 @@ function faultInNames(world: Rec): Fault {
 function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const { landmarks, hazards, relics, slack, regions } = world;
   if (!share(slack)) return "current";
+  if (!flag(world.depths)) return "depths";
   const ids = islandIds(world);
   const each = (of: Rec[], what: string) =>
     distinct(
       of.map((o) => o[what]),
-      what === "id" ? LANDMARK_IDS : ids,
+      what === "id" ? MARK_IDS : ids,
     );
-  if (!list(landmarks, LANDMARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
+  if (!list(landmarks, MARK_IDS.length) || !landmarks.every((l) => flag(l.told)))
     return "landmarks";
   if (!each(landmarks, "id") || !each(landmarks, "island")) return "landmarks";
   const okPlace = (p: Rec, i: number) =>
@@ -502,7 +546,7 @@ function faultInHomeSites(sites: Rec[], home: Rec | undefined): Fault {
     s.known === true &&
     s.unease === 0 &&
     s.shutUntil === null;
-  const kinds: readonly SiteKind[] = [...SITES.homeLand, SITES.homeSea];
+  const kinds: readonly SiteKind[] = [...SITES.homeLand, "coal", SITES.homeSea];
   const each = distinct(
     own.map((s) => s.kind),
     kinds,
@@ -544,8 +588,8 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by this.
-    GOOD_IDS.every((id) => usual[id] > 0);
+    // Prices divide by this. Only oil can be something a port has nothing to do with, and none of.
+    GOOD_IDS.every((id) => usual[id] > 0 || (id === "oil" && stock[id] === 0));
   return ports.every(okPort) ? null : "ports";
 }
 
@@ -568,15 +612,15 @@ function faultInWind(wind: unknown): Fault {
 }
 
 /** What says which kind of thing an item on a queue is, and what else only that kind has. */
-const JOB_KEYS = { recipe: ["left"], hull: ["called"], level: [] } as const;
+const JOB_KEYS = { recipe: ["left"], hull: ["called"], drive: ["for"], level: [] } as const;
 const JOB_KINDS = Object.keys(JOB_KEYS) as (keyof typeof JOB_KEYS)[];
 
 /**
  * Something on a queue: to be made, or made and not put down yet. It is one kind of thing, a
- * recipe, a hull or a level of home's, with nothing of another kind's: the queue goes by whichever
- * it finds first. None has more work left in it than it takes in all. A hull or a level has some
- * left, because finishing the work is what launches the one and reaches the other. Only what a
- * recipe made can rest on a queue, and be waiting for room.
+ * recipe, a hull, a drive or a level of home's, with nothing of another kind's: the queue goes by
+ * whichever it finds first. None has more work left in it than it takes in all. A hull or a level has
+ * some left, because finishing the work is what launches the one and reaches the other. What a recipe
+ * made can rest on a queue, waiting for room, and so can a drive, waiting for its ship.
  */
 function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!isRecord(job)) return false;
@@ -592,6 +636,13 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
       within(HULLS[job.hull].days) &&
       job.ticks !== 0
     );
+  if (kind === "drive")
+    return (
+      oneOf(job.drive, DRIVE_IDS) &&
+      text(job.for) &&
+      job.for !== "" &&
+      within(REFITS[job.drive as DriveId].days)
+    );
   if (kind === "level") {
     const level = HARBOUR_LEVELS[(job.level as number) - 1];
     return job.level === step && level !== undefined && within(level.days) && job.ticks !== 0;
@@ -606,7 +657,8 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
 /** A queue. `step` is the level of home's that could be on it: there is never more than the one. */
 function okQueue(jobs: unknown, hasWorkshop: boolean, step: number | null): boolean {
   if (!list(jobs, LIMITS.queue)) return false;
-  if (jobs.filter((job) => "level" in job).length > 1) return false;
+  for (const only of ["level", "drive"])
+    if (jobs.filter((job) => isRecord(job) && only in job).length > 1) return false;
   return jobs.every((job) => okJob(job, hasWorkshop, step));
 }
 
@@ -690,6 +742,9 @@ function faultInBoats(game: Rec): Fault {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
     if (fault) return `another boat's ${fault}`;
+    // Only the player's crews learn anything, and captains are the player's.
+    if (!("captain" in boat) && (boat.ship as Rec).xp !== 0)
+      return "another boat's crew's standing";
   }
   return null;
 }
@@ -697,12 +752,17 @@ function faultInBoats(game: Rec): Fault {
 /** Whether a boat of this id is about. */
 const isAbout = (boats: unknown, id: unknown) => (boats as Rec[]).some((b) => b.id === id);
 
-function faultInMeeting({ meeting, battle, boats }: Rec): Fault {
+function faultInMeeting({ meeting, battle, boats, captains }: Rec): Fault {
   if (meeting === null) return null;
   const ok =
     isRecord(meeting) &&
     battle === null &&
     isAbout(boats, meeting.boat) &&
+    (meeting.via === undefined ||
+      (meeting.by === "you" &&
+        meeting.toll === null &&
+        Array.isArray(captains) &&
+        captains.some((c) => isRecord(c) && c.id === meeting.via))) &&
     oneOf(meeting.by, ["you", "them"]) &&
     (meeting.toll === null || count(meeting.toll, RICH)) &&
     flag(meeting.talked) &&
@@ -837,7 +897,8 @@ function faultInPowers(game: Rec): Fault {
     ) &&
     POWER_IDS.every((_, other) => atWar(i, other) === atWar(other, i)) &&
     okTerms(p.terms, now) &&
-    (p.wants === null || okDemand(p.wants, now)) &&
+    (p.wants === null ||
+      (isRecord(p.terms) && p.terms.kind !== "unaware" && okDemand(p.wants, now))) &&
     soon(p.thinks, now, 1) &&
     soon(p.hears, now, TREATY.sore);
   if (!powers.every(okPower)) return "powers";
@@ -855,7 +916,11 @@ function okTerms(terms: unknown, now: number): boolean {
     t.coin > 0 &&
     soon(t.until, now, TREATY.tribute);
   // Nobody pays somebody they are fighting.
-  return okUntil && (terms.tribute === null || (terms.kind !== "war" && okTribute(terms.tribute)));
+  return (
+    okUntil &&
+    (terms.tribute === null ||
+      (terms.kind !== "unaware" && terms.kind !== "war" && okTribute(terms.tribute)))
+  );
 }
 
 const okDemand = (wants: unknown, now: number) =>
@@ -912,11 +977,50 @@ function faultInFleets(game: Rec, places: unknown[]): Fault {
 const okApplicant = (c: unknown) => isRecord(c) && text(c.name) && oneOf(c.habit, HABIT_IDS);
 
 function faultInCaptains(game: Rec): Fault {
-  const { captains, nextCaptain, home, world, tick } = game;
+  const { captains, nextCaptain, world, tick } = game;
+  const { sites, islands: land } = world as { sites: Rec[]; islands: Rec[] };
+  const okHarvest = (v: unknown) => {
+    if (v === undefined) return true;
+    if (!isRecord(v) || !share(v.progress) || !count(v.site, sites.length - 1)) return false;
+    const site = sites[v.site];
+    return site?.known === true && site.region === land.find((i) => i.id === game.home)?.region;
+  };
+  const okCourse = (v: unknown) =>
+    v === undefined ||
+    (isRecord(v) &&
+      point(v) &&
+      oneOf(v.speed, [1, 2]) &&
+      okHarvest(v.harvest) &&
+      (v.chase === undefined ||
+        (count(v.chase, RICH) && v.harvest === undefined && v.arrived === undefined)) &&
+      (v.arrived === undefined || v.arrived === true));
+  if (!okCourse(game.course)) return "course";
   const now = tick as number;
-  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most)) return "captains";
+  const { ports } = world as { ports: Rec[] };
+  if (
+    !distinct(
+      game.visitedMarkets,
+      ports.map((p) => p.island),
+    )
+  )
+    return "market visits";
+  const claims = game.claimedSkiffs ?? [];
+  if (
+    !Array.isArray(claims) ||
+    new Set(claims).size !== claims.length ||
+    !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
+  )
+    return "claim history";
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length))
+    return "captains";
+  const locals = captains.filter((c) => c.islander === true);
+  if (
+    captains.length - locals.length > CAPTAINS.most ||
+    new Set(locals.map((c) => c.origin)).size !== locals.length
+  )
+    return "captains";
   if (new Set(captains.map((c) => c.id)).size !== captains.length) return "captains";
-  const harbours = [home, ...(game.holdings as Rec[]).map((h) => h.island)];
+  if (captains.filter((c) => c.local).length > 1) return "captains";
   const islands = islandIds(world as Rec);
   const { regions } = world as { regions: Rec[] };
   const okLeg = (l: unknown) =>
@@ -927,8 +1031,7 @@ function faultInCaptains(game: Rec): Fault {
     l.lands >= (l.left as number);
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
-    if (o.kind === "supply")
-      return oneOf(o.from, harbours) && oneOf(o.to, harbours) && o.from !== o.to;
+    if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply, true);
     if (o.kind === "patrol") return count(o.region, regions.length - 1);
     return o.kind === "escort" || (o.kind === "raid" && oneOf(o.on, POWER_IDS));
   };
@@ -940,6 +1043,25 @@ function faultInCaptains(game: Rec): Fault {
   for (const c of captains) {
     const ok =
       okApplicant(c) &&
+      (c.pickups === undefined ||
+        (isRecord(c.pickups) &&
+          Object.entries(c.pickups).every(([g, n]) => oneOf(g, GOOD_IDS) && count(n, HEAPS)))) &&
+      (c.islander === undefined || (c.islander === true && claims.includes(c.origin))) &&
+      (c.local === undefined || c.local === true) &&
+      okCourse(c.course) &&
+      (c.course === undefined ||
+        (isRecord(c.course) &&
+          c.leg === null &&
+          (c.course.from === undefined || oneOf(c.course.from, islands)) &&
+          (game.boats as Rec[]).some((b) => b.captain === c.id))) &&
+      (c.after === undefined ||
+        (isRecord(c.order) &&
+          c.order.kind === "supply" &&
+          c.order.workshop === true &&
+          isRecord(c.after) &&
+          c.after.kind === "supply" &&
+          !c.after.workshop &&
+          okOrder(c.after))) &&
       count(c.id) &&
       c.id < nextCaptain &&
       text(c.called) &&
@@ -1010,6 +1132,37 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
   return beasts.every(okBeast) ? null : "beasts";
 }
 
+/** As far out as weather can be before it is gone: well over the edge, and out of everybody's way. */
+const ABROAD = DISC.radius + SKY.widest * 2;
+
+function faultInSky({ sky, tick }: Rec): Fault {
+  if (!isRecord(sky) || !isRecord(sky.rng) || !count(sky.rng.s)) return "sky";
+  const { next, systems, brews, took } = sky;
+  if (!count(next, RICH) || !list(systems, SKY.most) || !count(brews, AGES)) return "sky";
+  // What it has taken off a ship that is mended all the while has no end to it.
+  if (took !== null && !(isRecord(took) && upTo(took.rig, HEAPS) && upTo(took.hull, HEAPS)))
+    return "sky";
+  if (new Set(systems.map((s) => s.id)).size !== systems.length) return "weather";
+  const okSystem = (s: Rec) =>
+    count(s.id) &&
+    s.id < next &&
+    oneOf(s.kind, WEATHER_KINDS) &&
+    count(s.strength, s.kind === "cloud" ? 1 : SKY.strengths) &&
+    s.strength >= 1 &&
+    num(s.x, ABROAD) &&
+    num(s.y, ABROAD) &&
+    upTo(s.reach, SKY.widest) &&
+    count(s.since, tick as number) &&
+    count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&
+    s.until > s.since &&
+    flag(s.told) &&
+    !(s.told && s.kind === "cloud") &&
+    // Nobody can have been under it for longer than it has been there, and cloud teaches nothing.
+    ((s.ridden === null && s.kind === "storm") ||
+      count(s.ridden, s.kind === "cloud" ? 0 : (tick as number) - (s.since as number)));
+  return systems.every(okSystem) ? null : "weather";
+}
+
 /** The card that is up. A landmark's is only up at that landmark, before it has been told. An event's needs whoever it names. */
 function faultInTale({ tale, meeting, battle, world, captains, people }: Rec): Fault {
   if (tale === null) return null;
@@ -1046,4 +1199,53 @@ function faultInEvents({ told, nextEvent, taught, tick }: Rec): Fault {
     Object.entries(told).every(([id, t]) => isRecord(t) && count(t.at, now) && okMark(id, t.as));
   if (!okTold || !soon(nextEvent, now, 30)) return "events";
   return distinct(taught, LESSON_IDS) ? null : "lessons";
+}
+
+function faultInLocal(game: Rec): Fault {
+  const { firstDrive, industry, wrecks, tick } = game;
+  if (!flag(firstDrive)) return "first drive";
+  const ours = [game.home, ...(game.holdings as Rec[]).map((h) => h.island)];
+  const sites = (game.world as Rec).sites as Rec[];
+  if (
+    !list(industry, ours.length) ||
+    !distinct(
+      industry.map((w) => w.island),
+      ours,
+    )
+  )
+    return "industry";
+  for (const { island, warehouses, collectors } of industry) {
+    if (!count(warehouses, RICH) || !list(collectors, sites.length + PRODUCTS.length))
+      return "industry";
+    const islands = (game.world as Rec).islands as Rec[];
+    const region = (id: unknown) => islands.find((i) => i.id === id)?.region;
+    const allowed = region(island) === region(game.home) ? PRODUCTS : [];
+    if (
+      !distinct(
+        collectors.filter((c) => "site" in c).map((c) => c.site),
+        sites.filter((s) => s.known && s.island === island).map((s) => s.id),
+      ) ||
+      !distinct(
+        collectors.filter((c) => "good" in c).map((c) => c.good),
+        allowed,
+      ) ||
+      !collectors.every((c) => "site" in c !== "good" in c && soon(c.next, tick as number, 1))
+    )
+      return "collectors";
+  }
+  if (
+    !list(wrecks, LOCAL.wreckLimit) ||
+    new Set(wrecks.map((w) => w.id)).size !== wrecks.length ||
+    !wrecks.every(
+      (w) =>
+        count(w.id, RICH) &&
+        point(w) &&
+        text(w.name) &&
+        count(w.salvage, LOCAL.salvage) &&
+        w.salvage > 0 &&
+        soon(w.until, tick as number, LOCAL.wreckDays),
+    )
+  )
+    return "wrecks";
+  return null;
 }

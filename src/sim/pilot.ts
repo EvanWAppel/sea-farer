@@ -1,10 +1,20 @@
 import { HULLS } from "../content/hulls";
-import { DISC, HELM, RIM } from "../content/tuning";
+import { type Depth, DISC, HELM, LANDING, RIM } from "../content/tuning";
+import { canReach, draftOf, isSailable, passageTo, sailableAhead } from "./depths";
 import { currentAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { anchorOf, handlingAt, handlingOf } from "./handling";
 import { going, windIn } from "./relics";
-import { canAnchor, type Handling, type Rudder, type Sail, type Ship, sailPower } from "./sailing";
+import {
+  canAnchor,
+  type Handling,
+  inshore,
+  inshorePower,
+  type Rudder,
+  type Sail,
+  type Ship,
+  sailPower,
+} from "./sailing";
 import { type Command, type Game, isNight, secondsOf } from "./state";
 import { coastRadius, type Island, type World } from "./world";
 
@@ -17,13 +27,15 @@ export interface Sailor {
   how: Handling;
   /** Whether it is the one the wind comes round after, where the bellows are going. */
   leads: boolean;
+  /** The deepest water it will go into, if it can get to where it is going without. */
+  draft: Depth;
 }
 
 /** The player's ship, as it would be `at` a place, or any other afloat in the game. */
 export function sailorOf(game: Game, ship: Ship = game.ship, at: Vec = ship): Sailor {
   const leads = ship === game.ship;
   const how = leads ? handlingOf(game, at) : handlingAt(game, ship, isNight(game));
-  return { ship, world: game.world, time: secondsOf(game), how, leads };
+  return { ship, world: game.world, time: secondsOf(game), how, leads, draft: draftOf(ship) };
 }
 
 const COURSES = 48;
@@ -35,7 +47,7 @@ const HEADINGS = Array.from({ length: COURSES }, (_, i) => {
 const LOOK = 800;
 const LOOK_STEP = 50;
 /** Room to leave between the boat and a coast. */
-const BERTH = 45;
+const BERTH = 50;
 /** What a change of course costs, in units a second for each radian: enough to stop it dithering. */
 const FICKLE = 7;
 
@@ -45,6 +57,7 @@ export function clearAhead(
   from: Vec,
   heading: number,
   far: number,
+  berth = BERTH,
 ): number {
   const ux = Math.cos(heading);
   const uy = Math.sin(heading);
@@ -52,8 +65,8 @@ export function clearAhead(
     const at = { x: from.x + ux * d, y: from.y + uy * d };
     for (const island of near) {
       const gap = dist(at, island);
-      if (gap > island.reach + BERTH) continue;
-      if (gap < coastRadius(island, Math.atan2(at.y - island.y, at.x - island.x)) + BERTH)
+      if (gap > island.reach + berth) continue;
+      if (gap < coastRadius(island, Math.atan2(at.y - island.y, at.x - island.x)) + berth)
         return (d - LOOK_STEP) / far;
     }
   }
@@ -79,10 +92,14 @@ function gains(sailor: Sailor, from: Vec, to: Vec): Course[] {
   const uy = (to.y - from.y) / away;
   const top = HULLS[ship.kind].speed;
 
+  // On a long coastal leg the slower pace matters. A short crossing leaves the limit almost immediately.
+  const limited = inshore(world, from, LARGE);
   const courses: Course[] = [];
   for (const { heading, ux: hx, uy: hy } of HEADINGS) {
     const power = isLed ? 1 : sailPower(heading - wind.to - Math.PI, how.noSail);
-    const speed = top * Math.max(power * wind.strength * how.speed, how.thrust);
+    const windSpeed = power * wind.strength * how.speed;
+    const speed =
+      top * (limited ? inshorePower(windSpeed, how.thrust) : Math.max(windSpeed, how.thrust));
     if (speed === 0) continue;
     const gain =
       ux * (hx * speed + current.x * how.current) + uy * (hy * speed + current.y * how.current);
@@ -129,7 +146,7 @@ export function edgeRisk(game: Game): EdgeRisk {
 /** Land this far across can't be got round by looking a little way ahead. The hub is, and continents. */
 export const LARGE = 800;
 /** How far off its capes to go round it. All channels are twice as wide. */
-const OFFING = 160;
+const OFFING = LANDING + BERTH;
 /** How far to either side, in radians, a cape counts. */
 const CAPE = 0.15;
 /** How far ahead along the way round to steer for. */
@@ -229,12 +246,16 @@ function toward(sailor: Sailor, large: readonly Island[], to: Vec): Vec {
   return first && !isAshore(first, to) ? wayRound(sailor, first, to) : to;
 }
 
-/** The heading that gains on a place fastest, given the wind, the current and the land. */
+/** The heading that gains on a place fastest, given the wind, the current, the land and the depth. */
 export function courseTo(sailor: Sailor, place: Vec): number {
-  const { ship, world } = sailor;
+  const { ship, world, draft } = sailor;
   const large = world.islands.filter((i) => i.reach >= LARGE);
-  const to = toward(sailor, large, place);
-  const isRounding = to !== place;
+  // Deep water is gone round like land is, unless there is no other way or the ship is in it already.
+  const isKeeping =
+    draft !== "ocean" && isSailable(world, ship, draft) && canReach(world, ship, place, draft);
+  const via = passageTo(world, ship, place, draft);
+  const to = toward(sailor, large, via);
+  const isRounding = to !== via;
   const far = Math.min(isRounding ? ROUNDING.look : LOOK, Math.max(LOOK_STEP, dist(ship, to)));
   let courses = gains(sailor, ship, to);
   if (isRounding || large.some((i) => dist(i, ship) < i.reach + STRIDE)) {
@@ -245,14 +266,18 @@ export function courseTo(sailor: Sailor, place: Vec): number {
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
   // promising first, and stop once none of the rest could beat the best one found.
-  const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + BERTH);
+  // Measure clearance from the side of the hull, not the centre of the ship.
+  const berth = BERTH + HULLS[ship.kind].radius;
+  const near = world.islands.filter((i) => dist(i, ship) < far + i.reach + berth);
   let best = ship.heading;
   let bestScore = Number.NEGATIVE_INFINITY;
   for (;;) {
     let first: (typeof courses)[number] | undefined;
     for (const c of courses) if (c.gain > (first?.gain ?? bestScore)) first = c;
     if (!first) break;
-    const clear = clearAhead(near, ship, first.heading, far);
+    let clear = clearAhead(near, ship, first.heading, far, berth);
+    if (isKeeping && clear > 0)
+      clear = Math.min(clear, sailableAhead(world, ship, first.heading, far, draft) / far);
     const real = first.gain - (1 - clear) * HULLS[ship.kind].speed * 2;
     if (real > bestScore) {
       best = first.heading;

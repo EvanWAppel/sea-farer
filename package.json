@@ -1,6 +1,6 @@
 {
   "name": "sea-farer",
-  "version": "0.11.1",
+  "version": "0.12.0",
   "description": "A wry sci-fi seafaring conquest game",
   "type": "module",
   "private": true,
@@ -9,7 +9,9 @@
     "node": "26.15.0"
   },
   "scripts": {
-    "dev": "vite",
+    "dev": "node scripts/play.ts dev",
+    "prod": "node scripts/play.ts prod",
+    "promote": "node scripts/play.ts promote",
     "build": "vite build",
     "preview": "vite preview",
     "test": "vitest run",
@@ -23,7 +25,10 @@
     "campaign": "node scripts/campaign.mjs",
     "fights": "node scripts/fights.mjs",
     "powers": "node scripts/powers.mjs",
-    "trailer": "ffmpeg -version > /dev/null && ffprobe -version > /dev/null && rm -rf trailer/out/clips && playwright test -c trailer/playwright.config.ts && node trailer/assemble.ts"
+    "planets": "node scripts/planets.mjs",
+    "freeze": "node scripts/freeze.mjs",
+    "levels": "node scripts/levels.mjs",
+    "trailer": "ffmpeg -version > /dev/null && ffprobe -version > /dev/null && rm -rf trailer/out/clips && playwright test -c trailer/playwright.config.ts && node trailer/assemble.ts && node trailer/sheets.ts"
   },
   "dependencies": {
     "preact": "^11.3.0"

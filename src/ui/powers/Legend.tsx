@@ -1,15 +1,24 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
+import { EDGE_ART } from "../../content/depth-art";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
+import { LOCAL_WORDS } from "../../content/reasonable";
+import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
-import { INK, POWER_INK, RED } from "../../render/ink";
+import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
+import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
-/** What the flags and lines on the whole chart mean. */
-export function Legend({ captains }: { captains: boolean }) {
+/** What the flags and lines on the whole chart mean. For one that can go anywhere there is no line on the sea. */
+export function Legend({ captains, draft }: { captains: boolean; draft: Depth }) {
   return (
-    <section class="card legend" aria-label={LEGEND.title} ref={useScrolls()}>
+    <section
+      class="card legend"
+      style={paper("legend")}
+      aria-label={LEGEND.title}
+      ref={useScrolls()}
+    >
       <h2>{LEGEND.title}</h2>
       <ul>
         <li>
@@ -27,6 +36,23 @@ export function Legend({ captains }: { captains: boolean }) {
           </li>
         ))}
       </ul>
+      <ul>
+        <li>
+          <svg class="sign" viewBox="0 0 20 18" aria-hidden="true">
+            <rect x="6" y="2" width="8" height="15" stroke={INK} fill="none" />
+            <path d="M10 16 V3" stroke={RED} stroke-width={6} />
+            <path d="M4 2 H16" stroke={INK} stroke-width={2} />
+          </svg>
+          {LOCAL_WORDS.fullest}
+        </li>
+        <li>
+          <svg class="sign" viewBox="-12 -12 24 24" aria-hidden="true">
+            <circle r="10" stroke={RED} stroke-width={2} fill="none" />
+            <path d="M-5 -5 L5 5 M5 -5 L-5 5" stroke={RED} stroke-width={2} />
+          </svg>
+          {LOCAL_WORDS.wreck}
+        </li>
+      </ul>
       {captains && (
         <ul>
           <li>
@@ -41,6 +67,30 @@ export function Legend({ captains }: { captains: boolean }) {
               <path d="M0 5 H24 M4 1 V9 M12 1 V9 M20 1 V9" stroke={RED} />
             </svg>
             {CAPTAIN_LEGEND.route}
+          </li>
+        </ul>
+      )}
+      {draft !== "ocean" && (
+        <ul>
+          <li>
+            <svg class="border" viewBox="0 0 34 8" aria-hidden="true">
+              <path d="M2 6.5 H32" stroke={SEA_INK} stroke-width={2.4} />
+              <path
+                d="M4 6 V1 M9 6 V2.6 M14 6 V0.6 M19 6 V2.4 M24 6 V1 M29 6 V2.6"
+                stroke={SEA_INK}
+              />
+            </svg>
+            {LEGEND.reach}
+          </li>
+          <li>
+            <svg class="border" viewBox="0 0 34 8" aria-hidden="true">
+              <path
+                d="M2 4 H32"
+                stroke={SEA_INK}
+                stroke-dasharray={EDGE_ART.faint.dash.join(" ")}
+              />
+            </svg>
+            {LEGEND.beyond}
           </li>
         </ul>
       )}

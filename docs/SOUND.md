@@ -67,10 +67,13 @@ still.
 | `work-fish` | a splash and a drip | fishing |
 | `work-wreck` | a groan and a knock | prising a wreck apart |
 | `work-glow` | two pure tones sliding up | lifting lit water |
+| `work-coal` | a dull thump and a rattle down a chute | digging coal |
+| `work-oil` | three low glugs | filling up with oil |
 | `goods` | a low thud | anything loaded or put ashore |
 | `coin` | a few high pings | coin coming in, or being spent |
 | `hammer` | three taps | patching, mending, the workshop starting |
 | `done`, `launched` | two rising notes; the same after a rush of water | something finished; a ship ready |
+| `level` | three rising notes, as soft as a notice | a new level |
 | `find` | three high notes | a rare find, a gadget |
 | `notice` | one soft note | an ordinary notice |
 | `alarm` | three harsh chords, a tritone | an alarming one |

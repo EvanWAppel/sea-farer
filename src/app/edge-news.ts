@@ -1,6 +1,7 @@
 import { EDGE_WORDS } from "../content/edge-words";
 import { GOODS } from "../content/goods";
 import type { Game, GameEvent } from "../sim/state";
+import { worksOf } from "./drives";
 import { wordsFor } from "./words";
 
 export type EdgeEvent = Extract<
@@ -30,7 +31,7 @@ const byId = <T extends { id: number }>(all: readonly T[], id: number): T => {
 
 /** What to say about something at the edge. `urgent` is for what is worth slowing down for. */
 export function edgeLine(
-  { world, region }: Pick<Game, "world" | "region">,
+  { world, region, ship }: Pick<Game, "world" | "region" | "ship">,
   event: EdgeEvent,
 ): { text: string; urgent: boolean } {
   switch (event.type) {
@@ -41,7 +42,9 @@ export function edgeLine(
       };
     case "hazard": {
       const { kind } = byId(world.hazards, event.hazard);
-      return { text: wordsFor(event.hull + event.rig, EDGE_WORDS.hazard[kind]), urgent: true };
+      const { light, ...others } = EDGE_WORDS.hazard;
+      const scale = kind === "light" ? light[worksOf(ship)] : others[kind];
+      return { text: wordsFor(event.hull + event.rig, scale), urgent: true };
     }
     case "relic-seen":
       return { text: EDGE_WORDS.relicSeen(byId(world.relics, event.relic).kind), urgent: false };

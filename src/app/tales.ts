@@ -3,17 +3,20 @@ import { FITTINGS } from "../content/fittings";
 import type { Goods } from "../content/goods";
 import type { PowerId } from "../content/powers";
 import {
-  LANDMARKS,
-  type Landmark,
-  type LandmarkId,
+  MARKS,
+  type Mark,
+  type MarkId,
   type Outcome,
   TALE_WORDS,
   TALES,
   type TaleChoice,
 } from "../content/tales";
 import { TRADES } from "../content/trades";
+import { markOn } from "../sim/landmarks";
+import type { Ship } from "../sim/sailing";
 import type { Came, Game, GameEvent, TaleId } from "../sim/state";
 import { barToChoose, wayOut } from "../sim/tales";
+import { worksOf } from "./drives";
 import { asPercent } from "./orders";
 import { shortOf } from "./powers";
 import { listed, listGoods } from "./words";
@@ -39,9 +42,10 @@ export interface CardChoice {
 export type Told = Extract<GameEvent, { type: "told" }>;
 
 export function cardOf(game: Game, id: TaleId): Card {
-  const { title, text, choices } = TALES[id];
-  const place: Landmark | null = id in LANDMARKS ? LANDMARKS[id as LandmarkId] : null;
-  const out = wayOut(TALES[id]);
+  const place: Mark | null = id in MARKS ? markOn(game.world, id as MarkId) : null;
+  const tale = place ?? TALES[id];
+  const { title, text, choices } = tale;
+  const out = wayOut(tale);
   return {
     title,
     note: place?.note ?? null,
@@ -55,9 +59,10 @@ export function cardOf(game: Game, id: TaleId): Card {
   };
 }
 
-/** Whoever a card is about, by what its words call them. */
+/** Whoever and whatever a card is about, by what its words call them. */
 const NAMES: Record<string, (game: Game, id: EventId) => string | undefined> = {
   ship: ({ called }) => called,
+  works: ({ ship }) => worksOf(ship),
   captain: ({ captains }) => captains[0]?.name,
   hand: ({ people }, id) => {
     const { when }: Happening = EVENTS[id];
@@ -65,7 +70,7 @@ const NAMES: Record<string, (game: Game, id: EventId) => string | undefined> = {
   },
 };
 
-/** Words with everybody's names put in. An event only happens where there is somebody for each. */
+/** Words with every name put in. An event only happens where there is somebody for each. */
 function named(game: Game, id: TaleId, words: string): string {
   return words.replace(/\{(\w+)\}/g, (_, who: string) => {
     const name = NAMES[who]?.(game, id as EventId);
@@ -82,18 +87,18 @@ function aboutChoice(game: Game, choice: TaleChoice): string {
   const says: string[] = [];
   if (costs) says.push(TALE_WORDS.costs(purse(costs.goods, costs.coin)));
   if (barToChoose(game, choice)) says.push(TALE_WORDS.short);
-  if (gives && promised) says.push(TALE_WORDS.gives(offered(gives)));
+  if (gives && promised) says.push(TALE_WORDS.gives(offered(game, gives)));
   if (or) says.push(TALE_WORDS.chance(asPercent(or.chance)));
   return says.join(" ");
 }
 
 /** What an outcome would give. Only good news is promised. */
-function offered({ goods, coin, hull, rig, hands, charts }: Outcome): string {
+function offered({ ship }: Game, { goods, coin, hull, rig, hands, charts }: Outcome): string {
   const { offers } = TALE_WORDS;
   const extras = [
     purse(goods, coin),
     hull ? offers.hull : "",
-    rig ? offers.rig : "",
+    rig ? offers.rig[worksOf(ship)] : "",
     hands ? offers.hands(hands) : "",
     charts ? offers.charts : "",
   ];
@@ -102,14 +107,16 @@ function offered({ goods, coin, hull, rig, hands, charts }: Outcome): string {
 
 /** What was said when the choice was made. */
 export function afterOf(game: Game, { id, choice, other }: Told): string {
-  const chosen: TaleChoice | undefined = TALES[id].choices[choice];
+  const chosen: TaleChoice | undefined = (
+    id in MARKS ? markOn(game.world, id as MarkId) : TALES[id]
+  ).choices[choice];
   const after = other ? chosen?.or?.after : chosen?.after;
   if (after === undefined) throw new Error(`nothing was said about choice ${choice} of ${id}`);
   return named(game, id, after);
 }
 
-/** What really came of a choice, a line for each thing. */
-export function cameLines(came: Came): string[] {
+/** What really came of a choice, a line for each thing, for a ship that goes by this. */
+export function cameLines(came: Came, ship: Pick<Ship, "drive">): string[] {
   const W = TALE_WORDS;
   const goods = Object.entries(came.goods) as [keyof Goods, number][];
   const some = (sign: 1 | -1) =>
@@ -124,7 +131,7 @@ export function cameLines(came: Came): string[] {
     all(1) && W.got(all(1)),
     all(-1) && W.lost(all(-1)),
     came.hull !== 0 && W.hull[way(came.hull)],
-    came.rig !== 0 && W.rig[way(came.rig)],
+    came.rig !== 0 && W.rig[worksOf(ship)][way(came.rig)],
     ...viewLines(came.view),
     came.loyalty !== 0 && W.loyalty[way(came.loyalty)],
     Boolean(came.goodwill) && W.goodwill[way(came.goodwill as number)],

@@ -1,33 +1,53 @@
 import type { BoatKind } from "../content/boats";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { AnswerId } from "../content/hub";
 import type { HullId } from "../content/hulls";
 import type { LessonId } from "../content/lessons";
+import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
+import type { Product } from "../content/reasonable";
 import type { BeastKind } from "../content/rim";
-import type { LandmarkId } from "../content/tales";
+import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
-import { DAY_SECONDS, DAYLIGHT, TICKS_PER_SECOND } from "../content/tuning";
+import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
+import type { Flotilla } from "./roster";
 import type { Rudder, Sail, Ship } from "./sailing";
+import type { Sky } from "./sky";
 import type { World } from "./world";
+
+export type Source = { site: number } | { good: Product };
+export type Collector = Source & { next: number };
 
 /** The whole game. Plain data, so it can be saved as it stands. */
 export interface Game {
+  flotilla?: Flotilla;
+  claimedSkiffs?: number[];
+  /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
+  visitedMarkets: number[];
   seed: string;
+  /** Games begun before the beach scene and test games have no named player. */
+  player: string | null;
   rng: Rng;
   tick: number;
   world: World;
   home: number;
   ship: Ship;
+  course?: Course;
   /** The region the ship is in. */
   region: number;
+  /** What drove the first ship, and drives whatever the player washes up in. */
+  started: StarterId;
+  firstDrive: boolean;
+  industry: { island: number; warehouses: number; collectors: Collector[] }[];
+  wrecks: (Vec & { id: number; name: string; until: number; salvage: number })[];
   /** Ships lost so far. */
   losses: number;
   /** What is kept at the home port. */
@@ -39,6 +59,8 @@ export interface Game {
   jobs: Job[];
   /** Experience. The player's level is read off it (D-079). */
   xp: number;
+  /** What the player has picked with it, in the order they did (M12). */
+  perks: PerkId[];
   /** The site being worked, and how far along the next load is (0 to 1). */
   work: { site: number; progress: number } | null;
   /** Strange trades not yet dealt with. */
@@ -96,6 +118,8 @@ export interface Game {
   nextEvent: number;
   /** What the player has been taught, in that order. */
   taught: LessonId[];
+  /** The weather. */
+  sky: Sky;
   /**
    * Whether this is a test game (D-080), which never runs short: see testing.ts. It is one from
    * the moment it is begun, or never: no order changes this.
@@ -161,7 +185,7 @@ export interface Telling {
 }
 
 /** Everything a card can be about. */
-export type TaleId = LandmarkId | EventId;
+export type TaleId = MarkId | EventId;
 
 /**
  * What really came of a choice, which can be less than the card would give. Null is for something
@@ -188,7 +212,23 @@ export interface Came {
 }
 
 /** Somebody the player pays to sail one of their ships. */
+export type Course = Vec & {
+  chase?: number;
+  from?: number;
+  speed: 1 | 2;
+  arrived?: true;
+  harvest?: { site: number; progress: number };
+};
 export interface Captain {
+  xp?: number;
+  origin?: number;
+  islander?: true;
+  local?: true;
+  course?: Course;
+  /** The loop suspended by a workshop delivery. */
+  after?: Supply;
+  /** Present from loading to return. These pickups are reserved for the source. */
+  pickups?: Partial<Goods>;
   id: number;
   name: string;
   habit: HabitId;
@@ -213,9 +253,29 @@ export interface Captain {
 /** A way between two islands, and the ticks somebody left and gets there. */
 export type Leg = Pick<Fleet, "from" | "left" | "lands">;
 
+export interface Manifest {
+  out: readonly Good[];
+  back: readonly Good[];
+}
+export interface Drop {
+  island: number;
+  good: Good;
+  amount: number;
+  target: boolean;
+  pickup?: { good: Good; amount: number };
+}
+export interface Supply {
+  market?: { sell: Good; buy?: Good; budget: number };
+  kind: "supply";
+  from: number;
+  to: number;
+  cargo?: Manifest;
+  stops?: Drop[];
+  workshop?: true;
+}
 export type Order =
   /** Carry what `to` is short of there from `from`, and go back for more. */
-  | { kind: "supply"; from: number; to: number }
+  | Supply
   /** Keep raiders off every island the player has in a region. */
   | { kind: "patrol"; region: number }
   /** Sail with the player, and fight beside them. */
@@ -304,7 +364,12 @@ export interface Person {
 }
 
 /** Something a queue can make: a recipe's worth, a hull, or the step up to a level of home's. */
-export type Item = { recipe: RecipeId } | { hull: HullId } | { level: number };
+export type Item =
+  | { recipe: RecipeId }
+  | { hull: HullId }
+  | { level: number }
+  /** Something to go by, for the ship the player is in when it is ordered. */
+  | { drive: DriveId };
 
 /**
  * An item on a queue. `ticks` is the work it still takes, which is done only while it is in hand:
@@ -321,7 +386,9 @@ export type Job =
     }
   /** With what the ship will be called. */
   | { hull: HullId; called: string; ticks: number }
-  | { level: number; ticks: number };
+  | { level: number; ticks: number }
+  /** With what the ship it is for is called. No two of the player's have one name. */
+  | { drive: DriveId; for: string; ticks: number };
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
@@ -383,6 +450,7 @@ export interface Boat {
 }
 
 export interface Meeting {
+  via?: number;
   boat: number;
   /** Who hailed whom. */
   by: "you" | "them";
@@ -524,6 +592,8 @@ export type Command =
   | { type: "jettison"; good: Good; amount: number }
   | { type: "store"; good: Good; amount: number }
   | { type: "load"; good: Good; amount: number }
+  /** The whole hold into the stores in reach, from the deck. */
+  | { type: "stow" }
   /** These three put an item on the queue of the place the ship is at: craft, build-ship and improve. */
   | { type: "craft"; recipe: RecipeId }
   /**
@@ -559,6 +629,12 @@ export type Command =
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
+  | { type: "buy-skiff"; drive: StarterId }
+  | { type: "first-drive"; drive: StarterId }
+  | { type: "warehouse" }
+  | ({ type: "collector" } & Source)
+  | { type: "salvage"; wreck: number }
+  | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
   | { type: "sell-ship"; which: number }
   | { type: "fit"; gear: Gear }
@@ -570,11 +646,16 @@ export type Command =
   /** From anywhere. */
   | { type: "abandon"; island: number }
   /** Dealings with another power, by letter. The answer comes at once. */
+  | { type: "introduce"; to: PowerId }
   | { type: "gift"; to: PowerId; coin: number }
   | { type: "propose"; to: PowerId; what: Proposal }
   | { type: "answer"; to: PowerId; yes: boolean }
   | { type: "declare"; on: PowerId }
   /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
+  | { type: "dispatch"; which: number; order: Supply }
+  | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number; chase?: number }
+  | { type: "work"; on: false; id: number | null }
+  | { type: "resume"; id: number | null }
   | { type: "hire-captain"; which: number }
   /** By letter, from anywhere. */
   | { type: "order-captain"; id: number; order: Order | null }
@@ -589,13 +670,15 @@ export type Command =
   | { type: "choose"; choice: number }
   /** A lesson has been read, and isn't given again. */
   | { type: "learn"; lesson: LessonId }
+  /** One of the two that a level brings. There is no changing it afterwards. */
+  | { type: "perk"; id: PerkId }
   /** At anchor beside old machinery. */
   | { type: "feed"; relic: number }
   /** Go up a level, for the asking. Refused in any game but a test game. */
   | { type: "test-level" };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
-export type Proposal = "truce" | "pact" | "pay" | "be-paid";
+export type Proposal = "peace" | "truce" | "pact" | "pay" | "be-paid";
 
 /** Why an order couldn't be carried out. */
 export type Refusal =
@@ -603,6 +686,9 @@ export type Refusal =
   | "short"
   | "busy"
   | "fitted"
+  | "no-sails"
+  | "part"
+  | "no-part"
   | "crew-full"
   | "no-site"
   | "site-shut"
@@ -612,6 +698,7 @@ export type Refusal =
   | "hold-full"
   | "engaged"
   | "too-far"
+  | "slow-hail"
   | "shy"
   | "unarmed"
   | "not-now"
@@ -639,6 +726,9 @@ export type Refusal =
   | "queue-full"
   | "level"
   | "started"
+  | "too-deep"
+  /** That choice has been made. */
+  | "chosen"
   /** It is something only a test game does. */
   | "not-a-test";
 
@@ -653,8 +743,17 @@ export type GameEvent =
   | { type: "entered-region"; region: number }
   | { type: "lost-over-rim" }
   | { type: "sunk" }
+  /** Lost to water too deep for the ship. */
+  | { type: "foundered" }
+  | { type: "deep-ahead" }
+  | { type: "too-deep"; depth: Depth }
+  | { type: "deep-left" }
   | { type: "holed" }
   | { type: "hungry" }
+  /** The fuel aboard has come to a warning, or the battery: there is little left, or none. */
+  | { type: "supply"; left: "low" | "out" }
+  /** What it burns best has run out, and it will burn this instead. */
+  | { type: "burning"; good: Good }
   | { type: "refused"; why: Refusal }
   | { type: "hold-full" }
   | { type: "site-empty"; site: number }
@@ -666,6 +765,8 @@ export type GameEvent =
   | { type: "job-done"; recipe: RecipeId }
   /** The player has reached this level. */
   | { type: "level"; level: number }
+  /** The hold was put in the stores. `left` is what there was no room for. */
+  | { type: "stowed"; stored: Partial<Goods>; left: Partial<Goods>; loaded?: Partial<Goods> }
   | { type: "bought"; good: Good; amount: number; coin: number }
   | { type: "sold"; good: Good; amount: number; coin: number }
   /** Another boat wants a word. Time stops. */
@@ -706,7 +807,11 @@ export type GameEvent =
   /** A new ship is ready, or a prize has been brought in. */
   | { type: "launched"; called: string; hull: HullId; island: number }
   | { type: "brought-in"; called: string; hull: HullId; island: number }
+  /** The player's ship goes by something else from now on. */
+  | { type: "refitted"; called: string; drive: DriveId }
   | { type: "found-gadget"; gear: Gear }
+  /** What an engine was made round is back in the locker, as nothing goes by that engine any more. */
+  | { type: "part-saved"; gear: Gear }
   | { type: "signed-on"; role: RoleId }
   | { type: "person-lost"; person: Person; how: "fight" | "unpaid" }
   | { type: "unpaid" }
@@ -736,7 +841,7 @@ export type GameEvent =
   | { type: "captain-raid"; id: number; on: PowerId; won: boolean; coin: number }
   | { type: "captain-sunk"; name: string; called: string }
   /** What they had been told to do is over, by itself: an island it was about is lost, or the war is. */
-  | { type: "captain-idle"; id: number; why: "island" | "peace" }
+  | { type: "captain-idle"; id: number; why: "island" | "peace" | "deep" }
   /** Of the hub. `alarmed` are the powers that minded. "hub-shut" is having to come back another day. */
   | { type: "hub-open"; alarmed: PowerId[] }
   | { type: "hub-cleared" }
@@ -760,6 +865,12 @@ export type GameEvent =
   | { type: "beast-brought"; beast: BeastKind; good: Good }
   | { type: "beast-leaving"; beast: BeastKind }
   | { type: "carried-off"; beast: BeastKind }
+  /** Of storms. `from` is which way it is from the ship, and the rest is what it cost, in points. */
+  | { type: "storm-coming"; strength: number; from: number }
+  | { type: "storm-here"; strength: number }
+  | { type: "storm-rips" }
+  | { type: "storm-hurts" }
+  | { type: "storm-over"; rig: number; hull: number }
   /** Only from ports the player has seen. */
   | ({ type: "port-news" } & PortNews)
   /** What a power says to a gift, or to something the player proposed. */

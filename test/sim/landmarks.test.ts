@@ -5,6 +5,7 @@ import {
   LANDMARK_IDS,
   LANDMARKS,
   type LandmarkId,
+  type MarkId,
   PLACED,
 } from "../../src/content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../../src/content/tuning";
@@ -13,8 +14,9 @@ import { nameLandmarks } from "../../src/sim/landmarks";
 import { seedRng } from "../../src/sim/rng";
 import { coastRadius, generateWorld, islandById, regionAt, type World } from "../../src/sim/world";
 
-const drawn = (id: LandmarkId): Drawn => LANDMARKS[id];
-const isContinent = (id: LandmarkId) => drawn(id).continent === true;
+/** Every one here comes from the generator, and none was put there by hand. */
+const drawn = (id: MarkId): Drawn => LANDMARKS[id as LandmarkId];
+const isContinent = (id: MarkId) => drawn(id).continent === true;
 
 /** Everything that is wrong with where the landmarks of a planet are. One expect for all of it: there are a lot. */
 function faults(world: World): string[] {

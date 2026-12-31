@@ -4,7 +4,8 @@ import { GOOD_IDS } from "../src/content/goods";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
-import { anchorAt, anchorBy, anchorHome, siteOf } from "../test/helpers/game";
+import { anchorAt, anchorBy, anchorHome, clearTheSky, siteOf } from "../test/helpers/game";
+import { showFlagship } from "./open";
 
 let errors: string[] = [];
 
@@ -17,7 +18,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 async function open(page: Page, game: Game) {
   await page.goto("/");
-  const buffer = Buffer.from(writeSave(game));
+  const buffer = Buffer.from(writeSave(clearTheSky(game)));
   const file = { name: "game.json", mimeType: "application/json", buffer };
   await page.getByLabel("Open a save file").setInputFiles(file);
   await expect(page.getByTestId("status")).toBeVisible();
@@ -41,6 +42,7 @@ test("anchor beside a site, gather, and hear about it when it notices", async ({
   await expect(page.getByTestId("site")).toHaveText("Stand of timber");
   await page.keyboard.press("KeyE");
   await expect(status(page)).toHaveText("At work");
+  await showFlagship(page);
   await expect(page.getByTestId("hold-timber")).toBeVisible();
   // In the notices and on the card.
   await expect(page.getByRole("status")).toContainText("The trees have quit moving.");
@@ -91,6 +93,7 @@ test("go ashore, store the cargo, start a job, and collect one", async ({ page }
   await page.keyboard.press("Escape");
   await expect(port).toBeHidden();
   expect(await tick()).toBe(before);
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toHaveText("4 hands");
 });
 
@@ -99,6 +102,7 @@ test("the workshop hands over what it made", async ({ page }) => {
   anchorHome(game);
   game.jobs = [{ recipe: "muskets", ticks: 20 }];
   await open(page, game);
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toHaveText("3 hands, 3 muskets");
   await expect(page.getByText("The workshop has finished: muskets.")).toBeVisible();
 });
@@ -115,12 +119,14 @@ test("a ship in a bad way, with strange company, by night", async ({ page }) => 
     { id: "ballast", until: game.tick + 20_000, to: null },
   ];
   await open(page, game);
+  await showFlagship(page);
   await expect(page.getByTestId("hull")).toHaveText("Holed: taking on water");
   await expect(page.getByTestId("day")).toContainText("night");
   await page.getByText("A debt to a hill").click();
   await expect(page.getByText("Settle in any port for 6 ore.")).toBeVisible();
   await page.screenshot({ path: "shots/trouble.png" });
   await page.keyboard.press("KeyP");
+  await showFlagship(page);
   await expect(page.getByTestId("hull")).toHaveText("Sprung a plank");
 });
 
@@ -157,6 +163,8 @@ test("a passenger's island offers the anchor, and the passenger leaves", async (
   game.ship.anchored = false;
   game.trades = [{ id: "passenger", until: null, to: island.id }];
   await open(page, game);
+  await showFlagship(page);
+  await expect(page.getByTestId("trades")).toBeVisible();
   await expect(page.getByRole("region", { name: "A passenger" })).toContainText(island.name);
   await page.getByRole("button", { name: "Anchor here (E)" }).click();
   await expect(page.getByRole("status")).toContainText("doesn't thank you");
@@ -231,6 +239,7 @@ for (const [width, height] of [
       { id: "engine", until: null, to: game.world.islands[4]?.id ?? null },
     ];
     await open(page, game);
+    await showFlagship(page);
     for (const name of ["A debt to a hill", "A passenger", "Something under the deck"])
       await page.locator("summary", { hasText: name }).press("Enter");
     for (const id of ["heading", "status", "speed", "region", "pause"])

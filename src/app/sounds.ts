@@ -57,8 +57,15 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "entered-region": "region",
   "lost-over-rim": "sinking",
   sunk: "sinking",
+  foundered: "sinking",
+  // The notice says it, as it does of the rim.
+  "deep-ahead": null,
+  "too-deep": null,
+  "deep-left": null,
   holed: null,
   hungry: null,
+  supply: null,
+  burning: null,
   refused: "refused",
   "hold-full": null,
   "site-empty": null,
@@ -68,8 +75,9 @@ const EVENTS: { [T in Type]: Says<T> } = {
   trade: "trade",
   "trade-over": null,
   "job-done": "done",
-  level: "done",
+  level: "level",
   improved: "done",
+  stowed: null,
   bought: null,
   sold: null,
   hailed: null,
@@ -99,7 +107,9 @@ const EVENTS: { [T in Type]: Says<T> } = {
   raid: null,
   launched: "launched",
   "brought-in": "launched",
+  refitted: "launched",
   "found-gadget": "find",
+  "part-saved": null,
   "signed-on": "done",
   "person-lost": null,
   unpaid: null,
@@ -142,6 +152,11 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "beast-brought": "find",
   "beast-leaving": "visitor",
   "carried-off": "visitor",
+  "storm-coming": (_, { ship }) => (ship.anchored ? null : "alarm"),
+  "storm-here": null,
+  "storm-rips": "hit-rig",
+  "storm-hurts": "hit-hull",
+  "storm-over": null,
   "port-news": null,
   answered: ({ yes }) => (yes ? "agreed" : "refused"),
 };
@@ -150,6 +165,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
 const LATER = new Set<Type>([
   "launched",
   "brought-in",
+  "refitted",
   "found-gadget",
   "hub-cleared",
   "terms",
@@ -308,7 +324,7 @@ export function choose(cues: readonly Cue[]): Required<Cue>[] {
   const rank = ({ sound }: Cue) => SOUNDS[sound].rank;
   const others = cues.filter((c) => c.sound !== "notice" && c.sound !== "alarm");
   const worst = Math.max(-1, ...others.map(rank));
-  const isAnswered = worst >= 2 || others.some((c) => c.sound === "refused");
+  const isAnswered = worst >= 2 || others.some((c) => c.sound === "refused" || c.sound === "level");
   const left = cues.filter((c, i) => {
     if (cues.findIndex((o) => o.sound === c.sound) !== i) return false;
     // The thing itself says as much as the notice about it does,

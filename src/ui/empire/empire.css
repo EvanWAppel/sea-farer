@@ -1,6 +1,6 @@
 /* Islands held: the line on the HUD, the notices, the claim, ashore, and the empire screen. */
 .hud header > .card:first-child {
-  max-width: 17.5rem;
+  max-width: calc(17.5rem + 6px);
 }
 
 .port .stands {
@@ -88,7 +88,8 @@
 
 .site .ways {
   display: flex;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.4rem;
   justify-content: center;
 }
 
@@ -97,8 +98,9 @@
 }
 
 .brief .ways > button {
-  padding-inline: 0.5rem;
-  white-space: nowrap;
+  padding-inline: 0.4rem;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 .modal.claim {
@@ -182,6 +184,12 @@
 
 .empire > header {
   grid-column: 1 / -1;
+}
+
+/* A line of its own, as it isn't about any one of them. */
+.empire .comfort {
+  display: block;
+  font-style: normal;
 }
 
 .empire .picks,
@@ -298,5 +306,48 @@
     forced-color-adjust: none;
     background: Highlight;
     color: HighlightText;
+  }
+}
+
+.modal.claim.with-contact {
+  width: min(46rem, calc(100% - 2rem));
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+
+.with-contact .conversation {
+  display: grid;
+  grid-template-columns: 32% 1fr;
+  gap: 1.6rem;
+  align-items: center;
+  border-top: 1px solid var(--ink);
+  padding: 1.25rem 0.35rem 0.35rem;
+}
+.with-contact .conversation h3 {
+  color: var(--glow);
+  font-size: 1.2rem;
+  margin-bottom: 0.35rem;
+}
+.with-contact .conversation p {
+  font-size: 1.17rem;
+  line-height: 1.36;
+}
+.with-contact .conversation .scene {
+  font-size: 1rem;
+  font-style: italic;
+  margin-bottom: 0.7rem;
+}
+@media (max-width: 38rem) {
+  .with-contact .conversation,
+  .with-contact .way dl {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.65rem;
+  }
+  .conversation .islander {
+    width: min(9rem, 100%);
+    justify-self: center;
+  }
+  .with-contact .way dt {
+    font-weight: bold;
   }
 }

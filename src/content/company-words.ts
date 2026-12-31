@@ -2,7 +2,7 @@
  * The words for a fight with several ships in it, and how fast it is told (M7). Every word here is a draft.
  * The log is in the crew's voice (D-066). Orders, odds and what a hit did stay plain.
  */
-import { better, type Fired, hands, hexes, shotsFrom, volley } from "./fight-words";
+import { better, type Fired, hands, hexes, shotsFrom, volley, type Works } from "./fight-words";
 
 /** How long each thing in a crowded fight stays up, in ms, before the next. */
 export const TELLING = {
@@ -33,9 +33,15 @@ export const FOUGHT_TOGETHER = {
     (n === 1 ? "It misses." : "They all miss."),
   sails: (who: Party, at: Party, hits: number, shots: number, lost: number, by: Fired) =>
     `${volley(whose(who), hits, shots, by)} through ${whose(at)} sails: ${lost}% worse.`,
-  /** Sails already shot to nothing. */
-  bare: (who: Party, at: Party, hits: number, shots: number, by: Fired) =>
-    `${volley(whose(who), hits, shots, by)} through where ${whose(at)} sails were.`,
+  engine: (who: Party, at: Party, hits: number, shots: number, lost: number, by: Fired) =>
+    `${volley(whose(who), hits, shots, by)} into ${whose(at)} engine: ${lost}% worse.`,
+  /** Sails already shot to nothing, or an engine. */
+  bare: {
+    sails: (who: Party, at: Party, hits: number, shots: number, by: Fired) =>
+      `${volley(whose(who), hits, shots, by)} through where ${whose(at)} sails were.`,
+    engine: (who: Party, at: Party, hits: number, shots: number, by: Fired) =>
+      `${volley(whose(who), hits, shots, by)} into what used to be ${whose(at)} engine.`,
+  },
   hull: (who: Party, at: Party, hits: number, shots: number, lost: number, by: Fired) =>
     `${volley(whose(who), hits, shots, by)} into ${whose(at)} hull: ${lost}% worse.`,
   /** Added when a shot into the hull finds somebody behind it. */
@@ -50,8 +56,8 @@ export const FOUGHT_TOGETHER = {
       : `${The(who)} ${does(who, "go", "goes")} over ${whose(at)} rail, and then back over it.`) +
     (lost > 0 ? down(who, lost) : "") +
     (felled > 0 ? down(at, felled) : ""),
-  mended: (who: Party, part: "rig" | "hull", by: number) =>
-    `${The(who)} ${does(who, "mend your", "mends its")} ${part === "rig" ? "sails" : "hull"}: ${better(by)}.`,
+  mended: (who: Party, part: Works | "hull", by: number) =>
+    `${The(who)} ${does(who, "mend your", "mends its")} ${part}: ${better(by)}.`,
 } as const;
 
 export const TOGETHER = {
@@ -77,8 +83,8 @@ export const TOGETHER = {
   yourTurn: "your turn",
   aimed: "aimed at",
   /** A ship in one line. */
-  brief: (kind: string, hull: number, sails: number, crew: number) =>
-    `${kind}: hull ${hull}%, sails ${sails}%, ${hands(crew)}`,
+  brief: (kind: string, hull: number, works: Works, left: number, crew: number) =>
+    `${kind}: hull ${hull}%, ${works} ${left}%, ${hands(crew)}`,
   aim: (who: string) => `Aim at the ${who}`,
   /** The key that goes on to the next of them. */
   next: "T",
@@ -175,7 +181,8 @@ export const TOGETHER = {
     },
   },
   /** Some of them went down, and some went home. */
-  someSank: "What's left of them has gone. What the rest didn't need is floating.",
+  someSank:
+    "The ones that could still sail are gone. The rest sank, and some of their shit is floating.",
 
   /** Several beaten ships, one after the other. */
   more: (n: number) =>

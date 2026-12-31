@@ -22,6 +22,16 @@ do not hide or wrap errors.
 - Literary references are to writers and songs of the disc, made up, never to real ones.
 - Everything else keeps its register: project documents Professional, commits and PRs Code.
 
+## Canon
+- `docs/canon/README.md` holds the rules of the disc. Read it before any work on places, peoples, story,
+  progression or claims, and check every request against it, including Evan's own. If one breaks a rule,
+  name the rule and ask which should change. Working unattended, leave the task and log it in
+  `BLOCKED.md`. Only Evan changes canon.
+
+## How the work is split
+- Read that section of `AGENTS.md`: who plans, builds and reviews, which tests to run, and the
+  **Faster next time** note every pull request ends with.
+
 ## Boundaries
 - `src/sim` is pure: no DOM, no `Date`, no `performance`, no `Math.random`, no imports from `src/ui`,
   `src/render` or `src/app`. `step(game, commands)` advances the game in place and returns events. A test

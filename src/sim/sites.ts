@@ -1,26 +1,30 @@
 import { GADGET_IDS, GADGETS } from "../content/fittings";
+import type { Good } from "../content/goods";
+import { LOCAL_HARVEST } from "../content/harvest";
 import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
 import {
   DISC,
-  ISLANDS,
   OLD_SITES,
+  REGIONS,
   SIGHT,
   SITES,
   TICKS_PER_SECOND,
   UNEASE,
   WORK,
 } from "../content/tuning";
-import { roomFor } from "./cargo";
+import { captainRoom } from "./captains";
+import { fitsOn, roomFor, settleFuel } from "./cargo";
 import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
-import { bonusOf, controlled } from "./regions";
+import { bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
-import { type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
-import { effectsOf, strike } from "./trades";
+import { recordHarvest } from "./roster";
+import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
+import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, type Ring, regionAt, type World } from "./world";
 
 /** A place to anchor and gather. */
@@ -91,14 +95,31 @@ export function enrich(
   }
 }
 
+/**
+ * Turn some of the places on land into ones that give fuel (T-1109). They stay where they are and
+ * hold as much. The generator is their own, and is asked once for every place, so nothing else on a
+ * planet moves for it. A planet somebody has already been round keeps what it had.
+ */
+export function layFuel(seed: string, { regions, sites }: Pick<World, "regions" | "sites">): void {
+  const rng = seedRng(`fuel:${seed}`);
+  const { coal, oil } = SITES.fuel;
+  for (const site of sites) {
+    const { ring, theme } = regions[site.region] as Region;
+    if (site.home || site.island === null || ring === "hub") continue;
+    const roll = next(rng);
+    const black = theme === "rock" ? coal.rock : coal.elsewhere;
+    if (roll < oil[ring]) site.kind = "oil";
+    else if (site.kind === "ore" && roll < oil[ring] + black) site.kind = "coal";
+  }
+}
+
 /** Whether it is only there for the day. It isn't put on the chart. */
 export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean =>
   beasts.some((b) => b.site === site.id);
 
 /**
  * How sites were scattered before version 10 (see `OLD_SITES`). A version 1 save still gets its
- * sites this way, and a new planet draws them only to throw them away, because its ports come
- * next out of the same generator and its landmarks make room among them.
+ * sites this way.
  */
 export function oldSites(rng: Rng, world: Land): Site[] {
   const sites: Site[] = [];
@@ -134,7 +155,7 @@ export function oldSites(rng: Rng, world: Land): Site[] {
     }
     const wanted = int(rng, OLD_SITES.atSea[0], OLD_SITES.atSea[1]);
     for (let placed = 0, tries = 0; placed < wanted && tries < 200; tries++) {
-      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+      const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * OLD_SITES.spread);
       const at = { x: region.x + off.x, y: region.y + off.y };
       if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) continue;
       if (regionAt(world, at).id !== region.id) continue;
@@ -243,7 +264,7 @@ interface Survey {
   world: Land;
   sites: Site[];
   /** Where the sites are, */
-  placed: ReturnType<typeof nearby<Vec>>;
+  placed: ReturnType<typeof nearby<Site>>;
   /** and the islands, with the farthest any of them reaches. */
   land: ReturnType<typeof nearby<Island>>;
   widest: number;
@@ -268,7 +289,7 @@ function addSites(
   leave: ReadonlySet<unknown> = new Set(),
 ): void {
   const widest = Math.max(...world.islands.map((i) => i.reach));
-  const survey = { world, sites, placed: nearby<Vec>(sites), land: nearby(world.islands), widest };
+  const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
   const own = new Map<number, Site[]>();
   for (const site of sites)
     if (site.island !== null) own.set(site.island, [...(own.get(site.island) ?? []), site]);
@@ -317,13 +338,23 @@ function settle(
 function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): void {
   const { world, sites, placed, land, widest } = survey;
   const wanted = int(rng, SITES.atSea[0], SITES.atSea[1]);
+  const isHome = world.islands.some((i) => i.id === world.home && i.region === region.id);
   for (let got = 0, tries = 0; got < wanted && tries < 200; tries++) {
-    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * ISLANDS.spread);
+    const off = polar(next(rng) * TAU, Math.sqrt(next(rng)) * SITES.spread[ring]);
     const at = { x: region.x + off.x, y: region.y + off.y };
     if (regionAt(world, at).id !== region.id) continue;
-    if (!openWater(land.around(at, widest + SITES.offshore), at, null)) continue;
+    if (!openWater(land.around(at, widest + SITES.clear[ring]), at, null, SITES.clear[ring]))
+      continue;
     if (gapTo(at, placed.around(at, SITES.apart)) < SITES.apart) continue;
-    const kind = weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[ring]));
+    // It has shallows of its own, and they are as far from the next region's as its islands' are.
+    const isAbroad = (other: { region: number }) => other.region !== region.id;
+    const coasts = land.around(at, widest + REGIONS.strait).filter(isAbroad);
+    if (coasts.some((i) => dist(i, at) - i.reach < REGIONS.strait)) continue;
+    if (gapTo(at, placed.around(at, REGIONS.strait).filter(isAbroad)) < REGIONS.strait) continue;
+    const kind =
+      isHome && got === 0
+        ? SITES.homeWaters
+        : weighted<SiteKind>(rng, chancesIn(region, SITES.inWater[ring]));
     const [min, max] = SITES.stock[ring];
     put(survey, fresh(sites, kind, at, int(rng, min, max), { region: region.id, island: null }));
     got++;
@@ -331,9 +362,14 @@ function scatter(rng: Rng, survey: Survey, region: Region, ring: OuterRing): voi
 }
 
 /** Whether a site could lie here at sea: where there can be land, and clear of each of these coasts but one island's. */
-function openWater(islands: readonly Island[], at: Vec, but: number | null): boolean {
+function openWater(
+  islands: readonly Island[],
+  at: Vec,
+  but: number | null,
+  clear: number = SITES.offshore,
+): boolean {
   if (Math.hypot(at.x, at.y) >= DISC.radius * DISC.landLimit) return false;
-  return islands.every((i) => i.id === but || dist(i, at) - i.reach >= SITES.offshore);
+  return islands.every((i) => i.id === but || dist(i, at) - i.reach >= clear);
 }
 
 /**
@@ -402,6 +438,10 @@ function ringOf(game: Game, site: Site): OuterRing {
 
 /** The nearest site the ship could work if it anchored here. A shut one only if nothing else is. */
 export function siteInReach(game: Game): Site | null {
+  if (game.course?.arrived && game.course.harvest) {
+    const target = siteById(game.world, game.course.harvest.site);
+    if (dist(target, game.ship) <= SITES.reach) return target;
+  }
   let best: Site | null = null;
   let bestDistance = Number.POSITIVE_INFINITY;
   for (const site of game.world.sites) {
@@ -416,7 +456,18 @@ export function siteInReach(game: Game): Site | null {
   return best;
 }
 
-export function moodOf(site: Site): Mood {
+/** Home's own sites are safe, including the shoal. A calm claim protects only its shore. */
+export function safeHarvest(game: Game, site: Site): boolean {
+  return (
+    site.home ||
+    (site.island !== null &&
+      site.region === regionOf(game, game.home) &&
+      game.holdings.some((h) => h.island === site.island && h.stage === "calm"))
+  );
+}
+
+export function moodOf(site: Site, game?: Game): Mood {
+  if (game && safeHarvest(game, site)) return 0;
   return site.unease >= UNEASE.uneasy ? 2 : site.unease >= UNEASE.noticed ? 1 : 0;
 }
 
@@ -430,36 +481,60 @@ export function startWork(game: Game): GameEvent[] {
 
 /** One tick of the crew's work. */
 export function work(game: Game, pace: number): GameEvent[] {
-  const job = game.work;
-  if (!job) return [];
+  const course = game.course;
+  if (course?.harvest) game.work = course.arrived && game.ship.anchored ? course.harvest : null;
+  if (!game.work) return [];
+  return gather(game, game.work, pace);
+}
+
+export function roomToGather(game: Game, good: Good, captain?: Captain): number {
+  return captain ? fitsOn(captain.ship, captainRoom(captain), good) : roomFor(game, good);
+}
+
+/** Standing orders keep their place through a bare site or full hold without repeating messages. */
+export function gather(
+  game: Game,
+  job: NonNullable<Game["work"]>,
+  pace: number,
+  captain?: Captain,
+): GameEvent[] {
+  const ship = captain?.ship ?? game.ship;
   const site = siteById(game.world, job.site);
-  const { hold, hands } = game.ship;
   const { good } = SITE_KINDS[site.kind];
   const stop = (why: GameEvent): GameEvent[] => {
+    if (captain || game.course?.harvest) return [];
     game.work = null;
     return [why];
   };
-  if (site.stock < 1) return stop({ type: "site-empty", site: site.id });
-  if (roomFor(game, good) < 1) return stop({ type: "hold-full" });
-
-  job.progress += (hands * pace * effectsOf(game).gather) / (WORK.seconds * TICKS_PER_SECOND);
+  if (site.shutUntil !== null || site.stock < 1) return stop({ type: "site-empty", site: site.id });
+  if (roomToGather(game, good, captain) < 1) return stop({ type: "hold-full" });
+  const effects = ship === game.ship ? effectsOf(game) : effectsAboard(ship);
+  job.progress += (ship.hands * pace * effects.gather) / (WORK.seconds * TICKS_PER_SECOND);
   if (job.progress < 1) return [];
   job.progress -= 1;
   site.stock -= 1;
-  hold[good] += 1;
-  return [...notice(game, site), ...gain(game, LEVELS.earns.gathered)];
+  ship.hold[good] += 1;
+  recordHarvest(game, ship);
+  settleFuel(ship);
+  return [...notice(game, site, effects.unease, captain), ...gain(game, LEVELS.earns.gathered)];
 }
 
 /** The site takes note of what was just taken from it. */
-function notice(game: Game, site: Site): GameEvent[] {
-  // Home's own are safe: no unease, nothing rare, and never a strange trade.
-  if (site.home) return [];
+function notice(game: Game, site: Site, unease: number, captain?: Captain): GameEvent[] {
+  const ship = captain?.ship ?? game.ship;
+  if (safeHarvest(game, site)) {
+    site.unease = 0;
+    return [];
+  }
+  const local = site.region === regionOf(game, game.home);
   const events: GameEvent[] = [];
   const ring = ringOf(game, site);
   const before = moodOf(site);
   // The first load after the last warning is always safe, to leave time to act on it.
-  const patience = isRich(site) ? SITES.rich.patience : UNEASE.patience[ring];
-  const load = effectsOf(game).unease / patience;
+  const patience = isRich(site)
+    ? SITES.rich.patience
+    : UNEASE.patience[ring] * (local ? LOCAL_HARVEST.patience : 1);
+  const load = unease / patience;
   const fair = site.unease - load >= UNEASE.uneasy;
   // Fractions added up fall a hair short of 1, which would allow one load too many.
   site.unease = site.unease + load > 1 - load / 2 ? 1 : site.unease + load;
@@ -469,15 +544,16 @@ function notice(game: Game, site: Site): GameEvent[] {
   // The best finds come only with loads that risk something.
   if (next(game.rng) < UNEASE.finds[fair ? 2 : before === 0 ? 0 : 1]) {
     const good = pick(game.rng, UNEASE.rare[ring]);
-    if (roomFor(game, good) > 0) {
-      game.ship.hold[good] += 1;
+    if (roomToGather(game, good, captain) > 0) {
+      ship.hold[good] += 1;
       events.push({ type: "find", good });
     }
   }
   if (fair && site.kind === "wreck" && next(game.rng) < GADGETS.wreck[ring])
     events.push(...unearth(game));
-  if (fair && (site.unease >= 1 || next(game.rng) < UNEASE.strikes)) {
-    game.work = null;
+  const chance = UNEASE.strikes * (local ? LOCAL_HARVEST.strikeChance : 1);
+  if (fair && (site.unease >= 1 || next(game.rng) < chance)) {
+    if (game.work?.site === site.id && !game.course?.harvest) game.work = null;
     site.shutUntil = game.tick + ticksIn(UNEASE.shut);
     events.push(...strike(game, ring), { type: "site-shut", site: site.id });
   }
@@ -508,8 +584,13 @@ export function passSites(game: Game, days: number): void {
       const grown = (site.max * days * (eager ? BONUSES.growth.recovers : 1)) / SITES.recovers;
       site.stock = Math.min(site.max, site.stock + grown);
     }
+    if (site.unease > 0 && safeHarvest(game, site)) site.unease = 0;
     // Waiting beside it is not leaving it alone.
-    if (site.unease > 0 && dist(site, game.ship) > SITES.reach)
+    if (
+      site.unease > 0 &&
+      dist(site, game.ship) > SITES.reach &&
+      !game.captains.some((c) => c.course?.arrived && c.course.harvest?.site === site.id)
+    )
       site.unease = Math.max(0, site.unease - days / UNEASE.calms);
   }
 }
@@ -531,4 +612,21 @@ export function lookAround(game: Game): { islands: number; sites: number } {
     seen.sites++;
   }
   return seen;
+}
+
+/** Add a seam to the frozen coast without moving any of its existing sites or changing their ids. */
+export function homeCoal(world: World): void {
+  const home = world.islands.find((i) => i.id === world.home);
+  if (!home || world.sites.some((s) => s.home && s.kind === "coal")) return;
+  const nearby = world.sites.filter((s) => s.home);
+  const clearance = (p: Vec) => Math.min(...nearby.map((s) => dist(s, p)));
+  const at = home.coast
+    .map((_, i) => shore(home, (i * TAU) / home.coast.length))
+    .sort((a, b) => clearance(b) - clearance(a))[0];
+  if (!at) return;
+  const site = fresh(world.sites, "coal", at, SITES.homeStock[0], {
+    region: home.region,
+    island: home.id,
+  });
+  world.sites.push({ ...site, home: true, known: true });
 }

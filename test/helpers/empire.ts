@@ -1,6 +1,7 @@
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import { regionOf } from "../../src/sim/regions";
 import { type Holding, ticksIn } from "../../src/sim/state";
+import { freshGame } from "./game";
 import { hold, islandsIn } from "./upkeep";
 
 /** How the islands of an empire are getting on, over and over, so that each has something to say. */
@@ -29,7 +30,7 @@ const STATES: ((game: Game) => Partial<Holding>)[] = [
 
 /** A game a few days in, holding this many islands: around home first, then the next regions out. */
 export function empireOf(count: number, seed = "Trivet Major"): Game {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   game.tick = ticksIn(9.3);
   game.coin = 180;
   const from = regionOf(game, game.home);

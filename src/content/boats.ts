@@ -199,8 +199,13 @@ export const TRAFFIC = {
   patrols: 0.25,
   theirs: 0.6,
   /** They appear this far off, out of sight, and are forgotten past `gone`. */
-  appear: [2600, 5200],
+  appear: [2100, 5200],
   gone: 7500,
+  /**
+   * One that has had dealings with the player, and wants no more, is forgotten past this. In a cluster
+   * it has nowhere else to go, and would keep the place of somebody new.
+   */
+  shunned: 2600,
   /** This much open water around the place they appear, or are bound for. */
   clear: 150,
   /** They only go to places within this share of the disc's radius, and are dropped past `lost`. */
@@ -327,9 +332,15 @@ export const MEETING_WORDS = {
     (island: string) =>
       `Somebody they owe money to lives on ${island}. Go say hi. Don't mention them.`,
   ],
+  /** The same, of one that the ship can't get to, and the hull that could. */
+  rumourFar: (island: string, hull: string) =>
+    `They mark ${island} on your chart, look over your boat, and laugh their asses off. The water on the way is too deep for it. You'd want a ${hull}.`,
   /** What is moving the price of something in a port, and which way. */
   news: (island: string, about: string, good: string, dear: boolean) =>
     `They were at ${island} lately. ${about} Ask for ${good} there: it is ${dear ? "dear" : "cheap"}.`,
+  /** And that too, of a port that the ship can't get to. */
+  newsFar: (hull: string) =>
+    `Not in that boat, though. The water on the way is too deep, and you'd be bailing with your goddamn hat. You'd want a ${hull}.`,
   /** When there is nothing left to tell. Stranger toward the rim. */
   gossip: {
     inner: [

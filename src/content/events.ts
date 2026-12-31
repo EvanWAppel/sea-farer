@@ -47,6 +47,8 @@ export interface When extends Partial<Record<Fact, Span>> {
   talks?: PowerId;
   /** What a power thinks of the player. */
   view?: Partial<Record<PowerId, Span>>;
+  /** The ship goes by sails, and not by an engine. */
+  sails?: true;
   /** The player is at war with somebody. */
   war?: true;
   /** The hub is settled, with this answer or with any. */
@@ -60,7 +62,8 @@ export interface When extends Partial<Record<Fact, Span>> {
 
 /**
  * Something that can happen. In its words, {ship} is what the player's ship is called, {captain} is one
- * of their captains and {hand} is whoever has the job in `role`.
+ * of their captains and {hand} is whoever has the job in `role`. In any card's, {works} is what wears
+ * out on the ship: its sails, or its engine.
  */
 export interface Happening extends Tale {
   at: readonly Place[];
@@ -80,11 +83,11 @@ export const EVENTS = {
     text: "There's a bottle in the water with a letter in it. It's addressed to the sea, and it asks the sea, politely, to please fucking stop.",
     choices: [
       {
-        says: "Answer it, as the sea",
+        says: "Write back as the sea",
         costs: { coin: 2 },
         as: "answered",
         after:
-          "You write that the sea has received their letter and is looking into it. You throw in two coin for the trouble. It's the nicest the sea has ever been to anybody.",
+          "You write that the sea got their letter and is looking into it. You throw in two coin for the trouble. It's the nicest the sea has ever been to anybody.",
       },
       {
         says: "Keep the bottle",
@@ -93,7 +96,7 @@ export const EVENTS = {
         gives: { goods: { salvage: 1 } },
       },
       {
-        says: "Post it again",
+        says: "Throw it back in",
         after:
           "You put it back. Off it goes, bobbing along like a man who's been told to try the next window.",
       },
@@ -103,24 +106,25 @@ export const EVENTS = {
     at: ["sea"],
     when: { follows: { event: "bottle", as: ["answered"], days: 5 } },
     title: "A second bottle",
-    text: "Another bottle for the sea, care of you. They're thrilled anybody wrote back. They sent a list, because of course they did.",
+    text: "You wrote back to that letter as the sea, and they're thrilled. Now there's another bottle, with a list of everything the sea owes them. Of course there is.",
     choices: [
       {
-        says: "See to the first item",
+        says: "Fix the first thing on the list",
         costs: { goods: { timber: 4 } },
         after:
-          "Item one is a dock the sea ate last spring. You send most of one back. They'd been passing a hat for years in case the sea ever wrote, and now the hat is yours.",
+          "It's a dock the sea wrecked last spring. You send timber for a new one. They'd been passing a hat for years in case the sea ever wrote back, and now the hat is yours.",
         gives: { coin: 30 },
       },
       {
-        says: "Say that the sea regrets it",
+        says: "Write back that the sea is sorry",
         after:
-          "It never once told them sorry before. They bake it a cake. The sea can't eat cake, so you eat the whole goddamn thing on its behalf, standing at the rail, a little choked up.",
+          "The sea never once told them sorry before. They send it a pile of food and a cake. The sea can't eat cake, so you eat the whole goddamn thing on its behalf, standing at the rail, a little choked up.",
         gives: { goods: { provisions: 8 } },
       },
       {
-        says: "Let it float on",
-        after: "You let it go by. That's the kind of bottle that's been copied to somebody.",
+        says: "Let it float by",
+        after:
+          "You let it go by. Somebody's going to sit on a beach waiting to hear from the sea. Join the club.",
       },
     ],
   },
@@ -128,30 +132,30 @@ export const EVENTS = {
     at: ["sea"],
     again: 60,
     title: "Rain",
-    text: "It's raining on the boat. Just the boat. There's blue sky twenty feet off in every direction, and one of the crew is taking it personally.",
+    text: "It's raining on the boat. Just the boat. It's one little cloud, with blue sky twenty feet off in every direction, and one of the crew is taking it personally.",
     choices: [
       {
         says: "Put out the barrels",
         after:
-          "The barrels fill right up. It tastes a little like somebody else's roof, and the beans come in like they've been waiting their whole dumb lives for it.",
+          "The barrels fill right up. The water tastes a little like somebody else's roof, but you boil every dried bean on the boat in it, and you eat like kings.",
         gives: { goods: { provisions: 6 } },
       },
       {
-        says: "Go where it goes",
+        says: "Follow the cloud",
         after:
-          "It rains on every rock for miles, one at a time, like a dog doing fence posts. You mark them as they get wet.",
+          "The cloud rains on every rock for miles, one at a time, like a dog doing fence posts. You mark them as they get wet.",
         gives: { charts: true },
         or: {
           chance: 0.3,
           after:
-            "Turns out it was the scout for something a lot bigger. The something a lot bigger shows up. Shit.",
+            "Turns out the cloud was the scout for a much bigger storm. The much bigger storm shows up, and goes for your {works}. Shit.",
           gives: { rig: -22 },
         },
       },
       {
         says: "Sail out from under it",
         after:
-          "It takes a while to notice you're gone. Then it comes hustling after you, acting like it was headed that way anyhow.",
+          "The cloud takes a while to notice you're gone. Then it comes hustling after you, acting like it was headed that way anyhow.",
       },
     ],
   },
@@ -166,25 +170,25 @@ export const EVENTS = {
         says: "Ask for a recount",
         costs: { goods: { provisions: 4 } },
         after:
-          "It takes all night and most of the biscuits. Same result, but now they have it in writing, on some damn good canvas.",
+          "The recount takes all night and most of the biscuits. Same result. But the ballots turn out to be some damn good canvas, and you get to keep them.",
         gives: { goods: { canvas: 4 } },
       },
       {
-        says: "Vote as well",
+        says: "Cast a vote too",
         after:
-          "That settles it. Somebody hands you a hat with money in it, and three of them won't look you in the eye.",
+          "Yours is the vote that settles it. The winners hand you a hat with money in it, and three of the losers won't look you in the eye.",
         gives: { coin: 15 },
         or: {
           chance: 0.25,
           after:
-            "Now it's a tie. One of them says he can't live like this, and at the next rock he quits living like this and gets off.",
+            "Now it's a tie. One of them says he can't live like this, and at the next rock he gets off the boat for good.",
           gives: { hands: -1 },
         },
       },
       {
-        says: "Abide by it",
+        says: "Go along with the result",
         after:
-          "You say you'll abide by it. There's a cheer. Part of that cheer sounds scared shitless.",
+          "You say you'll go along with it, whatever it is. There's a cheer. Part of that cheer sounds scared shitless.",
       },
     ],
   },
@@ -193,26 +197,25 @@ export const EVENTS = {
     when: { talks: "bureau" },
     again: 60,
     title: "One fish",
-    text: "One fish in the whole goddamn net. It's wearing a brass tag with a number, and the words “If found, please return”.",
+    text: "One fish in the whole goddamn net. It's wearing a brass tag from the Bureau, with a number, and the words “If found, please return”.",
     choices: [
       {
         says: "Eat it",
         as: "eaten",
         after:
-          "Quiet supper. Somebody asks what the number was, and nobody will say. He tasted fine. He tasted like a guy with a job.",
+          "Quiet supper. Nobody wants to talk about the tag. The fish tasted fine. He tasted like a guy with a job.",
         gives: { goods: { provisions: 5 } },
       },
       {
-        says: "Keep the tag",
+        says: "Keep the tag, free the fish",
         as: "kept",
         after:
-          "You let it go without its number. It swims one way, then the other way, then asks a rock. Poor little bastard.",
+          "You let the fish go without its number. It swims one way, then the other way, then asks a rock. Poor little bastard.",
         gives: { goods: { metal: 1 } },
       },
       {
-        says: "Return it",
-        after:
-          "You put it back. It hangs around next to the boat for a while, waiting on a receipt.",
+        says: "Put it back, tag and all",
+        after: "The fish hangs around next to the boat for a while, waiting on a receipt.",
       },
     ],
   },
@@ -220,16 +223,16 @@ export const EVENTS = {
     at: ["sea", "port"],
     when: { talks: "bureau", follows: { event: "fish", as: ["eaten", "kept"], days: 4 } },
     title: "The fish count",
-    text: "The Bureau has counted the fish, and is one short. The man with the list regards you for exactly as long as is polite. Then he proceeds to the next line.",
+    text: "A man from the Bureau has a list of all the fish, and is one short. It is the one you caught. He regards you for exactly as long as is polite.",
     choices: [
       {
-        says: "Offer to be counted instead",
+        says: "Offer to be the missing fish",
         after:
-          "You are entered as a fish. There is an allowance, payable in advance. The crew thinks this is the funniest thing that has ever fucking happened.",
+          "You are entered on the list as a fish. Fish receive an allowance, payable in advance. The crew thinks this is the funniest thing that has ever fucking happened.",
         gives: { coin: 28 },
         or: {
           chance: 0.4,
-          after: "You are entered as a fish. Fish, it emerges, owe two years of dues.",
+          after: "You are entered on the list as a fish. Fish, it emerges, owe two years of dues.",
           gives: { coin: -16 },
         },
       },
@@ -237,13 +240,13 @@ export const EVENTS = {
         says: "Pay for the fish",
         costs: { coin: 6 },
         after:
-          "He had it down as beyond price, and is moved to learn that it was six coin. You are mentioned in a footnote.",
+          "He had the fish down as priceless, and is moved to learn that it was six coin. The Bureau's report calls you honest, in a footnote.",
         gives: { view: { bureau: 3 } },
       },
       {
-        says: "Look at the sky",
+        says: "Say nothing, and look at the sky",
         after:
-          "He looks at it too. After a while he writes something down, and it isn't you. Everybody starts breathing again.",
+          "He looks at it too. After a while he writes something down, and it isn't your name. Everybody starts breathing again.",
       },
     ],
   },
@@ -252,24 +255,24 @@ export const EVENTS = {
     when: { talks: "bureau" },
     again: 60,
     title: "A form",
-    text: "Nobody saw it come aboard. The form requires your name, your reason, and your reason for that.",
+    text: "There's a form from the Bureau on the deck, and nobody saw it come aboard. It requires your name, your reason for sailing, and your reason for that.",
     choices: [
       {
-        says: "Fill it in",
+        says: "Fill it out",
         after:
-          "It takes you all evening. By morning it has gone, and there is a stamp on the mast to certify that the mast is in order.",
+          "It takes you all evening. By morning the form has been collected, and there is a stamp on the bucket to certify that it is a bucket.",
         gives: { view: { bureau: 2 } },
       },
       {
-        says: "Fill it in as somebody else",
+        says: "Fill it out under a fake name",
         as: "alias",
         after:
-          "You put down that you're a Mr. Pellet, and that your reason is none of their damn business. The next mail brings a small refund for him.",
+          "You put down that you're a Mr. Pellet, and that your reason is none of their damn business. The Bureau sends Mr. Pellet a small refund. You keep it for him.",
         gives: { coin: 8 },
       },
       {
-        says: "Do the accounts on the back",
-        after: "You do the accounts on the back. It's the better side.",
+        says: "Use the back as scrap paper",
+        after: "You do the ship's accounts on the back. It's the better side.",
       },
     ],
   },
@@ -277,31 +280,31 @@ export const EVENTS = {
     at: ["ship"],
     when: { follows: { event: "form", as: ["alias"], days: 4 } },
     title: "Mr. Pellet",
-    text: "The boat up ahead is looking for a Mr. Pellet, and the description they've got is you, right down to the hat. They say it's about the money.",
+    text: "Mr. Pellet is the fake name you gave the Bureau. The boat up ahead is looking for him, and the description they've got is you, right down to the hat. They say it's about some money.",
     choices: [
       {
-        says: "Be Mr. Pellet",
+        says: "Say you're Mr. Pellet",
         after:
-          "Turns out Pellet was owed. They hand it over, and say they just wish he'd write more. You promise he'll write more.",
+          "Turns out they owe Pellet money. They hand it over, and say they just wish he'd write more. You promise he'll write more.",
         gives: { coin: 45 },
         or: {
           chance: 0.45,
           after:
-            "Turns out Pellet was a deadbeat. They were told to expect somebody taller, and they charge you for that too, the pricks.",
+            "Turns out Pellet owes them money. They were told to expect somebody taller, and they charge you for that too, the pricks.",
           gives: { coin: -28 },
         },
       },
       {
-        says: "Say that he was lost at sea",
+        says: "Say he was lost at sea",
         costs: { goods: { provisions: 3 } },
         after:
-          "So now there has to be a service. You say a few words about Pellet, who never existed, and halfway through you're crying like an idiot and you mean all of it. They pass a hat.",
+          "So now there has to be a wake, and you're feeding it. You say a few words about Pellet, who never existed, and halfway through you're crying like an idiot and you mean all of it. They hand you a hat of coin for the family.",
         gives: { coin: 17 },
       },
       {
-        says: "Point at the horizon",
+        says: "Say he went that way",
         after:
-          "They thank you and head for it. You've sent a lot of people to the horizon over the years, and not one of them ever came back to bitch about it.",
+          "They thank you and head for the horizon. You've sent a lot of people to the horizon over the years, and not one of them ever came back to bitch about it.",
       },
     ],
   },
@@ -310,32 +313,32 @@ export const EVENTS = {
     when: { night: true },
     again: 60,
     title: "The night watch",
-    text: "Somebody on the night watch has been signaling a light on the horizon for an hour, for the company. Now it wants to know who's in charge here. Good fucking question.",
+    text: "There's a light on the horizon, and somebody on the night watch has been signaling back and forth with it for an hour, for the company. Now it wants to know who's in charge here. Good fucking question.",
     choices: [
       {
-        says: "Say that you are",
+        says: "Signal that you are",
         as: "charge",
         after:
-          "Long pause. Then it sends congratulations, and a list of the local rocks, by name. Some of the names are pretty.",
+          "Long pause. Then the light sends congratulations, and a list of the local rocks, by name. Some of the names are pretty.",
         gives: { charts: true },
         or: {
           chance: 0.35,
           as: "charge",
-          after: "Long pause. Then it sends congratulations, and a bill for the light.",
+          after: "Long pause. Then the light sends congratulations, and a bill for the hour.",
           gives: { coin: -14 },
         },
       },
       {
-        says: "Say that it is",
+        says: "Signal that the light is",
         costs: { goods: { glow: 1 } },
         after:
-          "Nothing, for a long time. Then right before dawn something gets lowered down next to the boat, wrapped, with a card. Nobody had ever told it that before.",
+          "Nothing, for a long time. Nobody ever told the light that before. Right before dawn you find a package tied to the boat, shining through the paper, with a thank-you card.",
         gives: { goods: { glow: 2 } },
       },
       {
-        says: "Put the lamp out",
+        says: "Put your lamp out",
         after:
-          "You put the lamp out. A second later the horizon puts its lamp out too. Well, shit.",
+          "You put your lamp out. A second later the light on the horizon goes out too. Well, shit.",
       },
     ],
   },
@@ -343,31 +346,31 @@ export const EVENTS = {
     at: ["sea"],
     when: { follows: { event: "watch", as: ["charge"], days: 4 } },
     title: "Whoever is in charge",
-    text: "A rowboat has come alongside with a lamp in it, and nobody rowing. It understands that you are in charge. There are some things to sign for.",
+    text: "You told that light on the horizon you were in charge. Now a rowboat has pulled up with a lamp in it, nobody rowing, and a list of everything you are in charge of. Please sign.",
     choices: [
       {
         says: "Sign for all of it",
         after:
-          "It's only the stars, and a few of the bigger rocks. You sign for the goddamn stars. There's a little something for your trouble.",
+          "It's only the stars, and a few of the bigger rocks. You sign for the goddamn stars. The rowboat leaves you a little glow for your trouble.",
         gives: { goods: { glow: 3 } },
         or: {
           chance: 0.35,
           after:
-            "The last item is yours to keep. It's been trying to unload the thing for years, and you just put your name to it.",
+            "It's the stars, a few of the bigger rocks, and a thing that hums. The rowboat's been trying to unload that last one for years, and you just signed for it.",
           gives: { trade: "engine" },
         },
       },
       {
-        says: "Say that you only meant the boat",
+        says: "Say you only meant this boat",
         costs: { goods: { provisions: 5 } },
         after:
-          "It figured you looked young for it. It stays to supper, takes the stars back, and forgets its lamp. Good company, for a boat with nobody in it.",
+          "The rowboat figured you looked young for it. It stays to supper, keeps the stars, and forgets its lamp. Good company, for a boat with nobody in it.",
         gives: { goods: { glow: 2 } },
       },
       {
-        says: "Lie down until it goes",
+        says: "Hide until it goes",
         after:
-          "You all lie flat on the deck like kids hiding from the landlord. After a while it says good night, to each of you, by name.",
+          "You all lie flat on the deck like kids hiding from the landlord. After a while the rowboat says good night, to each of you, by name.",
       },
     ],
   },
@@ -377,52 +380,56 @@ export const EVENTS = {
     weight: 3,
     again: 40,
     title: "The last biscuit",
-    text: "There's one biscuit left. The crew made it captain, so nobody can eat it.",
+    text: "The food's down to one last biscuit. The crew made it captain, so nobody's allowed to eat it.",
     choices: [
       {
-        says: "Fish with it",
-        after: "The captain goes down with the line. He is avenged several times, and fried.",
+        says: "Use it as bait",
+        after:
+          "The captain goes down with the hook. The fish that ate him gets eaten, and so do all its friends.",
         gives: { goods: { provisions: 8 } },
-        or: { chance: 0.35, after: "Something takes the biscuit, salutes, and fucks off." },
+        or: {
+          chance: 0.35,
+          after: "Something takes the biscuit off the hook, salutes, and fucks off.",
+        },
       },
       {
-        says: "Relieve it of its command",
+        says: "Relieve it of command, and eat it",
         promised: true,
         after:
-          "You split it up. Everybody gets a crumb and a minute to think. It ran a tight ship, for a biscuit.",
+          "You split it up. Everybody gets a crumb. Turns out the captain was sitting on a couple more biscuits, the crooked little bastard.",
         gives: { goods: { provisions: 2 } },
       },
       {
-        says: "Salute",
+        says: "Salute it",
         after:
-          "You salute. You've served under worse. You've served under assholes who went soft in weather a lot drier than this.",
+          "You salute the biscuit. You've served under worse. You've served under assholes who went soft in weather a lot drier than this.",
       },
     ],
   },
   patches: {
     at: ["sea"],
-    when: { rig: { most: 60 } },
+    when: { sails: true, rig: { most: 60 } },
     weight: 2,
     again: 40,
     title: "Patches",
-    text: "There's more patch in the sails than sail. The patches want to know what that makes them.",
+    text: "There's more patch in the sails than sail. The patches have started talking, and they want to know what that makes them.",
     choices: [
       {
-        says: "Say that they are the sails",
+        says: "Tell them they're the sails now",
         after:
-          "They take it really well. The rest of the canvas is the patches now, and it's pulling its goddamn weight for once.",
+          "The patches take it really well. They're pulling twice as hard, and it's shamed the old canvas into pulling its goddamn weight for once.",
         gives: { rig: 14 },
       },
       {
-        says: "Bring in some new canvas",
+        says: "Sew in some new canvas",
         costs: { goods: { canvas: 2 } },
         promised: true,
         after:
-          "They work side by side. Nobody brings up who was here first. People could learn something.",
+          "The patches and the new canvas work side by side. Nobody brings up who was here first. People could learn something.",
         gives: { rig: 50 },
       },
       {
-        says: "Say that it is a good question",
+        says: "Say it's a good question",
         after: "You say that's a hell of a question. Then you go below, and stay there.",
       },
     ],
@@ -438,12 +445,12 @@ export const EVENTS = {
       {
         says: "Let it out",
         after:
-          "It climbs out, nods to {hand}, and goes over the side without a word. Where it was sitting there's a shitload of silverware.",
+          "Something climbs out, nods to {hand}, and goes over the side without a word. Where it was sitting there's a shitload of silverware.",
         gives: { goods: { salvage: 3 } },
         or: {
           chance: 0.35,
           after:
-            "It had been holding the pot up. The stew goes through the deck, and then the next deck. That stew does not give a fuck about decks.",
+            "Whatever it was, it had been holding the pot up. The stew goes through the deck, and then the next deck. That stew does not give a fuck about decks.",
           gives: { hull: -18 },
         },
       },
@@ -451,13 +458,13 @@ export const EVENTS = {
         says: "Feed it",
         costs: { goods: { provisions: 3 } },
         after:
-          "It settles down. In the morning there's more stew than there was. Nobody asks, and everybody has seconds.",
+          "The knocking stops. In the morning there's more stew than there was. Nobody asks, and everybody has seconds.",
         gives: { goods: { provisions: 10 } },
       },
       {
-        says: "Have something cold",
+        says: "Leave the lid on, and eat something cold",
         after:
-          "You have something cold. The knocking goes on till about ten, and by the end it just sounds hurt.",
+          "You eat something cold. The knocking goes on till about ten, and by the end it just sounds hurt.",
       },
     ],
   },
@@ -465,22 +472,22 @@ export const EVENTS = {
     at: ["sea", "home"],
     when: { coin: { least: 120 } },
     title: "Interest",
-    text: "You left your money alone in the dark for so long that some of it hooked up. There's a little more than there was.",
+    text: "You left your money alone in the dark for so long that some of the coins hooked up. Now there are little ones. So that's how interest works.",
     choices: [
       {
-        says: "Break it up",
-        after: "You break it up. There are twelve new ones, and they won't say whose they are.",
+        says: "Take the little ones",
+        after: "There are twelve little ones, and they won't say whose they are. They spend fine.",
         gives: { coin: 12 },
       },
       {
-        says: "Leave it to it",
+        says: "Leave them all alone together",
         as: "left",
         after: "You close the lid, nice and quiet. Good for them.",
       },
       {
         says: "Count it again",
         after:
-          "You count it again, out loud, with the lid off, like somebody's dad. It comes to what it always did.",
+          "You count it again, out loud, with the lid off, like somebody's dad. That kills the mood. It comes to what it always did.",
       },
     ],
   },
@@ -488,17 +495,17 @@ export const EVENTS = {
     at: ["port", "home"],
     when: { follows: { event: "interest", as: ["left"], days: 12 } },
     title: "Your money",
-    text: "The money you left alone has opened a bank. It would be pleased to see you, by appointment.",
+    text: "The coins you left alone in the dark have done well, and have opened a bank. It would be pleased to see you, by appointment.",
     choices: [
       {
         says: "Make an appointment",
         after:
-          "It's done well for itself. It slips you a little something toward a better purse, and doesn't make a big thing of it.",
+          "Your money's moved up in the world. It slips you a little something toward a better purse, and doesn't make a big thing of it.",
         gives: { coin: 48 },
         or: {
           chance: 0.35,
           after:
-            "It has reviewed your account, and is concerned. It will be retaining a portion until you are older.",
+            "The bank has reviewed your account, and is concerned. It will be keeping some of your coin until you are older.",
           gives: { coin: -20 },
         },
       },
@@ -506,12 +513,13 @@ export const EVENTS = {
         says: "Ask for a loan",
         promised: true,
         after:
-          "You borrow your own money, at four percent. You are asked to sign at both ends. Somebody in this deal is getting screwed, and it's a short list.",
+          "You borrow your own money, at four percent. You sign once as the borrower, and once as the bank. Somebody in this deal is getting screwed, and it's a short list.",
         gives: { coin: 24 },
       },
       {
         says: "Wave through the window",
-        after: "It sees you, and holds up one finger. It's with a customer, the little shit.",
+        after:
+          "Your money sees you, and holds up one finger. It's with a customer, the little shit.",
       },
     ],
   },
@@ -522,12 +530,12 @@ export const EVENTS = {
     when: { rings: ["middle", "rim"] },
     again: 60,
     title: "Last week",
-    text: "The water up ahead is last week's. You can see yourselves out there, coming the other way, looking like crap.",
+    text: "It's still last week in the water up ahead. You can see yourselves out there, coming the other way, looking like crap.",
     choices: [
       {
         says: "Sail through it",
         after:
-          "It's calmer than you remember. You come out the far side wearing last week's sails, from back when they were good sails.",
+          "It's calmer than you remember. You come out the far side with last week's {works}, from back when everything still worked.",
         gives: { rig: 40 },
         or: {
           chance: 0.3,
@@ -537,16 +545,16 @@ export const EVENTS = {
         },
       },
       {
-        says: "Throw them some timber",
+        says: "Throw last week's you some timber",
         costs: { goods: { timber: 2 } },
         after:
-          "You heave it back as far as you can. A second later there it is at the bottom of the hold, where it's been all week, with something growing on it that shines. One of the crew thinks this through, and has to lie down.",
+          "You heave it as far as you can. A second later there it is at the bottom of your own hold, where it's been all week, with something growing on it that shines. One of the crew thinks this through, and has to lie down.",
         gives: { goods: { timber: 2, glow: 1 } },
       },
       {
-        says: "Shout a warning",
+        says: "Shout a warning to yourselves",
         after:
-          "They wave. You remember waving. You remember thinking, what the hell are those idiots yelling about?",
+          "They wave. You remember waving, last week. You remember thinking, what the hell are those idiots yelling about?",
       },
     ],
   },
@@ -555,16 +563,17 @@ export const EVENTS = {
     when: { rings: ["middle", "rim"] },
     again: 60,
     title: "A chair",
-    text: "There's a dining chair standing on the water, bolt upright, like it's waiting on a date. A rope goes down from each leg. All four are tight.",
+    text: "There's a dining chair standing on the water, bolt upright, like it's waiting on a date. A rope goes down into the water from each leg, pulled tight.",
     choices: [
       {
-        says: "Pull on one",
+        says: "Pull on a rope",
         after:
-          "Up come some spoons, a gravy boat, and a smell of soup. Whatever's on the other end lets go, very politely.",
+          "Up come some spoons, a gravy boat, and a smell of soup. Whatever's down there lets go of the other end, very politely.",
         gives: { goods: { salvage: 3 } },
         or: {
           chance: 0.3,
-          after: "Something pulls back, to show you how it's fucking done.",
+          after:
+            "Something down there pulls back, to show you how it's fucking done. Planks crack.",
           gives: { hull: -18 },
         },
       },
@@ -589,25 +598,25 @@ export const EVENTS = {
       follows: { event: "chair", as: ["supper"], days: 5 },
     },
     title: "Eight chairs",
-    text: "The chair's back, and it brought seven friends. No table yet. One of the places has a card with your name on it, spelled right, which is worse.",
+    text: "That chair you left supper on is back, and it brought seven friends. One of them has a card on it with your name, spelled right, which is worse. You're invited to dinner.",
     choices: [
       {
-        says: "Sit down",
+        says: "Sit down to dinner",
         after:
-          "Nobody else shows. It's eleven courses of the same damn thing, and you go home with the leftovers.",
+          "No other guests show. It's eleven courses of the same damn thing, and you go home with the leftovers.",
         gives: { goods: { provisions: 14, glow: 1 } },
         or: {
           chance: 0.3,
           after:
-            "Everybody has to say a little something about themselves. One of yours is too good at it, and gets kept.",
+            "Every guest has to say a little something about themselves. One of your crew is so good at it that the chairs keep him.",
           gives: { hands: -1 },
         },
       },
       {
-        says: "Send your apologies, and a present",
+        says: "Send your apologies, and some food",
         costs: { goods: { provisions: 4 } },
         after:
-          "No hard feelings. Later a package comes up with a slice of everything, and three spoons you didn't know you were missing.",
+          "No hard feelings. Later a package floats up with a thank-you note, a pile of silverware, and three spoons you didn't know you were missing.",
         gives: { goods: { salvage: 3 } },
       },
       {
@@ -622,31 +631,31 @@ export const EVENTS = {
     when: { rings: ["middle", "rim"] },
     again: 60,
     title: "This way",
-    text: "A row of lights just came on under the boat, one after another, as far out as you can see. The closest one is an arrow.",
+    text: "A row of lights just came on under the water, one after another, as far out as you can see. The closest one is an arrow.",
     choices: [
       {
         says: "Follow it",
         after:
-          "It goes to a hatch. The hatch is shut, but people have been leaving things next to it for years, the way people do with a door.",
+          "The lights go to a hatch in the seabed. It's shut, but people have been leaving things next to it for years, the way people do with a door. You help yourself.",
         gives: { goods: { salvage: 3 } },
         or: {
           chance: 0.35,
           after:
-            "It's an arrow for something a lot wider than you, and the something is right on time.",
+            "The arrow was for something a lot wider than you, and the something is right on time, and you're in its lane.",
           gives: { hull: -22 },
         },
       },
       {
-        says: "Turn it around",
+        says: "Turn the arrow around",
         costs: { goods: { timber: 2 } },
         after:
-          "You lean on it with a pole till it points the other way. Way out there something huge slows down, thinks, says the hell with it, and puts down what it was carrying.",
+          "You lean on it with some timber till it points the other way. Way out there something huge slows down, thinks, says the hell with it, and drops what it was carrying. You go get it.",
         gives: { goods: { metal: 2 } },
       },
       {
         says: "Keep to the right",
         after:
-          "What comes by on your left takes a long time coming by. It thanks you, with a horn you can feel in your ass.",
+          "Something huge goes by on your left, and takes a long time doing it. It thanks you, with a horn you can feel in your ass.",
       },
     ],
   },
@@ -654,29 +663,31 @@ export const EVENTS = {
     at: ["rim"],
     again: 60,
     title: "A bucket",
-    text: "A bucket came up over the edge on a rope, and somebody has let it out across the water as far as you. The rope goes back the way it came.",
+    text: "There's a bucket floating next to the boat, on a rope. The rope runs all the way back to the edge of the planet, and over it. Somebody down there let it out.",
     choices: [
       {
-        says: "Put something in it",
+        says: "Put some food in it",
         costs: { goods: { provisions: 4 } },
         as: "filled",
         after:
-          "It gets hauled in, hand over hand, for most of the afternoon. Then it comes back full of whatever the hell they've got too much of down there.",
+          "Somebody hauls it back over the edge, hand over hand, for most of the afternoon. Then it comes back full of glow. They must have too much of it down there.",
         gives: { goods: { glow: 2 } },
       },
       {
-        says: "Take what is in it",
-        after: "There was something in the bottom. It was probably a sample. Oh well.",
+        says: "Take what's in it",
+        after: "There was some junk in the bottom. It was probably a sample. Oh well.",
         gives: { goods: { salvage: 4 } },
         or: {
           chance: 0.35,
-          after: "There's a note in the bottom that says “Please don't”. The rope goes tight.",
+          after:
+            "There's a note in the bottom that says “Please don't”. The rope goes tight, right through your {works}.",
           gives: { rig: -22 },
         },
       },
       {
-        says: "Let it go home",
-        after: "Off it goes, bumping along the top of the water like a dog that's been told.",
+        says: "Leave it alone",
+        after:
+          "Off it goes, back to the edge, bumping along the top of the water like a dog that's been told.",
       },
     ],
   },
@@ -684,31 +695,31 @@ export const EVENTS = {
     at: ["rim"],
     when: { spare: { least: 1 }, follows: { event: "bucket", as: ["filled"], days: 4 } },
     title: "From below",
-    text: "The bucket's back, with a letter. They want to know what it's like up here, and if it's true about the sky.",
+    text: "The bucket you filled is back, with a letter from the people under the edge. They want to know what it's like up here, and if it's true about the sky.",
     choices: [
       {
-        says: "Send them some of it",
+        says: "Send them a piece of blue sail",
         costs: { goods: { canvas: 3 } },
         after:
-          "You send the bluest piece of sail you've got. They send back some of their sky, which is mostly lamps. Everybody thinks they got the better end of it.",
+          "You send the bluest piece you've got, and tell them it's sky. They send back some of their sky, which is mostly lamps. Everybody thinks they got the better end of it.",
         gives: { goods: { glow: 3 } },
       },
       {
-        says: "Ask what is down there",
+        says: "Ask what it's like down there",
         after:
-          "They send a drawing of the disc from underneath, with everything marked that sticks through. That is a lot of shit sticking through.",
+          "They send a drawing of the disc from underneath, with every island marked where it sticks through. That is a lot of shit sticking through.",
         gives: { charts: true },
         or: {
           chance: 0.25,
           after:
-            "The answer is nine pages long, and beautiful, the son of a bitch. One of the crew finishes it first, folds it, and goes to see.",
+            "The answer is nine pages long, and beautiful, the son of a bitch. One of the crew reads it, folds it up, and climbs over the edge to go see.",
           gives: { hands: -1 },
         },
       },
       {
-        says: "Say that it is much the same",
+        says: "Say it's about the same up here",
         after:
-          "You write that it's about the same. It isn't. It seemed like the kind thing to say.",
+          "You write that it's about the same up here. It isn't. It seemed like the kind thing to say.",
       },
     ],
   },
@@ -716,24 +727,24 @@ export const EVENTS = {
     at: ["rim"],
     again: 80,
     title: "Views of the edge",
-    text: "There's a woman anchored out here painting the edge, for people who can't make the trip. She's sold every one of them but one, and that one is of you.",
+    text: "There's a woman anchored out here painting the edge, for people who can't make the trip. She's sold every painting but one, and that one is of you.",
     choices: [
       {
         says: "Buy it",
         costs: { coin: 12 },
         after:
-          "It's you, from behind, as of tomorrow. Your ass looks fine. The rocks are really well done.",
+          "It's you, from behind, looking out over these waters. Your ass looks fine. The islands are so well done you could steer by them.",
         gives: { charts: true },
       },
       {
-        says: "Sit for another",
+        says: "Pose for another one",
         costs: { goods: { provisions: 6 } },
         after:
-          "It takes two days, and she tells you not to look around. She sells it wet, to somebody standing behind you, and you get half. You never do see who.",
+          "It takes two days, and she tells you not to look around. She sells it wet, to somebody standing behind you, and gives you half. You never do see who.",
         gives: { coin: 28 },
       },
       {
-        says: "Say that it isn't like you",
+        says: "Say it doesn't look like you",
         after: "She looks at you, then at the picture, and says she can wait.",
       },
     ],
@@ -744,16 +755,17 @@ export const EVENTS = {
     weight: 2,
     again: 80,
     title: "A loose star",
-    text: "One of the stars has come loose. It's hanging a lot lower than the others, on what looks like string. String, that's what's been holding all that shit up.",
+    text: "One of the stars has come loose. It's hanging a lot lower than the others, on a piece of string. String. That's what's been holding all that shit up.",
     choices: [
       {
         says: "Cut it down",
         after:
-          "It's warm, and about the size of a loaf of bread. The string goes back up pretty fast.",
+          "The star's warm, and about the size of a loaf of bread. The string goes back up pretty fast.",
         gives: { goods: { glow: 3 } },
         or: {
           chance: 0.35,
-          after: "There was a lot more string than you figured, and there was other stuff on it.",
+          after:
+            "There was a lot more string than you figured, and there was other stuff on it. It all comes down on your {works}.",
           gives: { rig: -25 },
         },
       },
@@ -761,12 +773,13 @@ export const EVENTS = {
         says: "Tie it back up",
         costs: { goods: { fibre: 4 } },
         after:
-          "Somebody up there takes in the slack. It is in the Attendants' minutes by morning, and you are underlined.",
+          "Somebody up there takes in the slack. By morning the Attendants have it in their minutes that you put a star back, and your name is underlined.",
         gives: { view: { attendants: 5 } },
       },
       {
         says: "Steer by it",
-        after: "It's a little off, and so are you, and between the two of you it comes out right.",
+        after:
+          "The star's a little off, and so are you, and between the two of you it comes out right.",
       },
     ],
   },
@@ -777,28 +790,28 @@ export const EVENTS = {
     weight: 2,
     again: 80,
     title: "The other one",
-    text: "The boat over there was the {ship} before you were. You can still read it under the new paint. They just noticed yours, and it got real quiet.",
+    text: "The boat over there was the {ship} before you were. You can still read the name under the new paint. They just noticed yours, and it got real quiet.",
     choices: [
       {
-        says: "Flip a coin for it",
+        says: "Flip a coin for the name",
         after:
-          "You win. They're good about it, better than you'd have been, and they pay you for the paint.",
+          "You win, so the name's yours, and they pay you for all the wear they put on it. They're good about it, better than you'd have been.",
         gives: { coin: 24 },
         or: {
           chance: 0.5,
-          after: "You lose. They say you can go on using it weekends, for a fee. Fuckers.",
+          after: "You lose. They say you can go on using the name weekends, for a fee. Fuckers.",
           gives: { coin: -10 },
         },
       },
       {
-        says: "Paint each other out",
+        says: "Fix up each other's boats",
         costs: { goods: { canvas: 1 } },
         after:
-          "You do half of theirs, and they do half of yours. It's good paint, and nobody stops at the name.",
+          "You work on half of theirs, and they work on half of yours, planks, {works} and paint. Everybody paints right over the name.",
         gives: { hull: 16, rig: 12 },
       },
       {
-        says: "Pretend that you can't read",
+        says: "Pretend you can't read",
         after: "So do they. It's a hell of a nice afternoon.",
       },
     ],
@@ -807,28 +820,31 @@ export const EVENTS = {
     at: ["ship"],
     when: { follows: { event: "auction", as: ["bought"], days: 4 } },
     title: "Two receipts",
-    text: "The couple on the next boat have a receipt for yours. It's older than your receipt, and the handwriting's better. Son of a bitch.",
+    text: "You bought your own boat back in port. Turns out the guy had already sold it, to the couple on the next boat over, and their receipt is older than yours. Son of a bitch.",
     choices: [
       {
         says: "Buy it from them",
         costs: { coin: 12 },
         after:
-          "Now you own it twice. They hand over what they'd bought to go in it. She pats the rail on her way off, and you feel like shit.",
+          "Now you've bought your own boat twice. They hand over what they'd bought to fix it up. She pats the rail on her way off, and you feel like shit.",
         gives: { goods: { planks: 2, canvas: 3 } },
       },
       {
-        says: "Compare the two",
-        after: "Yours has a stamp. They pay you to look after it for them till they retire.",
+        says: "Compare receipts",
+        after:
+          "Yours has a stamp, so the boat's yours. They pay you to keep it nice till they can retire and buy it off you.",
         gives: { coin: 28 },
         or: {
           chance: 0.45,
-          after: "Theirs has two stamps. They're really nice about the rent.",
+          after:
+            "Theirs has two stamps, so the boat's theirs. You can stay on it. They're really nice about the rent.",
           gives: { coin: -14 },
         },
       },
       {
         says: "Wave",
-        after: "They wave back. They stick around a while, talking about where the beds would go.",
+        after:
+          "They wave back. They stick around a while, talking about where in your boat the beds would go.",
       },
     ],
   },
@@ -838,29 +854,29 @@ export const EVENTS = {
     at: ["empty"],
     again: 80,
     title: "One inhabitant",
-    text: "He came out to this island to get the hell away from somebody. He's got a feeling it was you.",
+    text: "One man lives on this island. He came out here to get the hell away from somebody, and he's got a feeling it was you.",
     choices: [
       {
-        says: "Say that you are sorry",
+        says: "Say you're sorry, and feed him",
         costs: { goods: { provisions: 4 } },
         after:
-          "He's had a comeback ready for eleven years, and it doesn't fit. He stands there holding it. Then he helps you load some timber.",
+          "He's had a comeback ready for eleven years, and it doesn't fit a sorry. He stands there holding it. Then he helps you load some timber.",
         gives: { goods: { timber: 7 } },
       },
       {
-        says: "Offer him a berth",
+        says: "Offer him a place in the crew",
         after:
           "He thinks it over, and gets his hat. He takes a good look at the rest of you, and says nobody will ever look for him here.",
         gives: { hands: 1 },
         or: {
           chance: 0.25,
           after:
-            "He's thrilled. That night he gets the hell away from you again, and so does some of the food.",
+            "He's thrilled. That night he gets the hell away from you again, and takes some of the food with him.",
           gives: { goods: { provisions: -6 } },
         },
       },
       {
-        says: "Say that it was somebody else",
+        says: "Say it was somebody else",
         after: "He's relieved. Then he's a little hurt.",
       },
     ],
@@ -869,13 +885,13 @@ export const EVENTS = {
     at: ["empty"],
     again: 80,
     title: "A flag",
-    text: "Somebody stuck a flag here and left. It says the island belongs to the bearer. It isn't a heavy flag.",
+    text: "Somebody stuck a flag here and left. It says the island belongs to the bearer, meaning whoever's carrying the flag. It isn't a heavy flag.",
     choices: [
       {
-        says: "Bear it",
+        says: "Take the flag",
         as: "bearer",
         after:
-          "It doesn't feel any different. A crab walks you down to the water, and stands there till you're gone.",
+          "You don't feel like you own an island. A crab walks you down to the water, and stands there till you're gone.",
         gives: { goods: { canvas: 2 } },
       },
       {
@@ -885,7 +901,7 @@ export const EVENTS = {
         gives: { coin: 20 },
         or: {
           chance: 0.35,
-          after: "There's another flag under it. It says that digging is extra.",
+          after: "There's another flag under it. It says there's a fee for digging.",
           gives: { coin: -12 },
         },
       },
@@ -899,28 +915,30 @@ export const EVENTS = {
     at: ["sea", "port"],
     when: { follows: { event: "flag", as: ["bearer"], days: 5 } },
     title: "The bearer",
-    text: "A man has rowed a long way with a folder. He is looking for the bearer of an island. It is in regard to the upkeep.",
+    text: "You took a flag that said you owned an island. A man has now rowed a long way, with a folder, to find the owner. It is in regard to the upkeep.",
     choices: [
       {
-        says: "Say that you are",
+        says: "Say you're the owner",
         after:
-          "There is rent as well as upkeep, and it has accrued. He counts it out for you, and you try to look like this kind of shit happens all the time.",
+          "You owe upkeep on the island, but you are owed more rent. He counts it out for you, and you try to look like this kind of shit happens all the time.",
         gives: { coin: 38 },
         or: {
           chance: 0.45,
-          after: "The upkeep exceeds the rent. It is mostly crab.",
+          after: "You are owed rent on the island, but you owe more upkeep. It is mostly crab.",
           gives: { coin: -18 },
         },
       },
       {
         says: "Hand him the flag",
         costs: { goods: { canvas: 1 } },
-        after: "He's the bearer now. He goes white as milk, and pays you to have never met him.",
+        after:
+          "Now he owns the island, and the upkeep. He goes white as milk, and pays you to have never met him.",
         gives: { coin: 16 },
       },
       {
-        says: "Say that you only sail here",
-        after: "He writes down that the sea is occupied. Nobody says a damn word.",
+        says: "Say you only sail here",
+        after:
+          "He writes down that the sea is occupied, and rows on. Nobody says a damn word till he's gone.",
       },
     ],
   },
@@ -929,29 +947,31 @@ export const EVENTS = {
     when: { talks: "salvage" },
     again: 80,
     title: "A label",
-    text: "A man from the Company has tied a label to your bow. It reads “Unattended”. You are standing right fucking next to it.",
+    text: "The Company salvages whatever's been abandoned. One of its men has tied a label to your bow that reads “Unattended”. You are standing right fucking next to it.",
     choices: [
       {
         says: "Tie one to him",
         after:
-          "He reads it, and then he reads the back. He sits down to wait for somebody to come collect him. By evening he's rowing, and he's not bad.",
+          "He reads it, and sits down to wait for somebody from the Company to come collect him. Nobody does. By evening he's rowing for you, and he's not bad.",
         gives: { hands: 1 },
         or: {
           chance: 0.3,
-          after: "He is collected, by eleven people and a ledger.",
+          after:
+            "He is collected, by eleven people and a ledger. They write down whose idea it was.",
           gives: { view: { salvage: -2 } },
         },
       },
       {
-        says: "Buy the label",
+        says: "Buy the label from him",
         costs: { coin: 6 },
-        after: "You tie it to a buoy a little farther on, and then to what was under the buoy.",
+        after:
+          "You row the label over to some wreckage and tie it on. Now the wreckage is unattended, officially, and you help yourself.",
         gives: { goods: { salvage: 2 } },
       },
       {
-        says: "Attend to something",
+        says: "Look busy",
         after:
-          "You attend to something, where he can see you do it. He hangs around a while, in case you stop.",
+          "You coil the same rope nine times, where he can see you do it. He hangs around a while, in case you stop, and then takes his label back.",
       },
     ],
   },
@@ -961,30 +981,31 @@ export const EVENTS = {
     at: ["port"],
     again: 60,
     title: "Harbour dues",
-    text: "The harbourmaster requires the dues for the time you have been here. He also requires them for the time you are about to be.",
+    text: "The harbourmaster requires the dues for the time you have been here. He also requires the dues for the time you are about to be here.",
     choices: [
       {
         says: "Pay both",
         costs: { coin: 8 },
         after:
-          "Nobody has ever made him look for the second stamp before. It takes four of them to find it, and one of them hugs you.",
+          "Nobody has ever paid both before. It takes four of them to find the second stamp, and one of them hugs you.",
         gives: { goodwill: 13 },
       },
       {
-        says: "Say that a boat at anchor isn't anywhere",
+        says: "Argue that a boat isn't really in port",
         after:
-          "He considers it. If that is so, people have been overcharged for years, and he refunds you some of it. You get the hell out before he considers it again.",
+          "He considers it. If boats are not in port, then people have been overcharged for years, and he refunds you some of it. You get the hell out before he considers it again.",
         gives: { coin: 20 },
         or: {
           chance: 0.4,
-          after: "He considers it, and charges you for how long that took.",
+          after:
+            "He considers it, finds that you are in port, and charges you for how long that took.",
           gives: { coin: -8, goodwill: -3 },
         },
       },
       {
-        says: "Look for your purse",
+        says: "Pretend to look for your purse",
         after:
-          "You pat yourself down for your purse until it's somebody else's shift. It's an art, and you're a goddamn artist.",
+          "You pat yourself down for your purse until his shift is over. It's an art, and you're a goddamn artist.",
       },
     ],
   },
@@ -999,41 +1020,42 @@ export const EVENTS = {
         costs: { coin: 10 },
         as: "bought",
         after:
-          "Sold, to you. He's so happy that he throws in some chain, and shows you where the exits are.",
+          "Sold, to you. It's the same boat you showed up in. He's so happy that he throws in some chain, and shows you where the exits are.",
         gives: { goods: { metal: 2 } },
       },
       {
-        says: "Ask what else he has",
+        says: "Ask what else he's got",
         after:
-          "He's got the lamp out of your cabin, and another one that was never yours. You get both, and you never saw him.",
+          "He's got the lamp out of your cabin, and another one that was never yours. He gives you both to keep your mouth shut.",
         gives: { goods: { salvage: 2 } },
         or: {
           chance: 0.35,
-          after: "He just let your purse go, for a lot less than was in it.",
+          after: "He's got your purse. He just sold it, for a lot less than was in it.",
           gives: { coin: -12 },
         },
       },
       {
         says: "Finish your soup",
-        after: "You finish your soup. It's good soup. The boat goes for more than you paid.",
+        after:
+          "You finish your soup. It's good soup. The boat goes for more than you ever paid for it, and then you go sail off in it.",
       },
     ],
   },
   wall: {
     at: ["port"],
     title: "A collection",
-    text: "The port is collecting for a sea wall. It is to go all the way around, and keep the sea in.",
+    text: "The port is collecting for a wall. It is to go all the way around the edge of the planet, and keep the sea in.",
     choices: [
       {
         says: "Give them some ore for it",
         costs: { goods: { ore: 3 } },
         as: "gave",
         after:
-          "They set it down where the wall is going to be. For now it's the wall. People bring their kids.",
+          "They set your ore down where the wall is going to be. For now it's the wall. People bring their kids to see it.",
         gives: { goodwill: 16 },
       },
       {
-        says: "Sell them some",
+        says: "Sell them some ore for it",
         costs: { goods: { ore: 3 } },
         promised: true,
         after:
@@ -1051,7 +1073,7 @@ export const EVENTS = {
     at: ["port"],
     when: { follows: { event: "wall", as: ["gave"], days: 8 } },
     title: "The sea wall",
-    text: "The sea wall is finished, and they're taking it around to show everybody who chipped in. It's four feet long. Two guys carry it.",
+    text: "You gave ore for a wall to keep the sea in. It's finished, and they're taking it around to show everybody who chipped in. It's four feet long. Two guys carry it.",
     choices: [
       {
         says: "Make a speech",
@@ -1073,14 +1095,14 @@ export const EVENTS = {
       {
         says: "Admire it",
         after:
-          "They set it down so you can get a good look. And while you're looking, damned if it doesn't hold.",
+          "They set it down in the shallows so you can get a good look. And while you're looking, damned if it doesn't hold.",
       },
     ],
   },
   insurance: {
     at: ["port"],
     title: "The insurance",
-    text: "There is a man here from the insurance. You do not have any insurance. He has come to inform you that it has paid.",
+    text: "There is a man here from the insurance. You do not have any insurance. He has come to inform you that your claim has been paid.",
     choices: [
       {
         says: "Take the money",
@@ -1089,20 +1111,21 @@ export const EVENTS = {
         gives: { coin: 24 },
         or: {
           chance: 0.4,
-          after: "It has paid him. You owe him for the trip.",
+          after: "The claim was paid to him. You owe him for the trip.",
           gives: { coin: -12 },
         },
       },
       {
-        says: "Take out some more",
+        says: "Buy some insurance",
         costs: { coin: 8 },
         as: "insured",
         after:
           "You are now covered for anything that has already happened, and for one thing that hasn't.",
       },
       {
-        says: "Say that you weren't there",
-        after: "He goes back over the policy, and finds that nobody was.",
+        says: "Say it wasn't your claim",
+        after:
+          "He goes back over the policy, and finds that it wasn't anybody's. He takes the money home with him.",
       },
     ],
   },
@@ -1110,29 +1133,29 @@ export const EVENTS = {
     at: ["sea", "port"],
     when: { follows: { event: "insurance", as: ["insured"], days: 6 } },
     title: "A claim",
-    text: "The insurance is obliged to pay you for something by the end of the week. Enclosed is a list of what may have happened to you. Please select one.",
+    text: "A letter from your insurance. It is obliged to pay you for an accident by the end of the week, and you have not had one. Enclosed is a list. Please select one.",
     choices: [
       {
-        says: "The small fire",
+        says: "Claim for a small fire",
         after:
-          "You tell them about the fire. By the end you can smell it. You miss those curtains, and you never had any fucking curtains.",
+          "You tell them about the fire. By the end you can smell it. You miss those curtains, and you never had any fucking curtains. They pay for the curtains.",
         gives: { coin: 24 },
       },
       {
-        says: "The whale",
+        says: "Claim for a whale",
         after:
-          "By the time you're done everybody's bawling, and somebody has gone to get the money.",
+          "You tell them about the whale that hit you. By the time you're done everybody's bawling, and somebody has gone to get the money.",
         gives: { coin: 50 },
         or: {
           chance: 0.4,
           after:
-            "They are very thorough. There has to have been a whale, and it is booked for four o'clock.",
+            "They are very thorough. For there to be a claim there has to have been a whale, and it is booked to hit you at four o'clock.",
           gives: { hull: -25 },
         },
       },
       {
-        says: "Nothing",
-        after: "You say that nothing happened. They put down that you are in shock.",
+        says: "Say nothing happened",
+        after: "You say nothing happened. They put down that you are in shock.",
       },
     ],
   },
@@ -1142,15 +1165,17 @@ export const EVENTS = {
     at: ["home"],
     again: 60,
     title: "The mail",
-    text: "There's mail waiting for you at home. Somebody already opened it, read it and answered it. The answers are a lot fairer than yours would have been.",
+    text: "There's mail at home. Somebody already opened it and wrote everybody back for you. The answers haven't gone out yet, and they're a lot nicer than yours would have been.",
     choices: [
       {
-        says: "Send them",
-        after: "Word gets around that you've mellowed. You haven't mellowed for shit.",
+        says: "Send the answers",
+        after:
+          "The nice answers go out with your name on them. Word gets around that you've mellowed. You haven't mellowed for shit.",
         gives: { view: { all: 1 } },
         or: {
           chance: 0.3,
-          after: "One of them was marked “Draft”. It went to everybody, and it was honest as hell.",
+          after:
+            "One of the answers was only a rough draft. It said what you really think of everybody, and everybody read it.",
           gives: { view: { all: -1 } },
         },
       },
@@ -1158,13 +1183,13 @@ export const EVENTS = {
         says: "Find out who wrote them",
         costs: { goods: { provisions: 3 } },
         after:
-          "She's been living behind the stores since spring. She can spell and she can row, which is two more things than most of these guys.",
+          "You leave some food out, and she shows up. She's been living behind the stores since spring. She can spell and she can row, which is two more things than most of these guys.",
         gives: { hands: 1 },
       },
       {
-        says: "Put it all back",
+        says: "Don't send them",
         after:
-          "You put it all back. Then you go out, and knock, and come in again like somebody with a clean conscience.",
+          "You put it all back how you found it. Then you go out, and knock, and come in again like somebody with a clean conscience.",
       },
     ],
   },
@@ -1172,29 +1197,31 @@ export const EVENTS = {
     at: ["home"],
     again: 60,
     title: "From the workshop",
-    text: "The workshop made something while you were gone. Nobody ordered it. They put it on the good table, under a cloth, and now they're all standing around with their hands in their pockets.",
+    text: "The workshop made something while you were gone. Nobody ordered it. They put it on the good table, under a cloth, and now they're all standing around waiting for you to look.",
     choices: [
       {
         says: "Take off the cloth",
         after:
-          "It's beautiful work. Nobody can say what the hell it is, but it comes apart into several things that have names.",
+          "It's beautiful work. Nobody can say what the hell it is, but it comes apart into a lot of useful junk.",
         gives: { goods: { salvage: 3 } },
         or: {
           chance: 0.25,
-          after: "It sees you. It's been dying to go somewhere. Well, fuck.",
+          after:
+            "It hums. It's been dying to go somewhere, and it has picked you to go with. Well, fuck.",
           gives: { trade: "engine" },
         },
       },
       {
-        says: "Ask for another",
+        says: "Ask for another one",
         costs: { goods: { ore: 4 } },
         after:
-          "There's some banging. The second one is nothing like the first one. They make a third, to explain the difference, and that's the one you can have.",
+          "There's some banging. The second one is nothing like the first one. They make a third, to explain the difference, and that one's mostly good metal, so you take it.",
         gives: { goods: { metal: 3 } },
       },
       {
-        says: "Say that it is just what you wanted",
-        after: "Nobody in the workshop goes home on time for a week. They're so goddamn happy.",
+        says: "Say it's just what you wanted",
+        after:
+          "You never even look. Nobody in the workshop goes home on time for a week. They're so goddamn happy.",
       },
     ],
   },
@@ -1205,19 +1232,20 @@ export const EVENTS = {
     weight: 2,
     again: 60,
     title: "A word",
-    text: "The island wants a word with you. It sent the one guy who didn't step back fast enough.",
+    text: "The people on this island want a word with you. They sent the one guy who didn't step back fast enough.",
     choices: [
       {
-        says: "Promise it something",
+        says: "Promise them something",
         as: "promised",
-        after: "He writes it down, and he writes down the date. He underlines the date. Oh, boy.",
+        after:
+          "You don't say what. He writes down “something”, and he writes down the date. He underlines the date. Oh, boy.",
         gives: { stability: 6 },
       },
       {
-        says: "Give it something now",
+        says: "Give them a supper",
         costs: { goods: { provisions: 5 } },
         after:
-          "There's a supper, and then there's a speech about the supper. Nobody can remember what the hell the word was.",
+          "There's a supper, and then there's a speech about the supper. Nobody can remember what the hell they wanted a word about.",
         gives: { stability: 14 },
       },
       {
@@ -1231,28 +1259,29 @@ export const EVENTS = {
     at: ["island"],
     when: { follows: { event: "delegation", as: ["promised"], days: 6 } },
     title: "The something",
-    text: "Word of the something you promised has gotten around. They built a place to put it here, with a little fence. It's the little fence that gets you.",
+    text: "You promised an island something, and never said what. Word got around. The people here built a place to put it, with a little fence. It's the little fence that gets you.",
     choices: [
       {
         says: "Give them an anchor",
         costs: { goods: { metal: 2 } },
         after:
-          "It's the best something they've ever had. On holidays they lower it a few feet and haul it back up, and people take their hats off.",
+          "It's the best something they've ever had. On holidays they lower the anchor a few feet and haul it back up, and people take their hats off.",
         gives: { stability: 22 },
       },
       {
-        says: "Unveil the place itself",
+        says: "Unveil the empty spot",
         after:
-          "You yank a sheet off of nothing at all. Dead silence. Then the whole island goes apeshit. You can see it from every side.",
+          "You yank a sheet off of nothing at all. Dead silence. Then the whole island goes apeshit. It's the best nothing they've ever seen.",
         gives: { stability: 14 },
         or: {
           chance: 0.4,
-          after: "You yank a sheet off of nothing at all. They'd been hoping for a bigger one.",
+          after:
+            "You yank a sheet off of nothing at all. They look at the nothing. Then they look at you.",
           gives: { stability: -8 },
         },
       },
       {
-        says: "Say that it is being engraved",
+        says: "Say it's still being engraved",
         after:
           "They nod. They ask how many letters. You say it's a surprise, because you're a coward.",
       },
@@ -1269,7 +1298,7 @@ export const EVENTS = {
         says: "Pay for new legs",
         costs: { coin: 12 },
         after:
-          "The new ones are worse. But somebody asked them, and nobody ever asked them shit about legs before.",
+          "The new legs are worse. But you asked people what they thought, and nobody ever asked them shit about legs before.",
         gives: { stability: 16 },
       },
       {
@@ -1279,7 +1308,7 @@ export const EVENTS = {
         gives: { goods: { metal: 3 }, stability: -8 },
       },
       {
-        says: "Stand beside it",
+        says: "Stand next to it",
         after:
           "You stand next to it for an hour or so. People keep coming up and telling it how much it looks like you.",
       },
@@ -1293,28 +1322,30 @@ export const EVENTS = {
     weight: 2,
     again: 60,
     title: "A letter from a captain",
-    text: "{captain} writes to say there's nothing to report. It's eleven pages long. The novelist Ebberwick got famous on less.",
+    text: "{captain} writes to say there's nothing to report. It's eleven pages long. The poet Ebberwick got famous on less.",
     choices: [
       {
-        says: "Answer in twelve",
+        says: "Write back twelve pages",
         costs: { goods: { canvas: 2 } },
         after:
-          "You had more to say than you thought. It gets passed around your captains, and the good parts get read out loud. There are good parts.",
+          "You had more to say than you thought. Your letter gets passed around your captains, and the good parts get read out loud. There are good parts.",
         gives: { loyalty: 7 },
       },
       {
         says: "Ask for the short version",
-        after: "The short version is a drawing of a rock. You were headed straight for the fucker.",
+        after:
+          "The short version is a drawing of these waters, with one rock circled. You were headed straight for the fucker.",
         gives: { charts: true },
         or: {
           chance: 0.35,
-          after: "Nothing, for days. Then the short version shows up. It says “Fine”.",
+          after:
+            "Nothing, for days. Then the short version shows up. It says “Fine”, and all your captains signed it.",
           gives: { loyalty: -4 },
         },
       },
       {
         says: "File it",
-        after: "You file it under N. There's a hell of a lot of nothing in there already.",
+        after: "You file it under N, for nothing. There's a hell of a lot in there already.",
       },
     ],
   },
@@ -1322,26 +1353,26 @@ export const EVENTS = {
     at: ["sea"],
     when: { talks: "bureau", rings: ["inner", "middle"] },
     title: "A second signature",
-    text: "An inspector from the Bureau has rowed out to measure the sea, immediately beside you. He has recorded that it is satisfactory. The form has space for two names.",
+    text: "An inspector from the Bureau has rowed out to measure how deep the sea is, immediately beside you. He has recorded that it is satisfactory. The form requires a second signature.",
     choices: [
       {
         says: "Sign it",
         as: "signed",
         after:
-          "He's so relieved that he forgets his change. You wonder when anybody last signed anything for that poor bastard.",
+          "He's so relieved that he rows off without his change. You wonder when anybody last signed anything for that poor bastard.",
         gives: { coin: 12 },
       },
       {
         says: "Measure it again with him",
         costs: { goods: { provisions: 3 } },
         after:
-          "It has gone down an inch since lunch. He looks at the ruler for a long time. Then he gives it to you, and states that he never had one.",
+          "The sea has gone down an inch since lunch. He looks at the ruler for a long time. Then he gives it to you, and states that he never had one.",
         gives: { goods: { metal: 2 } },
       },
       {
-        says: "Say that you will read it first",
+        says: "Say you'll read it first",
         after:
-          "He has brought a chair. By page forty he has another appointment. You didn't understand a goddamn word.",
+          "He has brought a chair. By page forty he has another appointment, and goes. You didn't understand a goddamn word.",
       },
     ],
   },
@@ -1349,23 +1380,24 @@ export const EVENTS = {
     at: ["sea", "port"],
     when: { talks: "bureau", follows: { event: "inspector", as: ["signed"], days: 6 } },
     title: "An inch",
-    text: "The sea has been found to be an inch short. The Bureau has looked into who approved it, and has identified one legible signature.",
+    text: "The sea has been measured again, and is an inch short. The Bureau has looked into who signed for it last time. One signature was legible. It is yours.",
     choices: [
       {
-        says: "Make up the difference",
+        says: "Pay for the missing inch",
         costs: { coin: 14 },
         after:
-          "It is calculated by the bucket. You are thanked in the report, which will not be published.",
+          "It is charged by the bucket. You are thanked in the report, which will not be published.",
         gives: { view: { bureau: 5 } },
       },
       {
-        says: "Say that it was short when you signed",
+        says: "Say it was short when you signed",
         after:
-          "They look into it. It was. There is a small reward for having noticed. You noticed jack shit, and you take it.",
+          "They look into it, and you are right. There is a small reward for having noticed. You noticed jack shit, and you take it.",
         gives: { coin: 28 },
         or: {
           chance: 0.4,
-          after: "They look into it. It was, which is worse. A copy goes to everybody.",
+          after:
+            "They look into it, and you are right, which means that you signed for a short sea. A copy goes to everybody.",
           gives: { view: { all: -1 } },
         },
       },
@@ -1380,24 +1412,24 @@ export const EVENTS = {
     when: { talks: "unmoored", rings: ["middle", "rim"] },
     again: 90,
     title: "An introduction",
-    text: "A captain from the Unmoored wants to know what the hell that is, over there. You tell her it's an island. She says yeah, she's heard that one.",
+    text: "The Unmoored don't believe in land. One of their captains wants to know what the hell that is, over there. You tell her it's an island. She says yeah, she's heard that one.",
     choices: [
       {
         says: "Take her ashore",
         costs: { goods: { provisions: 3 } },
         after:
-          "She stands on it for about a minute. She says it's awful still, and she's sorry for your loss.",
+          "She stands on it for about a minute. She says it's creepy how it doesn't move, and she's sorry you people have to live like this.",
         gives: { view: { unmoored: 4 } },
       },
       {
-        says: "Say that it is a slow boat",
+        says: "Say it's a slow boat",
         after:
-          "Oh, sure, she sees it now. She leaves you some canvas, so the poor thing can keep up.",
+          "Oh, sure, she sees it now. She leaves you some canvas to pass along, so the poor thing can keep up. You don't pass it along.",
         gives: { goods: { canvas: 4 } },
         or: {
           chance: 0.3,
           after:
-            "She hails it. It doesn't answer, the rude son of a bitch, so she fires. You were damn near alongside.",
+            "She hails the island. It doesn't answer, the rude son of a bitch, so she fires on it. You were right in between.",
           gives: { rig: -18 },
         },
       },
@@ -1413,26 +1445,28 @@ export const EVENTS = {
     when: { talks: "attendants", view: { attendants: { least: -20 } } },
     again: 90,
     title: "The minutes",
-    text: "One of the Attendants has been keeping the minutes of your voyage. They are very complete. He asks whether you meant what you said about the soup.",
+    text: "One of the Attendants has been writing down everything you say, for their minutes. They are very complete. He asks whether you meant what you said about the soup.",
     choices: [
       {
         says: "Stand by it",
         after:
-          "You said the soup was shit. It is entered in ink, read aloud at their next meeting, and taken to be about something else.",
+          "You said the soup was shit, and you stand by it. It is entered in ink, read aloud at their next meeting, and taken to be about life.",
         gives: { view: { attendants: 3 } },
       },
       {
         says: "Ask to see the next page",
-        after: "It's mostly rocks, and what you yell when you come to them.",
+        after:
+          "The next page is tomorrow's. It's mostly rocks, and what you yell when you come to them.",
         gives: { charts: true },
         or: {
           chance: 0.25,
-          after: "He lets you keep it. He says that he will not be needing it, as things turn out.",
+          after:
+            "The next page is tomorrow's, and so is the rest of the book. He lets you keep it. He says that he will not be needing it, as things turn out.",
           gives: { trade: "log" },
         },
       },
       {
-        says: "Accept them as they are",
+        says: "Approve the minutes",
         after:
           "He asks if there is any other business. Everybody looks at the sea until there isn't.",
       },
@@ -1444,7 +1478,7 @@ export const EVENTS = {
     weight: 2,
     again: 60,
     title: "A white tablecloth",
-    text: "It's the enemy, in a little boat, under a white tablecloth. They ran out of forms to declare things with. They were wondering if you had any.",
+    text: "It's the enemy, in a little boat, waving a white tablecloth. They want to declare more war on you, and they ran out of the form for it. They were wondering if you had any.",
     choices: [
       {
         says: "Sell them some",
@@ -1452,19 +1486,21 @@ export const EVENTS = {
         gives: { coin: 20 },
         or: {
           chance: 0.3,
-          after: "They fill one out right there. It's about your sails.",
+          after:
+            "They fill one out right there. It declares war on your {works}, effective immediately.",
           gives: { rig: -18 },
         },
       },
       {
-        says: "Give them yours",
+        says: "Give them some for free",
         costs: { goods: { canvas: 2 } },
-        after: "Word gets around. Both sides agree that this is one hell of a well-run war.",
+        after:
+          "You cut some out of canvas. Word gets around. Both sides agree that this is one hell of a well-run war.",
         gives: { view: { all: 1 } },
       },
       {
-        says: "Say that you are out of them too",
-        after: "Everybody agrees to carry on without. It feels a little naked.",
+        says: "Say you're out of them too",
+        after: "Everybody agrees to carry on the war without paperwork. It feels a little naked.",
       },
     ],
   },
@@ -1476,30 +1512,31 @@ export const EVENTS = {
     weight: 4,
     again: 60,
     title: "Thursday",
-    text: "The machine has written to its supervisor, which is you. It requests Thursday off. It has asked the sea, and the sea can manage.",
+    text: "The machine that keeps the sea moving has written to its supervisor, which is you. It requests Thursday off. It has asked the sea, and the sea can manage.",
     choices: [
       {
         says: "Let it have Thursday",
         after:
-          "On Thursday nothing leaves. People stand around on the beaches with no idea what the hell to do with their hands, and pick things up.",
+          "On Thursday the sea stands still, and so does everything floating in it. You go around picking things up like it's a yard sale.",
         gives: { goods: { salvage: 4 } },
         or: {
           chance: 0.3,
-          after: "On Friday there are two days of sea to get through, and you're in both of them.",
+          after:
+            "On Friday the sea has two days of moving to get through, and you're in the way of both of them.",
           gives: { hull: -20 },
         },
       },
       {
-        says: "Do its Thursday for it",
+        says: "Run the sea for it that day",
         costs: { goods: { provisions: 6 } },
         after:
-          "You do the sea for a day. It's mostly lifting. Your back is shot to shit, and you are paid at its rate, which was settled before there was money.",
+          "You run the sea for a day. It's mostly lifting. Your back is shot to shit, and you are paid at the machine's rate, which was settled before there was money.",
         gives: { goods: { glow: 2, metal: 1 } },
       },
       {
-        says: "Say that you will look at the schedule",
+        says: "Say you'll look at the schedule",
         after:
-          "It has sent you the schedule. The schedule goes back a long way, and it is all one name.",
+          "It has sent you the schedule. The schedule goes back a long way, and every day on it is the machine's.",
       },
     ],
   },
@@ -1509,10 +1546,10 @@ export const EVENTS = {
     weight: 4,
     again: 60,
     title: "A piano",
-    text: "The sea's taking its time now, so some things have had a chance to catch up with you. This one's a piano.",
+    text: "You slowed the sea down, so stuff that used to go over the edge just floats around now. This one's a piano.",
     choices: [
       {
-        says: "Give it a tow",
+        says: "Tow it to somebody",
         costs: { goods: { fibre: 4 } },
         after:
           "You haul it to the next island. There's a woman on the beach who's had the bench ready for years. She pays you without looking up, and plays it wet.",
@@ -1524,14 +1561,15 @@ export const EVENTS = {
         gives: { goods: { salvage: 4 } },
         or: {
           chance: 0.3,
-          after: "It was keeping the lid down on something. Fuck, fuck, fuck.",
+          after:
+            "Something had been living in there. It leaves through your {works}. Fuck, fuck, fuck.",
           gives: { rig: -25 },
         },
       },
       {
-        says: "Wave it past",
+        says: "Let it float by",
         after:
-          "It's a long time before you can't hear it. Then it's quiet, and you'd give a lot to hear it.",
+          "The waves play it as it goes. It's a long time before you can't hear it. Then it's quiet, and you'd give a lot to hear it.",
       },
     ],
   },
@@ -1541,29 +1579,30 @@ export const EVENTS = {
     weight: 4,
     again: 60,
     title: "Your vote",
-    text: "Your ballot has arrived. There are three answers on it, and a line for anything else. You are voter nine million and six.",
+    text: "The machine is asking everybody what to do next, and your ballot has arrived. It has three answers, and a line for anything else. You are voter nine million and six.",
     choices: [
       {
-        says: "Sell it",
-        after: "Turns out there's a market for them, and a smaller market for the pencils.",
+        says: "Sell your vote",
+        after: "Turns out there's a market for votes, and a smaller market for the pencils.",
         gives: { coin: 32 },
         or: {
           chance: 0.35,
           after:
-            "The buyer is counting how many people sell theirs. The figure will be published, with names.",
+            "The buyer is counting how many people sell their votes. The figure will be published, with names.",
           gives: { view: { all: -1 } },
         },
       },
       {
-        says: "Help the woman next door with hers",
+        says: "Help an old woman with hers",
         costs: { goods: { provisions: 3 } },
         after:
-          "It takes all evening. On the line for anything else she puts “Sorry”, and asks if there's another sheet. You go look at the water for a while.",
+          "It takes all evening. On the line for anything else she writes “Sorry”, and asks if there's another sheet. You go look at the water for a while. She tells people you were nice.",
         gives: { view: { all: 1 } },
       },
       {
         says: "Vote",
-        after: "It is returned within the week, asking whether that is your final handwriting.",
+        after:
+          "Your ballot is returned within the week, asking whether that is your final handwriting.",
       },
     ],
   },
@@ -1575,26 +1614,28 @@ export const EVENTS = {
     text: "Somebody's applied for your job. His references are excellent. One of them is from you, and it's glowing as hell.",
     choices: [
       {
-        says: "Let him do a day of it",
+        says: "Let him do your job for a day",
         costs: { goods: { provisions: 5 } },
         after:
-          "By noon he's sold an island to itself. That evening he asks for his old job back, like a man who's seen some shit, and leaves you the take.",
+          "By noon he's sold an island to itself. That evening he asks for his old job back, like a man who's seen some shit, and leaves you the money.",
         gives: { coin: 45 },
         or: {
           chance: 0.3,
-          after: "By noon he has apologized to everybody, for everything. They've started a list.",
+          after:
+            "By noon he has apologized to everybody, for everything you ever did. They've started a list.",
           gives: { view: { all: -1 } },
         },
       },
       {
         says: "Start him at the bottom",
-        after: "He says the bottom needs scraping, and he's right, and he gets in and scrapes it.",
+        after:
+          "He looks at the bottom of the boat, says it needs scraping, and gets in and scrapes it. He's right, too.",
         gives: { hands: 1 },
       },
       {
         says: "Keep it on file",
         after:
-          "You look in the file. That's a whole lot of people who think they could do this. Good luck, assholes.",
+          "You look in the file. That's a whole lot of people who think they could do your job. Good luck, assholes.",
       },
     ],
   },

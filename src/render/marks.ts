@@ -58,6 +58,23 @@ const SYMBOLS: Record<SiteKind, (ctx: CanvasRenderingContext2D, time: number) =>
       ctx.stroke();
     }
   },
+  // A heap of lumps.
+  coal: (ctx) => {
+    shape(ctx, [-8, 6], [-6, 1], [-2, 0], [0, 6]);
+    shape(ctx, [0, 6], [2, 0], [6, 1], [8, 6]);
+    shape(ctx, [-4, 0], [-3, -5], [2, -6], [4, 0]);
+  },
+  // A drop, and what it has dropped into.
+  oil: (ctx) => {
+    ctx.beginPath();
+    ctx.moveTo(0, -8);
+    ctx.quadraticCurveTo(5, -1, 0, 2);
+    ctx.quadraticCurveTo(-5, -1, 0, -8);
+    ctx.stroke();
+    ctx.beginPath();
+    ctx.ellipse(0, 6, 7, 2, 0, 0, TAU);
+    ctx.stroke();
+  },
 };
 
 type Point = readonly [number, number];

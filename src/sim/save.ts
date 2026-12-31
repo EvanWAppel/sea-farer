@@ -1,8 +1,12 @@
+import { ARCADIA, FORMER_HOME } from "../content/arcadia";
+import { CONTACTS } from "../content/contacts";
 import { RECIPES, type Recipe } from "../content/goods";
 import { HARBOUR_LEVELS } from "../content/harbour";
 import { CLAIM, REGION } from "../content/holdings";
 import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { PLANET } from "../content/planet";
+import { BENCH_NICK, PUBLIC_BENCH, STORY_PLACES } from "../content/story-places";
 import { TEST_WORDS } from "../content/test-games";
 import { HULL, RIG, START } from "../content/tuning";
 import { VERSION } from "../content/version";
@@ -12,16 +16,18 @@ import { TOP_LEVEL, xpFor } from "./experience";
 import { faultInLand, faultInPlaces, findFault, isRecord, type Rec } from "./faults";
 import { sealed } from "./hub";
 import { learntBefore } from "./lessons";
-import { makePorts } from "./market";
+import { bringOil, makePorts, type Port, USUAL_COAL } from "./market";
 import { nicksFor, themesFor } from "./places";
 import { seatPowers } from "./powers";
 import { seedRng } from "./rng";
+import { syncRoster, validRoster } from "./roster";
 import { lookAround, moreSites, oldSites, type Site } from "./sites";
+import { clearSky } from "./sky";
 import type { Game } from "./state";
 import { makeOddities, type World } from "./world";
 
 /** Raise this whenever the shape of Game changes, and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 12;
+export const SAVE_VERSION = 22;
 
 /** The first version that teaches anybody anything. */
 const TEACHES = 9;
@@ -45,6 +51,41 @@ const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   9: addHomeWaters,
   10: addQueues,
   11: markReal,
+  12: addSkyAndDrives,
+  13: addPerks,
+  14: (old) => (isRecord(old) ? { ...old, firstDrive: false, industry: [], wrecks: [] } : old),
+  // Existing site collectors already have the correct shape. Only new orders may name a good.
+  15: (old) => old,
+  // A captain without a saved course or itinerary keeps the original standing order.
+  16: (old) => old,
+  // Existing courses have no harvest target and still end at their waypoint.
+  17: (old) => old,
+  18: (old) =>
+    isRecord(old) && Array.isArray(old.holdings)
+      ? {
+          ...old,
+          claimedSkiffs:
+            old.claimedSkiffs ?? old.holdings.map((h) => (isRecord(h) ? h.island : null)),
+        }
+      : old,
+  // Games begun before the landing keep their own islands and ship labels.
+  19: (old) => (isRecord(old) ? { ...old, player: null } : old),
+  // Recover evidence from the old ship logs only after validating them.
+  20: (old) => (isRecord(old) ? { ...old, visitedMarkets: [] } : old),
+  // Old peace was unsigned. They already know the player. Keep all actual agreements.
+  21: (old) => {
+    if (isRecord(old) && Array.isArray(old.powers))
+      for (const power of old.powers) {
+        if (
+          isRecord(power) &&
+          isRecord(power.terms) &&
+          power.terms.kind === "peace" &&
+          power.terms.tribute === null
+        )
+          power.terms.kind = "neutral";
+      }
+    return old;
+  },
 };
 
 /** Version 2 made the disc 1.4 times bigger, and put things on it (D-012). */
@@ -76,7 +117,7 @@ function growPlanet(old: unknown): unknown {
   planet.sites = oldSites(seedRng(`sites:${old.seed}`), planet);
   for (const island of planet.islands) if (island.id === old.home) island.seen = true;
   // It looks with everything aboard, and there were no people yet.
-  lookAround({ ...game, people: [], beasts: [] } as unknown as Game);
+  lookAround({ ...game, people: [], perks: [], beasts: [] } as unknown as Game);
   return game;
 }
 
@@ -141,9 +182,11 @@ function addEdge(old: unknown): unknown {
   const sites = Array.isArray(world.sites)
     ? world.sites.map((s) => (isRecord(s) ? { home: false, ...s } : s))
     : world.sites;
-  // As with sites: an unsound planet gets none, and is reported by the caller.
+  // As with sites: an unsound planet gets none, and is reported by the caller. Its ports are looked
+  // at as they will be, or they would all be at fault for having no coal yet.
   const odd =
-    faultInLand(world, old.home) || faultInPlaces(old, { ...world, sites })
+    faultInLand(world, old.home) ||
+    faultInPlaces(old, { ...world, sites, ports: withCoal(world.ports) })
       ? { landmarks: [], hazards: [], relics: [] }
       : makeOddities(String(old.seed), world as unknown as World, heldIn(old));
   const planet = { ...world, slack: 1, ...odd };
@@ -339,6 +382,90 @@ function addQueues(before: unknown): unknown {
   };
 }
 
+/** Change each of a list of things in a save that hasn't been checked yet. Nonsense stays nonsense. */
+const each = (list: unknown, change: (thing: Rec) => Rec): unknown =>
+  Array.isArray(list) ? list.map((thing) => (isRecord(thing) ? change(thing) : thing)) : list;
+
+/** A count of goods from before there was any fuel among them. */
+const withFuel = (goods: unknown, coal = 0): unknown =>
+  isRecord(goods) ? { ...goods, coal, oil: 0 } : goods;
+
+/** Ports from before there was any, dealing in coal as every port does. */
+const withCoal = (ports: unknown): unknown =>
+  each(ports, (p) => ({
+    ...p,
+    stock: withFuel(p.stock, USUAL_COAL),
+    usual: withFuel(p.usual, USUAL_COAL),
+  }));
+
+/** A ship from when they all went by the wind. */
+const underSail = (ship: unknown): unknown =>
+  isRecord(ship) ? { ...ship, hold: withFuel(ship.hold), drive: "sail", fire: 0, charge: 0 } : ship;
+
+/**
+ * Version 13 gave the planet weather (D-074), and ships something other than the wind to go by
+ * (D-072). An older game opens under a clear sky, and everything afloat is under sail. There is no
+ * coal or oil in any hold or store, but every market deals in coal, and some ports in oil: the same
+ * ones as on a new planet. The planet keeps the places to work that it had.
+ */
+function addSkyAndDrives(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const aShip = (thing: Rec) => ({ ...thing, ship: underSail(thing.ship) });
+  const { harbour, world } = old;
+  const game: Rec = {
+    ...old,
+    sky: clearSky(`${old.seed}`),
+    started: "sail",
+    ship: underSail(old.ship),
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    stores: withFuel(old.stores),
+    holdings: each(old.holdings, (h) => ({ ...h, stores: withFuel(h.stores) })),
+    harbour:
+      isRecord(harbour) && isRecord(harbour.market)
+        ? { ...harbour, market: { ...harbour.market, coal: USUAL_COAL } }
+        : harbour,
+  };
+  // As with sites: an unsound planet is left alone, and is reported by the caller.
+  if (faultInLand(world, old.home) || !isRecord(world)) return game;
+  const ports = withCoal(world.ports);
+  game.world = { ...world, ports };
+  if (!faultInPlaces(game, game.world as Rec))
+    bringOil(String(old.seed), world as unknown as World, ports as Port[]);
+  return game;
+}
+
+/**
+ * Version 14 let the player pick something at each level, and crews and players learn from storms and
+ * the sea (M12), and tied a refit to one ship. An older game has every choice its level brings still
+ * to make, its crews are all green, and nobody has learnt anything yet from the storms that are about.
+ * A refit is for the ship the player has. It also made some water too deep for some ships (M10), and an
+ * older game keeps the sea it was begun on, where any ship can go anywhere.
+ */
+function addPerks(old: unknown): unknown {
+  if (!isRecord(old)) return old;
+  const green = (ship: unknown) => (isRecord(ship) ? { ...ship, xp: 0 } : ship);
+  const aShip = (thing: Rec) => ({ ...thing, ship: green(thing.ship) });
+  const unridden = (system: Rec) => ({ ...system, ridden: 0 });
+  const tied = (job: Rec) => ("drive" in job ? { for: old.called, ...job } : job);
+  const { sky, world } = old;
+  return {
+    ...old,
+    world: isRecord(world) ? { ...world, depths: false } : world,
+    // Weather was built before test games were merged, so a save from then can be at 13 without this.
+    testing: old.testing ?? false,
+    perks: [],
+    ship: green(old.ship),
+    laidUp: each(old.laidUp, aShip),
+    captains: each(old.captains, aShip),
+    boats: each(old.boats, aShip),
+    jobs: each(old.jobs, tied),
+    holdings: each(old.holdings, (h) => ({ ...h, jobs: each(h.jobs, tied) })),
+    sky: isRecord(sky) ? { ...sky, systems: each(sky.systems, unridden) } : sky,
+  };
+}
+
 /**
  * Version 12 marked test games (D-080). There were none before it, so every older game is a real
  * one, whatever it says of itself.
@@ -355,8 +482,15 @@ export class SaveError extends Error {}
  * neither has a migration, and `parseSave` reads neither. A save from before `release` has none.
  * `played` stays straight after the version, where whoever keeps saves reads it off the front.
  */
-export function writeSave(game: Game, played?: number): string {
-  return JSON.stringify({ app: APP, version: SAVE_VERSION, played, release: VERSION, game });
+export function writeSave(game: Game, played?: number, edition?: "dev" | "stable"): string {
+  return JSON.stringify({
+    app: APP,
+    version: SAVE_VERSION,
+    played,
+    release: VERSION,
+    edition,
+    game,
+  });
 }
 
 /**
@@ -384,9 +518,34 @@ export function parseSave(text: string, asTest = false): Game {
   const fault = findFault(game);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   const opened = game as Game;
+  if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
+  if (!opened.flotilla) syncRoster(opened);
+  if ((file.version as number) < 21) {
+    const calls = new Set(
+      [opened, ...opened.captains, ...opened.laidUp].map(({ ship }) => ship.logbook?.port),
+    );
+    for (const h of opened.holdings) calls.add(h.island);
+    opened.visitedMarkets = opened.world.ports.map((p) => p.island).filter((id) => calls.has(id));
+  }
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);
   // What its player has learnt can only be read off a game that makes sense.
   if ((file.version as number) < TEACHES) opened.taught = learntBefore(opened);
+  if (opened.seed.startsWith(PLANET.mark)) refreshChart(opened);
   return opened;
+}
+
+/** Only replace old chart lettering. Landmark IDs, visits and rewards stay put. */
+function refreshChart({ world, home }: Game) {
+  const bench = world.landmarks.find((l) => l.id === "bench");
+  const monument = STORY_PLACES.find((place) => place.id === "bench");
+  for (const island of world.islands) {
+    if (island.id === home && island.name === FORMER_HOME) island.name = ARCADIA;
+    if (monument && island.id === bench?.island && island.name === PUBLIC_BENCH.name) {
+      island.name = monument.name;
+      if (island.nick === BENCH_NICK) island.nick = monument.nick;
+    }
+    const contact = CONTACTS.find((c) => c.former === island.name || c.previous === island.name);
+    if (contact) island.name = contact.island;
+  }
 }

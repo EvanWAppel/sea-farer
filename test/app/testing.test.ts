@@ -27,7 +27,7 @@ describe("where test games are offered", () => {
 
 describe("the food aboard, in a test game", () => {
   it("lasts for good, as nobody eats it, so nobody is warned about it", () => {
-    const game = newGame("Gasket Proper", true);
+    const game = newGame("Gasket Proper", "sail", true);
     game.ship.hold.provisions = 0;
     expect(foodDays(game)).toBe(Number.POSITIVE_INFINITY);
     const real = newGame("Gasket Proper");
@@ -39,7 +39,7 @@ describe("the food aboard, in a test game", () => {
 describe("going up a level, as the menu has it", () => {
   it("is offered in a test game only, by the level it leads to", () => {
     expect(levelUp(newGame("Gasket Proper"))).toBeNull();
-    const game = newGame("Gasket Proper", true);
+    const game = newGame("Gasket Proper", "sail", true);
     expect(levelUp(game)).toEqual({ says: "Go up to level 2", can: true });
     game.xp = xpFor(TOP_LEVEL - 1) + 1;
     expect(levelUp(game)).toEqual({ says: `Go up to level ${TOP_LEVEL}`, can: true });
@@ -48,7 +48,7 @@ describe("going up a level, as the menu has it", () => {
   });
 
   it("is out of use, and says why, wherever the rules would refuse it", () => {
-    const planet = newGame("Gasket Proper", true);
+    const planet = newGame("Gasket Proper", "sail", true);
     const fresh = () => structuredClone(planet);
     const asked = hubGame(1, { stage: "asking", tries: 2, cleared: true });
     const held: Record<string, Game> = {
@@ -69,7 +69,7 @@ describe("going up a level, as the menu has it", () => {
   });
 
   it("is told on the card and in the log, like a level that was earned", () => {
-    const session = new Session(newGame("Gasket Proper", true));
+    const session = new Session(newGame("Gasket Proper", "sail", true));
     session.order({ type: "test-level" });
     session.order({ type: "test-level" });
     expect(session.levelled).toEqual({ from: 1, to: 3 });

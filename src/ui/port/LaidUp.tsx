@@ -1,14 +1,18 @@
 import { useState } from "preact/hooks";
 import { type Berthed, type Compared, changing, compare, fleetHere } from "../../app/ships";
 import { barWords } from "../../app/trial";
+import { DRIVES } from "../../content/drives";
 import { YARD } from "../../content/fleet-words";
 import { HULLS } from "../../content/hulls";
+import { SHIPPING } from "../../content/shipping-words";
 import { offerFor } from "../../sim/fleet";
 import type { LaidUp as Laid } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Listbox } from "../Listbox";
 import { Twice } from "../Twice";
 import type { Section } from "./section";
+
+type Yard = Section & { assign: ((which: number) => void) | undefined };
 
 /** What to look at first: a ship that is waiting, or else the first there is. */
 const firstPick = (ships: readonly Berthed[]): number | null =>
@@ -18,7 +22,7 @@ const firstPick = (ships: readonly Berthed[]): number | null =>
  * Ships laid up in this harbour, or on their way to it, each next to the ship you have, to change
  * to or to sell. Nothing where there are none. Hulls are built from the workshop's queue (T-W06).
  */
-export function LaidUp(at: Section) {
+export function LaidUp(at: Yard) {
   const { game } = at;
   const ships = fleetHere(game);
   const [picked, pick] = useState<number | null>(() => firstPick(ships));
@@ -67,7 +71,13 @@ function BerthedLine({ ship: { called, hull, standing, condition } }: { ship: Be
 }
 
 /** A ship that is laid up here, or will be. */
-function Berth({ game, order, ship, onSold }: Section & { ship: Berthed; onSold: () => void }) {
+function Berth({
+  game,
+  order,
+  ship,
+  onSold,
+  assign,
+}: Yard & { ship: Berthed; onSold: () => void }) {
   const { which, called, hull, standing, condition, aboard, fitted } = ship;
   const laid = game.laidUp[which] as Laid;
   const price = offerFor(laid);
@@ -76,7 +86,10 @@ function Berth({ game, order, ship, onSold }: Section & { ship: Berthed; onSold:
   return (
     <section aria-label={called} data-testid="picked">
       <h3>
-        {called} <em>{HULLS[hull].name}</em>
+        {called}{" "}
+        <em>
+          {HULLS[hull].name} · {DRIVES[laid.ship.drive].name}
+        </em>
       </h3>
       <dl class="facts">
         <dt>{standing}</dt>
@@ -111,6 +124,9 @@ function Berth({ game, order, ship, onSold }: Section & { ship: Berthed; onSold:
             />
           )}
         </Twice>
+        {assign && (
+          <Choice name={SHIPPING.assign} can={ship.how === "kept"} onChoose={() => assign(which)} />
+        )}
       </div>
       <SideBySide rows={compare(game, laid.ship)} />
     </section>

@@ -61,14 +61,22 @@ export const boatBehind = (game: Game, who: number): Boat =>
 
 export const farFrom = (at: Hex): number => hexDistance(at, MIDDLE);
 
-/** At anchor beside the hub with it open, in a cutter with muskets and guns, and this many captains. */
+/**
+ * At anchor beside the hub with it open, in a cutter with muskets and guns, and this many captains.
+ * They have sloops, or the deep water round the middle would turn them for home.
+ */
 export function hubGame(captains = 0, hub: Partial<Hub> = {}): Game {
   const game = neighbours();
   anchorBy(game, hubIsland(game));
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets", "guns"] });
   Object.assign(game.hub, { stage: "open", ...hub });
   for (let i = 0; i < captains; i++)
-    alongside(game, command(game, {}, { called: `Second Kettle ${i}` }), -150, 100 * i);
+    alongside(
+      game,
+      command(game, { kind: "sloop" }, { called: `Second Kettle ${i}` }),
+      -150,
+      100 * i,
+    );
   return game;
 }
 

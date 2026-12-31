@@ -5,11 +5,13 @@ import {
   FIELD,
   LOG,
   MEND,
+  MOVE,
   MUSKETS,
   STRIKE,
   WRECKAGE,
 } from "../../src/content/battle";
 import { TRAFFIC } from "../../src/content/boats";
+import { DRIVE_IDS } from "../../src/content/drives";
 import { HULLS } from "../../src/content/hulls";
 import { LEVELS } from "../../src/content/levels";
 import { HULL, RIG } from "../../src/content/tuning";
@@ -19,17 +21,27 @@ import {
   canFlee,
   fight,
   movesFor,
+  placesFor,
   reachOf,
   shotOdds,
   spoilsRoom,
   startBattle,
   takeSpoils,
 } from "../../src/sim/battle";
-import { capacity, noGoods, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods } from "../../src/sim/cargo";
 import { newGame, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
-import { ahead, FACINGS, type Facing, type Hex, hexDistance, sameHex } from "../../src/sim/hex";
+import {
+  ahead,
+  FACINGS,
+  type Facing,
+  type Hex,
+  hexDistance,
+  hexKey,
+  sameHex,
+} from "../../src/sim/hex";
 import { next, pick, type Rng, seedRng } from "../../src/sim/rng";
+import type { Ship } from "../../src/sim/sailing";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Battle, BattleAct, Boat, Fighter, Game, GameEvent, Step } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
@@ -196,6 +208,70 @@ describe("movement in a turn", () => {
     expect(at(turnedFirst, 0)).toMatchObject({ at: hex(0, 0), facing: 2, moves: 4 });
   });
 
+  describe("with an engine", () => {
+    const ENGINES = DRIVE_IDS.filter((id) => id !== "sail");
+    const RUNNING = { charge: 1, hold: noGoods({ coal: 9, oil: 9 }) };
+    /** The moves it has in a turn in this wind, for the player's ship or the other one. */
+    const moves = (mine: Partial<Ship>, theirs: Partial<Ship>, who: number, strength: number) => {
+      const game = facingOff(mine, theirs);
+      Object.assign(game.battle as Battle, { wind: { to: 0, strength } });
+      return movesFor(game, at(game, who));
+    };
+
+    it.each(ENGINES)("goes ahead for one on any heading, whoever's it is: %s", (drive) => {
+      for (const facing of FACINGS) {
+        const game = facingOff({ drive, ...RUNNING }, { drive }, 5);
+        const battle = game.battle as Battle;
+        for (const who of [0, 1]) {
+          expect(aheadCost(battle, facing, { drive })).toBe(MOVE.engine);
+          Object.assign(at(game, who), { facing });
+          const next = ahead(at(game, who).at, facing);
+          const there = placesFor(game, who, at(game, who)).find(
+            (p) => p.facing === facing && hexKey(p.at) === hexKey(next),
+          );
+          expect(there?.cost).toBe(MOVE.engine);
+        }
+      }
+    });
+
+    it.each(ENGINES)("has as many moves in any wind as a sail has in a good one: %s", (drive) => {
+      const best = HULLS.skiff.moves;
+      for (const strength of [0.3, 0.6, 1]) {
+        expect(moves({ drive, ...RUNNING }, {}, 0, strength)).toBe(best);
+        expect(moves({}, { drive }, 1, strength)).toBe(best);
+      }
+      expect(moves({ drive, ...RUNNING, rig: 30 }, {}, 0, 1)).toBeLessThan(best);
+    });
+
+    it.each(["steam", "diesel", "solar"] as const)(
+      "is rowed once there is nothing to run on, on any heading, and is never stuck: %s",
+      (drive) => {
+        for (const facing of FACINGS) {
+          const game = facingOff({ drive, charge: 0, fire: 0, hold: noGoods() }, {}, 5);
+          expect(movesFor(game, at(game, 0))).toBe(1);
+          Object.assign(at(game, 0), { facing, moves: 1, most: 1 });
+          expect(why(fight(game, { do: "sail", path: ["ahead"] }))).toBeUndefined();
+          expect(at(game, 0).at).toEqual(ahead(hex(0, 0), facing));
+        }
+        // Nobody else has any fuel to be out of.
+        expect(moves({}, { drive, charge: 0, fire: 0 }, 1, 1)).toBe(HULLS.skiff.moves);
+      },
+    );
+
+    it("leaves the edge into the wind for what a hex takes", () => {
+      const game = facingOff({ drive: "steam", ...RUNNING }, {}, 5);
+      Object.assign(at(game, 0), {
+        at: hex(-FIELD.radius, 0),
+        facing: 3,
+        moves: MOVE.engine,
+        most: 4,
+      });
+      expect(canFlee(game, 0)).toBe(true);
+      game.ship.drive = "sail";
+      expect(canFlee(game, 0)).toBe(false);
+    });
+  });
+
   it("lets a ship with a single move row in any direction, so nobody is trapped", () => {
     for (const facing of FACINGS) {
       const game = facingOff({}, {}, 5);
@@ -339,6 +415,8 @@ describe("firing", () => {
     let lost = 0;
     for (let i = 0; i < tries; i++) {
       Object.assign(foe(game).ship, start);
+      // Winning this over and over would teach them something.
+      game.ship.xp = 0;
       Object.assign(at(game, 1), { out: null });
       Object.assign(game.battle as object, { stage: "fight" });
       at(game, 0).acted = false;
@@ -560,7 +638,11 @@ describe("leaving over the edge", () => {
       const game = atTheEdge({ moves, most: 1 });
       const facing = game.battle?.fighters[0]?.facing as Facing;
       const to = FACINGS.find((f) => {
-        const cost = aheadCost({ ...game.battle, wind: { to: f, strength: 1 } } as Battle, facing);
+        const cost = aheadCost(
+          { ...game.battle, wind: { to: f, strength: 1 } } as Battle,
+          facing,
+          game.ship,
+        );
         return cost !== null && cost > 1;
       });
       if (to === undefined) throw new Error("every hex takes one move");
@@ -722,15 +804,27 @@ describe("the beaten ship", () => {
       expect(fits).toBeLessThanOrEqual(n);
     }
     expect(game.ship.hold.salvage).toBe(4);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     expect(game.boats).toEqual([]);
     expect(game.battle).toBeNull();
     expect(game.coin).toBe(10);
 
-    const full = beat({ hold: noGoods({ provisions: 37 }) });
+    const full = beat({ hold: noGoods({ provisions: 55 }) });
     takeSpoils(full, "sink", {});
     expect(full.ship.hold.salvage).toBe(1);
-    expect(weightOf(full.ship.hold)).toBeLessThanOrEqual(capacity(full));
+    expect(cargoWeight(full.ship)).toBeLessThanOrEqual(capacity(full));
+  });
+
+  it("can take fuel into an empty bunker with a full hold, but never a ninth unit", () => {
+    const game = beat(
+      { drive: "steam", hold: noGoods({ provisions: 58 }) },
+      { hold: noGoods({ timber: 6, coal: 3 }) },
+    );
+    expect(takeSpoils(game, "loot", { timber: 6, coal: 3 })).toMatchObject([
+      { type: "refused", why: "hold-full" },
+    ]);
+    expect(takeSpoils(game, "loot", { timber: 5, coal: 3 })).toMatchObject([{ type: "spoils" }]);
+    expect(game.ship.hold).toMatchObject({ provisions: 58, timber: 5, coal: 3 });
   });
 
   it("gives up its coin and what is chosen from its hold, and sails off", () => {
@@ -808,7 +902,7 @@ describe("the beaten ship", () => {
   });
 
   it("can't be asked for more than it has, or than there is room for", () => {
-    const game = beat({ hold: noGoods({ provisions: 38 }) });
+    const game = beat({ hold: noGoods({ provisions: 56 }) });
     const before = copy(game);
     expect(spoilsRoom(game, "loot")).toBe(2);
     expect(spoilsRoom(game, "commandeer")).toBe(HULLS.cutter.hold - 20);
@@ -816,7 +910,7 @@ describe("the beaten ship", () => {
     expect(why(takeSpoils(game, "loot", { glow: 3 }))).toBe("short");
     expect(why(takeSpoils(game, "loot", { ore: 1 }))).toBe("hold-full");
     expect(why(takeSpoils(game, "release", { glow: 1 }))).toBe("hold-full");
-    expect(why(takeSpoils(game, "commandeer", { provisions: 39 }))).toBe("short");
+    expect(why(takeSpoils(game, "commandeer", { provisions: 57 }))).toBe("short");
     expect(game).toEqual(before);
     expect(why(takeSpoils(game, "loot", { glow: 2 }))).toBeUndefined();
   });

@@ -17,10 +17,13 @@ function planet(seed: string): World {
   return world;
 }
 
+/** What there was to deal in before there was any fuel, which came with generators of its own. */
+const DEALT_THEN = GOOD_IDS.filter((g) => g !== "coal" && g !== "oil");
+
 /**
- * What was on a planet before version 8 and has stayed put since, boiled down to one number. The
- * islands' names, places and coasts aren't in it: landmarks rename and reshape some, and a continent
- * moves its neighbours. `land` below has those, as they have been since.
+ * What a planet is before landmarks touch it, boiled down to one number. The islands' names, places
+ * and coasts aren't in it: landmarks rename and reshape some, and a continent moves its neighbours.
+ * `land` below has those.
  */
 const landmarks = (w: World) =>
   seedRng(
@@ -35,46 +38,44 @@ const landmarks = (w: World) =>
         p.makes,
         p.lacks,
         p.goodwill,
-        GOOD_IDS.map((g) => [p.stock[g], p.usual[g]]),
+        DEALT_THEN.map((g) => [p.stock[g], p.usual[g]]),
       ]),
     ]),
   ).s;
 
-/** Where the land is, what it is called and what is on it, since landmarks: the same in one number. */
+/** Where the land is, what it is called and what is on it, landmarks and all: the same in one number. */
 const land = (w: World) =>
   seedRng(
     JSON.stringify([
       w.islands.map((i) => [i.id, i.region, i.name, i.x, i.y, i.reach, i.coast]),
       w.landmarks.map((l) => [l.id, l.island]),
-      w.ports.map((p) => [p.island, GOOD_IDS.map((g) => [p.stock[g], p.usual[g]])]),
+      w.ports.map((p) => [p.island, DEALT_THEN.map((g) => [p.stock[g], p.usual[g]])]),
     ]),
   ).s;
 
-describe("a planet from before themes", () => {
-  // Taken from the generator as it was at version 7, less the islands, which landmarks have moved
-  // since. If one of these moves, so has every planet anybody is playing on: its regions, its
-  // ports or its wind.
+describe("a new planet", () => {
+  // Taken from the generator when islands were gathered into clusters (D-075), which moved everything.
+  // If one of these moves again, so has what every seed anybody has shared leads to. A planet in play
+  // is in its save, and stays as it is.
   it.each([
-    ["brim", 1812616915],
-    ["test", 1918262571],
-    ["rich", 1729021610],
-    ["seed-7", 3727420399],
-    ["", 357146294],
+    ["brim", 4227842362],
+    ["test", 1624270794],
+    ["rich", 3979105062],
+    ["seed-7", 3201482579],
+    ["", 2336137819],
   ])("is where it was: %j", (seed, was) => {
     expect(landmarks(generateWorld(seed))).toBe(was);
   });
 
-  // Taken from the generator as it was at version 9, before planets had more sites. The land, its
-  // official names, its landmarks and continents and its ports are where they were then.
   it.each([
-    ["brim", 2825576273],
-    ["test", 1197452051],
-    ["rich", 3484646613],
-    ["seed-7", 128493880],
-    ["", 429913739],
-    ["round-3", 590654264],
-    ["marks-12", 3687745851],
-  ])("has its land where landmarks left it: %j", (seed, was) => {
+    ["brim", 3637082863],
+    ["test", 4186528113],
+    ["rich", 3791339422],
+    ["seed-7", 160655687],
+    ["", 4005767429],
+    ["round-3", 3243230913],
+    ["marks-12", 2344288510],
+  ])("has its land and its landmarks where they were: %j", (seed, was) => {
     expect(land(generateWorld(seed))).toBe(was);
   });
 });

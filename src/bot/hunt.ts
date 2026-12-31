@@ -6,6 +6,8 @@ import { DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isEnemy, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
+import { canGetTo } from "../sim/deeps";
+import { draftOf, sailableAhead } from "../sim/depths";
 import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
@@ -16,7 +18,7 @@ import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port";
 import { type Boat, boatById } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
-import { coastRadius, islandById, regionAt } from "../sim/world";
+import { coastRadius, type Island, islandById, regionAt } from "../sim/world";
 
 /**
  * The bot once it is armed: a pirate with a shopping list. It fights whoever it expects to beat,
@@ -29,9 +31,17 @@ export interface Hunter {
   /** Regions it has been through, and the harbour it is making for. */
   searched: number[];
   port: number | null;
+  /** The last one it left with nothing more to do there, and the tick it did. */
+  left: { port: number; at: number } | null;
 }
 
-export const newHunter = (): Hunter => ({ bored: [], prey: null, searched: [], port: null });
+export const newHunter = (): Hunter => ({
+  bored: [],
+  prey: null,
+  searched: [],
+  port: null,
+  left: null,
+});
 
 /** Odds it wants before it starts a fight, as its strength over theirs. */
 const LIKES = 1.15;
@@ -45,6 +55,13 @@ const FOOD = { each: 1.5, least: 12 };
 const POUNCES = 1500;
 /** How far ahead it looks when it is only getting away. */
 const AWAY = 1500;
+/** and how far to either side, in radians. */
+const ASIDE = [0, 0.5, -0.5, 1, -1];
+/** Ticks it spends on the way to each island, with only the one region to hunt in. */
+const ROUND = 2 * 60 * TICKS_PER_SECOND;
+const NEAR = 200;
+/** Ticks before a port that could do no more is worth going back to. */
+const SETTLES = 10 * 60 * TICKS_PER_SECOND;
 
 const edgeOver = (game: Game, boat: Boat) => strengthNow(game) / strengthOf(boat.ship);
 
@@ -123,7 +140,14 @@ export function flee(game: Game, armed: boolean): Command[] | null {
   const at = port === null ? null : roadOf(game, port);
   if (at && dist(at, ship) < dist(at, after.ship))
     return dist(at, ship) < 60 ? [{ type: "anchor", down: true }] : sailToward(game, at);
-  const off = polar(Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x), AWAY);
+  // The way there is most room, starting with straight away from it.
+  const straight = Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x);
+  const room = (way: number) => sailableAhead(game.world, ship, way, AWAY, draftOf(ship));
+  const ways = ASIDE.map((aside) => straight + aside);
+  const off = polar(
+    ways.reduce((best, way) => (room(way) > room(best) ? way : best)),
+    AWAY,
+  );
   const to = { x: ship.x + off.x, y: ship.y + off.y };
   const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
   return sailToward(game, { x: to.x * pull, y: to.y * pull });
@@ -135,10 +159,15 @@ export function hunt(game: Game, me: Hunter): Command[] {
   if (inPort(game)) {
     const orders = ashore(game);
     if (orders.length > 0) return orders;
+    if (me.port !== null) me.left = { port: me.port, at: game.tick };
     me.port = null;
   }
   if (me.port !== null && isShut(game, me.port)) me.port = null;
-  if (me.port === null && needsPort(game) && !inPort(game)) me.port = nearestPort(game);
+  if (me.port === null && needsPort(game) && !inPort(game)) {
+    // One that has just done all it could for the ship won't do more by being asked again.
+    const { left } = me;
+    me.port = nearestPort(game, left && game.tick - left.at < SETTLES ? left.port : null);
+  }
   if (me.port !== null) {
     me.prey = null;
     const at = roadOf(game, me.port);
@@ -171,11 +200,11 @@ function ashore(game: Game): Command[] {
   return [];
 }
 
-function nearestPort(game: Game): number | null {
+function nearestPort(game: Game, but: number | null = null): number | null {
   const near = game.world.ports
-    .filter((p) => !isShut(game, p.island))
+    .filter((p) => p.island !== but && !isShut(game, p.island))
     .map((p) => islandById(game.world, p.island))
-    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe)
+    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe && canGetTo(game, i))
     .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
   return near[0]?.id ?? null;
 }
@@ -205,6 +234,7 @@ function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
     (b) =>
       isFairGame(game, b) &&
       !isShy(game, b) &&
+      canGetTo(game, b.ship) &&
       !me.bored.includes(b.id) &&
       edgeOver(game, b) >= likes,
   );
@@ -217,17 +247,30 @@ function chase(game: Game, me: Hunter, likes = LIKES): Command[] | null {
   }
   if (me.prey?.boat !== prey.id) me.prey = { boat: prey.id, since: tick };
   if (dist(prey.ship, ship) <= TRAFFIC.hail && !inPort(game))
-    return [{ type: "hail", boat: prey.id }];
+    return ship.sail === 2
+      ? [
+          { type: "sail", set: 1 },
+          { type: "hail", boat: prey.id },
+        ]
+      : [{ type: "hail", boat: prey.id }];
   return sailToward(game, prey.ship);
 }
 
-/** On to the nearest region it has not been through, over and over. */
+/** On to the nearest region it has not been through, over and over, or round the only one it can. */
 function wander(game: Game, me: Hunter): Command[] {
   const { ship, world } = game;
   const here = regionAt(world, ship).id;
   if (!me.searched.includes(here) && isInMiddle(game, world.regions[here] as Vec))
     me.searched.push(here);
-  const open = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
+  const all = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
+  const open = all.filter((r) => canGetTo(game, r));
+  if (open.length < 2) {
+    const round = world.islands.filter((i) => canGetTo(game, i));
+    const nth = Math.floor(game.tick / ROUND);
+    const roads = [nth, nth + 1].map((n) => roadOf(game, (round[n % round.length] as Island).id));
+    // Off the one whose turn it is or, once there, on toward the next.
+    return sailToward(game, roads.find((at) => dist(at, ship) > NEAR) ?? (roads[0] as Vec));
+  }
   if (open.every((r) => me.searched.includes(r.id))) me.searched = [here];
   const next = open
     .filter((r) => !me.searched.includes(r.id))

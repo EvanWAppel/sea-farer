@@ -1,10 +1,13 @@
 import { expect, type Page, test } from "@playwright/test";
+import { aboutOf } from "../src/app/storage";
 import { PLACE } from "../src/content/place-words";
+import { PLANET } from "../src/content/planet";
 import { HUD, NOTICE, TITLE } from "../src/content/text";
 import { type Game, newGame } from "../src/sim/game";
 import { SAVE_VERSION, writeSave } from "../src/sim/save";
 import { ticksIn } from "../src/sim/state";
 import { control } from "../test/helpers/hub";
+import { startGame } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -77,7 +80,8 @@ const sticksOut = (page: Page) =>
 test("each place says what is in it", async ({ page }) => {
   await keep(page, mixed(), 1);
   await expect(row(page, 1)).toContainText("Brim Major");
-  await expect(row(page, 1)).toContainText("Day 212, leviathan “Second Opinion”, 14 regions");
+  await expect(row(page, 1)).toContainText("Second Opinion");
+  await expect(row(page, 1)).toContainText("Day 212 on Brim Major, leviathan, 14 regions");
   await expect(row(page, 1)).toContainText(PLACE.settled);
   await expect(row(page, 1)).toContainText(/Last played .*2026/);
   await expect(row(page, 2)).toContainText("no islands held yet");
@@ -100,7 +104,7 @@ test("each place says what is in it", async ({ page }) => {
   await button(page, /^Delete.*Brim/).scrollIntoViewIfNeeded();
   await shot(page, "large-more");
   expect(await sticksOut(page)).toEqual([]);
-  await page.getByLabel(TITLE.seed).scrollIntoViewIfNeeded();
+  await button(page, "New game").scrollIntoViewIfNeeded();
   await shot(page, "large-end");
 });
 
@@ -117,13 +121,12 @@ test("an unopenable game can be saved as it is, and deleted, and nothing else ha
   const saved = await (await (await download).createReadStream()).toArray();
   expect(Buffer.concat(saved).toString()).toBe(texts[4]);
 
-  await page.getByLabel(TITLE.seed).fill("Elsewhere");
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
   await page.goto("/");
   expect(await textIn(page, 4)).toBe(texts[4]);
   expect(await textIn(page, 5)).toBe(texts[5]);
-  await expect(row(page, 3)).toContainText("Elsewhere");
+  await expect(row(page, 3)).toContainText(PLANET.name);
 
   await row(page, 4).getByRole("button", { name: PLACE.delete }).click();
   await expect(row(page, 4)).toContainText("Delete what is in place 4?");
@@ -136,7 +139,7 @@ test("an unopenable game can be saved as it is, and deleted, and nothing else ha
 test("by keyboard alone: go on, leave, copy, delete", async ({ page }) => {
   await keep(page, { 1: writeSave(game("One")), 2: writeSave(game("Two", 4)) }, 2);
   await expect(button(page, TITLE.resume)).toBeFocused();
-  await expect(button(page, TITLE.resume)).toContainText("“Two”, day 5");
+  await expect(button(page, TITLE.resume)).toContainText("day 5, on Two");
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("status")).toBeVisible();
   await page.keyboard.press("Escape");
@@ -188,7 +191,7 @@ test("a double click never deletes or replaces anything, or copies it twice", as
   await expect(row(page, 3)).toContainText("One");
   await expect(row(page, 4)).toContainText(PLACE.empty);
   await settled(page);
-  await button(page, /^Delete.*“One/)
+  await button(page, /^Delete.*One/)
     .first()
     .dblclick();
   await expect(button(page, PLACE.deleteYes)).toBeVisible();
@@ -202,14 +205,17 @@ test("a double click never deletes or replaces anything, or copies it twice", as
 test("a file goes in an empty place, or in place of a game once that is agreed", async ({
   page,
 }) => {
-  await keep(page, { 1: writeSave(game("One", 2)) });
+  const [one, another] = [game("One", 2), game("Other")];
+  await keep(page, { 1: writeSave(one) });
   const before = await textIn(page, 1);
   await button(page, /^More/).click();
   const over = page.getByLabel(new RegExp(`^${PLACE.replace}`));
   await over.setInputFiles(file("{}"));
   await expect(page.getByRole("alert")).toHaveText("That file isn't a Sea Farer save.");
-  await over.setInputFiles(file(writeSave(game("Other"))));
-  await expect(page.getByText("Replace “One”, day 3 with “Other”, day 1?")).toBeVisible();
+  await over.setInputFiles(file(writeSave(another)));
+  await expect(
+    page.getByText(PLACE.replaceAsk(PLACE.game(aboutOf(one)), PLACE.game(aboutOf(another)))),
+  ).toBeVisible();
   await expect(button(page, PLACE.keep)).toBeFocused();
   await shot(page, "replace");
   await settled(page);
@@ -362,7 +368,7 @@ test("the title page keeps up with other tabs, and never acts on what has change
     key(2),
     writeSave(game("Second")),
   ] as const);
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByTestId("status")).toBeVisible();
   expect(await textIn(page, 2)).toContain("Second");
   expect(await textIn(page, 3)).not.toBeNull();
@@ -389,7 +395,7 @@ test("when the browser is full it says so, and every game is as it was", async (
   await expect(row(page, 2)).toContainText(PLACE.empty);
   await shot(page, "no-room");
   await settled(page);
-  await button(page, TITLE.start).click();
+  await startGame(page);
   await expect(page.getByText(NOTICE.saveFull)).toBeVisible();
   await page.keyboard.press("Escape");
   await expect(page.getByRole("alert")).toHaveText(NOTICE.saveFull);

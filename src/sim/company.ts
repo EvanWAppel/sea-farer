@@ -23,7 +23,9 @@ import type { World } from "./world";
 /** Whoever a boat goes where they go: the player for an escort, and another pirate for one of a pack. */
 function leadOf(game: Game, { captain, lead }: Boat): Ship | null {
   if (captain !== undefined)
-    return captainById(game, captain).order?.kind === "escort" ? game.ship : null;
+    return !captainById(game, captain).course && captainById(game, captain).order?.kind === "escort"
+      ? game.ship
+      : null;
   if (lead === undefined) return null;
   return game.boats.find((b) => b.id === lead)?.ship ?? null;
 }
@@ -57,7 +59,8 @@ export function handlingIn(game: Game, boat: Boat, night: boolean): Handling {
   const { ship } = boat;
   const own = handlingAt(game, ship, night);
   const lead = leadOf(game, boat);
-  if (!lead) return own;
+  // Nobody can do anything for one that a storm has stopped.
+  if (!lead || own.speed + own.thrust === 0) return own;
   const how = lead === game.ship ? handlingOf(game) : handlingFor(lead, night);
   const top = HULLS[lead.kind].speed / HULLS[ship.kind].speed;
   const hurry = isBehind(gapOf(game, boat, lead)) ? COMPANY.hurry : 1;
@@ -127,6 +130,7 @@ export function withPlayer(game: Game, foe?: Foe): Boat[] {
 /** Whether this is a captain whose orders are to look after the player, or the sea around here. */
 export function isGuarding(game: Game, { captain }: Boat): boolean {
   if (captain === undefined) return false;
+  if (captainById(game, captain).course) return false;
   const kind = captainById(game, captain).order?.kind;
   return kind === "escort" || kind === "patrol";
 }

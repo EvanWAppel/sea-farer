@@ -16,6 +16,7 @@ const DONE: [string, LessonId[], (game: Game) => void][] = [
   ["trade with a port", ["ports"], (g) => Object.assign(g.world.ports[0] ?? {}, { goodwill: 20 })],
   ["another hand", ["crew"], (g) => (g.ship.hands = 4)],
   ["a bigger ship", ["ship", "sail"], (g) => (g.ship.kind = "cutter")],
+  ["a choice made", ["choices"], (g) => (g.perks = ["hands"])],
   ["an island", ["claim"], (g) => hold(g, emptyIslands(g)[0]?.id ?? -1)],
   ["a pact", ["envoys", "powers"], (g) => pact(g)],
   ["a captain with orders", ["captains"], (g) => command(g, {}, { order: { kind: "escort" } })],

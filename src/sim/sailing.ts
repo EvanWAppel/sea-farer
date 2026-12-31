@@ -1,16 +1,21 @@
+import type { DriveId } from "../content/drives";
 import type { Gear, Goods } from "../content/goods";
 import { HULLS, type HullId } from "../content/hulls";
-import { CURRENT, HELM, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
+import { CURRENT, HELM, LANDING, NO_SAIL, SAIL_POWER, TICKS_PER_SECOND } from "../content/tuning";
 import { currentAt, type Wind } from "./fields";
 import { dist, type Vec, wrap } from "./geometry";
 import { windIn } from "./relics";
-import { coastRadius, type Island, type World } from "./world";
+import type { ShipLog } from "./roster";
+import { atCoast, coastRadius, type Island, type World } from "./world";
 
 export type Sail = 0 | 1 | 2;
 export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
+  logbook?: ShipLog;
   kind: HullId;
+  /** Timber already in the bunker keeps its place when coal comes aboard. */
+  bunkeredTimber?: number;
   heading: number;
   /** Speed through the water, before current. */
   speed: number;
@@ -23,8 +28,13 @@ export interface Ship extends Vec {
   aground: number | null;
   /** Condition of the hull, from 100 down to 0, which is under water. */
   hull: number;
-  /** Condition of the sails and rigging, from 100 down to 0. */
+  /** Condition of whatever drives it, sails and rigging or the works, from 100 down to 0. */
   rig: number;
+  drive: DriveId;
+  /** How much of the fuel in the fire is left, from 1 down to 0. The rest of it is in the hold. */
+  fire: number;
+  /** How full the battery is, from 0 to 1, if it has one. */
+  charge: number;
   hands: number;
   /** Whether the provisions have run out. */
   hungry: boolean;
@@ -32,6 +42,8 @@ export interface Ship extends Vec {
   meal: number;
   hold: Goods;
   gear: Gear[];
+  /** What the crew has learnt together (M12). Always 0 on a boat that isn't the player's. */
+  xp: number;
 }
 
 /** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty ship of its class. */
@@ -86,6 +98,28 @@ export function canAnchor(world: Pick<World, "slack">, at: Vec, holds = 1): bool
   return Math.hypot(c.x, c.y) <= CURRENT.anchorLimit * holds;
 }
 
+const HALF = HELM.sails[1] as number;
+
+/** Inshore speed as a share of hull speed. Weak winds may already be below the limit. */
+export const inshorePower = (wind: number, thrust: number) =>
+  Math.max(Math.min(wind, HALF), thrust * HALF);
+
+export function inshore(world: World, ship: Vec, minimumReach = 0): boolean {
+  return world.islands.some(
+    (i) =>
+      i.reach >= minimumReach &&
+      Math.abs(i.x - ship.x) <= i.reach + LANDING &&
+      Math.abs(i.y - ship.y) <= i.reach + LANDING &&
+      atCoast(i, ship),
+  );
+}
+
+/** Keep the helm order so it resumes on leaving the coast. */
+export function effectiveSail(world: World, ship: Ship): Sail {
+  if (ship.sail !== 2) return ship.sail;
+  return inshore(world, ship) ? 1 : 2;
+}
+
 /** Advance the ship one tick. Returns what it just ran into, if it did. */
 export function sail(ship: Ship, world: World, time: number, how: Handling): Impact | null {
   if (ship.anchored) {
@@ -96,10 +130,16 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
 
   const wind = windIn(world, ship, time);
   const power = sailPower(offWind(ship, wind), how.noSail) * wind.strength * how.speed;
+  const top = HULLS[ship.kind].speed;
+  const near = inshore(world, ship);
   const set = HELM.sails[ship.sail] as number;
-  // An engine helps most when the wind helps least, and stops with the sails furled.
-  const target = HULLS[ship.kind].speed * set * Math.max(power, how.thrust);
+  const target =
+    near && ship.sail === 2
+      ? top * inshorePower(power, how.thrust)
+      : top * set * Math.max(power, how.thrust);
   ship.speed = ease(ship.speed, target, target > ship.speed ? HELM.gather : HELM.coast);
+
+  if (near) ship.speed = Math.min(ship.speed, top * HALF * Math.max(1, how.thrust));
 
   steer(ship, how);
   const current = currentAt(world, ship);

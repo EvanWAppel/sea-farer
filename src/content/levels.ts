@@ -29,6 +29,8 @@ export const LEVELS = {
     /** A fight won: this much, and more by the strength of whoever was beaten. */
     won: 10,
     wonBy: 1.5,
+    /** A storm come out of, having been under way in it for long enough: this, times its strength. */
+    weathered: 6,
     /** An island taken, however it was, and a region held for the first time or again. */
     claimed: 25,
     region: 80,
@@ -55,7 +57,7 @@ export const LEVEL_CARD = {
   room: (spaces: number, more: number) =>
     `Every queue has room for ${spaces} spaces now, ${more} more than before.`,
   opens: "It opens",
-  kinds: { recipes: "In the workshop", hulls: "Boats", home: "At home" },
+  kinds: { recipes: "In the workshop", hulls: "Boats", drives: "Engines", home: "At home" },
   /** A level that brings nothing new to make. */
   nothing: "Nothing new to make this time. The room is the prize.",
   close: "Carry on",
@@ -101,6 +103,10 @@ export const QUEUE_WORDS = {
   level: (name: string) => `Home: ${name}`,
   /** A hull on the queue. Given the hull's name and the ship's. */
   hull: (hull: string, called: string) => `${hull} “${called}”`,
+  /** Something to go by, for a ship that has something else. Given what it is called. */
+  refit: (drive: string) => `Refit: ${drive.toLowerCase()}`,
+  /** The same on the queue. Given the name of the ship it is for, too. */
+  refitFor: (drive: string, called: string) => `Refit: ${drive.toLowerCase()} “${called}”`,
   /** Beside something the player's level doesn't allow yet. */
   locked: (level: number) => `Needs level ${level}`,
   /** The workshop's page (T-W06): what can be made here, under the tabs above. */
@@ -123,8 +129,10 @@ export const QUEUE_WORDS = {
   up: { on: "↑", label: (place: number, name: string) => `Move item ${place}, ${name}, up` },
   down: { on: "↓", label: (place: number, name: string) => `Move item ${place}, ${name}, down` },
   takeOff: {
-    on: "Take off",
+    on: "×",
     label: (place: number, name: string) => `Take item ${place}, ${name}, off`,
+    /** What is made has no place in it any more. */
+    made: (name: string) => `Take ${name} off`,
   },
   /** Giving up something in hand, which is asked twice. */
   abandon: {
@@ -133,9 +141,15 @@ export const QUEUE_WORDS = {
     ask: "Nothing comes back of what it cost.",
     keep: "Keep at it",
   },
+  drag: {
+    distance: 6,
+    scrollEdge: 40,
+    scrollStep: 7,
+    remove: "Release to take off",
+  },
   /** Under the queue, once there is anything on it. */
   rules:
-    "Taking something off gives back everything it cost. " +
+    "Drag waiting items to change their order. Drag one out of the queue to take it off and get everything back. " +
     "Something in hand can only be abandoned, for nothing.",
   /** Said in the page's own line when the queue changes. */
   queued: (name: string, room: string) => `${name} is on the queue. ${room}.`,
@@ -146,3 +160,21 @@ export const QUEUE_WORDS = {
   abandoned: (name: string, room: string) =>
     `${name} is abandoned, and nothing came back. ${room}.`,
 } as const satisfies { categories: Record<Category, string> } & Record<string, unknown>;
+
+/** Later ranks are reserved for when the level table grows. Conquest stands outside it. */
+export const TITLES = {
+  levels: 5,
+  ranks: [
+    "the wanderer",
+    "peregrine",
+    "boss",
+    "Baron",
+    "Count",
+    "Duke",
+    "Prince",
+    "King",
+    "Emperor",
+  ],
+  conquest: "God Emperor",
+  signed: (player: string, title: string) => `${player} ${title}`,
+} as const;

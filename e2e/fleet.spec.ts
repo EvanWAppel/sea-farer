@@ -1,18 +1,22 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
 import { ROLE_IDS } from "../src/content/crew";
-import { BARS, YARD } from "../src/content/fleet-words";
+import { BARS, CUT_OFF, WATER, YARD } from "../src/content/fleet-words";
 import { GOOD_IDS } from "../src/content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../src/content/hulls";
 import { QUEUE_WORDS } from "../src/content/levels";
+import { LOCAL } from "../src/content/reasonable";
+import { cargoWeight, roomIn } from "../src/sim/cargo";
 import { type Game, newGame } from "../src/sim/game";
 import type { Ship } from "../src/sim/sailing";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
+import { goAbroad } from "../test/helpers/deeps";
 import { addBoat, joinBattle } from "../test/helpers/fight";
-import { layDown, layUp } from "../test/helpers/fleet";
+import { gameAtHome, layDown, layUp } from "../test/helpers/fleet";
+import { hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
 import { lookRound, person, reopen, richHome, withYard } from "./harbour";
-import { open } from "./open";
+import { open, showFlagship } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -139,6 +143,7 @@ test("build a sloop, wait for it, change to it, fit it out, sign somebody on and
 
   await expect(page.getByTestId("called")).toHaveText(sloop);
   await expect(page.getByTestId("class")).toHaveText("Sloop");
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toContainText("6 hands");
   await page.keyboard.press("KeyW");
   await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 10_000 });
@@ -388,7 +393,10 @@ test.describe("why not, in words", () => {
 
   test("a fitting with nowhere to go, or that something depends on", async ({ page }) => {
     const game = richHome({ gear: ["sails", "hold"], hands: 3 });
-    Object.assign(game.ship.hold, { provisions: 55 });
+    // Keep the same 55 units of freight beyond the separate larder.
+    game.ship.hold.provisions = LOCAL.provisions + 55;
+    expect(cargoWeight(game.ship)).toBeGreaterThan(HULLS[game.ship.kind].hold);
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(roomIn(game.ship));
     game.locker = ["lateen", "guns"];
     await goTo(page, game, /^Ship /);
     const line = (id: string) => page.getByTestId(`fitting-${id}`);
@@ -453,6 +461,7 @@ test("a beaten ship can be sent home, if there are hands to spare for it", async
   await spoils.getByRole("button", { name: "Send it home" }).click();
   await expect(spoils).toBeHidden();
   await expect(page.locator(".notices")).toContainText("Some of your crew take it home");
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toContainText("3 hands");
   // It is on the books from then on, as on its way.
   await page.keyboard.press("KeyT");
@@ -516,10 +525,10 @@ test("taking a ship is weighed in the shipyard's figures, and says where every f
   const spoils = await spoilsOf(page, game, /^Take the ship/);
   const column = (name: string) => spoils.getByRole("region", { name });
   await expect(column("Yours").locator(".figures")).toHaveText(
-    "Speed15.2 knotsCarries100 by weightHands4 to 10",
+    "Speed15.2 knotsCarries100 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").locator(".figures")).toHaveText(
-    "Speed12.8 knotsCarries80 by weightHands4 to 10",
+    "Speed12.8 knotsCarries80 by weightCan sailShallow water onlyHands4 to 10Crew counts asGreen",
   );
   await expect(column("Theirs").getByTestId("arms")).toHaveText("Muskets, 2 guns a side; strakes");
   await expect(spoils).toContainText("Stays in your old boat: better sails and a second hold.");
@@ -601,6 +610,7 @@ test("with a bosun aboard, a ship isn't called short of hands until it is", asyn
   await expect(page.getByTestId("short")).toBeVisible();
   game.people = [person("bosun")];
   await reopen(page, game);
+  await showFlagship(page);
   await expect(page.getByTestId("crew")).toHaveText("3 hands");
   await expect(page.getByTestId("short")).toHaveCount(0);
   await page.keyboard.press("KeyF");
@@ -638,6 +648,23 @@ for (const [name, width, height, text] of [
     await page.setViewportSize({ width, height });
     await lookRound(page, name, text);
   });
+
+test("a ship laid up abroad that can't get home says so on its button", async ({ page }) => {
+  const game = gameAtHome("Gasket Proper");
+  const { id } = goAbroad(game, "deep");
+  hold(game, id, { buildings: ["harbour"] });
+  Object.assign(game.ship, { kind: "sloop", hands: 6 });
+  layUp(game, "skiff", {}, { island: id });
+  await reopen(page, game);
+  await page.keyboard.press("KeyF");
+  const laid = page.getByTestId("laid-up");
+  const cut = CUT_OFF("deep", islandById(game.world, game.home).name);
+  await expect(laid.getByRole("button", { name: /^Change to it/ })).toContainText(cut);
+  const row = laid.getByRole("row", { name: new RegExp(WATER.name) });
+  await expect(row).toHaveText(/Shallow and deep\s*Shallow water only.*worse/);
+  await row.scrollIntoViewIfNeeded();
+  await page.screenshot({ path: "shots/laid-up-cut-off.png" });
+});
 
 test("pictures of every hull, near and far, the player's and everybody else's", async ({
   page,

@@ -20,7 +20,7 @@ const TELLING = Object.entries(STRENGTH.effects) as [keyof typeof STRENGTH.effec
  * and a half times the other's, a ship wins about five times in six.
  */
 export function strengthOf(
-  ship: Pick<Ship, "kind" | "hands" | "hull" | "rig"> & { gear: readonly Gear[] },
+  ship: Pick<Ship, "kind" | "hands" | "hull" | "rig"> & { gear: readonly Gear[]; xp?: number },
   effects: Effects = effectsAboard(ship),
 ): number {
   const { hands, gear } = ship;
@@ -35,7 +35,7 @@ export function strengthOf(
 }
 
 /** How strong the player is, with everybody and everything strange aboard. */
-export const strengthNow = (game: Pick<Game, "ship" | "trades" | "people">): number =>
+export const strengthNow = (game: Pick<Game, "ship" | "trades" | "people" | "perks">): number =>
   strengthOf(game.ship, effectsOf(game));
 
 /** How sound a hull and rig must be, from 0 to 1, for a ship to have this share of its best strength. */

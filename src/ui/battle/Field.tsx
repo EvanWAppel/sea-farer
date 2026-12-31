@@ -359,7 +359,7 @@ function Ring({ plan, onPlan, onSail }: { plan: Plan } & Pick<Props, "onPlan" | 
 /** The last thing that happened, over the ship it happened to: smoke, shot, and the damage. */
 function Shots({ scene }: { scene: Scene }) {
   const note = scene.log.at(-1);
-  const flash = flashOf(note);
+  const flash = flashOf(scene, note);
   if (!note || !flash) return null;
   const over = hexPoint((scene.fighters[flash.over] as Shown).at);
   const shot = note.what === "fired" ? note : null;

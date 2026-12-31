@@ -31,11 +31,6 @@
   line-height: 1.3;
 }
 
-/* It may have the chart's own card under it, and both have to fit. */
-.low:has(.lesson) .legend {
-  max-height: max(6rem, calc(100vh - 32.5rem));
-}
-
 /* By how many lines fit, whatever makes them few: a small window or large text. */
 .hud {
   container: hud / size;
@@ -50,15 +45,28 @@
   }
 
   /* There isn't room for both, so the compass makes way, */
-  .low:has(.lesson:not([data-about="helm"])) .helm {
+  .low:has(.lesson:not([data-about="helm"], [data-about="region"])) .helm {
     visibility: hidden;
   }
 
   /* unless it is what this is about. Then it is the toolbar that is covered. */
-  .low .lesson[data-about="helm"] {
-    bottom: 11rem;
+  .low .lesson:is([data-about="helm"], [data-about="region"]) {
+    /* Lower by what its edges and the toolbar's take, or it would cover the buttons altogether. */
+    bottom: calc(11rem - 10px);
     width: 30rem;
-    max-height: calc(100cqh - 9.5rem);
+    max-height: max(4rem, calc(100cqh - 15rem));
+  }
+}
+
+/*
+ * With text this large it covers the card with the level on as well. There is a button on that, and the
+ * keyboard isn't to stop on what can't be seen. Its key does the same meanwhile.
+ */
+@container sea (max-width: 62rem) {
+  @container hud (max-height: 26rem) {
+    .hud:has(.low .lesson:is([data-about="helm"], [data-about="region"])) header .card:not(nav) {
+      visibility: hidden;
+    }
   }
 }
 
@@ -122,4 +130,70 @@
 .help .told dd {
   margin-bottom: 0.5rem;
   line-height: 1.4;
+}
+
+.lesson .teacher {
+  align-items: center;
+  flex-wrap: nowrap;
+  gap: 0.6rem;
+}
+
+.lesson .teacher img {
+  width: 2.8rem;
+  height: 2.8rem;
+  border-radius: 50%;
+  border: 1px solid var(--ink);
+}
+
+.lesson .teacher div {
+  display: block;
+}
+
+.teacher strong {
+  color: var(--glow);
+  font-size: 0.9rem;
+}
+
+/* Above the compass at double text size, let just the words scroll beside the controls. */
+@container hud (max-height: 26rem) and (min-width: 30rem) {
+  .low .lesson:is([data-about="helm"], [data-about="region"]) {
+    z-index: 3;
+    max-height: max(4rem, calc(100cqh - 13.75rem));
+    width: calc(100vw - 2rem);
+    left: 1rem;
+    grid-template-columns: 10rem 1fr;
+    grid-template-rows: auto auto;
+    gap: 0.25rem 0.7rem;
+    padding: 0.3rem 0.5rem;
+    line-height: 1.15;
+  }
+
+  .low .lesson:is([data-about="helm"], [data-about="region"]) p {
+    grid-area: 1 / 2 / -1;
+    overflow-y: auto;
+  }
+
+  /* Keep the right column free for notices, including their dismiss buttons. */
+  .hud:has(.notices .notice-tag) .low .lesson:is([data-about="helm"], [data-about="region"]) {
+    width: min(15rem, 44cqw);
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+  }
+  .hud:has(.notices .notice-tag) .low .lesson:is([data-about="helm"], [data-about="region"]) p {
+    grid-area: auto;
+  }
+
+  .low .lesson:is([data-about="helm"], [data-about="region"]) img {
+    width: 2rem;
+    height: 2rem;
+  }
+
+  .low .lesson:is([data-about="helm"], [data-about="region"]) > div:last-child {
+    gap: 0.16rem;
+  }
+
+  .low .lesson:is([data-about="helm"], [data-about="region"]) button {
+    font-size: 0.85rem;
+    padding: 0.15rem 0.25rem;
+  }
 }

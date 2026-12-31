@@ -4,13 +4,14 @@ import { TRAFFIC } from "../../src/content/boats";
 import { LOYALTY, RAIDING, SUPPLY } from "../../src/content/captains";
 import { COMPANY, FORAY } from "../../src/content/company";
 import { FITTINGS } from "../../src/content/fittings";
+import { SUPPLY as SHELVES } from "../../src/content/holdings";
 import { HULLS } from "../../src/content/hulls";
 import type { PowerId } from "../../src/content/powers";
 import { type Effects, TRADES } from "../../src/content/trades";
 import { CREW, FLEET } from "../../src/content/tuning";
 import { startBattle } from "../../src/sim/battle";
 import { boatInReach, keepCompany } from "../../src/sim/boats";
-import { passCaptains } from "../../src/sim/captains";
+import { captainRoom, passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { crewFor, edgeOver, sidesFor, withPlayer, withThem } from "../../src/sim/company";
 import { callCaptains } from "../../src/sim/convoy";
@@ -185,7 +186,7 @@ describe("an escort", () => {
     if (!far) throw new Error("nowhere far");
     anchorBy(game, far);
     game.coin = 1000;
-    const captain = command(game);
+    const captain = command(game, { kind: "sloop" });
     pass(game, 0.1);
     callCaptains(game);
     expect(captain).toMatchObject({ island: far.id, leg: { from: game.home } });
@@ -216,6 +217,19 @@ describe("an escort", () => {
     captain.ship.hold = noGoods();
     pass(game, 1);
     expect(captain.ship.hungry).toBe(true);
+  });
+
+  it("can provision an escort even when no more cargo fits on board or ashore", () => {
+    const game = newGame("packed escort");
+    anchorHome(game);
+    game.stores = noGoods({ provisions: 40, planks: SHELVES.storehouse });
+    const captain = command(game, { hands: 8, hold: noGoods() });
+    captain.ship.hold.planks = captainRoom(captain);
+    passCompany(game);
+    expect(captain.ship.hold.provisions).toBe(
+      Math.min(18, Math.ceil(8 * CREW.eats * COMPANY.packs)),
+    );
+    expect(captain.ship.hold.planks).toBe(captainRoom(captain));
   });
 
   it("is fed and mended in the player's harbours, from the stores", () => {

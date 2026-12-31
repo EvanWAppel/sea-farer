@@ -1,6 +1,6 @@
 import { expect, type Locator, type Page, test } from "@playwright/test";
+import { buildVersion } from "../scripts/releases";
 import { HUD, TITLE } from "../src/content/text";
-import { VERSION } from "../src/content/version";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
 import { addBoat, joinBattle } from "../test/helpers/fight";
@@ -14,7 +14,7 @@ test.beforeEach(async ({ page }) => {
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
-const WORDS = TITLE.version(VERSION);
+const WORDS = TITLE.version(buildVersion());
 const version = (page: Page) => page.getByText(WORDS, { exact: true });
 const menu = (page: Page) => page.getByRole("dialog", { name: HUD.menu });
 const key = (place: number) => (place === 1 ? "sea-farer:save" : `sea-farer:save:${place}`);
@@ -115,12 +115,12 @@ for (const [name, width, height, text] of [
     await open(page, newGame("Trivet Major"));
     await page.keyboard.press("Escape");
     await expect(menu(page)).toBeVisible();
-    // It comes after everything else, so nothing there is to press has moved.
+    // The command page ends its action column with the version, beside the key guide.
     if (name === "1024x700")
       for (const button of await menu(page).getByRole("button").all())
         await expect(button).toBeInViewport({ ratio: 1 });
     expect(await trouble(menu(page).getByText(WORDS, { exact: true }))).toEqual([]);
-    await expect(menu(page).locator(":scope > :last-child")).toHaveText(WORDS);
+    await expect(menu(page).locator(".menu-actions > :last-child")).toHaveText(WORDS);
     await page.screenshot({ path: `shots/version-menu-${name}.png` });
   });
 }

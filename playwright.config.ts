@@ -8,7 +8,7 @@ const PORT = 4200 + folder;
 export default defineConfig({
   testDir: "e2e",
   fullyParallel: true,
-  workers: process.env.CI ? 4 : 5,
+  workers: process.env.CI ? 4 : 2,
   forbidOnly: Boolean(process.env.CI),
   reporter: "list",
   // Fail fast: the slowest test takes about five seconds.

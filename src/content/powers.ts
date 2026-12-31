@@ -254,7 +254,7 @@ export const VIEW = {
 } as const;
 
 /** How things stand between a power and the player, on paper. */
-export const TERMS = ["peace", "truce", "pact", "war"] as const;
+export const TERMS = ["unaware", "neutral", "peace", "truce", "pact", "war"] as const;
 export type TermsKind = (typeof TERMS)[number];
 
 export const TREATY = {
@@ -359,6 +359,7 @@ export interface Dealing {
 
 /** Why a power would say no, if it was asked now. */
 export const REASONS = {
+  unaware: () => "They haven’t heard of you. Write and introduce yourself.",
   gone: () => "There is nobody left to ask.",
   settled: () => "That is how things stand already.",
   peace: () => "There is no war to stop. Now they want to know what the hell you've heard.",

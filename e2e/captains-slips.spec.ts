@@ -183,6 +183,34 @@ for (const by of ["key", "click"] as const)
     await expect(card).toContainText("would like Bo Marl");
   });
 
+test("the second half of a double click doesn't match the next offer, wherever its button is", async ({
+  page,
+}) => {
+  const game = with_(["Ada Quill", "Bo Marl"], { loyalty: 5 });
+  offered(game, 0, 1);
+  offered(game, 1, 1);
+  await open(page, game);
+  const card = page.getByTestId("offer");
+  await expect(card).toContainText("would like Ada Quill");
+  // A mouse's click, on whatever button is there as soon as the first has done its work.
+  await card.getByRole("button", { name: OFFER.match }).evaluate((first, label) => {
+    const press = (b: Element) =>
+      b.dispatchEvent(new MouseEvent("click", { bubbles: true, cancelable: true, detail: 1 }));
+    press(first);
+    return new Promise<void>((done) => {
+      const look = () => {
+        const up = document.querySelector("[data-testid=offer]");
+        if (!up?.textContent?.includes("Bo Marl")) return requestAnimationFrame(look);
+        for (const b of up.querySelectorAll("button")) if (b.textContent?.includes(label)) press(b);
+        done();
+      };
+      look();
+    });
+  }, OFFER.match);
+  await page.waitForTimeout(150);
+  await expect(card).toContainText("would like Bo Marl");
+});
+
 test("an offer matched on the screen isn't followed by what moves up", async ({ page }) => {
   const game = with_(["Ada Quill"], { loyalty: 5 });
   offered(game, 0, 1);
@@ -247,6 +275,7 @@ test("the screen opens on whoever has had an offer", async ({ page }) => {
   await screen(page).getByRole("option", { name: bo.name }).click();
   await button(page, /^Escort/).click();
   await page.keyboard.press("KeyK");
+  await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: CAPTAIN_WORDS.open, exact: true })).toBeVisible();
 });
 

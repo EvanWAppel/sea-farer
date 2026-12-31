@@ -1,8 +1,8 @@
 import { GOOD_IDS } from "../../src/content/goods";
-import { type Game, newGame } from "../../src/sim/game";
+import type { Game } from "../../src/sim/game";
 import type { Holding } from "../../src/sim/state";
 import { type Island, islandById } from "../../src/sim/world";
-import { anchorBy } from "./game";
+import { anchorBy, freshGame } from "./game";
 import { hold as holdAny } from "./upkeep";
 
 /** Islands nobody has a harbour on, outside the hub, nearest the start of the list first. */
@@ -22,7 +22,7 @@ export const hold = (game: Game, island: number, more: Partial<Holding> = {}): H
 
 /** A new game at anchor beside an island with nothing on it, with an empty hold. */
 export function gameByEmptyIsland(seed = "outpost"): { game: Game; island: Island } {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   const [island] = emptyIslands(game);
   if (!island) throw new Error("no empty islands");
   anchorBy(game, island);

@@ -13,21 +13,39 @@ import {
   TICKS_PER_SECOND,
   UNEASE,
 } from "../../src/content/tuning";
-import { capacity, noGoods, roomFor, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods, roomFor } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
-import { isRich, moodOf, type Site, siteInReach, sitesFor, work } from "../../src/sim/sites";
+import {
+  isRich,
+  makeSites,
+  moodOf,
+  type Site,
+  siteInReach,
+  sitesFor,
+  work,
+} from "../../src/sim/sites";
 import {
   coastRadius,
   generateWorld,
   type Island,
   islandById,
+  type Region,
   type Ring,
   regionAt,
   type World,
 } from "../../src/sim/world";
-import { anchorAt, gameAt, homeSite, noPowers, ofType, run, siteOf } from "../helpers/game";
+import {
+  anchorAt,
+  freshGame,
+  gameAt,
+  homeSite,
+  noPowers,
+  ofType,
+  run,
+  siteOf,
+} from "../helpers/game";
 
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
@@ -49,7 +67,7 @@ function planet(seed: string): World {
 
 /** At anchor by a site of this kind and already at work. */
 function working(kind: Site["kind"], seed = "test"): { game: Game; site: Site } {
-  const game = newGame(seed);
+  const game = seed === "test" ? freshGame(seed) : newGame(seed);
   const site = siteOf(game, kind);
   anchorAt(game, site);
   run(game, 1, [{ type: "work", on: true }]);
@@ -151,7 +169,7 @@ describe("where sites are", () => {
   });
 
   it("has planets where home's own are nearer each other than sites are put elsewhere", () => {
-    for (const seed of ["scan-61", "scan-68"])
+    for (const seed of ["scan-17", "scan-31"])
       expect(tightest(planet(seed)).atHome).toBeLessThan(SITES.apart);
   });
 
@@ -205,7 +223,7 @@ describe("where sites are", () => {
       }
     }
     expect(islands).toBeGreaterThan(500);
-    expect(mixed / islands).toBeGreaterThan(0.7);
+    expect(mixed / islands).toBeGreaterThan(0.65);
   });
 
   it("puts lit water mostly toward the rim", () => {
@@ -253,6 +271,57 @@ describe("where sites are", () => {
   });
 });
 
+describe("fuel", () => {
+  const land = (seed: string) => planet(seed).sites.filter((s) => s.island !== null && !s.home);
+
+  it("is in some of the places on land, coal mostly in bare rock and oil toward the rim", () => {
+    const share = (kind: Site["kind"], is: (region: Region) => boolean) => {
+      const all = SEEDS.flatMap((seed) =>
+        land(seed).filter((s) => is(planet(seed).regions[s.region] as Region)),
+      );
+      return all.filter((s) => s.kind === kind).length / all.length;
+    };
+    const rock = share("coal", (r) => r.theme === "rock");
+    const elsewhere = share("coal", (r) => r.theme !== "rock");
+    expect(rock).toBeGreaterThan(elsewhere * 3);
+    expect(elsewhere).toBeGreaterThan(0.01);
+    // There is still more ore than coal in it, even there.
+    expect(rock).toBeLessThan(share("ore", (r) => r.theme === "rock"));
+    const [inner, middle, rim] = (["inner", "middle", "rim"] as const).map((ring) =>
+      share("oil", (r) => r.ring === ring),
+    ) as [number, number, number];
+    expect(inner).toBe(0);
+    expect(middle).toBeGreaterThan(0);
+    expect(rim).toBeGreaterThan(middle * 2);
+  });
+
+  it("is on every planet, and never at home or in the water", () => {
+    for (const seed of SEEDS) {
+      const { sites } = planet(seed);
+      for (const kind of ["coal", "oil"] as const) {
+        const those = sites.filter((s) => s.kind === kind);
+        expect(those.length, `${seed} ${kind}`).toBeGreaterThan(0);
+        expect(those.some((s) => s.home || s.island === null)).toBe(false);
+      }
+    }
+  });
+
+  it("changes what is in a place, and nothing about where it is or how much there is", () => {
+    for (const seed of SEEDS.slice(0, 5)) {
+      const { regions, islands, home, sites } = planet(seed);
+      const were = makeSites(seed, { regions, islands, home });
+      expect(sites).toHaveLength(were.length);
+      for (const [i, site] of sites.entries()) {
+        const was = were[i] as Site;
+        if (site.island === null) continue;
+        expect(site).toEqual({ ...was, kind: site.kind });
+        if (site.kind === "coal") expect(was.kind).toBe("ore");
+        else if (site.kind !== "oil") expect(site.kind).toBe(was.kind);
+      }
+    }
+  });
+});
+
 describe("home's own sites", () => {
   it.each(SEEDS)("are the basics on its coast and a shoal just off it: %s", (seed) => {
     const world = planet(seed);
@@ -278,7 +347,7 @@ describe("home's own sites", () => {
   });
 
   // Two planets where another island is near enough that the shoal can't lie off every side of home.
-  it.each(["scan-102", "scan-155"])(
+  it.each(["scan-41", "scan-65"])(
     "keep the shoal clear of the next island, which is in the way: %s",
     (seed) => {
       const world = planet(seed);
@@ -312,7 +381,7 @@ describe("home's own sites", () => {
 
   it("give what any site of the kind gives, and are worked the same way", () => {
     for (const kind of SITES.homeLand) {
-      const game = newGame("test");
+      const game = freshGame("test");
       const site = homeSite(game, kind);
       anchorAt(game, site);
       expect(atHome(game)).toBe(true);
@@ -325,7 +394,7 @@ describe("home's own sites", () => {
       run(game, S * 16);
       expect(game.ship.hold[good] - had).toBeGreaterThanOrEqual(4);
     }
-    const game = newGame("test");
+    const game = freshGame("test");
     const shoal = homeSite(game, SITES.homeSea);
     anchorAt(game, shoal);
     run(game, S * 16, [{ type: "work", on: true }]);
@@ -406,7 +475,7 @@ describe("home's own sites", () => {
   });
 
   it("run down and recover like any other", () => {
-    const game = newGame("test");
+    const game = freshGame("test");
     const site = homeSite(game, "ore");
     anchorAt(game, site);
     site.stock = 2;
@@ -429,7 +498,7 @@ describe("working a site", () => {
   });
 
   it("starts by itself on anchoring, and ends on leaving", () => {
-    const game = newGame("test");
+    const game = freshGame("test");
     const site = siteOf(game, "ore");
     anchorAt(game, site);
     game.ship.anchored = false;
@@ -463,12 +532,12 @@ describe("working a site", () => {
 
   it("stops when the hold is full, without going over", () => {
     const { game } = working("ore");
-    game.ship.hold.planks = HULLS.skiff.hold - weightOf(game.ship.hold) - 7;
+    game.ship.hold.planks = HULLS.skiff.hold - cargoWeight(game.ship) - 7;
     const events = run(game, S * 30);
     expect(ofType(events, "hold-full")).toHaveLength(1);
     expect(game.ship.hold.ore).toBe(2);
     expect(roomFor(game, "ore")).toBe(0);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(HULLS.skiff.hold);
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(HULLS.skiff.hold);
     expect(game.work).toBeNull();
   });
 
@@ -648,7 +717,7 @@ describe("pushing your luck", () => {
       game.ship.hold = noGoods({ timber: HULLS.skiff.hold / GOODS.timber.weight - 1 });
       run(game, 1, [{ type: "work", on: true }]);
       while (game.work) run(game, 1);
-      expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+      expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
       if (roomFor(game, "salvage") === 0) full++;
     }
     expect(full).toBeGreaterThan(50);

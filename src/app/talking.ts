@@ -13,6 +13,7 @@ import { type Boat, boatById, type Game, type PortNews } from "../sim/state";
 import { chartedName } from "./places";
 import { shortOf } from "./powers";
 import type { Joined } from "./replay";
+import { hullWanted } from "./words";
 
 /**
  * One of several lines that would all do. It hangs on the moment and the boat, and no time passes in
@@ -46,8 +47,11 @@ export function openingLine(game: Game): string {
   return oneOf(game.meeting?.by === "them" ? toll.lines : greeting[mannerOf(boat)], game, boat.id);
 }
 
-export function rumourLine(game: Game, island: string): string {
-  return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(island);
+/** An island they know of. If the ship can't get there, they say so, and what could. */
+export function rumourLine(game: Game, island: number): string {
+  const [name, hull] = [chartedName(game, island), hullWanted(game, island)];
+  if (hull) return MEETING_WORDS.rumourFar(name, hull);
+  return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(name);
 }
 
 /** What they say when there is nothing left to tell. Stranger toward the rim. */
@@ -65,12 +69,14 @@ export function gossipLine(game: Game): string {
 /** What they say about a port that has news. */
 export function newsLine(game: Game, { island, what, good, times }: PortNews): string {
   // A trader is talking, and sending the player somewhere they will have to find.
-  return MEETING_WORDS.news(
+  const news = MEETING_WORDS.news(
     chartedName(game, island),
     NEWS[what].about,
     GOODS[good].name.toLowerCase(),
     times > 1,
   );
+  const hull = hullWanted(game, island);
+  return hull ? `${news} ${MEETING_WORDS.newsFar(hull)}` : news;
 }
 
 // The rest are said as a meeting ends, so the boat has to be named.

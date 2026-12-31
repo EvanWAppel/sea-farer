@@ -12,6 +12,7 @@ import {
   WRECKAGE,
 } from "../../src/content/battle";
 import { ROLES } from "../../src/content/crew";
+import { REFITS } from "../../src/content/drives";
 import { FITTINGS } from "../../src/content/fittings";
 import type { Gear } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
@@ -28,7 +29,7 @@ import {
   startBattle,
   takeSpoils,
 } from "../../src/sim/battle";
-import { capacity, noGoods, weightOf } from "../../src/sim/cargo";
+import { capacity, cargoWeight, noGoods } from "../../src/sim/cargo";
 import type { Facing } from "../../src/sim/hex";
 import { next } from "../../src/sim/rng";
 import type { Ship } from "../../src/sim/sailing";
@@ -313,9 +314,9 @@ describe("a ship with no hull left", () => {
   });
 
   it("leaves no more than there is room for", () => {
-    const game = sinking({}, { hold: noGoods({ provisions: HULLS.cutter.hold - 3 }) });
+    const game = sinking({}, { hold: noGoods({ provisions: HULLS.cutter.hold + 18 - 3 }) });
     fight(game, FIRE);
-    expect(weightOf(game.ship.hold)).toBeLessThanOrEqual(capacity(game));
+    expect(cargoWeight(game.ship)).toBeLessThanOrEqual(capacity(game));
     expect(game.ship.hold.salvage).toBeGreaterThan(0);
     expect(game.ship.hold.salvage).toBeLessThan(Math.floor(4 * LOST_WRECKAGE) + 1);
   });
@@ -597,6 +598,19 @@ describe("the beaten ship", () => {
     expect(game.called).toBe(name);
     expect(game.ship.gear.toSorted()).toEqual(["guns", "muskets", "sails"]);
     expect(game.locker).toEqual([]);
+  });
+
+  it("leaves the old one its engine, but not what a nuclear one was made round", () => {
+    const { part } = REFITS.nuclear;
+    for (const [choose, saved] of [
+      ["loot", []],
+      ["commandeer", [part]],
+    ] as const) {
+      const game = beat({ drive: "nuclear" }, {});
+      const events = ofType(takeSpoils(game, choose, {}), "part-saved");
+      expect(events.map((e) => e.gear)).toEqual(saved);
+      expect(game.locker).toEqual(saved);
+    }
   });
 
   it("gets the muskets if there is a slot for them, and the locker does if there isn't", () => {

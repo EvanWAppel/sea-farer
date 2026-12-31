@@ -34,7 +34,12 @@ export function Picture({ place, label }: Props) {
     draw();
     const watch = new ResizeObserver(draw);
     watch.observe(el);
-    return () => watch.disconnect();
+    // After a graphics reset the canvas is empty.
+    el.addEventListener("contextrestored", draw);
+    return () => {
+      watch.disconnect();
+      el.removeEventListener("contextrestored", draw);
+    };
   }, [key]);
   return (
     <canvas ref={canvas} class="picture" role="img" aria-label={label} data-testid="picture" />

@@ -5,6 +5,16 @@ import type { ThemeId } from "./themes";
  * All *start values*, for Evan's eye. Distances are in world units unless they say otherwise.
  */
 
+/** Cut at a fixed scale, then fitted inside the island's southern slope. */
+export const VILLAGE = {
+  width: 144,
+  oakWidth: 92,
+  uphill: 0.32,
+  maxScale: 1.65,
+  drift: 0.86,
+  smoke: 0.68,
+} as const;
+
 export const DRAWING = {
   /** Pixels per world unit. Nothing is drawn below `from`, and all of it is there by `full`. */
   zoom: { from: 0.24, full: 0.42 },
@@ -55,6 +65,7 @@ export const SITE_ART = {
   fibre: { clumps: 7, tall: [9, 13], apart: 0.7 },
   ore: { stones: 10 },
   garden: { rows: 5 },
+  coal: { lumps: 9 },
   fish: { count: 8, long: [11, 15] },
   wreck: { ribs: 7 },
 } as const;
@@ -248,4 +259,33 @@ export const THEME_ART = {
     lit: "#27b3a8",
     glow: "#8fd6cc",
   },
+} as const;
+
+/** Mine drains around the shore, measured in world units from the waterline. */
+export const RUNOFF = {
+  reach: 465,
+  drains: [
+    [-2.86, 275, 41, -38],
+    [-1.9, 175, 34, 28],
+    [-0.69, 390, 65, 70],
+    [-0.19, 287, 37, -40],
+    [0.62, 214, 42, 36],
+    [2.17, 338, 57, -58],
+  ],
+  silt: "#8b7439",
+  sludge: "#51452e",
+  coal: "#272d2a",
+  sulphur: "#d4a141",
+} as const;
+
+/** Two river mouths. Lengths and current speeds are in world units and seconds. */
+export const LOG_DRIFT = {
+  mouths: [-0.48, 2.95],
+  reach: 230,
+  passage: 39,
+  logs: 5,
+  river: "#618d90",
+  bark: "#935630",
+  grain: "#e6b672",
+  shadow: "#553927",
 } as const;

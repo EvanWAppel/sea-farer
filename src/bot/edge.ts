@@ -10,6 +10,7 @@ import { isHeld } from "../sim/state";
 import { atCoast, islandById } from "../sim/world";
 import { anchorage, offCoast, walkOn, wayRound } from "./bot";
 import { deal, flee } from "./hunt";
+import { shelter } from "./shelter";
 
 /** A ship to send out, with its crew and what is fitted. */
 export interface Outfit {
@@ -59,7 +60,12 @@ export function trip(seed: string, { kind, hands, gear }: Outfit, site: number):
         ? offCoast(game, home.id, Math.atan2(ship.y - home.y, ship.x - home.x))
         : anchorage(game, goal);
       const isThere = !isDone && siteInReach(game)?.id === site;
-      step(game, isThere ? [{ type: "anchor", down: true }] : sailToward(game, wayRound(game, at)));
+      step(
+        game,
+        isThere
+          ? [{ type: "anchor", down: true }]
+          : shelter(game, sailToward(game, wayRound(game, at))),
+      );
     }
     for (let i = 1; i < 5 && !isHeld(game); i++) step(game, []);
   }
@@ -68,9 +74,13 @@ export function trip(seed: string, { kind, hands, gear }: Outfit, site: number):
     0,
   );
   const bill = repairBill(game);
-  const { timber, canvas } = GOODS;
   const mending =
-    "coin" in bill ? bill.coin : bill.timber * timber.value + bill.canvas * canvas.value;
+    "coin" in bill
+      ? bill.coin
+      : (Object.entries(bill) as [Good, number][]).reduce(
+          (sum, [good, n]) => sum + n * GOODS[good].value,
+          0,
+        );
   const isLost = game.losses > 0 || game.tick >= LIMIT;
   return {
     coin: isLost ? 0 : worth - packed * GOODS.provisions.value - mending,

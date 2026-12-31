@@ -16,9 +16,20 @@ repos:
         priority: 0
         pass_filenames: false
         types_or: [ts, tsx, json]
+      # Only the tests a commit affects. The whole suite runs before a merge: `pnpm check` here, and CI.
       - id: vitest
-        name: vitest
-        entry: pnpm test
+        name: vitest (affected)
+        # A linked worktree exports its paths into hooks. Release tests use their own local repos.
+        # The looks test also imports the game. Run it once in vitest-files below.
+        entry: env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE SEA_COMMIT=1 pnpm exec vitest run --changed --passWithNoTests
+        language: system
+        priority: 0
+        pass_filenames: false
+        always_run: true
+      # These read files from the disk, so what affects them can't be worked out from imports.
+      - id: vitest-files
+        name: vitest (tests that read files)
+        entry: env -u GIT_DIR -u GIT_WORK_TREE -u GIT_COMMON_DIR -u GIT_INDEX_FILE pnpm exec vitest run test/check.test.ts test/purity.test.ts test/release-workflow.test.ts test/ui/contrast.test.ts test/ui/written-keys.test.ts test/render/looks.test.ts test/content/sounds.test.ts
         language: system
         priority: 0
         pass_filenames: false

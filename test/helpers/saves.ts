@@ -36,6 +36,7 @@ export function richGame(): Game {
     { hull: "sloop", called: "Next One", ticks: ticksIn(3) },
   ];
   game.xp = 1234.5;
+  game.started = "steam";
   // A harbour, halfway to a port, with a market somebody has been at.
   setHome(game, 3);
   game.jobs.push({ level: 4, ticks: ticksIn(3.5) });
@@ -82,7 +83,7 @@ export function richGame(): Game {
     { called: "Plain Kettle", ship: kept, island: game.home, ready: 3000, how: "kept" },
     {
       called: "Late Again",
-      ship: { ...kept, hands: 3 },
+      ship: { ...kept, hands: 3, drive: "solar", charge: 0.35 },
       island: game.home,
       ready: 9900,
       how: "coming",
@@ -108,7 +109,47 @@ export function richGame(): Game {
     nextEvent: 9000 + ticksIn(1),
     taught: ["sail"],
   });
+  Object.assign(game.sky, {
+    systems: [
+      {
+        id: 1,
+        kind: "cloud",
+        strength: 1,
+        x: 400,
+        y: -900,
+        reach: 900,
+        since: 0,
+        until: 20_000,
+        told: false,
+        ridden: 0,
+      },
+      {
+        id: 4,
+        kind: "storm",
+        strength: 3,
+        x: -7e3,
+        y: 60,
+        reach: 1500,
+        since: 8000,
+        until: 9001,
+        told: true,
+        ridden: 140,
+      },
+    ],
+    next: 5,
+    brews: 9100,
+    took: { rig: 12.5, hull: 0 },
+  });
+  addStanding(game);
   return game;
+}
+
+/** Two choices made of the five there are at its level, the later one first, and crews that have been somewhere. */
+function addStanding(game: Game): void {
+  game.perks = ["packing", "hands"];
+  game.ship.xp = 312.5;
+  for (const { ship } of game.laidUp.slice(1)) ship.xp = 40;
+  for (const { ship } of game.captains.slice(0, 1)) ship.xp = 805.25;
 }
 
 /** A hub that has been tried once, and one of everything there is at the edge. */
@@ -175,6 +216,8 @@ function addEdge(game: Game): void {
 function addCaptains(game: Game, island: number): void {
   const { tick, home } = game;
   const ship = { ...structuredClone(game.ship), kind: "cutter" as const, hands: 5, gear: [] };
+  Object.assign(ship, { drive: "steam", fire: 0.6 });
+  ship.hold.coal = 7;
   const usual = { ship, owed: 0, leg: null, ready: tick, order: null, offer: null };
   game.captains = [
     {
@@ -213,6 +256,7 @@ function addPowers(game: Game, island: number): void {
   const { powers, domains, tick } = game;
   const [bureau, salvage, unmoored, attendants] = powers;
   if (!bureau || !salvage || !unmoored || !attendants) throw new Error("no powers");
+  bureau.terms.kind = "neutral";
   bureau.wars = ["unmoored"];
   unmoored.wars = ["bureau"];
   Object.assign(unmoored, { view: -80, terms: { kind: "war", until: null, tribute: null } });
@@ -221,6 +265,7 @@ function addPowers(game: Game, island: number): void {
     until: tick + ticksIn(3),
     tribute: { by: "you", coin: 6, until: tick + ticksIn(8) },
   };
+  attendants.terms.kind = "neutral";
   attendants.wants = { what: "pact", coin: 0, until: tick + ticksIn(1) };
   attendants.hears = tick + 100;
   const lands = tick + ticksIn(2);

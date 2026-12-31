@@ -14,6 +14,7 @@ import { empireOf } from "../test/helpers/empire";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { noPowers } from "../test/helpers/game";
 import { open } from "./open";
+import { goTo, SCREENS } from "./screens";
 
 let errors: string[] = [];
 test.beforeEach(async ({ page }) => {
@@ -75,6 +76,11 @@ async function arrive(page: Page, want: Seen): Promise<Seen> {
 }
 
 const button = (page: Page, name: string) => page.getByRole("button", { name, exact: true });
+async function inMenu(page: Page, check: () => Promise<void>) {
+  await page.keyboard.press("Escape");
+  await check();
+  await page.keyboard.press("Escape");
+}
 const zoomOut = (page: Page) => button(page, VIEW_WORDS.zoomOut.label);
 const zoomIn = (page: Page) => button(page, VIEW_WORDS.zoomIn.label);
 const toShip = (page: Page) => button(page, VIEW_WORDS.toShip.label);
@@ -127,10 +133,15 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   test.slow();
   const { ship } = await atHome(page);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
-  await expectSpent(toShip(page));
+  await inMenu(page, () => expectSpent(toShip(page)));
 
   // Close in, the ship stays in the middle wherever the pointer is.
-  await wheel(page, { x: 200, y: 650 }, 30, (v) => v.zoom < (start + free) / 2);
+  // The taller compass now covers the old point in the lower left. Use open water beside it.
+  const water = { x: 420, y: 650 };
+  expect(await page.evaluate(({ x, y }) => document.elementFromPoint(x, y)?.tagName, water)).toBe(
+    "CANVAS",
+  );
+  await wheel(page, water, 30, (v) => v.zoom < (start + free) / 2);
   const close = (await seen(page)) as Seen;
   expect(close.zoom).toBeLessThan(start);
   expect(close.zoom).toBeGreaterThan(free);
@@ -139,8 +150,10 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   await wheel(page, MIDDLE, 400, (v) => v.zoom <= WHOLE * 1.0001);
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await expect(button(page, "Close chart")).toBeVisible();
-  await expectSpent(zoomOut(page));
-  await expectReady(toShip(page));
+  await inMenu(page, async () => {
+    await expectSpent(zoomOut(page));
+    await expectReady(toShip(page));
+  });
   await page.screenshot({ path: "shots/zoom-whole.png" });
 
   // Zoomed out, what is under the pointer stays under it.
@@ -153,21 +166,30 @@ test("the wheel zooms out to the whole disc, and back in to wherever it points",
   // To the pixel, which this far out is a good many world units.
   expect(Math.abs(part.x + dx / part.zoom - under.x)).toBeLessThan(1 / part.zoom + 0.5);
   expect(Math.abs(part.y + dy / part.zoom - under.y)).toBeLessThan(1 / part.zoom + 0.5);
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await expect(page.locator("canvas")).toHaveClass(/loose/);
   await page.screenshot({ path: "shots/zoom-loose.png" });
 
-  // And past where the view goes loose, it comes back to the ship.
+  // Stay over that same point at deck scale until Ship is requested.
   await wheel(page, pointer, -150, (v) => v.zoom >= free);
   const back = (await seen(page)) as Seen;
-  await arrive(page, { ...ship, zoom: back.zoom });
+  await arrive(page, { x: under.x - dx / back.zoom, y: under.y - dy / back.zoom, zoom: back.zoom });
+  await page.keyboard.press("Escape");
+  await expectReady(toShip(page));
+  await expect(page.locator("canvas")).toHaveClass(/loose/);
+  await toShip(page).click();
+  await arrive(page, ship);
   await expectSpent(toShip(page));
+  await page.keyboard.press("Escape");
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
 });
 
 test("zoomed out, the chart is dragged about, and a key brings the view back", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  // The two clicks now select and dispatch the flagship. Hold time still so R can
+  // return to its exact starting coordinates even after the course is set.
+  await page.getByTestId("pause").click();
   await page.evaluate(() => {
     const { dataset } = document.documentElement;
     dataset.clicks = "0";
@@ -199,6 +221,7 @@ test("zoomed out, the chart is dragged about, and a key brings the view back", a
   expect(await clicks()).toBe(1);
   await page.mouse.click(MIDDLE.x, MIDDLE.y);
   expect(await clicks()).toBe(2);
+  await expect(page.getByTestId("course")).toContainText("Half ahead");
   // Nothing takes it back while it is left alone.
   await page.waitForTimeout(400);
   expect(off(await seen(page), moved)).toBeLessThan(0.5);
@@ -234,7 +257,7 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
   await expect(button(page, "Close chart")).toBeVisible();
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await page.keyboard.press("KeyM");
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await arrive(page, helm);
 
   // The same from a view left loose.
@@ -253,7 +276,7 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
   await page.keyboard.press("KeyM");
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
   await wheel(page, MIDDLE, -150, (v) => v.zoom > WHOLE * 1.5);
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await page.keyboard.press("KeyM");
   await expect(button(page, "Close chart")).toBeVisible();
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
@@ -262,10 +285,13 @@ test("M goes to the whole disc and back to the view there was", async ({ page })
 test("the buttons zoom all the way out and in, and go back to the ship", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  await page.keyboard.press("Escape");
   for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await zoomOut(page).click();
   await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
-  await expect(button(page, "Close chart")).toBeVisible();
+  await expect(
+    page.getByRole("dialog").getByRole("button", { name: "Close chart", exact: true }),
+  ).toBeVisible();
 
   await toShip(page).click();
   await arrive(page, ship);
@@ -275,18 +301,22 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
   for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) await zoomIn(page).click();
   await expectSpent(zoomIn(page));
   await arrive(page, { ...ship, zoom: max });
+  await page.keyboard.press("Escape");
   await page.screenshot({ path: "shots/zoom-deck.png" });
+  await page.keyboard.press("Escape");
   await zoomOut(page).click();
   await arrive(page, { ...ship, zoom: max / VIEW.step });
   await expectReady(zoomIn(page));
 
   // A key held down goes on zooming.
-  for (let i = 0; i < 40 && (await isReady(zoomOut(page))); i++) await page.keyboard.down("Minus");
+  await page.keyboard.press("Escape");
+  for (let i = 0; i < 40 && !(await button(page, "Close chart").isVisible()); i++)
+    await page.keyboard.down("Minus");
   await page.keyboard.up("Minus");
+  await page.keyboard.press("Escape");
   await expectSpent(zoomOut(page));
   await arrive(page, { x: 0, y: 0, zoom: WHOLE });
 
-  await page.keyboard.press("Escape");
   const menu = page.getByRole("dialog");
   for (const key of ["+ / −", "R", "M"]) {
     const does = KEYS.find(([k]) => k === key)?.[1];
@@ -298,6 +328,7 @@ test("the buttons zoom all the way out and in, and go back to the ship", async (
 test("a button pressed at its limit by keyboard keeps the keyboard's place", async ({ page }) => {
   test.slow();
   const { ship } = await atHome(page);
+  await page.keyboard.press("Escape");
   // All the way in, a press at a time, and then once more for luck.
   await zoomIn(page).focus();
   for (let i = 0; i < 40 && (await isReady(zoomIn(page))); i++) {
@@ -435,9 +466,11 @@ test("plus and minus zoom wherever the keyboard has them", async ({ page }) => {
 
   // A key with a job of its own keeps it. On a Czech keyboard the 1 types a plus.
   await page.keyboard.press("Digit2");
-  await expect(button(page, "2×")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("clock-speed")).toHaveText("2×");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
   await type(page, "Digit1", "+");
-  await expect(button(page, "1×")).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByTestId("clock-speed")).toHaveText("1×");
+  await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "false");
   await type(page, "Space", "-");
   await expect(page.getByTestId("pause")).toHaveAttribute("aria-pressed", "true");
   await type(page, "Space", "_");
@@ -623,7 +656,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   expect(Math.abs(near.x - before.x)).toBeLessThan(40);
   expect(Math.abs(near.y - before.y)).toBeLessThan(40);
   await expect(page.locator("canvas")).toHaveClass(/loose/);
-  await expectReady(toShip(page));
+  await inMenu(page, () => expectReady(toShip(page)));
   await page.screenshot({ path: "shots/zoom-far-home.png" });
   const built = await drawnAt(page, near, PATCH * near.zoom);
   expect(built).toBeGreaterThan(bare + 0.15);
@@ -631,7 +664,7 @@ test("a far-off island's drawings can be looked at from wherever the ship is, an
   await page.keyboard.press("KeyR");
   await arrive(page, ship);
   await expect(page.locator("canvas")).not.toHaveClass(/loose/);
-  await expectSpent(toShip(page));
+  await inMenu(page, () => expectSpent(toShip(page)));
 });
 
 test("an island pointed out is shown on the whole chart, for as long as that is open", async ({
@@ -647,7 +680,7 @@ test("an island pointed out is shown on the whole chart, for as long as that is 
   // Pointing puts what is said out of the way. Zooming in is done with it.
   await expect(page.locator(".notices")).toBeHidden();
   await page.keyboard.press("Equal");
-  await expect(button(page, "Chart")).toBeVisible();
+  await inMenu(page, () => expect(button(page, "Chart")).toBeVisible());
   await expect(page.locator(".notices")).toBeVisible();
 });
 
@@ -670,3 +703,41 @@ test("the legend is up whenever the chart is of regions, not only at the whole d
   await wheel(page, MIDDLE, -60, (v) => v.zoom > regions * 1.1);
   await expect(legend).toBeHidden();
 });
+
+for (const [width, height] of [
+  [1280, 720],
+  [1366, 768],
+  [1024, 700],
+] as const)
+  test(`with an island in danger, everything on the whole chart is on the screen at ${width}x${height}`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height });
+    await goTo(page, SCREENS.chart);
+    await expect(page.locator(".empire-line")).toContainText("1.5 days");
+    await expect(page.locator(".legend")).toBeVisible();
+    await page.screenshot({ path: `shots/chart-danger-${width}.png` });
+    const boxes = await page.locator(".hud .card:visible").evaluateAll((cards) =>
+      cards.map((card) => {
+        const { left, right, top, bottom } = card.getBoundingClientRect();
+        return { what: card.className, left, right, top, bottom };
+      }),
+    );
+    expect(boxes.length).toBeGreaterThanOrEqual(6);
+    for (const [i, a] of boxes.entries()) {
+      expect(a.top, a.what).toBeGreaterThanOrEqual(0);
+      expect(a.bottom, a.what).toBeLessThanOrEqual(height);
+      for (const b of boxes.slice(i + 1)) {
+        const isOver = a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        expect(isOver, `${a.what} over ${b.what}`).toBe(false);
+      }
+    }
+    // There isn't room for all of the legend. It can be scrolled by the keyboard as well, and shows it.
+    const legend = page.locator(".legend");
+    await expect(legend).toHaveAttribute("tabindex", "0");
+    const bar = await legend.evaluate((el) => getComputedStyle(el, "::-webkit-scrollbar").width);
+    expect(bar).toBe("9px");
+    await legend.focus();
+    await page.keyboard.press("End");
+    await expect(legend.locator("li").last()).toBeInViewport({ ratio: 0.95 });
+  });

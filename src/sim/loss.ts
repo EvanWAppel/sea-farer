@@ -1,13 +1,18 @@
+import { HULLS } from "../content/hulls";
 import { START } from "../content/tuning";
 import { newShip } from "./berth";
 import { newName } from "./boats";
+import { canReach } from "./depths";
 import { dist } from "./geometry";
 import { isShut } from "./port";
 import { seedRng } from "./rng";
 import { type Game, secondsOf } from "./state";
 import { type Island, islandById, regionAt } from "./world";
 
-/** The nearest port the player knows of that would let them in, or harbour of their own. Home always is. */
+/**
+ * The nearest port the player knows of that would let them in, or harbour of their own, that a skiff
+ * can get home from: that is all they will have. Home always is one.
+ */
 function nearestPort(game: Game): Island {
   const { world, home, ship, holdings } = game;
   const open = world.ports.filter((p) => !isShut(game, p.island));
@@ -15,7 +20,10 @@ function nearestPort(game: Game): Island {
   const built = holdings
     .filter((h) => h.buildings.includes("harbour"))
     .map((h) => islandById(world, h.island));
-  return [...known, ...built].reduce(
+  const from = [...known, ...built].filter((i) =>
+    canReach(world, i, islandById(world, home), HULLS.skiff.draft),
+  );
+  return from.reduce(
     (best, island) => (dist(island, ship) < dist(best, ship) ? island : best),
     islandById(world, home),
   );
@@ -24,7 +32,12 @@ function nearestPort(game: Game): Island {
 /** The ship and everything aboard are gone. The stores, the coin and the chart are not. */
 export function loseShip(game: Game): void {
   game.losses++;
-  game.ship = newShip(game.world, nearestPort(game), secondsOf(game), START.washedUp);
+  const { started, world } = game;
+  // The chandler's idea of kindness: whatever they were used to.
+  game.firstDrive = false;
+  delete game.course;
+  game.ship = newShip(world, nearestPort(game), secondsOf(game), START.washedUp, "skiff", started);
+  if (started === "steam") game.ship.hold.coal = START.coalWashedUp;
   // The old name went down with it.
   game.called = newName(game, seedRng(`ship:${game.seed}:${game.losses}`));
   game.work = null;
@@ -34,5 +47,8 @@ export function loseShip(game: Game): void {
   game.battle = null;
   // Whatever had hold of the old ship has let go.
   for (const hazard of game.world.hazards) hazard.held = null;
+  game.sky.took = null;
+  // Whoever rode out part of a storm in it isn't here to have learnt anything.
+  for (const storm of game.sky.systems) if (storm.ridden !== null) storm.ridden = 0;
   game.region = regionAt(game.world, game.ship).id;
 }

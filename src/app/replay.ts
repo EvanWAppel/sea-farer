@@ -2,6 +2,8 @@ import type { BoatKind } from "../content/boats";
 import type { HullId } from "../content/hulls";
 import { HULL, RIG } from "../content/tuning";
 import { entrantOf } from "../sim/battle";
+import { cargoWeight, roomIn } from "../sim/cargo";
+import { supplyOf } from "../sim/drives";
 import type { Ship } from "../sim/sailing";
 import type { Battle, BattleNote, Entrant, Fighter, Game, GameEvent, Side } from "../sim/state";
 import { type Commander, captainsAt, captainsIn } from "./company";
@@ -18,6 +20,11 @@ export interface Shown extends Fighter {
   rig: number;
   hands: number;
   gear: Ship["gear"];
+  drive: Ship["drive"];
+  /** How full its hold is, from 0 to 1. */
+  laden: number;
+  /** Whether it is the player's, with nothing left to go on. */
+  spent: boolean;
 }
 
 /** What the page tells of a fight: the notes the rules make, who was lost to one, by name, and who joined in. */
@@ -76,7 +83,7 @@ function shown(
 ): Shown[] {
   return fighters.map((f, i) => {
     const { ship, boat } = ships[i] as Entrant;
-    const { kind, hull, rig, hands, gear } = ship;
+    const { kind, hull, rig, hands, gear, drive } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
@@ -88,6 +95,9 @@ function shown(
       rig,
       hands,
       gear: [...gear],
+      drive,
+      laden: cargoWeight(ship) / roomIn(ship),
+      spent: !boat && supplyOf(ship) === "out",
     };
   });
 }

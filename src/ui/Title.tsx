@@ -1,4 +1,6 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef, useState } from "preact/hooks";
+import { freshGame } from "../app/luck";
+import { change } from "../app/settings";
 import {
   ALL_PLACES,
   copyPlace,
@@ -20,23 +22,20 @@ import { HELP } from "../content/lessons";
 import { PLACE } from "../content/place-words";
 import { SETTINGS } from "../content/settings-words";
 import { TEST_WORDS } from "../content/test-games";
-import { SEED_WORDS, TITLE } from "../content/text";
-import { PLACES, SEED_LENGTH } from "../content/tuning";
-import { VERSION } from "../content/version";
-import { type Game, newGame } from "../sim/game";
+import { TITLE } from "../content/text";
+import { PLACES } from "../content/tuning";
+import { BUILDS, VERSION } from "../content/version";
+import type { Game } from "../sim/game";
 import { parseSave, SaveError } from "../sim/save";
 import { Help } from "./lessons/Help";
 import { Settings } from "./settings/Settings";
 import { ignoreRepeats, useSettle } from "./settle";
 import { Kept } from "./title/Kept";
+import { Landing } from "./title/Landing";
 import { OpenFile } from "./title/OpenFile";
 import { Tests } from "./title/Tests";
 import "./title/title.css";
-
-function anySeed(): string {
-  const pick = (words: readonly string[]) => words[Math.floor(Math.random() * words.length)];
-  return `${pick(SEED_WORDS.first)} ${pick(SEED_WORDS.last)}`;
-}
+import { paper } from "./paper";
 
 /**
  * What is in every place, which to go on with, and where a new one goes. Where test games are
@@ -67,7 +66,6 @@ interface Props {
 }
 
 export function Title({ left, onPlay }: Props) {
-  const [seed, setSeed] = useState(useMemo(anySeed, []));
   /** Whether this copy of the page offers test games: the dev server, or `?test` on the address. */
   const [tests] = useState(() => offersTests(import.meta.env.DEV, window.location.search));
   const [all, setAll] = useState(() => lookRound(tests));
@@ -78,6 +76,7 @@ export function Title({ left, onPlay }: Props) {
   const settling = useSettle();
   const page = useRef<HTMLElement>(null);
   const [helping, help] = useState(false);
+  const [landing, land] = useState(false);
 
   const look = () => setAll(lookRound(tests));
   const blocked = all === null;
@@ -93,7 +92,7 @@ export function Title({ left, onPlay }: Props) {
   useLayoutEffect(() => {
     if (left === null) focus(".continue");
     else if (left === TEST_PLACE) focus(".carry-on-test", ".begin-test", ".continue");
-    else focus(`[data-place="${left}"] .play`, ".continue", "form input");
+    else focus(`[data-place="${left}"] .play`, ".continue", ".start");
   }, []);
   // The buttons of a game that was deleted have gone, once the page is drawn again. This is where
   // the keyboard goes then.
@@ -155,23 +154,26 @@ export function Title({ left, onPlay }: Props) {
         emptyPlace(place);
         look();
         setDone(PLACE.deleted(place));
-        gone.current = [".continue", "form input"];
+        gone.current = [".continue", ".start"];
       }),
     );
 
   const last = all?.found.find(({ place }) => place === all.last);
   const isAnyKept = all?.found.some(({ found }) => found.is !== "empty");
   const spare = all?.spare ?? null;
-  /** Whether there is somewhere to name a planet. With every place taken there isn't. */
-  const named = blocked || spare !== null;
+  const ships = (all?.found ?? []).flatMap(({ found }) =>
+    found.is === "game" ? found.about.called : [],
+  );
+  /** Whether there is room for a new game. */
+  const hasRoom = blocked || spare !== null;
 
   /**
    * A test game is kept where the test game is, in place of the one that was there, and nowhere
-   * else. Its planet is the one named on the page, or with nowhere to name one, any.
+   * else.
    */
   const beginTest = (was: Found | null) =>
     attempt(() => {
-      const game = newGame((named && seed.trim()) || anySeed(), true);
+      const game = freshGame("sail", ships, true);
       if (was === null) return onPlay(game, null);
       settleOn(TEST_PLACE, was, () => onPlay(game, TEST_PLACE));
     });
@@ -202,16 +204,30 @@ export function Title({ left, onPlay }: Props) {
     >
       <h1>{TITLE.name}</h1>
       <p class="tagline">{TITLE.tagline}</p>
+      {import.meta.env.DEV && location.origin === "http://localhost:5173" && (
+        <p role="alert">{BUILDS.original}</p>
+      )}
       {last?.found.is === "game" && (
         <button type="button" class="primary continue" onClick={() => play(last.place)}>
-          {TITLE.resume} <small>{PLACE.game(last.found.about.seed, last.found.about.day)}</small>
+          {TITLE.resume} <small>{PLACE.game(last.found.about)}</small>
         </button>
       )}
-      {problem && <p role="alert">{problem}</p>}
-      <p role="status">{done}</p>
+      {problem && (
+        <p class="paper" style={paper("problem")} role="alert">
+          {problem}
+        </p>
+      )}
+      <p class="paper" style={paper("done")} role="status">
+        {done}
+      </p>
       <div class="choices">
         {all && isAnyKept && (
-          <section class="games" aria-label={PLACE.title} onKeyDownCapture={ignoreRepeats}>
+          <section
+            class="games paper"
+            style={paper("games")}
+            aria-label={PLACE.title}
+            onKeyDownCapture={ignoreRepeats}
+          >
             <h2>{PLACE.title}</h2>
             <ul>
               {all.found.map(({ place, found }) =>
@@ -241,32 +257,17 @@ export function Title({ left, onPlay }: Props) {
             </ul>
           </section>
         )}
-        <div class="begin">
-          {named ? (
+        <div class={isAnyKept ? "begin paper" : "begin"} style={paper("begin")}>
+          {hasRoom ? (
             <>
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  attempt(() => begin(newGame(seed.trim() || anySeed())));
-                }}
+              {isAnyKept && spare !== null && <small>{PLACE.goesIn(spare)}</small>}
+              <button
+                type="button"
+                class={last ? "start" : "primary start"}
+                onClick={() => land(true)}
               >
-                <label>
-                  {TITLE.seed}
-                  <input
-                    type="text"
-                    value={seed}
-                    maxLength={SEED_LENGTH}
-                    onInput={(e) => setSeed(e.currentTarget.value)}
-                  />
-                </label>
-                <small>
-                  {TITLE.seedHint}
-                  {isAnyKept && spare !== null && ` ${PLACE.goesIn(spare)}`}
-                </small>
-                <button type="submit" class={last ? "" : "primary"}>
-                  {TITLE.start}
-                </button>
-              </form>
+                {TITLE.start}
+              </button>
               <OpenFile
                 name={TITLE.open}
                 onOpen={(text) => attempt(() => begin(parseSave(text)))}
@@ -279,23 +280,43 @@ export function Title({ left, onPlay }: Props) {
             </>
           )}
           {all && !isAnyKept && <small>{PLACE.allEmpty(PLACES)}</small>}
-          <button type="button" onClick={() => set(true)}>
-            {SETTINGS.title}
-          </button>
-          <button type="button" onClick={() => help(true)}>
-            {HELP.title}
-          </button>
-          <p class="version">{TITLE.version(VERSION)}</p>
+          <div class="also">
+            <button type="button" onClick={() => set(true)}>
+              {SETTINGS.title}
+            </button>
+            <button type="button" onClick={() => help(true)}>
+              {HELP.title}
+            </button>
+          </div>
+          <p class="version">
+            <span>{TITLE.version(VERSION)}</span>{" "}
+            <strong data-environment={import.meta.env.DEV ? "dev" : "stable"}>
+              {import.meta.env.DEV ? BUILDS.dev : BUILDS.stable}
+            </strong>
+          </p>
         </div>
       </div>
       {tests && (
         <Tests
           found={all?.test ?? null}
-          named={named}
           settle={settling.settle}
           onBegin={beginTest}
           onResume={() => play(TEST_PLACE)}
           onDelete={removeTest}
+        />
+      )}
+      {landing && (
+        <Landing
+          onClose={() => land(false)}
+          onAnswer={(player, lessons) => {
+            land(false);
+            attempt(() => {
+              const game = freshGame("sail", ships);
+              game.player = player;
+              change({ lessons });
+              begin(game);
+            });
+          }}
         />
       )}
       {helping && <Help taught={null} onClose={() => help(false)} />}

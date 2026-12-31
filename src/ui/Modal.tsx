@@ -1,5 +1,6 @@
 import type { ComponentChildren } from "preact";
-import { useEffect, useRef } from "preact/hooks";
+import { useEffect, useLayoutEffect, useRef } from "preact/hooks";
+import { paper } from "./paper";
 
 interface Props {
   label: string;
@@ -11,17 +12,30 @@ interface Props {
 /** A modal dialog, so the browser moves focus in and keeps clicks and keys off the HUD behind it. */
 export function Modal({ label, class: name, onClose, children }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  useEffect(() => {
-    const opener = document.activeElement;
+  const opener = useRef<Element | null>(null);
+  // Before it is painted: a frame later, a key pressed at once would go to whatever is behind it.
+  useLayoutEffect(() => {
+    opener.current = document.activeElement;
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
-    // The dialog is removed rather than closed, so the browser won't hand focus back by itself.
-    return () => {
-      if (opener instanceof HTMLElement && opener.isConnected) opener.focus();
-    };
   }, []);
+  // The dialog is removed rather than closed, so the browser won't hand focus back by itself. Only once
+  // it has gone, because nothing behind an open one can take it.
+  useEffect(
+    () => () => {
+      const { current } = opener;
+      if (current instanceof HTMLElement && current.isConnected) current.focus();
+    },
+    [],
+  );
   return (
-    <dialog class={`modal ${name}`} ref={dialog} aria-label={label} onClose={onClose}>
+    <dialog
+      class={`modal ${name}`}
+      style={paper(label)}
+      ref={dialog}
+      aria-label={label}
+      onClose={onClose}
+    >
       {children}
     </dialog>
   );

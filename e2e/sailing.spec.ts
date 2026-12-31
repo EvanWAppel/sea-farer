@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { newGame } from "../src/sim/game";
 import { writeSave } from "../src/sim/save";
+import { open } from "./open";
 
 let errors: string[] = [];
 
@@ -12,9 +13,7 @@ test.beforeEach(({ page }) => {
 test.afterEach(() => expect(errors).toEqual([]));
 
 async function setSail(page: Page, seed = "Brim Major") {
-  await page.goto("/");
-  await page.getByLabel("Planet name").fill(seed);
-  await page.getByRole("button", { name: "New planet" }).click();
+  await open(page, newGame(seed));
   await expect(page.getByTestId("status")).toHaveText("At anchor");
 }
 /** Average brightness, 0 to 255, of a patch of the chart: big enough to ignore ink and labels. */
@@ -45,7 +44,7 @@ test("make sail and steer", async ({ page }) => {
   await setSail(page);
   await page.keyboard.press("KeyW");
   await page.keyboard.press("KeyW");
-  await expect(page.getByTestId("status")).toHaveText("Full sail");
+  await expect(page.getByTestId("status")).toHaveText("Half ahead near land");
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(1);
 
   const before = await read(page, "heading");
@@ -53,6 +52,34 @@ test("make sail and steer", async ({ page }) => {
   await page.waitForTimeout(900);
   await page.keyboard.up("KeyD");
   expect(Math.abs((await read(page, "heading")) - before)).toBeGreaterThan(5);
+});
+
+test("the sea goes by in parts of a pixel under sail, and is sharp at anchor", async ({ page }) => {
+  await setSail(page);
+  /** How far the chart is moved in each of the next frames, in pixels. */
+  const moved = () =>
+    page.evaluate(async () => {
+      const chart = document.querySelector(".sea > canvas") as HTMLCanvasElement;
+      const all: number[] = [];
+      for (let i = 0; i < 20; i++) {
+        await new Promise(requestAnimationFrame);
+        const { e, f } = new DOMMatrix(getComputedStyle(chart).transform);
+        all.push(Math.hypot(e, f));
+      }
+      return all;
+    });
+  await expect.poll(async () => Math.max(...(await moved()))).toBe(0);
+  await page.keyboard.press("KeyW");
+  await expect.poll(() => read(page, "speed")).toBeGreaterThan(1);
+  const under = await moved();
+  expect(new Set(under.map((v) => v.toFixed(3))).size).toBeGreaterThan(5);
+  expect(Math.max(...under)).toBeLessThan(1);
+  // Whatever it is moved by, it covers the whole window.
+  const box = await page.locator(".sea > canvas").boundingBox();
+  expect(box?.x).toBeLessThanOrEqual(0);
+  expect((box?.x ?? 0) + (box?.width ?? 0)).toBeGreaterThanOrEqual(1280);
+  await page.keyboard.press("KeyE");
+  await expect.poll(async () => Math.max(...(await moved()))).toBe(0);
 });
 
 test("pictures of the title, harbour, open sea and whole chart", async ({ page }) => {
@@ -125,7 +152,7 @@ test("a game survives closing the page, and isn't in the way of a new one", asyn
   await page.reload();
   await setSail(page, "Tilt Again");
   await page.goto("/");
-  await page.getByRole("button", { name: "Play: “Ladle Pending”" }).click();
+  await page.getByRole("button", { name: /^Play: .* on Ladle Pending$/ }).click();
   await expect(page.getByTestId("status")).toHaveText("Half sail");
   expect(Math.abs((await read(page, "heading")) - heading)).toBeLessThan(3);
   await page.keyboard.press("Escape");
@@ -159,6 +186,7 @@ test("an old tab can't overwrite newer progress", async ({ page, context }) => {
 
 test("the menu stops the world and takes the keyboard", async ({ page }) => {
   await setSail(page);
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "4×" }).click();
   await page.keyboard.press("KeyW");
   await expect.poll(() => read(page, "speed")).toBeGreaterThan(0.5);

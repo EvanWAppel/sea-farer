@@ -75,11 +75,15 @@ export const HABIT_IDS = Object.keys(HABITS) as HabitId[];
 export const ORDER_KINDS = ["supply", "patrol", "escort", "raid"] as const;
 export type OrderKind = (typeof ORDER_KINDS)[number];
 
+export const islandPay = (rate: string) => `Island pays while idle. On duty, ${rate}`;
+
 export const CAPTAINS = {
   /** Nobody looks for a ship to command until the player holds this many islands, */
   islands: 3,
   /** and there are never more captains than this. */
   most: 8,
+  /** How many the player can write to by their level, from the first. The last is for every level after. */
+  byLevel: [2, 2, 3, 4, 5, 5, 6, 7, 8],
   /** Share of ports with one looking, the days until that changes, give or take this share. */
   share: 0.3,
   stays: 8,

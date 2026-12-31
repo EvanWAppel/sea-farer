@@ -6,7 +6,7 @@ import { type Game, type GameEvent, refuse } from "./state";
 /**
  * Test games (D-080): for trying things out without earning them first. A game is one from the
  * moment it is begun, or never. Coin and the stores at home are made good after every order,
- * nothing takes goods, and the crew doesn't eat. The rest goes by the rules, the room on a queue
+ * nothing takes goods but a fire, and the crew doesn't eat. The rest goes by the rules, the room on a queue
  * and in a hold and the needs of other islands included, or there would be nothing to test.
  *
  * What takes no goods is whatever asks a price in them: `pay` in port.ts, which everything made,

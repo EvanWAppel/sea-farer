@@ -299,6 +299,37 @@ export const SOUNDS = {
       { wave: "sine", hz: [929, 1414], rise: 0.12, fall: 0.4, level: 0.3 },
     ],
   },
+  "work-coal": {
+    rank: 0,
+    gain: 0.315,
+    layers: [
+      { wave: "brown", through: { kind: "lowpass", hz: 700 }, rise: 0.003, fall: 0.14, level: 1 },
+      {
+        wave: "pink",
+        through: { kind: "bandpass", hz: [2400, 1100], q: 0.9 },
+        at: 0.12,
+        rise: 0.02,
+        fall: 0.3,
+        level: 0.5,
+      },
+    ],
+  },
+  "work-oil": {
+    rank: 0,
+    gain: 0.0902,
+    layers: [
+      {
+        // Low, but not so low that a laptop leaves it out.
+        wave: "triangle",
+        hz: [190, 390],
+        rise: 0.02,
+        fall: 0.1,
+        level: 1,
+        again: { times: 3, every: 0.16, fades: 0.8 },
+      },
+      { wave: "brown", through: { kind: "lowpass", hz: 420 }, rise: 0.06, fall: 0.4, level: 0.5 },
+    ],
+  },
 
   // ---- Having things
   goods: {
@@ -362,6 +393,16 @@ export const SOUNDS = {
     layers: [
       { wave: "triangle", hz: 440, rise: 0.004, fall: 0.5, level: 0.8 },
       { wave: "triangle", hz: 660, at: 0.16, rise: 0.004, fall: 0.8, level: 0.8 },
+    ],
+  },
+  // A new level. It is good news that stops everything, so it needn't raise its voice.
+  level: {
+    rank: 1,
+    gain: 0.112,
+    layers: [
+      { wave: "triangle", hz: 330, rise: 0.012, fall: 0.6, level: 0.6 },
+      { wave: "triangle", hz: 440, at: 0.17, rise: 0.012, fall: 0.7, level: 0.6 },
+      { wave: "triangle", hz: 660, at: 0.34, rise: 0.012, fall: 1.1, level: 0.7 },
     ],
   },
   launched: {

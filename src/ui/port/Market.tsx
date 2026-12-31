@@ -1,6 +1,6 @@
 import { marketNews, marketRows } from "../../app/dealing";
 import { MARKET } from "../../content/text";
-import { capacity, weightOf } from "../../sim/cargo";
+import { capacity, cargoWeight } from "../../sim/cargo";
 import type { Market as Trading } from "../../sim/market";
 import { DealTable } from "../DealTable";
 import type { Section } from "./section";
@@ -13,7 +13,7 @@ export function Market({ game, port, order }: Section & { port: Trading }) {
       <h3>{MARKET.title}</h3>
       <p class="purse">
         <strong data-testid="purse">{MARKET.coin(game.coin)}</strong>
-        <span>{MARKET.hold(weightOf(game.ship.hold), capacity(game))}</span>
+        <span>{MARKET.hold(cargoWeight(game.ship), capacity(game))}</span>
       </p>
       {news && <p data-testid="news">{news}</p>}
       <DealTable

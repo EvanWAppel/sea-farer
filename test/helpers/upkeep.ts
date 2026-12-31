@@ -1,12 +1,13 @@
 import type { SiteKind } from "../../src/content/sites";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
-import { type Game, type GameEvent, newGame } from "../../src/sim/game";
+import type { Game, GameEvent } from "../../src/sim/game";
 import { passQueues } from "../../src/sim/queue";
 import { bonusOf, regionOf } from "../../src/sim/regions";
 import { passHoldings } from "../../src/sim/stability";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import type { Ring } from "../../src/sim/world";
+import { freshGame } from "./game";
 
 const STEP = TICKS_PER_SECOND / 2;
 
@@ -41,7 +42,7 @@ export function hold(game: Game, island: number, some: Partial<Holding> = {}): H
 
 /** A planet with nothing to gather and no harbours, so that only what a test adds is going on. */
 export function bareGame(seed = "upkeep"): Game {
-  const game = newGame(seed);
+  const game = freshGame(seed);
   game.world.sites = [];
   game.world.ports = [];
   return game;

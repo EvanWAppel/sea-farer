@@ -8,6 +8,7 @@ import { NOTICE } from "../src/content/text";
 import { DISC } from "../src/content/tuning";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame, secondsOf, step } from "../src/sim/game";
+import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
 import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
@@ -153,6 +154,7 @@ test("a neglected island gives warning, says why, and is lost", async ({ page })
 
 test("with nothing held, the empire screen says how to begin", async ({ page }) => {
   await open(page, newGame("Trivet Major"));
+  await page.keyboard.press("Escape");
   await page.getByRole("button", { name: "Empire", exact: true }).click();
   const empire = page.getByRole("dialog", { name: "Your islands" });
   await expect(empire).toContainText("6 planks, 3 canvas, 4 provisions");
@@ -242,19 +244,20 @@ test("shows on the chart where raiders are headed", async ({ page }) => {
 
 /** Twelve badly kept islands, about to hear of raiders. */
 function aboutToBeRaided(): Game {
+  const game = empireOf(12);
+  // Or it is one of the powers that comes.
+  noPowers(game);
+  for (const h of game.holdings) {
+    Object.assign(h, { raid: null, jobs: [], building: null, buildings: [], garrison: 0 });
+    Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
+  }
+  for (const h of game.holdings) h.stores.provisions = 20;
+  // One planet for all of the tries, as making one takes longer than the rest.
   for (let n = 0; n < 500; n++) {
-    const game = empireOf(12);
-    // Or it is one of the powers that comes.
-    noPowers(game);
-    for (const h of game.holdings) {
-      Object.assign(h, { raid: null, jobs: [], building: null, buildings: [], garrison: 0 });
-      Object.assign(h, { stage: "raids", stability: 32, meal: 0, visited: game.tick });
-    }
-    for (const h of game.holdings) h.stores.provisions = 20;
-    game.rng = seedRng(`raiders ${n}`);
-    const later = structuredClone(game);
+    const rng = seedRng(`raiders ${n}`);
+    const later = structuredClone({ ...game, rng });
     for (let i = 0; i < 40; i++) step(later, []);
-    if (later.holdings.some((h) => h.raid)) return game;
+    if (later.holdings.some((h) => h.raid)) return { ...game, rng };
   }
   throw new Error("nobody is coming");
 }
@@ -271,11 +274,24 @@ test("a warning of raiders can show where they are going", async ({ page }) => {
   await expect(raiders).toBeHidden();
 });
 
+/** Somewhere too near the rim to get back from, with nothing else there to be warned of. */
+function openRim({ world }: Game): Vec {
+  const far = DISC.radius * 0.88;
+  for (let turn = 0; turn < 64; turn++) {
+    const at = polar((turn / 64) * TAU, far);
+    const isClear = (n: Vec & { reach?: number }) => dist(n, at) > (n.reach ?? 0) + 1000;
+    if ([...world.hazards, ...world.islands, ...world.relics].every(isClear)) return at;
+  }
+  throw new Error("there is something all along the rim");
+}
+
 test("the rim warning stays up while raiders are pointed out", async ({ page }) => {
   const game = empireOf(6);
-  Object.assign(game.ship, { x: DISC.radius * 0.88, y: 0, anchored: true });
+  Object.assign(game.ship, { ...openRim(game), anchored: true });
   game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
-  game.world.wind.heading = -windAt(game.world.wind, game.ship, secondsOf(game)).to;
+  // Whatever the wind does there, it blows straight out.
+  const out = Math.atan2(game.ship.y, game.ship.x);
+  game.world.wind.heading = out - windAt(game.world.wind, game.ship, secondsOf(game)).to;
   await open(page, game);
   await expect(notices(page)).toContainText(NOTICE.rim.stuck);
   await page.keyboard.press("KeyV");
@@ -415,7 +431,7 @@ test("letting a port go warns of what it will think, and a full crew takes nobod
   await expect(ashore.getByTestId("stores-canvas")).toHaveText("9");
   // Whatever is said goes across the top, and leaves both columns where they were.
   await ashore.getByRole("tab", { name: "Market" }).click();
-  await ashore.getByRole("button", { name: "Sell 1 Timber, 1" }).click();
+  await ashore.getByRole("button", { name: /^Sell 1 Timber/ }).click();
   await ashore.getByRole("tab", { name: /^The island/ }).click();
   await expect(ashore.getByTestId("said")).toBeVisible();
   const left = (name: string) =>

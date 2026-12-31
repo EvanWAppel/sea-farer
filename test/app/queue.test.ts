@@ -4,12 +4,15 @@ import { jobName, queueHere, queueLine, queueOf } from "../../src/app/queue";
 import { Session } from "../../src/app/session";
 import { cuesFor } from "../../src/app/sounds";
 import { ASHORE } from "../../src/content/empire-words";
+import { REFIT } from "../../src/content/fleet-words";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
 import { LEVEL_WORDS, QUEUE_BARS, QUEUE_WORDS } from "../../src/content/levels";
+import { SOUNDS } from "../../src/content/sounds";
 import { PORT, REFUSED } from "../../src/content/text";
 import { xpFor } from "../../src/sim/experience";
 import { ticksIn } from "../../src/sim/state";
-import { gameAtHome, gameAtYard } from "../helpers/fleet";
+import { command } from "../helpers/captains";
+import { gameAtHome, gameAtYard, layUp } from "../helpers/fleet";
 import { setHome } from "../helpers/harbour";
 
 const FRAME = 1000 / 60;
@@ -34,7 +37,7 @@ describe("a queue in words", () => {
       { hull: "sloop", called: "Next One", ticks: ticksIn(4) },
       { level: 2, ticks: ticksIn(1) },
     ] as const;
-    expect(queueOf({ jobs: [...jobs], benches: 1 })).toEqual([
+    expect(queueOf(gameAtHome(), { jobs: [...jobs], benches: 1 })).toEqual([
       { which: 0, name: "Better sails", state: "made", standing: PORT.ready(0) },
       { which: 1, name: "Saw planks", state: "made", standing: ASHORE.noRoom },
       { which: 2, name: "Weave canvas", state: "hand", standing: "Ready in 0.5 days." },
@@ -47,16 +50,36 @@ describe("a queue in words", () => {
       { which: 4, name: QUEUE_WORDS.level("Jetty"), state: "waiting", standing: "1 day" },
     ]);
     // With a second bench, the hull is in hand as well.
-    const two = queueOf({ jobs: [...jobs], benches: 2 });
+    const two = queueOf(gameAtHome(), { jobs: [...jobs], benches: 2 });
     expect(two.map((q) => q.state)).toEqual(["made", "made", "hand", "hand", "waiting"]);
     expect(two[3]?.standing).toBe("Ready in 4.0 days.");
   });
 
+  it("says which ship an engine is for, and why it isn't in it yet", () => {
+    const game = gameAtHome();
+    const mine = game.called;
+    const says = (called: string) => {
+      const job = { drive: "steam", for: called, ticks: 0 } as const;
+      const [it] = queueOf(game, { jobs: [job], benches: 1 });
+      expect(it?.name).toBe(QUEUE_WORDS.refitFor("Steam", called));
+      return it?.standing;
+    };
+    layUp(game, "sloop", {}, { called: "Laid Up" });
+    command(game, {}).called = "Led";
+    expect(says(mine)).toBe(REFIT.waits(mine));
+    expect(says("Laid Up")).toBe(REFIT.waits("Laid Up"));
+    expect(says("Led")).toBe(REFIT.led("Led"));
+    expect(says("Long Gone")).toBe(REFIT.gone("Long Gone"));
+    game.ship.drive = "steam";
+    expect(says(mine)).toBe(REFIT.same(mine));
+  });
+
   it("is one line from elsewhere: the first thing on it, and how many are behind", () => {
-    expect(queueLine({ jobs: [], benches: 1 })).toBeNull();
+    const fleet = gameAtHome();
+    expect(queueLine(fleet, { jobs: [], benches: 1 })).toBeNull();
     const planks = { recipe: "planks", ticks: ticksIn(0.5) } as const;
-    expect(queueLine({ jobs: [planks], benches: 1 })).toBe("Saw planks. Ready in 0.5 days.");
-    expect(queueLine({ jobs: [planks, planks, planks], benches: 1 })).toBe(
+    expect(queueLine(fleet, { jobs: [planks], benches: 1 })).toBe("Saw planks. Ready in 0.5 days.");
+    expect(queueLine(fleet, { jobs: [planks, planks, planks], benches: 1 })).toBe(
       `Saw planks. Ready in 0.5 days. ${QUEUE_WORDS.behind(2)}`,
     );
   });
@@ -160,9 +183,10 @@ describe("a level reached", () => {
     expect(session.notices).toEqual([]);
   });
 
-  it("is heard, with a sound there already was", () => {
+  it("is heard, with a sound of its own that is no louder than a notice", () => {
     const { session } = nearly();
     const cues = cuesFor({ what: "event", event: { type: "level", level: 3 } }, session);
-    expect(cues.map((c) => c.sound)).toEqual(["done"]);
+    expect(cues.map((c) => c.sound)).toEqual(["level"]);
+    expect(SOUNDS.level.rank).toBeLessThanOrEqual(SOUNDS.notice.rank);
   });
 });

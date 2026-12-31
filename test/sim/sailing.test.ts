@@ -177,6 +177,8 @@ describe("sailing", () => {
 
   it("is no longer aground once there is clear water, even in a bay", () => {
     const g = gameAt({ x: 0, y: 0 });
+    // Nobody stops it to talk on the way round.
+    g.quiet = Number.POSITIVE_INFINITY;
     for (const island of g.world.islands) {
       // The deepest bay: the coast there is farthest inside the island's full reach.
       const bay = island.coast.indexOf(Math.min(...island.coast));

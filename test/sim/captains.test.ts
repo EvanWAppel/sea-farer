@@ -10,10 +10,12 @@ import {
   feel,
   hireFee,
   moodOf,
+  mostCaptains,
   passCaptains,
   promoteFee,
 } from "../../src/sim/captains";
-import { noGoods } from "../../src/sim/cargo";
+import { cargoWeight, noGoods } from "../../src/sim/cargo";
+import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { mostHands, mostRoom, roomIn } from "../../src/sim/fittings";
 import { type Command, type Game, type GameEvent, obey } from "../../src/sim/game";
@@ -191,12 +193,49 @@ describe("hiring a captain", () => {
     game.coin = hireFee({ name: "", habit: "grand" }, berthed) - 1;
     expectRefusal(game, hire(), "no-coin");
     game.coin = 500;
+    game.xp = xpFor(TOP_LEVEL);
     for (let i = 0; i < CAPTAINS.most; i++) commission(game, game.home);
     expectRefusal(game, hire(), "crew-full");
     game.captains.pop();
     game.ship.anchored = false;
     expectRefusal(game, hire(), "not-in-port");
     game.ship.anchored = true;
+    expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
+  });
+});
+
+describe("how many captains there can be", () => {
+  const hire = (): Command => ({ type: "hire-captain", which: 0 });
+
+  it("goes by the player's level: two at the first, eight from the ninth", () => {
+    const most = Array.from({ length: TOP_LEVEL }, (_, i) => mostCaptains({ xp: xpFor(i + 1) }));
+    expect(most).toEqual([2, 2, 3, 4, 5, 5, 6, 7, 8, 8, 8, 8]);
+    expect(Math.max(...most)).toBe(CAPTAINS.most);
+  });
+
+  it("is refused above that, and taken up again at the next level that allows one more", () => {
+    const { game } = hiring();
+    game.xp = xpFor(3) - 1;
+    for (let i = 0; i < 2; i++) commission(game, game.home);
+    expectRefusal(game, hire(), "level");
+    game.xp += 1;
+    expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
+    expect(game.captains).toHaveLength(3);
+  });
+
+  it("sends nobody away who is there already, and lets nobody else in until there is room", () => {
+    const { game } = hiring();
+    for (let i = 0; i < 5; i++) commission(game, game.home);
+    passCaptains(game, HOUR);
+    expect(game.captains).toHaveLength(5);
+    expect(findFault(game)).toBeNull();
+    for (const left of [4, 3, 2]) {
+      expectRefusal(game, hire(), "level");
+      game.captains.pop();
+      expect(game.captains).toHaveLength(left);
+    }
+    expectRefusal(game, hire(), "level");
+    game.captains.pop();
     expect(ofType(obey(game, hire()), "captain-hired")).toHaveLength(1);
   });
 });
@@ -245,7 +284,7 @@ describe("a change of ship", () => {
 
   it("moves hands and cargo, as far as there is room, and leaves the old one behind", () => {
     const { game } = archipelago(1);
-    const captain = commission(game, game.home, { called: "Old" }, { hands: 6 });
+    const captain = commission(game, game.home, { called: "Old" }, { kind: "cutter", hands: 6 });
     Object.assign(captain.ship.hold, { provisions: 9, ore: 12 });
     const berthed = layUp(game, "brig", { hands: 2 }, { called: "New" });
     const old = captain.ship;
@@ -272,9 +311,7 @@ describe("a change of ship", () => {
     obey(game, change(captain, 2));
     expect(captain.ship.hands).toBe(mostHands({ kind: "skiff", gear: [] }));
     expect(game.laidUp[2]?.ship.hands).toBe(5);
-    expect(captain.ship.hold.ore * 3 + captain.ship.hold.provisions).toBeLessThanOrEqual(
-      captainRoom(captain),
-    );
+    expect(cargoWeight(captain.ship)).toBeLessThanOrEqual(captainRoom(captain));
     expect(allGoods(game).ore).toBe(before.ore + 8);
   });
 
@@ -331,7 +368,7 @@ describe("a change of ship", () => {
 describe("a captain's pay", () => {
   it("comes due by the day, in whole coins, for whoever has waited longest first", () => {
     const { game } = archipelago(1);
-    commission(game, game.home, { habit: "thrifty" });
+    commission(game, game.home, { habit: "thrifty" }, { kind: "cutter" });
     passFor(game, 10);
     const wage = CAPTAINS.wage.cutter * HABITS.thrifty.wage;
     expect(Math.abs(1000 - game.coin - wage * 10)).toBeLessThan(1.05);
@@ -413,6 +450,7 @@ describe("an offer from somebody else", () => {
     const seat = islandsWith(game, "rim", false)[0]?.id as number;
     const domain = give(game, "salvage", seat, 4);
     for (const power of game.powers) power.view = 50;
+    powerOf(game, "salvage").terms.kind = "neutral";
     powerOf(game, "salvage").view = view;
     const captain = commission(game, game.home, { loyalty, order: { kind: "escort" } });
     captain.ship.gear = ["muskets"];
@@ -545,7 +583,7 @@ describe("a save with captains", () => {
     for (const kind of ["skiff", "brig", "leviathan"] as const) {
       const gear = Array.from({ length: HULLS[kind].slots.hold }, () => "hold" as const);
       const room = Math.floor(mostRoom(kind) * HABITS.packs.hold);
-      const full = { gear, hold: noGoods({ provisions: room }) };
+      const full = { gear, hold: noGoods({ provisions: room + 18 }) };
       game.captains = [];
       const captain = commission(game, game.home, { habit: "packs" }, { kind, ...full });
       expect(captainRoom(captain)).toBe(room);

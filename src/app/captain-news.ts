@@ -1,5 +1,8 @@
 import { CAPTAIN_NEWS } from "../content/captain-words";
+import { STANDINGS, type Standing } from "../content/standing";
 import { captainById, daysBehind, moodOf } from "../sim/captains";
+import { standingOf } from "../sim/crews";
+import type { Ship } from "../sim/sailing";
 import type { Captain, CaptainMood, Command, Game, GameEvent } from "../sim/state";
 import { idlers, isLate, orderWords, payroll } from "./captains";
 import { shortOf } from "./powers";
@@ -13,12 +16,15 @@ type Kind =
   | "less-sour"
   | "for-sale"
   | "content"
+  | "crew"
+  | "crew-fell"
   | "gone"
   | "sunk"
   | "won"
   | "lost"
   | "island"
   | "peace"
+  | "deep"
   | "unpaid";
 
 /** One thing that has happened to one captain. */
@@ -34,21 +40,46 @@ export interface Telling {
 }
 
 /** The captains as they were before the last thing that happened. Whoever is gone can't be asked. */
-export type Known = Pick<Captain, "id" | "name" | "island"> & { mood: CaptainMood };
+export type Known = Pick<Captain, "id" | "name" | "island"> & { mood: CaptainMood; crew: Crewed };
 export const muster = (game: Game): Known[] =>
-  game.captains.map((c) => ({ id: c.id, name: c.name, island: c.island, mood: moodOf(c) }));
+  game.captains.map((c) => ({
+    id: c.id,
+    name: c.name,
+    island: c.island,
+    mood: moodOf(c),
+    crew: crewed(c),
+  }));
+
+/** How good a crew is at it, by which ship they are on. */
+export interface Crewed {
+  called: string;
+  rank: number;
+}
+export const crewed = ({ called, ship }: { called: string; ship: Pick<Ship, "xp"> }): Crewed => ({
+  called,
+  rank: STANDINGS.indexOf(standingOf(ship)),
+});
+/** What a crew has just become, and whether that is better. Null if it is the same, or another ship's. */
+export function turned(was: Crewed, is: Crewed): { now: Standing; better: boolean } | null {
+  const now = STANDINGS[is.rank];
+  if (!now || was.called !== is.called || is.rank === was.rank) return null;
+  return { now, better: is.rank > was.rank };
+}
 
 const MANY: Record<Kind, (names: string) => string> = {
   sour: CAPTAIN_NEWS.sourMany,
   "less-sour": (names) => CAPTAIN_NEWS.lessSour(names, true),
   "for-sale": CAPTAIN_NEWS.forSaleMany,
   content: (names) => CAPTAIN_NEWS.content(names, true),
+  crew: CAPTAIN_NEWS.crewMany,
+  "crew-fell": CAPTAIN_NEWS.crewFellMany,
   gone: CAPTAIN_NEWS.goneMany,
   sunk: CAPTAIN_NEWS.sunkMany,
   won: CAPTAIN_NEWS.wonMany,
   lost: CAPTAIN_NEWS.lostMany,
   island: CAPTAIN_NEWS.islandMany,
   peace: CAPTAIN_NEWS.peaceMany,
+  deep: CAPTAIN_NEWS.deepMany,
   // It is about all of them already.
   unpaid: () => CAPTAIN_NEWS.unpaid,
 };
@@ -60,6 +91,7 @@ const BAD: ReadonlySet<Kind> = new Set<Kind>([
   "sunk",
   "island",
   "peace",
+  "deep",
   "unpaid",
 ]);
 
@@ -101,6 +133,25 @@ function moodTelling(captain: Captain, is: CaptainMood, was: CaptainMood | undef
     ? { ...about, kind: "less-sour", alone: lessSour(name, false) }
     : { ...about, kind: "sour", alone: sour(name, whySour(captain)) };
 }
+
+/** Crews of theirs that have got better at it, or worse. There is no event for that: it shows by how they were before. */
+export const crewTellings = (game: Game, before: readonly Known[]): Telling[] =>
+  before.flatMap(({ id, name, crew }): Telling | [] => {
+    const captain = game.captains.find((c) => c.id === id);
+    const is = captain && crewed(captain);
+    const turn = is && turned(crew, is);
+    if (!turn) return [];
+    const { now, better } = turn;
+    const about = {
+      name,
+      among: CAPTAIN_NEWS.crewOne(name, now.name),
+      still: (g: Game) =>
+        g.captains.some((c) => c.id === id && c.called === is.called && crewed(c).rank === is.rank),
+    };
+    return better
+      ? { ...about, kind: "crew", alone: CAPTAIN_NEWS.crew(name, now.name, now.about) }
+      : { ...about, kind: "crew-fell", alone: CAPTAIN_NEWS.crewFell(name, now.name) };
+  });
 
 /** Everything there is to tell of what has just happened. An offer is told by whoever made it. */
 export function tellingsOf(

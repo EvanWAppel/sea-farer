@@ -9,7 +9,7 @@ import { type Game, newGame } from "../src/sim/game";
 import { addBoat, joinBattle } from "../test/helpers/fight";
 import { GIVE, LOSES, LOUDNESS, NOTE_LOUDNESS } from "../test/helpers/listen";
 import type { Measured } from "../test/helpers/studio";
-import { open } from "./open";
+import { open, startGame } from "./open";
 
 const WORDS = SETTINGS.sound;
 
@@ -98,7 +98,7 @@ test("there is no sound, nor anything to make it with, until something is presse
 test("one key turns it off from anywhere, and it stays off", async ({ page }) => {
   await bug(page);
   await page.goto("/");
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await expect.poll(() => states(page)).toEqual(["running"]);
   await page.keyboard.press("KeyJ");
   await expect(page.getByText(WORDS.isOff, { exact: true })).toBeVisible();
@@ -196,7 +196,7 @@ test("the volumes, by keyboard and by mouse, are kept", async ({ page }) => {
 test("a key that is held down turns it off once", async ({ page }) => {
   await bug(page);
   await page.goto("/");
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await expect.poll(() => states(page)).toEqual(["running"]);
   for (let i = 0; i < 4; i++) await page.keyboard.down("KeyJ");
   await page.keyboard.up("KeyJ");
@@ -207,7 +207,7 @@ test("a key that is held down turns it off once", async ({ page }) => {
 test("it stops while the page is hidden, and with both volumes at nothing", async ({ page }) => {
   await bug(page);
   await page.goto("/");
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await expect.poll(() => states(page)).toEqual(["running"]);
   const turn = (state: string) =>
     page.evaluate((state) => {
@@ -235,7 +235,7 @@ test("it stops while the page is hidden, and with both volumes at nothing", asyn
 test("it stops for good when the game is left", async ({ page }) => {
   await bug(page);
   await page.goto("/");
-  await page.getByRole("button", { name: TITLE.start }).click();
+  await startGame(page);
   await expect.poll(() => states(page)).toEqual(["running"]);
   await page.keyboard.press("Escape");
   await page.getByRole("button", { name: HUD.quit }).click();
@@ -303,7 +303,7 @@ for (const [what, broken] of [
     await bug(page);
     await page.addInitScript(broken);
     await page.goto("/");
-    await page.getByRole("button", { name: TITLE.start }).click();
+    await startGame(page);
     await page.keyboard.press("KeyE");
     await page.keyboard.press("KeyJ");
     await page.keyboard.press("KeyJ");

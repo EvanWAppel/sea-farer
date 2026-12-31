@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ALL_KEYS, chaptersOf, lessonDue, type Screen, Teacher } from "../../src/app/lessons";
-import { CLAIM } from "../../src/content/holdings";
+import { CLAIM, COMFORT } from "../../src/content/holdings";
 import {
   LESSON_IDS,
   LESSONS,
@@ -9,11 +9,13 @@ import {
   TEACHING,
 } from "../../src/content/lessons";
 import { ACTIONS } from "../../src/content/settings-words";
+import { xpFor } from "../../src/sim/experience";
 import { type Game, newGame } from "../../src/sim/game";
 import { powerOf } from "../../src/sim/powers";
 import { controls, regionOf } from "../../src/sim/regions";
 import { islandById } from "../../src/sim/world";
 import { hex, meetAtSea, setBattle } from "../helpers/battle";
+import { pastEdge } from "../helpers/deeps";
 import { addBeast, addHazard, addRelic, outThere } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { anchorAt, anchorBy, anchorHome, calmWind, gameAt, openSea, siteOf } from "../helpers/game";
@@ -21,6 +23,7 @@ import { emptyIslands, gameAtHolding, gameByEmptyIsland, hold } from "../helpers
 import { below, hubGame } from "../helpers/hub";
 import { region } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
+import { addWeather } from "../helpers/weather";
 
 const SEA: Screen = {
   ...{ fight: false, turn: false, chart: false },
@@ -50,6 +53,13 @@ const armed = (game: Game): Game => {
 const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["goal", under(), (g) => (g.ship.sail = 0)],
   ["wind", under(Math.PI), (g) => (g.ship.heading = 0)],
+  ["wind", under(Math.PI), (g) => (g.ship.drive = "steam")],
+  ["sail", under(), (g) => (g.ship.drive = "steam")],
+  ["engine", steaming(9), (g) => (g.ship.drive = "sail")],
+  ["fuel", steaming(3), (g) => (g.ship.hold.coal = 9)],
+  ["battery", solar(0.5), (g) => (g.ship.charge = 0.9)],
+  ["cloud", clouded(), (g) => (g.sky.systems = [])],
+  ["cloud", clouded(), (g) => (g.ship.drive = "steam")],
   ["chart", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -2600 })],
   ["time", under(), (g) => Object.assign(islandById(g.world, g.home), { x: 0, y: -4000 })],
   ["anchor", atSite(false), (g) => (g.ship.anchored = true)],
@@ -70,10 +80,15 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["regions", gameAtHolding().game, (g) => (g.holdings = [])],
   ["guards", gameAtHolding().game, (g) => Object.assign(g.holdings[0] ?? {}, { garrison: 9 })],
   ["unrest", gameAtHolding({ stage: "grumbling" }).game, (g) => calmed(g)],
+  ["comfort", islands(COMFORT.islands + COMFORT.perLevel + 1), (g) => g.holdings.pop()],
+  ["choices", levelled(), (g) => g.perks.push("hands")],
+  ["choices", levelled(), (g) => (g.xp = xpFor(2) - 1)],
   ["raids", gameAtHolding({ raid: { lands: 9, strength: 1 } }).game, (g) => calmed(g)],
   ["powers", withBoat("patrol", true), (g) => (g.boats = [])],
   ["captains", islands(3), (g) => g.holdings.pop()],
   ["ship", armed(islands(2)), (g) => (g.ship.kind = "sloop")],
+  ["depths", pastEdge(-700), (g) => (g.ship.kind = "sloop")],
+  ["depths", pastEdge(-700), (g) => (g.world.depths = false)],
   ["edge", outThere(), (g) => (g.region = 1)],
   ["creatures", withBeast(), (g) => (g.beasts = [])],
   ["machinery", withRelic(), (g) => (g.world.relics = [])],
@@ -81,6 +96,22 @@ const CASES: [LessonId, Game, (game: Game) => void][] = [
   ["hub", hubGame(), (g) => (g.hub.stage = "sealed")],
 ];
 
+function steaming(coal: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "steam", fire: 0 });
+  Object.assign(game.ship.hold, { coal, timber: 0 });
+  return game;
+}
+function solar(charge: number): Game {
+  const game = under();
+  Object.assign(game.ship, { drive: "solar", charge });
+  return game;
+}
+function clouded(): Game {
+  const game = solar(1);
+  addWeather(game, { kind: "cloud", strength: 1 });
+  return game;
+}
 function atSite(anchored: boolean): Game {
   const game = newGame("green");
   anchorAt(game, siteOf(game, "timber"));
@@ -116,6 +147,11 @@ function hulled(hull: number): Game {
 function withBoat(kind: "trader" | "pirate" | "patrol", flag = false): Game {
   const game = under();
   addBoat(game, kind, {}, flag ? { flag: "attendants" } : {});
+  return game;
+}
+function levelled(): Game {
+  const game = under();
+  game.xp = xpFor(2);
   return game;
 }
 function islands(count: number): Game {
@@ -215,6 +251,7 @@ describe("which lesson is due at sea", () => {
     expect(dueAlone(game, "envoys", { ...SEA, envoy: true })).toBe("envoys");
     for (const power of game.powers) power.view = 0;
     expect(dueAlone(game, "powers")).toBeNull();
+    powerOf(game, "attendants").terms.kind = "neutral";
     powerOf(game, "attendants").view = TEACHING.due.view;
     expect(dueAlone(game, "powers")).toBe("powers");
   });

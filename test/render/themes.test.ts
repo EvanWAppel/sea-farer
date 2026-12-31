@@ -8,6 +8,7 @@ import {
   WASH,
 } from "../../src/content/drawing";
 import { HARBOUR_LEVELS } from "../../src/content/harbour";
+import { CONTOUR } from "../../src/content/hills";
 import { BUILDING_IDS } from "../../src/content/holdings";
 import { THEME_IDS, type ThemeId } from "../../src/content/themes";
 import { DAY_SECONDS, TICKS_PER_SECOND } from "../../src/content/tuning";
@@ -169,7 +170,7 @@ describe("what a region is like, drawn on its islands", () => {
     // The contours come after, close in.
     const log = charted(game, lookAt(island, CLOSE));
     const wash = log.indexOf(`fillStyle=${THEME_LAND[theme]}`);
-    expect(log.indexOf("globalAlpha=0.32", wash)).toBeGreaterThan(wash);
+    expect(log.indexOf(`globalAlpha=${CONTOUR.fine.ink}`, wash)).toBeGreaterThan(wash);
   });
 
   it.each(THEME_IDS)("gives the places to work in %s that theme's colours", (theme) => {
@@ -419,7 +420,8 @@ describe("what a region is like, drawn on its islands", () => {
   it.each(THEME_IDS)(
     "makes the drawing of %s again when the island is taken, and again when it is lost",
     (theme) => {
-      const { game, island } = themed(theme, first);
+      // With so much on it that a town has to have something cleared for it.
+      const { game, island } = themed(theme, biggest);
       const bare = drawn(game, lookAt(island, CLOSE));
       const holding = hold(game, island.id);
       const held = drawn(game, lookAt(island, CLOSE));
@@ -499,19 +501,31 @@ describe("what a region is like, drawn on its islands", () => {
     expect(nearest(town, pointsOf(pictureOf(game, home, "gardens")))).toBeGreaterThan(2);
   });
 
+  // The town and each building's outline are the same for every theme.
+  const drawHomes = () =>
+    PLANETS.map((seed) => {
+      const game = newGame(seed);
+      const home = islandById(game.world, game.home);
+      const town = pointsOf(homePicture(home, GREAT, game.world.sites));
+      const buildings = GREAT.map((part) => ({
+        part,
+        hull: hullOf(pointsOf(homePicture(home, [part], game.world.sites))),
+      }));
+      return { seed, game, home, town, buildings };
+    });
+
+  let homes: ReturnType<typeof drawHomes>;
+
   it.each(THEME_IDS)(
     "keeps %s out of everything home has by its last level, on any planet",
     (theme) => {
-      for (const seed of PLANETS) {
-        const game = newGame(seed);
-        const home = islandById(game.world, game.home);
+      homes ??= drawHomes();
+      for (const { seed, game, home, town, buildings } of homes) {
         const scatter = pointsOf(pictureOf(game, home, theme));
         expect(scatter.length, seed).toBeGreaterThan(100);
-        const town = pointsOf(homePicture(home, GREAT, game.world.sites));
         expect(nearest(town, scatter), seed).toBeGreaterThan(2);
         // Nothing of the theme's stands inside a part either, where no line of the part is near it.
-        for (const part of GREAT) {
-          const hull = hullOf(pointsOf(homePicture(home, [part], game.world.sites)));
+        for (const { part, hull } of buildings) {
           const within = scatter.filter((point) => inside(point, hull));
           expect(within, `${seed}, the ${part.kind}`).toEqual([]);
         }
