@@ -1,9 +1,8 @@
 import type { DriveId } from "./drives";
 
 /**
- * The weather that crosses the planet (PRD §4, D-074). Every number is a *start value*. Together they
- * put a storm over somewhere in the middle ring about once in two days, over somewhere closer in
- * about once in three and more gently, and at the rim as often as in the middle and harder.
+ * The weather that crosses the planet (D-138). Run scripts/views.mjs weather
+ * to measure the time under cloud and in storms on the frozen disc.
  */
 
 /** Cloud dims the light under it. A storm is cloud that means it. */
@@ -12,7 +11,7 @@ export type WeatherKind = (typeof WEATHER_KINDS)[number];
 
 export const SKY = {
   /** The most systems there can be at once, */
-  most: 40,
+  most: 340,
   /** how far one can reach from its middle, */
   widest: 4000,
   /** and how strong a storm can be, from 1. Cloud is always 1. */
@@ -41,15 +40,19 @@ export const SUN = {
 
 /** How it is made. */
 export const BREWS = {
+  /** Half-width of a shared search area for ships nearby. */
+  near: 8000,
+  /** Seconds between wind samples, interpolated every frame. */
+  move: 2.5,
   /** How many of each the planet keeps going, */
-  most: { cloud: 9, storm: 30 },
+  most: { cloud: 70, storm: 265 },
   /** and days from one to the next, for as long as there are fewer. */
-  every: [0.01, 0.02],
+  every: [0.001, 0.002],
   /**
    * How far out they are made: at 0.5 one is as likely in one place as in another, and below that
    * there are more toward the rim. They drift in from there, so the middle has its share.
    */
-  out: 0.32,
+  out: 0.49,
   /** How far each gets from its middle at its height, */
   reach: { cloud: [700, 1800], storm: [700, 1600] },
   /** and how many days it lasts. Storms are soon over, so those made far out don't get in to home. */

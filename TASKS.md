@@ -771,6 +771,6 @@ From [the backlog](docs/backlog/new-disc.md), which has the decisions and the st
   with the wind behind a sail.
 - [x] **T-N04b Mend the water.** Give crossings room to turn, charge wear by progress in either
   direction, and mend the warnings, orders and encounters at the border.
-- [ ] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.
+- [x] **T-N05 Fit the views.** World and local views, weather and frame time at the new size.
 - [ ] **T-N06 Sail it.** Bots to the next sea each way and back, the lessons' words, the PRD, and the full
   checks once before the merge.

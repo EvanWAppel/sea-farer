@@ -1,5 +1,6 @@
 import { MONUMENT } from "../content/contacts";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
+import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
 import { landOf } from "../sim/regions";
 import type { Game } from "../sim/state";
@@ -7,7 +8,7 @@ import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import { INK, LAND, lettering, look, PAPER } from "./ink";
 import { drawMonument } from "./monument";
-import { nameSizes } from "./names";
+import { type Box, leader, meets, placeLabel, type SeaName } from "./names";
 
 /** Hand-made places have a hand of their own: whoever drew them in wasn't one of the surveyors. */
 const HAND = '"Snell Roundhand", "Apple Chancery", "Segoe Script", "URW Chancery L", cursive';
@@ -281,8 +282,13 @@ function linesOf(land: Island, zoom: number, half: number, isShipBelow: boolean)
 }
 
 /** Every landmark the player has seen: its drawing and its name, or a name right across it. */
-export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boolean): void {
-  const sizes = whole ? nameSizes(ctx, game.world.regions, camera, game.region) : null;
+export function drawLandmarks(
+  ctx: Pen,
+  game: Game,
+  camera: Camera,
+  whole: boolean,
+  names?: readonly SeaName[],
+): void {
   ctx.save();
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
@@ -294,21 +300,29 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
     const { x, y } = toScreen(camera, land);
     const { name, note } = MARKS[id];
     if (!isSmall(id)) {
+      if (whole && names?.length === 0) continue;
       const wide = land.reach * camera.zoom;
       const size = Math.min(72, Math.max(11, wide * 0.17));
       // It has grown with the land. On the whole chart there is no room for more than that.
       ctx.font = lettering(size, "", HAND, whole ? 1 : look.text);
       // Spread out over the land, as far as the letters will stretch.
       ctx.letterSpacing = whole ? "0px" : `${size * 0.35}px`;
-      // The region's name is written about there as well, on the whole chart, in the middle of it.
-      const around = sizes?.get(land.region) ?? 1;
+      const sea = names?.[land.region];
       const middle = toScreen(camera, game.world.regions[land.region] ?? land).y;
-      const [over, under] = [middle - REGION.above * around, middle + REGION.below * around];
-      // Whichever side has more land to write on.
-      const room = (at: number) =>
-        coastRadius(land, at < y ? -Math.PI / 2 : Math.PI / 2) * camera.zoom - Math.abs(at - y);
-      const clear = room(over) > room(under) ? over : under;
-      write(ctx, name, x, whole ? clear : y + size * 0.3, whole ? 1 : 0.7);
+      const clear =
+        sea && sea.y < y
+          ? Math.max(y + REGION.above, middle + REGION.below)
+          : Math.min(y - REGION.above, middle - REGION.above);
+      if (whole && sea && names) {
+        const width = ctx.measureText(name).width ?? name.length * LABEL.letter;
+        const area = { x, y: clear - size / 2, wide: width, tall: size + LABEL.gap };
+        const mark = { x, y, wide: wide * 2, tall: wide * 2 };
+        const box = names.some((n) => meets(n, area))
+          ? placeLabel(mark, width, area.tall, names, camera)
+          : area;
+        leader(ctx, mark, box);
+        write(ctx, name, box.x, box.y + size / 2);
+      } else write(ctx, name, x, y + size * 0.3, 0.7);
       ctx.letterSpacing = "0px";
       continue;
     }
@@ -344,10 +358,27 @@ export function hearsayOf(game: Game): Map<number, string> {
 }
 
 /** One of those, under the name of the region. */
-export function writeHearsay(ctx: Pen, text: string, x: number, y: number): void {
+export function writeHearsay(
+  ctx: Pen,
+  text: string,
+  sea: SeaName,
+  taken: Box[],
+  camera: Camera,
+): void {
   ctx.save();
-  ctx.font = lettering(13, "", HAND, 1);
+  ctx.font = lettering(LABEL.size, "", HAND, 1);
   ctx.fillStyle = INK;
-  write(ctx, text, x, y, 0.75);
+  const width = ctx.measureText(text).width ?? text.length * LABEL.letter;
+  // A sea may be out of shot altogether while the chart is zooming.
+  const near =
+    sea.x + width > 0 &&
+    sea.x - width < camera.width &&
+    sea.y + sea.tall > 0 &&
+    sea.y - sea.tall < camera.height;
+  if (near) {
+    const box = placeLabel(sea, width, LABEL.line, taken, camera);
+    taken.push(box);
+    write(ctx, text, box.x, box.y + LABEL.line / 2, 0.75);
+  }
   ctx.restore();
 }

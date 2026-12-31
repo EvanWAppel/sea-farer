@@ -98,6 +98,26 @@ describe("the chart", () => {
   };
   const drawn = (log: string[], text: string) => log.some((l) => l.startsWith(`fillText(${text}`));
 
+  it("draws world storm marks under the borders, coasts, flags and names", () => {
+    const { game } = holder();
+    clearTheSky(game);
+    const clear = new Set(drawing(game, 0.62, 1));
+    addWeather(game);
+    const log = drawing(game, 0.62, 1);
+    const mark = log.findIndex((line) => line.startsWith("stroke(") && !clear.has(line));
+    expect(mark).toBeGreaterThan(0);
+    const firstBorder = log.findIndex(
+      (line) => line.startsWith("setLineDash(") && line !== "setLineDash()",
+    );
+    expect(firstBorder).toBeGreaterThan(mark);
+    const coast = log.findIndex(
+      (line) => line.startsWith("stroke(moveTo(") && line.includes("quadraticCurveTo("),
+    );
+    expect(coast).toBeGreaterThan(mark);
+    expect(log.indexOf("fillRect(-1,-21,2,21)")).toBeGreaterThan(mark);
+    expect(log.findIndex((line) => line.startsWith("fillText("))).toBeGreaterThan(mark);
+  });
+
   it.each(VIEWS)("flies a flag on an island you hold (zoom %d, open %d)", (...view) => {
     const { game } = holder();
     const held = drawing(game, ...view);

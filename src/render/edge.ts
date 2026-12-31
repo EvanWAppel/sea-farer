@@ -19,7 +19,7 @@ import type { Beast, Game } from "../sim/state";
 import { inView, toScreen } from "./camera";
 import type { Scene } from "./chart";
 import { FOAM, forShow, GLOW, INK, LAND, lettering, look, PAPER, RED, SERIF } from "./ink";
-import { nameSizes } from "./names";
+import type { Box as Label } from "./names";
 
 type Ctx = CanvasRenderingContext2D;
 
@@ -321,6 +321,7 @@ export function drawEdgeMarks(
   { camera, game }: Scene,
   time: number,
   whole: boolean,
+  labels: readonly Label[],
 ): void {
   const { world } = game;
   const size = whole ? 0.62 : Math.min(1.3, Math.max(0.6, camera.zoom * 2));
@@ -363,14 +364,7 @@ export function drawEdgeMarks(
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
-  const sizes = whole ? nameSizes(ctx, world.regions, camera, game.region) : null;
-  // Out at this distance some names have to go without. The regions' come first, then the hazards'.
-  const taken: Box[] = whole
-    ? world.regions.map((r) => {
-        const size = sizes?.get(r.id) ?? 1;
-        return around(toScreen(camera, r), 104 * size, 34 * size);
-      })
-    : [];
+  const taken = labels.map((b) => around(b, b.wide, b.tall));
   for (const [text, at, below, colour] of names) {
     /** Where it would go, this large, if there is room for it. */
     const placed = (size: number): number | null => {

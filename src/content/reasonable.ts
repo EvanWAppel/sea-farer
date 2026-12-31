@@ -38,7 +38,7 @@ export const LOCAL_WORDS = {
   first: "First drive free at home",
   bunker: "Fuel hold",
   full: "Full",
-  fullest: "Fullest shelf · bar across the top when full",
+  fullest: "Fullest shelf · top bar when full",
   stores: "Warehouses and collectors",
   warehouse: (room: number) => `Buy warehouse · +${room} each · ${LOCAL.warehouse} coin`,
   build: `Build a collector at a known site to move up to ${LOCAL.perDay} units a day into stores. It stops when that shelf fills.`,

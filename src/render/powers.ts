@@ -9,7 +9,7 @@ import type { Boat, Fleet, Game } from "../sim/state";
 import type { Access } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { POWER_INK } from "./ink";
-import { drawSeals, drawStandards, type Marked } from "./signs";
+import { drawCount, drawSeals, drawStandards, flagCounts, type Marked } from "./signs";
 
 /** What the chart shows of the other powers: only what the player has seen, or a friend has shown them. */
 export interface Realms {
@@ -130,10 +130,21 @@ export function drawOwners(
   camera: Camera,
   whole: boolean,
 ): void {
-  const flags: Marked[] = [];
+  const flags: (Marked & { region: number })[] = [];
   for (const [id, by] of owners) {
     const island = landOf(game, id);
-    if (inView(camera, island, 40 / camera.zoom)) flags.push({ by, ...toScreen(camera, island) });
+    if (inView(camera, island, 40 / camera.zoom))
+      flags.push({ by, region: island.region, ...toScreen(camera, island) });
   }
-  drawStandards(ctx, flags, whole ? 0.72 : 1);
+  if (!whole) {
+    drawStandards(ctx, flags, 1);
+    return;
+  }
+  const counts = flagCounts(flags);
+  drawStandards(
+    ctx,
+    flags.filter((m) => counts.get(m) !== 0),
+    0.72,
+  );
+  for (const [at, count] of counts) if (count) drawCount(ctx, at, count);
 }

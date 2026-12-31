@@ -71,7 +71,9 @@ describe("captains on the chart", () => {
     const marks = (open: number, size: number) => scales(open, size) - (size === 1 ? near : whole);
     const before = drawing(game, 1);
     const digits = (log: string[]) => log.filter((l) => /^fillText\(\d,/.test(l)).length;
-    expect(digits(before)).toBe(12);
+    // Twelve crossings and one counted pennant for the two holdings.
+    expect(digits(before)).toBe(13);
+    expect(names(before, "2")).toBe(3);
     expect(names(before, "3")).toBe(2);
     for (let i = 0; i < 3; i++) commission(game, game.home);
     expect(marks(0, 1)).toBe(3);

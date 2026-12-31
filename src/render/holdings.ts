@@ -11,6 +11,7 @@ import { toScreen } from "./camera";
 import { inset } from "./cells";
 import type { Scene } from "./chart";
 import { forShow, INK, lettering, look, PAPER, POWER_INK, RED } from "./ink";
+import { drawCount, flagCounts } from "./signs";
 
 /** How wide the softer band inside a region's border is, in pixels. */
 const BAND = 9;
@@ -124,28 +125,31 @@ export function drawHoldings(ctx: CanvasRenderingContext2D, scene: Scene, whole:
   const { camera, game, point } = scene;
   const placed = game.holdings.map((holding) => {
     const island = landOf(game, holding.island);
-    return { holding, name: island.name, ...toScreen(camera, island) };
+    return { holding, region: island.region, name: island.name, ...toScreen(camera, island) };
   });
   // Something aboard may want to go there too, and its flag flies the other way.
   const wanted = new Set(game.trades.map((t) => t.to));
   const size = whole ? 0.72 : 1;
-  for (const { holding, x, y } of placed) {
+  const counts = whole ? flagCounts(placed) : null;
+  for (const at of placed) {
+    const { holding, x, y } = at;
     const mark = markOn(holding);
     ctx.save();
     ctx.translate(x, y);
     ctx.scale(size, size);
-    drawPennant(ctx);
+    if (counts?.get(at) !== 0) drawPennant(ctx);
     ctx.translate(wanted.has(holding.island) ? 26 : 13, -13);
     if (mark === "trouble") drawTrouble(ctx);
     if (mark === "raid") drawRaid(ctx);
     ctx.restore();
   }
+  if (counts) for (const [at, count] of counts) if (count) drawCount(ctx, at, count);
   // Words last, so that no flag is planted in one.
   const taken: Box[] = [];
   for (const { holding, name, x, y } of placed) {
     if (!holding.raid) continue;
     const lines = raidWords(game, holding, name, whole);
-    // On the whole chart the region's name is in its middle, so write away from that.
+    // Write away from the cluster on the whole chart.
     const side = whole && outward(game, holding) < 0 ? "right" : "left";
     const from =
       side === "right" ? x - 16 * size : x + (wanted.has(holding.island) ? 39 : 26) * size;

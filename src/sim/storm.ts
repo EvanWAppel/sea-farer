@@ -3,7 +3,7 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
-import { STORM, type Unsafe } from "../content/weather";
+import { STORM, SYSTEM, type Unsafe } from "../content/weather";
 import { hasWeathered } from "./crews";
 import { tooDeepAt } from "./deeps";
 import { gain } from "./experience";
@@ -12,7 +12,15 @@ import { dist } from "./geometry";
 import { isLeaking } from "./port";
 import { homeSpan, reasonable } from "./reasonableSea";
 import type { Ship } from "./sailing";
-import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
+import {
+  aheadOf,
+  feltAt,
+  nearbyWeather,
+  type Overhead,
+  reachAt,
+  type Weather,
+  weatherAt,
+} from "./sky";
 import type { Game, GameEvent } from "./state";
 import { effectsAboard, effectsOf } from "./trades";
 import { founder } from "./wrecks";
@@ -82,11 +90,11 @@ export function comesIn(
   stays: boolean = game.ship.anchored,
 ): number | null {
   const { ship, world, tick } = game;
-  const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
   const far = x * x + y * y;
   // Nothing closes that fast, and most of them are on the other side of the planet.
-  if (far > (reach + HASTE * within) ** 2) return null;
+  if (far > (storm.reach + (stays ? SYSTEM.pace : HASTE) * within) ** 2) return null;
+  const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
   const gap = far - reach * reach;
   if (gap <= 0 && !reasonable(world, ship)) return 0;
   const { to, pace } = aheadOf(game, storm);
@@ -179,7 +187,7 @@ export function passStorms(game: Game): GameEvent[] {
 function rideOut(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const events: GameEvent[] = [];
-  for (const storm of sky.systems) {
+  for (const storm of nearbyWeather(sky.systems, ship)) {
     if (storm.ridden === null) continue;
     if (isUnder(game, storm)) {
       if (!ship.anchored) storm.ridden++;

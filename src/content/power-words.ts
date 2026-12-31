@@ -431,8 +431,8 @@ export const LEGEND = {
   /** About the lines on the sea, for a ship that there is water too deep for. */
   reach: "As far as your ship can go",
   beyond: "Shallows it can't get to",
-  region: "A line round a region: whoever controls it",
+  region: "Border shows who holds a region",
   fleet: "A fleet, and where it is bound",
-  drawn: "Drawn in by hand: somewhere worth stopping at",
-  hearsay: "“In quotes”: what is said of one nobody has found yet",
+  drawn: "Hand-drawn · worth a stop",
+  hearsay: "“In quotes” · tales of an unfound place",
 } as const;
