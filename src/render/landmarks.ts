@@ -1,8 +1,6 @@
 import { MONUMENT } from "../content/contacts";
-import type { StoryId } from "../content/story-places";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
 import { TAU } from "../sim/geometry";
-import { markOn } from "../sim/landmarks";
 import { landOf } from "../sim/regions";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
@@ -204,19 +202,7 @@ const DRAWINGS: Record<Small, (ctx: Pen) => void> = {
   },
 };
 
-/** The same for places put on the planet by hand, for those that have one, */
-const STORY_DRAWINGS: Partial<Record<StoryId, (ctx: Pen) => void>> = {
-  // A bench, with a plate on the back of it.
-  bench: (ctx) => {
-    line(ctx, [-12, -6], [12, -6.4]);
-    line(ctx, [-12, -2.4], [12, -2.8]);
-    line(ctx, [-13, 2.4], [13, 2]);
-    for (const x of [-10, 10]) line(ctx, [x, -8], [x, 8]);
-    line(ctx, [-2.6, -5.4], [2.6, -5.4], [2.6, -3.4], [-2.6, -3.4], [-2.6, -5.4]);
-  },
-};
-
-/** and for the rest: a post with a board on it. */
+/** A post with a board for a place without a drawing of its own. */
 const board = (ctx: Pen): void => {
   line(ctx, [0, -9], [0.4, 9]);
   line(ctx, [-8, -8], [8, -8.6], [8.4, -1.4], [-7.6, -1], [-8, -8]);
@@ -225,8 +211,7 @@ const board = (ctx: Pen): void => {
 };
 
 const isSmall = (id: MarkId): boolean => !MARKS[id].continent;
-const drawingOf = (id: MarkId): ((ctx: Pen) => void) =>
-  DRAWINGS[id as Small] ?? STORY_DRAWINGS[id as StoryId] ?? board;
+const drawingOf = (id: MarkId): ((ctx: Pen) => void) => DRAWINGS[id as Small] ?? board;
 
 /** A drawing, once wide in the paper's colour and then in ink, so it reads over coast and contour. */
 function drawPlace(ctx: Pen, id: MarkId, x: number, y: number, size: number): void {
@@ -307,7 +292,7 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
     const { x, y } = toScreen(camera, land);
-    const { name, note } = markOn(game.world, id);
+    const { name, note } = MARKS[id];
     if (!isSmall(id)) {
       const wide = land.reach * camera.zoom;
       const size = Math.min(72, Math.max(11, wide * 0.17));
@@ -354,10 +339,7 @@ export function drawLandmarks(ctx: Pen, game: Game, camera: Camera, whole: boole
 export function hearsayOf(game: Game): Map<number, string> {
   const unseen = game.world.landmarks.filter((l) => !landOf(game, l.island).seen);
   return new Map(
-    unseen.map(({ id, island }) => [
-      landOf(game, island).region,
-      `“${markOn(game.world, id).note}”`,
-    ]),
+    unseen.map(({ id, island }) => [landOf(game, island).region, `“${MARKS[id].note}”`]),
   );
 }
 

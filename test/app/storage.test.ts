@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   ALL_PLACES,
@@ -21,7 +20,7 @@ import { embark, type Game, newGame } from "../../src/sim/game";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { control } from "../helpers/hub";
-import { FakeStorage } from "../helpers/storage";
+import { FakeStorage, stableSave } from "../helpers/storage";
 
 /** What the page used when it kept only one game. */
 const OLD = "sea-farer:save";
@@ -80,9 +79,66 @@ describe("several games on the planet everybody plays on", () => {
   });
 });
 
-describe("the game from when there was only one", () => {
+it("leaves a refused last game in place when listing, continuing and autosaving", () => {
+  const text = stableSave(game("stable"));
+  storage.setItem(OLD, text);
+  storage.setItem("sea-farer:last", "1");
+  const before = [...storage.kept];
+  expect(ALL_PLACES.map(lookAt)[0]).toEqual({
+    is: "bad",
+    why: expect.stringMatching(/before the disc was redrawn/),
+  });
+  expect(lastPlayed()).toBeNull();
+  expect(() => openPlace(1)).toThrow(SaveError);
+  expect(firstEmpty()).toBe(2);
+  expect([...storage.kept]).toEqual(before);
+  storage.setItem("sea-farer:save:3", writeSave(game("current"), 5));
+  expect(lastPlayed()).toBe(3);
+  expect(openPlace(3).seed).toBe("current");
+  const keeper = new Keeper(firstEmpty());
+  expect(keeper.keep(game("fresh"))).toBe("saved");
+  expect(keeper.keep(game("fresh", 1))).toBe("saved");
+  expect(lastPlayed()).toBe(2);
+  expect(() => copyPlace(2, 1)).toThrow(/taken/);
+  storage.setItem("sea-farer:save:4", text);
+  storage.setItem("sea-farer:save:5", text);
+  expect(firstEmpty()).toBeNull();
+  expect(storage.getItem(OLD)).toBe(text);
+});
+
+it("requires explicit replacement if stable filled the place before autosaving began", () => {
+  const place = firstEmpty();
+  const text = stableSave(game("stable"));
+  storage.setItem(OLD, text);
+  expect(new Keeper(place).keep(game("fresh"))).toBe("elsewhere");
+  expect([...storage.kept]).toEqual([[OLD, text]]);
+  expect(new Keeper(place, "replace").keep(game("fresh"))).toBe("saved");
+  expect(openPlace(1).seed).toBe("fresh");
+});
+
+it("won't overwrite a stable import between claiming an empty place and writing there", () => {
+  const text = stableSave(game("stable"));
+  const keeper = new Keeper(firstEmpty());
+  storage.onChange = () => {
+    storage.onChange = () => {};
+    storage.setItem(OLD, text);
+  };
+  expect(keeper.keep(game("fresh"))).toBe("elsewhere");
+  expect(keeper.keep(game("fresh", 1))).toBe("elsewhere");
+  expect(storage.getItem(OLD)).toBe(text);
+});
+
+it("stops autosaving if the text changes even when the owner key hasn't changed", () => {
+  const keeper = playIn(1, game("fresh"));
+  const text = stableSave(game("stable"));
+  storage.setItem(OLD, text);
+  expect(keeper.keep(game("fresh", 1))).toBe("elsewhere");
+  expect(storage.getItem(OLD)).toBe(text);
+});
+
+describe("the game under the original storage key", () => {
   it("is in the first place, without a byte of storage having been touched", () => {
-    const text = readFileSync("test/fixtures/save-v8.json", "utf8");
+    const text = writeSave(game("first"));
     storage.kept.set(OLD, text);
     storage.room = 0;
     expect(seedIn(1)).toBe(parseSave(text).seed);
@@ -332,6 +388,17 @@ describe("the test game", () => {
   const TEST = "sea-farer:test:save";
   const testGame = (seed: string, days = 0): Game => ({ ...game(seed, days), testing: true });
   const keys = () => [...storage.kept.keys()].sort();
+
+  it("leaves a refused test game alone until its replacement is confirmed", () => {
+    const text = stableSave(testGame("stable"));
+    storage.setItem(TEST, text);
+    expect(lookAt(TEST_PLACE)).toMatchObject({ is: "bad", why: expect.stringMatching(/redrawn/) });
+    expect(() => openPlace(TEST_PLACE)).toThrow(SaveError);
+    expect(new Keeper(TEST_PLACE).keep(testGame("trial"))).toBe("elsewhere");
+    expect([...storage.kept]).toEqual([[TEST, text]]);
+    expect(new Keeper(TEST_PLACE, "replace").keep(testGame("trial"))).toBe("saved");
+    expect(openPlace(TEST_PLACE).seed).toBe("trial");
+  });
 
   it("is kept under a name of its own, apart from every place", () => {
     const keeper = new Keeper(TEST_PLACE);

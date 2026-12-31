@@ -1,9 +1,9 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { SITES, UNEASE } from "../../src/content/tuning";
+import { newGame } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { seedRng } from "../../src/sim/rng";
-import { parseSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { enrich, isRich, type Site } from "../../src/sim/sites";
 import { generateWorld } from "../../src/sim/world";
 import { outThere } from "../helpers/edge";
@@ -73,7 +73,10 @@ describe("rich sites", () => {
   });
 
   it("aren't put on a planet that somebody has already been round", () => {
-    const old = parseSave(readFileSync("test/fixtures/save-v7.json", "utf8"));
+    const game = newGame("riches-a");
+    expect(game.world.sites.some(isRich)).toBe(true);
+    for (const site of game.world.sites.filter(isRich)) site.max = site.stock = 30;
+    const old = parseSave(writeSave(game));
     expect(old.world.hazards.length).toBeGreaterThan(5);
     expect(old.world.relics.length).toBeGreaterThan(5);
     expect(old.world.sites.filter(isRich)).toEqual([]);

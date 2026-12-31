@@ -760,7 +760,7 @@ stores and captain orders. Keep other regions and later story work out of this p
 
 From [the backlog](docs/backlog/new-disc.md), which has the decisions and the stages. Branch `new-disc`.
 
-- [ ] **T-N01 Start saves afresh.** Refuse a save from before version 23 with a plain message, and leave it
+- [x] **T-N01 Start saves afresh.** Refuse a save from before version 23 with a plain message, and leave it
   where it is, since the stable copy still opens it. Delete the migrations, their fixtures and tests, and
   whatever only they used.
 - [ ] **T-N02 Give every sea a difficulty** and read that in place of `ring`, on the old disc, with nothing

@@ -9,7 +9,23 @@ import { addBoat } from "../helpers/fight";
 import { anchorAt, homeSite } from "../helpers/game";
 import { commission } from "../helpers/routes";
 import { shipping } from "../helpers/shipping";
-import { FakeStorage } from "../helpers/storage";
+import { FakeStorage, stableSave } from "../helpers/storage";
+
+it("imports around a refused game and leaves refused originals untouched", () => {
+  const { game } = shipping();
+  const shared = new FakeStorage();
+  const dev = new FakeStorage();
+  const key = "sea-farer:save";
+  const text = stableSave(game);
+  shared.setItem(key, text);
+  dev.setItem(key, writeSave(game, 2));
+  dev.setItem(`${key}:3`, `${text}\n`);
+  expect(mergeGames(shared, previousGames(dev))).toEqual([3]);
+  expect(shared.getItem(key)).toBe(text);
+  expect(shared.getItem(`${key}:2`)).toBe(dev.getItem(key));
+  expect(shared.getItem(`${key}:3`)).toBeNull();
+  expect(dev.getItem(`${key}:3`)).toBe(`${text}\n`);
+});
 
 it("keeps a stable game, fills a free place, never doubles a copy and preserves the original", () => {
   const { game } = shipping();

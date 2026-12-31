@@ -71,12 +71,8 @@ function Column({ title, game, ship }: { title: string; game: Game; ship: Ship }
         <dd>{FIGURES.speed.says(speed)}</dd>
         <dt>{FIGURES.room.name}</dt>
         <dd>{FIGURES.room.says(room)}</dd>
-        {game.world.depths && (
-          <>
-            <dt>{WATER.name}</dt>
-            <dd>{WATER.says[draftOf(ship)]}</dd>
-          </>
-        )}
+        <dt>{WATER.name}</dt>
+        <dd>{WATER.says[draftOf(ship)]}</dd>
         <dt>{SPOILS_WORDS.needs}</dt>
         <dd>{SPOILS_WORDS.needsRange(least, most)}</dd>
         <dt>{SPOILS_WORDS.crew}</dt>

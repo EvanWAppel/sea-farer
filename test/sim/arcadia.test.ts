@@ -20,13 +20,9 @@ it("begins on Arcadia regardless of luck, with a player distinct from the ship",
   }
 });
 
-it("updates home but keeps the ship label of a game begun before Clara", () => {
-  const game = embark("old");
-  islandById(game.world, game.home).name = "Mild Biscuit";
-  const file = JSON.parse(writeSave(game));
-  file.version = 19;
-  delete file.game.player;
-  const opened = parseSave(JSON.stringify(file));
+it("keeps the ship label when no player is named", () => {
+  const game = embark("ship");
+  const opened = parseSave(writeSave(game));
   expect(opened.player).toBeNull();
   expect(islandById(opened.world, opened.home).name).toBe("Arcadia");
   expect(PLACE.game(aboutOf(opened))).toContain(game.called);

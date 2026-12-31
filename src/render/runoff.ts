@@ -1,10 +1,9 @@
-import { ANDESITE, LIGNITE } from "../content/contacts";
+import { LIGNITE } from "../content/contacts";
 import { RUNOFF } from "../content/drawing";
 import { coastRadius, type Island } from "../sim/world";
 import { scatter } from "./scatter";
 
-export const runoffAt = (land: Island) =>
-  land.seen && (land.name === LIGNITE || land.name === ANDESITE);
+export const runoffAt = (land: Island) => land.seen && land.name === LIGNITE;
 
 /** Washes on the cached water layer, under the coastline, soundings and ships. */
 export function drawRunoff(ctx: CanvasRenderingContext2D, island: Island) {

@@ -69,14 +69,10 @@ it("refuses unaffordable claims without debiting either store", () => {
   ]);
   expect(writeSave(game) === before).toBe(true);
 });
-it("migrates v18 with existing claims counted and no surprise ships", () => {
+it("keeps existing claims counted with no surprise ships", () => {
   const { game, a } = shipping();
-  const old = JSON.parse(writeSave(game));
-  old.version = 18;
-  delete old.game.claimedSkiffs;
-  delete old.game.flotilla;
-  delete old.game.ship.logbook;
-  const copy = parseSave(JSON.stringify(old));
+  game.claimedSkiffs = game.holdings.map((h) => h.island);
+  const copy = parseSave(writeSave(game));
   expect(copy.flotilla?.name).toBeTruthy();
   expect(copy.ship.logbook?.crew).toHaveLength(game.ship.hands);
   expect(copy.claimedSkiffs).toContain(a.island);

@@ -36,7 +36,7 @@ it("keeps the landmark's saved identity and its optional reward at Monument Isla
   expect(story?.choices[0].gives.coin).toBe(2);
 });
 
-it("refreshes default names on this planet without resetting visits, holdings or story history", () => {
+it("keeps names, visits, holdings and story history", () => {
   const game = embark("prior");
   const mark = game.world.landmarks.find((l) => l.id === "bench");
   if (!mark) throw Error("Missing landmark");
@@ -46,21 +46,7 @@ it("refreshes default names on this planet without resetting visits, holdings or
   game.player = "Nell";
   takeIsland(game, land.id, "agreement");
   game.visitedMarkets = game.world.ports.map((p) => p.island);
-  land.name = "The Public Bench";
-  land.nick = "The Ass Rest";
   mark.told = true;
-  const old = ["Andesite Mountain", "New Biscuit", "Upper Regret", "Great Comfort", "Damp Shin"];
-  for (const [i, name] of [
-    "Lignite Mountain",
-    "Lesser Arcadia",
-    "Sabot",
-    "Island of the Old Man",
-    "Birch Landing",
-  ].entries()) {
-    const island = game.world.islands.find((a) => a.name === name);
-    if (!island) throw Error(name);
-    island.name = old[i] as string;
-  }
   const loaded = parseSave(writeSave(game));
   expect(loaded.world.islands.map((i) => i.name)).toEqual(names);
   expect(islandById(loaded.world, land.id).nick).toBe(nick);
@@ -72,13 +58,13 @@ it("refreshes default names on this planet without resetting visits, holdings or
   expect(cardOf(loaded, "bench").title).toBe("Monument Island");
 });
 
-it("only corrects default chart names on the chosen planet", () => {
+it("leaves chart names as written on every planet", () => {
   const game = embark("old mine");
   const mine = game.world.islands.find((i) => i.name === "Lignite Mountain");
   if (!mine) throw Error("missing mine");
   const openedName = () => islandById(parseSave(writeSave(game)).world, mine.id).name;
   mine.name = "Nearer Umbrage";
-  expect(openedName()).toBe("Lignite Mountain");
+  expect(openedName()).toBe("Nearer Umbrage");
   mine.name = "Coal Town";
   expect(openedName()).toBe("Coal Town");
   game.seed = "Elsewhere";

@@ -345,19 +345,6 @@ export const NICKNAMES = {
   tries: 1000,
 };
 
-/**
- * How sites were scattered before version 10: one on this share of islands, the basics on the four
- * nearest home. Not for tuning: a version 1 save still gets its sites this way. Regions were wider
- * then, and `spread` is how far their islands lay from the middle, for whatever an old planet is given.
- */
-export const OLD_SITES = {
-  spread: 3400,
-  share: 0.8,
-  starters: ["timber", "fibre", "ore", "garden"],
-  atSea: [2, 4],
-  offshore: 260,
-} as const;
-
 export const WORK = {
   /** Seconds for one hand to gather one of anything. */
   seconds: 9,

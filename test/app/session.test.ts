@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { crewName, officialName } from "../../src/app/places";
 import { Session } from "../../src/app/session";
@@ -327,11 +326,11 @@ describe("Session", () => {
     expect(collision(45)).toEqual({ said: expect.stringContaining(NOTICE.holed), speed: 1 });
   });
 
-  it("introduces the game to anyone who hasn't gathered anything, even with an old save", () => {
-    const old = readFileSync(new URL("../fixtures/save-v1.json", import.meta.url), "utf8");
+  it("introduces the game to anyone who hasn't gathered anything, even after saving", () => {
+    const saved = writeSave(newGame("ungathered"));
     const first = (game: Game) => new Session(game).notices[0]?.text;
     expect(first(newGame("new"))).toBe(NOTICE.start);
-    expect(first(parseSave(old))).toBe(NOTICE.start);
+    expect(first(parseSave(saved))).toBe(NOTICE.start);
     const begun = newGame("begun");
     begun.stores.timber = 1;
     expect(first(begun)).toBeUndefined();

@@ -1,11 +1,9 @@
-import { PUBLIC_BENCH } from "../content/story-places";
 import {
   CONTINENT,
   type Landmark as Drawn,
   LANDMARK_IDS,
   LANDMARKS,
   type LandmarkId,
-  MARKS,
   type MarkId,
   PLACED,
 } from "../content/tales";
@@ -41,16 +39,6 @@ type Round = Vec & { reach: number };
 
 const RINGS = ["inner", "middle", "rim"] as const;
 const drawn = (id: LandmarkId): Drawn => LANDMARKS[id];
-
-/** Old charts keep the bench. Both stories offer the same two outcomes in the same order. */
-export function markOn(world: World, id: MarkId) {
-  if (id === "bench") {
-    const landmark = world.landmarks.find((l) => l.id === id);
-    if (landmark && islandById(world, landmark.island).name === PUBLIC_BENCH.name)
-      return PUBLIC_BENCH;
-  }
-  return MARKS[id];
-}
 
 // ---- Being at one
 
@@ -101,7 +89,7 @@ export function placeLandmarks(
     if (island === null) return null;
     raised.push({ id, island, told: false });
   }
-  const settled = settle(rng, land, used, (free) => free);
+  const settled = settle(rng, land, used);
   for (const { id, island } of settled) {
     const { coast } = drawn(id);
     // No farther out than it was anywhere, so every channel is as wide as before.
@@ -110,36 +98,16 @@ export function placeLandmarks(
   return [...raised, ...settled];
 }
 
-/**
- * The same for a planet that somebody has lived on, from an old save. Only names change, and only of
- * islands nobody holds. It gets no continents, as there is no making room for them.
- */
-export function nameLandmarks(rng: Rng, land: Land, held: ReadonlySet<number>): Landmark[] {
-  return settle(rng, land, new Set(), (free) => {
-    const open = free.filter((i) => !held.has(i.id));
-    // The player already has a name for the ones they know.
-    const unseen = open.filter((i) => !i.seen);
-    return unseen.length > 0 ? unseen : open;
-  });
-}
-
 /** Give each landmark an island in its ring, in a region without one if there is one. */
-function settle(
-  rng: Rng,
-  land: Land,
-  used: Set<number>,
-  among: (free: Island[]) => Island[],
-): Dealt[] {
+function settle(rng: Rng, land: Land, used: Set<number>): Dealt[] {
   const taken = new Set([land.home, ...land.ports.map((p) => p.island)]);
   const landmarks: Dealt[] = [];
   for (const id of deal(rng)) {
-    const free = land.islands.filter(
+    const fit = land.islands.filter(
       (i) => land.regions[i.region]?.ring === drawn(id).ring && !taken.has(i.id),
     );
-    const fit = among(free);
     const apart = fit.filter((i) => !used.has(i.region));
     const [island] = shuffled(rng, apart.length > 0 ? apart : fit);
-    // On a small planet from an old save there can be nowhere left.
     if (!island) continue;
     taken.add(island.id);
     used.add(island.region);

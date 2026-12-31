@@ -10,8 +10,6 @@ import {
 } from "../../src/content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../../src/content/tuning";
 import { dist, TAU, wrap } from "../../src/sim/geometry";
-import { nameLandmarks } from "../../src/sim/landmarks";
-import { seedRng } from "../../src/sim/rng";
 import { coastRadius, generateWorld, islandById, regionAt, type World } from "../../src/sim/world";
 
 /** Every one here comes from the generator, and none was put there by hand. */
@@ -105,59 +103,5 @@ describe("landmarks on a new planet", () => {
       const at = (land.coast.indexOf(Math.max(...land.coast)) / ISLANDS.coastPoints) * TAU;
       expect(Math.abs(wrap(at - inward - longest)), id).toBeLessThan(0.3);
     }
-  });
-});
-
-describe("landmarks on a planet from an old save", () => {
-  /** A planet that is somebody's, with these islands held and these seen. */
-  function lived(held: (id: number) => boolean, seen: (id: number) => boolean) {
-    const world = generateWorld("lived in");
-    for (const i of world.islands) i.seen = seen(i.id);
-    const before = structuredClone(world);
-    const mine = new Set(world.islands.filter((i) => held(i.id)).map((i) => i.id));
-    const landmarks = nameLandmarks(seedRng("old"), world, mine);
-    return { world, before, landmarks, mine };
-  }
-
-  it("change nothing but names, and make no continents", () => {
-    const { world, before, landmarks } = lived(
-      () => false,
-      () => false,
-    );
-    expect(landmarks).toHaveLength(PLACED.landmarks);
-    expect(landmarks.some((l) => isContinent(l.id))).toBe(false);
-    for (const { id, island } of landmarks) {
-      const land = islandById(world, island);
-      expect(land.name).toBe(drawn(id).name);
-      expect(world.regions[land.region]?.ring).toBe(drawn(id).ring);
-      expect(world.ports.some((p) => p.island === island) || island === world.home).toBe(false);
-      land.name = islandById(before, island).name;
-    }
-    expect(world).toEqual(before);
-  });
-
-  it("keep off what somebody holds, and what the player knows by another name", () => {
-    const { world, landmarks, mine } = lived(
-      (id) => id % 2 === 0,
-      (id) => id % 3 === 0,
-    );
-    expect(landmarks).toHaveLength(PLACED.landmarks);
-    for (const { island } of landmarks) {
-      expect(mine.has(island)).toBe(false);
-      expect(islandById(world, island).seen).toBe(false);
-    }
-  });
-
-  it("go on islands that have been seen if there are no others, and are fewer if there is no land", () => {
-    const known = lived(
-      () => false,
-      () => true,
-    );
-    expect(known.landmarks).toHaveLength(PLACED.landmarks);
-    const full = lived(
-      () => true,
-      () => false,
-    );
-    expect(full.landmarks).toEqual([]);
   });
 });

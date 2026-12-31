@@ -112,7 +112,7 @@ test("old games from the same slot on each port appear together once", async ({ 
   await page.screenshot({ path: "shots/shared-library.png", animations: "disabled" });
 });
 
-test("a version 19 trade route survives a visit to the original fleet build", async ({ page }) => {
+test("a trade route survives a visit to the original fleet build", async ({ page }) => {
   const { game } = shipping();
   const port = game.world.ports.find((p) => localIsland(game, p.island));
   if (!port) throw Error("Missing local port");

@@ -12,10 +12,6 @@ export const PLANET = {
   mark: "planet#1:",
 } as const;
 
-/** Whether a seed is marked as being on a planet that is kept, but not on one there is. */
-export const isLost = (seed: string): boolean =>
-  seed.startsWith("planet#") && !seed.startsWith(PLANET.mark);
-
-/** What the planet a game is on is called. One from before there was only this one is called by its seed. */
+/** Generated planets are called by their seed. */
 export const planetNamed = (seed: string): string =>
   seed.startsWith(PLANET.mark) ? PLANET.name : seed;

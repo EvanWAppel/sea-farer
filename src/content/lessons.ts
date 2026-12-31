@@ -471,13 +471,6 @@ export const LESSONS = {
 export type LessonId = keyof typeof LESSONS;
 export const LESSON_IDS = Object.keys(LESSONS) as LessonId[];
 
-/** Whoever had a game before there were lessons has learnt what is under these. */
-const EARLY: readonly HeadingId[] = ["sailing", "living"];
-export const EARLY_LESSONS = LESSON_IDS.filter(
-  // The sea was all one depth then.
-  (id) => EARLY.includes(LESSONS[id].under) && id !== "depths",
-);
-
 export const TEACHING = {
   /** Real seconds after the game appears before the first is given, and from one being put away to the next. */
   first: 1.5,

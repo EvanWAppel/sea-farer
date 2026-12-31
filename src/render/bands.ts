@@ -207,14 +207,12 @@ export function drawBands(ctx: Ctx, bands: Bands, camera: Camera, { reached }: H
     ctx.fillStyle = colourOf(ctx, colour);
     ctx.fill(path);
   };
-  // A sea with no edges is one shelf all over, and there is nothing beside it.
-  const hasDepths = edges.length > 0;
-  if (hasDepths && middle + reach > Math.min(...ocean.drawn.coast))
+  if (middle + reach > Math.min(...ocean.drawn.coast))
     fill("ocean", (path) => {
       path.arc(0, 0, DISC.radius, 0, TAU);
       for (const line of [ocean, ...by("ocean")]) shapeOf(path, line, camera.zoom, cut);
     });
-  if (hasDepths && middle - reach < ocean.drawn.reach)
+  if (middle - reach < ocean.drawn.reach)
     fill("deep", (path) => {
       shapeOf(path, ocean, camera.zoom);
       for (const line of by("deep")) shapeOf(path, line, camera.zoom, cut);

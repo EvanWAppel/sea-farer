@@ -1,4 +1,3 @@
-import { readFileSync } from "node:fs";
 import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../../src/content/depth-art";
 import { HULLS, type HullId } from "../../src/content/hulls";
@@ -20,7 +19,7 @@ import { INK, SEA, SEA_INK, setLook, USUAL_LOOK, WATER } from "../../src/render/
 import { depthAt, isWithin, type Outline, reachedFrom, watersOf } from "../../src/sim/depths";
 import { newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
-import { parseSave } from "../../src/sim/save";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { coastRadius, generateWorld, islandById, type World } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { pastEdge } from "../helpers/deeps";
@@ -31,18 +30,31 @@ vi.stubGlobal("Path2D", FakePath);
 afterAll(() => vi.unstubAllGlobals());
 afterEach(() => setLook(USUAL_LOOK));
 
-const saved = (name: string) =>
-  parseSave(readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8")).world;
-// The land of the last two is from before islands stood in clusters, and would have shelves that run together.
+// Widen two shelves on a current planet so their edges run together.
+function overlapping(seed: string) {
+  const game = newGame(seed);
+  const { world } = game;
+  const [first, second] = world.regions.slice(1, 3);
+  if (!first || !second) throw Error("Missing regions");
+  const x = (first.x + second.x) / 2;
+  const y = (first.y + second.y) / 2;
+  for (const region of [first, second]) {
+    const island = world.islands.find((i) => i.region === region.id && i.id !== game.home);
+    if (!island) throw Error("Missing island");
+    island.x = x;
+    island.y = y;
+  }
+  return parseSave(writeSave(game)).world;
+}
 const WORLDS: [string, World][] = [
   ["bands", generateWorld("bands")],
   ["more", generateWorld("more")],
-  ["save-v1", { ...saved("save-v1"), depths: true }],
-  ["save-v9", { ...saved("save-v9"), depths: true }],
+  ["overlap", overlapping("bands")],
+  ["overlap again", overlapping("more")],
 ];
 
 describe("where the depths meet", () => {
-  it.each(WORLDS)("is a line wherever it gets deeper, and nowhere else: %s", (name, world) => {
+  it.each(WORLDS)("is a line wherever it gets deeper, and nowhere else: %s", (_, world) => {
     const bands = bandsOf(world);
     const near = (at: Vec, from: Depth, to: Depth) =>
       bands.edges.some(
@@ -68,8 +80,7 @@ describe("where the depths meet", () => {
         last = depth;
       }
     }
-    // The oldest is nearly all of it one shelf.
-    expect(crossed).toBeGreaterThan(name === "save-v1" ? 3 : 200);
+    expect(crossed).toBeGreaterThan(200);
     expect(missing).toEqual([]);
     // And the other way about: each side of a line is what it says.
     let [wrong, all] = [0, 0];
@@ -110,8 +121,8 @@ describe("where the depths meet", () => {
         most = Math.max(most, nearest);
       }
     }
-    // An old planet's shelves are far bigger, so there is more between one point of the rule and the next.
-    expect(most).toBeLessThan(name.startsWith("save") ? 50 : 40);
+    // Wider shelves leave more space between samples.
+    expect(most).toBeLessThan(name.startsWith("overlap") ? 50 : 40);
   });
 
   it("is not drawn over the edge of the disc", () => {
@@ -376,38 +387,7 @@ describe("the colour of the sea", () => {
         look({ x, y, zoom, width: 1280, height: 800 }, { draft, name, reached: null });
     expect(asked).toBeGreaterThan(1000);
     // Going over the same place again is what takes the time. Where shelves run together it can't be helped.
-    if (!planet.startsWith("save")) expect(painted / asked).toBeLessThan(1.25);
-  });
-
-  describe("a sea with no depths, in a game from before there were any", () => {
-    const world = saved("save-v9");
-    const bands = bandsOf(world);
-    const start = islandById(world, world.home);
-    const reached = reachedFrom(world, start, "shallow");
-
-    it("has no edges, and is all the one colour, painted once", () => {
-      expect(world.depths).toBe(false);
-      expect(bands.edges).toEqual([]);
-      for (const [zoom, hull] of [
-        [null, { draft: "shallow", name: "Skiff", reached }],
-        [0.17, { draft: "shallow", name: "Skiff", reached: null }],
-        [0.62, { draft: "deep", name: "Sloop", reached: null }],
-      ] as const) {
-        const screen = { width: 1280, height: 800 };
-        const camera = zoom ? { ...start, ...screen, zoom } : viewFor(start, 1, 1, 1280, 800);
-        const fills = fillsOf(bands, camera, hull);
-        expect(fills.map((f) => FIRST[f.colour])).toEqual(["shallow"]);
-        for (let turn = 0; turn < 24; turn++)
-          expect(fills.every((f) => covers(f, polar((turn / 24) * TAU, DISC.radius - 5)))).toBe(
-            true,
-          );
-      }
-    });
-
-    it("has nowhere that the numbers have to keep clear of", () => {
-      for (let i = 0; i < 400; i++)
-        expect(isByEdge(bands, polar(i * 2.4, DISC.radius * Math.sqrt(i / 400)), 300)).toBe(false);
-    });
+    if (!planet.startsWith("overlap")) expect(painted / asked).toBeLessThan(1.25);
   });
 });
 

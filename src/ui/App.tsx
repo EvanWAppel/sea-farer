@@ -17,8 +17,8 @@ export function App() {
     return (
       <Title
         left={left}
-        onPlay={(game, place) => {
-          const keeper = new Keeper(place);
+        onPlay={(game, place, intent) => {
+          const keeper = new Keeper(place, intent);
           if (fleetOnly && (keeper.fromDev || hasHarvest(game))) {
             if (!window.confirm(BUILDS.confirm)) return;
             parkHarvest(game);

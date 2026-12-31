@@ -117,9 +117,7 @@ it("rechecks the goal on arrival, preserves surplus and resumes a previous loop"
 });
 it("rejects forged stops and loses an order when any port changes hands", () => {
   const { game, b, loop, dispatch } = loaded();
-  const v16 = JSON.parse(writeSave(game));
-  v16.version = 16;
-  expect(parseSave(JSON.stringify(v16)).laidUp).toHaveLength(1);
+  expect(parseSave(writeSave(game)).laidUp).toHaveLength(1);
   dispatch(loop);
   for (const bad of [
     { amount: -1 },

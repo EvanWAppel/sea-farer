@@ -8,7 +8,7 @@ import { channelTo, type Island, type Region, regionAt, type World } from "./wor
 
 type Land = Pick<
   World,
-  "regions" | "islands" | "home" | "sites" | "ports" | "hazards" | "landmarks" | "depths"
+  "regions" | "islands" | "home" | "sites" | "ports" | "hazards" | "landmarks"
 >;
 
 /**

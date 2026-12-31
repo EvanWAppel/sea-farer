@@ -1,5 +1,5 @@
 import { CLAIM, GUARD, REGION } from "../content/holdings";
-import { EARLY_LESSONS, LESSON_IDS, type LessonId } from "../content/lessons";
+import { LESSON_IDS, type LessonId } from "../content/lessons";
 import { START } from "../content/tuning";
 import { officesOf } from "./offices";
 import { controlled, outerRing, regionOf } from "./regions";
@@ -49,24 +49,4 @@ const MASTERED: Partial<Record<LessonId, Shows>> = {
   machine: ({ hub }) => hub.settled !== null,
 };
 
-/**
- * What whoever played before there were lessons has come across, and so was told in some other way.
- * A new player who has just come across it is about to be told.
- */
-const BEEN_THERE: Partial<Record<LessonId, Shows>> = {
-  hazards: ({ world }) => world.hazards.some((h) => h.met),
-  machinery: ({ world }) => world.relics.some((r) => r.known),
-  creatures: ({ beasts }) => beasts.some((b) => b.known),
-  landmarks: ({ world }) => world.landmarks.some((l) => l.told),
-  unrest: ({ holdings }) => holdings.some((h) => h.stage !== "calm"),
-  raids: ({ holdings }) => holdings.some((h) => h.raid),
-  hub: ({ hub }) => hub.tries > 0,
-};
-
 export const mastered = (game: Game): LessonId[] => LESSON_IDS.filter((id) => MASTERED[id]?.(game));
-
-/** Everything a game from before there were lessons should count as taught. */
-export const learntBefore = (game: Game): LessonId[] =>
-  LESSON_IDS.filter(
-    (id) => EARLY_LESSONS.includes(id) || MASTERED[id]?.(game) || BEEN_THERE[id]?.(game),
-  );

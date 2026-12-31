@@ -24,7 +24,7 @@ export const slowTests = [
   "test/sim/sites.test.ts",
   "test/sim/drives.test.ts",
   "test/sim/sieges.test.ts",
-  // Round trips for every choice, old saves and replay.
+  // Round trips for every choice, damaged saves and replay.
   "test/sim/tales.test.ts",
   "test/sim/save.test.ts",
   "test/sim/game.test.ts",
