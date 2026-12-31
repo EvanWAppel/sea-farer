@@ -32,6 +32,9 @@ do not hide or wrap errors.
 - Read that section of `AGENTS.md`: who plans, builds and reviews, which tests to run, and the
   **Faster next time** note every pull request ends with.
 
+Codex: allowed (Evan, 2026-12-31). It builds from the backlog, only what is marked **Ready**. Claude writes
+the brief, checks the work and reviews it.
+
 ## Boundaries
 - `src/sim` is pure: no DOM, no `Date`, no `performance`, no `Math.random`, no imports from `src/ui`,
   `src/render` or `src/app`. `step(game, commands)` advances the game in place and returns events. A test
