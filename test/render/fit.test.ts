@@ -1,8 +1,10 @@
 import { afterEach, expect, it, vi } from "vitest";
+import { chartClick } from "../../src/app/course";
 import { HAZARDS } from "../../src/content/rim";
 import { DISC } from "../../src/content/tuning";
 import { LABEL, VIEW } from "../../src/content/view";
 import { toScreen, viewFor } from "../../src/render/camera";
+import { drawCourses } from "../../src/render/captains";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { type Box, islandLabel, islandNames, nameBoxes, twoLines } from "../../src/render/names";
@@ -284,6 +286,8 @@ it("keeps names fixed even if the ship sails across their lettering", () => {
   expect(words(after)).toHaveLength(home.lines.length);
   expect(words(after)).toEqual(words(before));
   expect(after).not.toContain(`translate(${where.x},${where.y})`);
+  const pin = toScreen(camera, where);
+  expect(after).toContain(`arc(${pin.x},${pin.y},${LABEL.pin},0,${2 * Math.PI})`);
 });
 
 it("counts one player's overlapping pennants without moving the warning off its island", () => {
@@ -307,6 +311,8 @@ it("counts one player's overlapping pennants without moving the warning off its 
   });
   const at = toScreen(camera, islandById(g.world, last.island));
   expect(log.filter((l) => l.startsWith(`fillText(${local.length},`))).toHaveLength(1);
+  // One pennant for the sea and one for the counted holdings.
+  expect(log.filter((l) => l === "fillRect(-1,-21,2,21)")).toHaveLength(2);
   expect(log).toContain(`translate(${at.x},${at.y})`);
   expect(log.some((l) => l.startsWith(`fillText(${islandById(g.world, last.island).name}`))).toBe(
     true,
@@ -359,3 +365,113 @@ it.each([false, true])(
     expect(collisions).toEqual([]);
   },
 );
+
+it("picks the flagship at the drawing and pin, rings the drawing and plots from the pin", () => {
+  vi.stubGlobal("Path2D", FakePath);
+  const g = structuredClone(game);
+  const camera = viewFor(ship, 0.09, 0, 1280, 800);
+  const home = islandById(g.world, g.home);
+  const label = islandNames(pen, [home], new Set([home.id]))[0];
+  if (!label) throw Error("missing home");
+  for (const i of g.world.islands) i.seen = i === home;
+  const box = islandLabel(label, camera);
+  Object.assign(g.ship, {
+    x: camera.x + (box.x - 640) / camera.zoom,
+    y: camera.y + (box.y - 400) / camera.zoom,
+  });
+  g.course = { x: home.x, y: home.y, speed: 1 };
+  const { ctx, log } = fakeCanvas();
+  const frame = drawChart(ctx, prepareChart(g.world), {
+    game: g,
+    ship: g.ship,
+    camera,
+    dpr: 1,
+    boats: [],
+    wake: [],
+  });
+  const pin = toScreen(frame.camera, g.ship);
+  const drawn = toScreen(frame.camera, frame.shown);
+  expect(Math.hypot(pin.x - drawn.x, pin.y - drawn.y)).toBeGreaterThan(VIEW.pick.boat);
+  expect(log).toContain(`translate(${frame.shown.x},${frame.shown.y})`);
+  for (const at of [drawn, pin])
+    expect(chartClick(g, frame.camera, g.ship, [], at, undefined, 1, true, frame.shown)).toEqual({
+      type: "select",
+      id: null,
+    });
+  log.length = 0;
+  drawCourses(ctx, g, frame.camera, g.ship, [], null, frame.shown);
+  expect(log).toContain(`arc(${drawn.x},${drawn.y},20,0,${2 * Math.PI})`);
+  expect(log).toContain(`moveTo(${pin.x},${pin.y})`);
+});
+
+it("keeps existing names in place when a new island leaves them clear", () => {
+  const camera = viewFor(ship, 0.09, 0, 1280, 800);
+  const ports = new Set(world.ports.map((p) => p.island));
+  const moved: string[] = [];
+  for (const region of world.regions) {
+    const seen = world.islands.filter((i) => i.region === region.id);
+    for (const found of seen) {
+      const before = islandNames(
+        pen,
+        seen.filter((i) => i !== found),
+        ports,
+      );
+      const after = islandNames(pen, seen, ports, before);
+      const markAt = (zoom: number) => {
+        const span = 2 * Math.max(LABEL.mark, found.reach * zoom);
+        return { x: found.x * zoom, y: found.y * zoom, wide: span, tall: span };
+      };
+      for (const old of before) {
+        const box = islandLabel(old, camera);
+        const next = after.find((n) => n.island === old.island);
+        if (!next) throw Error("lost island");
+        const now = islandLabel(next, camera);
+        // A single layout also has to clear the new coast farther out.
+        const blocked = old.boxes.some((b, i) => meets(b, markAt(LABEL.islandZooms[i] as number)));
+        if (!blocked && Math.hypot(box.x - now.x, box.y - now.y) > 1) moved.push(old.island.name);
+        if (meets(now, { ...markAt(camera.zoom), ...toScreen(camera, found) }))
+          throw Error(old.island.name);
+      }
+    }
+  }
+  expect(moved).toEqual([]);
+});
+
+it("places home first when two sea names compete for the same opening", () => {
+  const w = structuredClone(world);
+  const home = w.regions[game.region];
+  if (!home) throw Error("no home");
+  const camera = viewFor(ship, 0.62, 1, 1280, 800);
+  // Give an earlier entry the very same mark and lettering.
+  const rival = { ...home, id: 1, difficulty: 1 };
+  w.regions[rival.id] = rival;
+  const first = nameBoxes(pen, w, camera)[home.id];
+  home.difficulty = 1;
+  rival.difficulty = 0;
+  const swapped = nameBoxes(pen, w, camera)[rival.id];
+  expect(first).toEqual({ ...swapped, id: home.id });
+});
+
+it("draws a line from an island to its distant name", () => {
+  vi.stubGlobal("Path2D", FakePath);
+  const g = structuredClone(game);
+  const far = g.world.islands.find((i) => i.name === "The Grateful Well");
+  if (!far) throw Error("missing island");
+  const camera = viewFor(far, 0.06, 0, 1280, 800);
+  const { ctx, log } = fakeCanvas();
+  const chart = prepareChart(g.world);
+  const frame = drawChart(ctx, chart, {
+    game: g,
+    ship: g.ship,
+    camera,
+    dpr: 1,
+    boats: [],
+    wake: [],
+  });
+  const at = toScreen(frame.camera, far);
+  const index = log.findIndex((l) => l.startsWith(`strokeText(${far.name},`));
+  expect(index).toBeGreaterThan(0);
+  expect(log.slice(0, index).findLast((l) => l.startsWith("moveTo("))).toBe(
+    `moveTo(${at.x},${at.y})`,
+  );
+});

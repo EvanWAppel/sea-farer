@@ -1,6 +1,9 @@
 import { expect, it } from "vitest";
 import { forSaving, parkHarvest } from "../../src/app/edition";
-import { mergeGames, previousGames } from "../../src/app/library";
+import { legacyResult, mergeGames, previousGames } from "../../src/app/library";
+import { mergeNotice } from "../../src/app/local-play";
+import type { Slot } from "../../src/app/slots";
+import { BUILDS } from "../../src/content/version";
 import { obey, step } from "../../src/sim/game";
 import { localIsland } from "../../src/sim/industry";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -25,6 +28,8 @@ it("imports around a refused game and leaves refused originals untouched", () =>
   expect(shared.getItem(`${key}:2`)).toBe(dev.getItem(key));
   expect(shared.getItem(`${key}:3`)).toBeNull();
   expect(dev.getItem(`${key}:3`)).toBe(`${text}\n`);
+  // A dev page that only understands pending slots stops at most once too.
+  expect(mergeGames(shared, previousGames(dev))).toEqual([]);
 });
 
 it("keeps a stable game, fills a free place, never doubles a copy and preserves the original", () => {
@@ -132,4 +137,55 @@ it("can resume a game made by the older fleet build through the shared writer", 
   const { game } = shipping();
   Reflect.deleteProperty(game, "player");
   expect(parseSave(writeSave(forSaving(game))).player).toBeNull();
+});
+
+it("reports each pre-redraw original once and keeps damaged saves pending", () => {
+  const { game } = shipping();
+  const shared = new FakeStorage();
+  const dev = new FakeStorage();
+  const key = "sea-farer:save";
+  const visit = () => {
+    const old: Slot[] = [];
+    const pending = mergeGames(shared, previousGames(dev), old);
+    return { old, pending };
+  };
+  const original = stableSave(game);
+  dev.setItem(key, original);
+  dev.setItem(`${key}:2`, writeSave(game).slice(0, -1));
+  expect(visit()).toEqual({ old: [1], pending: [2] });
+  expect(visit()).toEqual({ old: [], pending: [2] });
+  expect(dev.getItem(key)).toBe(original);
+  expect(shared.getItem(key)).toBeNull();
+  game.tick++;
+  dev.setItem(key, stableSave(game));
+  expect(visit()).toEqual({ old: [1], pending: [2] });
+  dev.setItem(key, writeSave(game));
+  expect(visit()).toEqual({ old: [], pending: [2] });
+  expect(shared.getItem(key)).toBe(dev.getItem(key));
+});
+
+it("accepts the old pending message and separates redraw notices from retries", () => {
+  expect(mergeNotice({ pending: [] })).toBe("");
+  expect(mergeNotice({ pending: [2] })).toBe(BUILDS.pending("2"));
+  const old = mergeNotice({ pending: [], beforeRedraw: [1] });
+  expect(old).toMatch(
+    /before the disc was redrawn.*can't be brought over.*still in the original dev library/,
+  );
+  expect(old).not.toContain("retry");
+  expect(old).toContain("This dev save (1)");
+  expect(mergeNotice({ pending: [], beforeRedraw: [2, 3] })).toContain("These dev saves (2, 3)");
+  expect(mergeNotice({ pending: [2], beforeRedraw: [1] })).toBe(`${old} ${BUILDS.pending("2")}`);
+});
+
+it("recognises a redraw refusal from an older library without copying into dev", () => {
+  const { game } = shipping();
+  const dev = new FakeStorage();
+  const key = "sea-farer:save";
+  dev.setItem(key, stableSave(game));
+  dev.setItem(`${key}:2`, writeSave(game));
+  const originals = previousGames(dev);
+  expect(legacyResult(dev, originals, [1, 2])).toEqual({ pending: [2], beforeRedraw: [1] });
+  expect(legacyResult(dev, originals, [1, 2])).toEqual({ pending: [2], beforeRedraw: [] });
+  expect(previousGames(dev)).toEqual(originals);
+  expect(dev.getItem("sea-farer:imported:2")).toBeNull();
 });

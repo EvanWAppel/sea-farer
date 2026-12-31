@@ -25,6 +25,7 @@ export function chartClick(
   selected: number | null | undefined,
   count: number,
   resources = true,
+  shown?: Vec,
 ): Picked | null {
   const home = islandById(game.world, game.home).region;
   const inside = (p: Vec) => regionAt(game.world, p).id === home;
@@ -32,8 +33,10 @@ export function chartClick(
     const vessel = id === null ? game.ship : game.captains.find((c) => c.id === id)?.ship;
     return vessel && !isSailable(game.world, at, accessOf(vessel));
   };
-  const marks = shipMarks(game, camera, ship, boats);
+  const marks = shipMarks(game, camera, ship, boats, shown);
+  // Count the flagship only once even where the two targets overlap.
   const near = marks
+    .map((m) => (m.pin && dist(m.pin, at) < dist(m, at) ? { ...m, ...m.pin } : m))
     .filter(
       (m) => dist(m, at) <= VIEW.pick.boat && (inside(m.position) || stranded(m.id, m.position)),
     )

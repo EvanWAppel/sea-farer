@@ -203,8 +203,8 @@ export function forgetPictures(ctx: CanvasRenderingContext2D, art: ChartArt): vo
   forgetVessels(ctx);
 }
 
-/** Returns how far the canvas has to be moved, in CSS pixels, for everything on it to be in its place. */
-export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene): Vec {
+/** Return the CSS offset and the exact view and flagship used for the overlay and picking. */
+export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: Scene) {
   const { dpr, game } = given;
   const { camera, off } = art.steady.aim(given.camera, dpr);
   const scene = { ...given, camera };
@@ -354,7 +354,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ctx.arc(at.x, at.y, LABEL.pin, 0, TAU);
     ctx.fill();
   }
-  return off;
+  return { ...off, camera, shown };
 }
 
 /** What the sea is to the ship: on the whole chart, how far it can get as well. */
@@ -821,7 +821,7 @@ function islandLabels(ctx: CanvasRenderingContext2D, art: ChartArt, camera: Came
   const harbours = new Set(art.world.ports.map((p) => p.island));
   const key = [look.text, ...seen.map((i) => [i.id, harbours.has(i.id)])].join();
   if (art.islandLabels?.key !== key)
-    art.islandLabels = { key, names: islandNames(ctx, seen, harbours) };
+    art.islandLabels = { key, names: islandNames(ctx, seen, harbours, art.islandLabels?.names) };
   const labels: IslandName[] = [];
   for (const layout of art.islandLabels.names) {
     const name = islandLabel(layout, camera);

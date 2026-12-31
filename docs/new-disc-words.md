@@ -301,3 +301,44 @@ there are too few hands to guard it
 **After**
 
 {island} is safer, but still grumbling. Keep looking after it. The lights offshore have gone in for the night.
+
+## T-N07 · The library, the chart and the ship
+
+### Original dev saves · `version.ts`
+
+This dev save ({place}) is from before the disc was redrawn. It can't be brought over. It's still in the original dev library.
+
+These dev saves ({places}) are from before the disc was redrawn. They can't be brought over. They're still in the original dev library.
+
+### Ship page · `crossings.ts`
+
+Rim crossings run from 1 beside Arcadia to 6 on the far side.
+
+- Crossing 1. Needs a cutter, or a skiff with an engine.
+- Crossing 2. Needs a sloop, or a cutter with an engine or iron strakes.
+- Crossing 3. Needs a brig, or a sloop with an engine or iron strakes.
+- Crossing 4. Needs a brig with an engine or iron strakes, or a diesel sloop.
+- Crossing 5. Needs a diesel brig, or a brig with steam and iron strakes.
+- Crossing 6. Needs a diesel brig with iron strakes, or a frigate.
+
+For an island out of reach, the chart reads the same requirement after the bearing and distance. Where the ocean is in the way, it reads “The ocean is too deep. Needs a frigate.”
+
+### Hull comparison · `fleet-words.ts`
+
+**Before**
+
+Off the rim
+
+**After**
+
+Away from the rim
+
+### Foundering · `text.ts`
+
+**Before**
+
+The ship came apart in the crossing. It took the cargo with it, and the good bucket. You wash up at {place}, in a different boat. The stores at home are as you left them.
+
+**After**
+
+The ship came apart in water it couldn't handle. It took the cargo with it, and the good bucket. You wash up at {place}, in a different boat. The stores at home are as you left them.

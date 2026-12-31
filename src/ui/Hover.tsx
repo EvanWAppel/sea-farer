@@ -98,10 +98,11 @@ function details({ game, camera, at }: Place) {
     .sort((a, b) => off(a) - off(b))[0];
   if (!marked && site && (!land || off(site) < off(land))) {
     const kind = SITE_KINDS[site.kind];
+    const needs = outOfReach(game, site);
     return (
       <>
         <h2>{kind.name}</h2>
-        {outOfReach(game, site)}
+        {needs && <p>{needs}</p>}
         {site.shutUntil !== null ? (
           kind.closed
         ) : (

@@ -184,6 +184,10 @@ describe("the weather on the chart", () => {
           }
   });
 
+  it("tapers the storm mark at the rim", () => {
+    expect(drawing(under({ x: DISC.radius - 20 }), 1)).toContain("scale(20,20)");
+  });
+
   it("has more rain in a stronger storm, and none in cloud", () => {
     const [none, ...rain] = [
       under({ kind: "cloud", strength: 1 }),
@@ -392,6 +396,26 @@ describe("the weather on the chart", () => {
         expect(done).toEqual([]);
         expect(log.filter((l) => l.startsWith("drawImage("))).toHaveLength(1);
       }
+    });
+
+    it("refreshes the distant sky as storms move", () => {
+      const game = under();
+      for (let i = 0; i < MAPPED.cacheAbove; i++) addWeather(game, { kind: "cloud", strength: 1 });
+      const { ctx } = fakeCanvas();
+      const camera = cameraFor(game, 1);
+      const paint = () =>
+        drawWeather(ctx, { camera, game, dpr: 1 }, [], secondsOf(game), 1 / camera.zoom, "marks");
+      paint();
+      paint();
+      expect(done).toHaveLength(1);
+      const storm = game.sky.systems[0] as Weather;
+      storm.x += 100;
+      game.tick += 300;
+      paint();
+      expect(done).toHaveLength(2);
+      expect(done[1]?.find((l) => l.startsWith("translate("))).not.toEqual(
+        done[0]?.find((l) => l.startsWith("translate(")),
+      );
     });
 
     it("keeps the storm marks and the weather above the land separate during the fade", () => {

@@ -114,6 +114,10 @@ it("can select a stranded ship away from home and plot its way back to the neare
   const camera = viewFor(g.ship, 0.1, 0, 1200, 720);
   const click = (point: Vec, selected?: null) =>
     chartClick(g, camera, g.ship, [], toScreen(camera, point), selected, 2);
+  const startingHull = g.ship.kind;
+  g.ship.kind = "frigate";
+  expect(click(g.ship)).toBeNull();
+  g.ship.kind = startingHull;
   expect(click(g.ship)).toEqual({ type: "select", id: null });
   const order = click(at(-0.01), null);
   if (order?.type !== "course") throw Error("No way out");

@@ -32,7 +32,7 @@ it("draws a solid chart line for an exact match and a broken one for a ship shor
   if (!crossing) throw Error("Missing crossing");
   const { start } = crossing;
   const art = prepareChart(game.world);
-  const dash = () => {
+  const dash = (open = false) => {
     const { ctx, log } = fakeCanvas();
     drawChart(ctx, art, {
       camera: viewFor(game.ship, 0.62, 1, 1280, 800),
@@ -44,11 +44,18 @@ it("draws a solid chart line for an exact match and a broken one for a ship shor
     });
     const i = log.indexOf(`moveTo(${start.x},${start.y})`);
     expect(i).toBeGreaterThan(0);
-    return log.slice(0, i).findLast((l) => l.startsWith("setLineDash("));
+    const before = log.slice(0, i);
+    expect(before.findLast((l) => l.startsWith("globalAlpha="))).toBe(
+      `globalAlpha=${open ? 1 : EDGE_ART.faint.ink}`,
+    );
+    return before.findLast((l) => l.startsWith("setLineDash("));
   };
   expect(dash()).toMatch(/^setLineDash\(\d/);
   game.ship.kind = "cutter";
-  expect(dash()).toBe("setLineDash()");
+  expect(dash(true)).toBe("setLineDash()");
+  // Isolate the rating from reachability. Both shelves are still open to the cutter.
+  crossing.roughness++;
+  expect(dash()).toMatch(/^setLineDash\(\d/);
 });
 
 it("draws the heavy shelf edge only above the rating", () => {

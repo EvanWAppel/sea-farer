@@ -11,6 +11,7 @@ export { SAVE_VERSION } from "./save-versions";
 const APP = "sea-farer";
 
 export class SaveError extends Error {}
+export class BeforeRedrawError extends SaveError {}
 
 /**
  * The whole of a save. `played` is when, for whoever keeps it, and `release` is the build that wrote
@@ -45,7 +46,7 @@ export function parseSave(text: string, asTest = false): Game {
   let version = file.version as number;
   if (version > SAVE_VERSION)
     throw new SaveError("That save comes from a newer version of Sea Farer.");
-  if (version < 23) throw new SaveError(PLACE.beforeRedraw);
+  if (version < 23) throw new BeforeRedrawError(PLACE.beforeRedraw);
   let game = file.game;
   for (; version < SAVE_VERSION; version++) {
     const migrate = MIGRATIONS[version];

@@ -201,17 +201,29 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
 }
 
 /** The ship under the pointer must be the one on the paper, even partway through a tick. */
-export function shipMarks(game: Game, camera: Camera, ship: Vec, boats: readonly Boat[]) {
-  const marks: (Vec & { id: number | null; position: Vec; course: Course | undefined })[] = [];
+export function shipMarks(
+  game: Game,
+  camera: Camera,
+  ship: Vec,
+  boats: readonly Boat[],
+  shown: Vec = ship,
+) {
+  const marks: (Vec & {
+    id: number | null;
+    position: Vec;
+    pin: Vec | undefined;
+    course: Course | undefined;
+  })[] = [];
   const add = (
     id: number | null,
     position: Vec,
     course: Course | undefined,
     spot = toScreen(camera, position),
   ) => {
-    marks.push({ x: spot.x, y: spot.y, id, position, course });
+    const pin = id === null && shown !== ship ? toScreen(camera, ship) : undefined;
+    marks.push({ x: spot.x, y: spot.y, id, position, course, pin });
   };
-  add(null, ship, game.course);
+  add(null, ship, game.course, toScreen(camera, shown));
   for (const boat of boats) {
     if (boat.captain === undefined) continue;
     const captain = game.captains.find((c) => c.id === boat.captain);
@@ -232,10 +244,11 @@ export function drawCourses(
   ship: Vec,
   boats: readonly Boat[],
   selected: number | null | undefined,
+  shown?: Vec,
 ) {
   if (selected === undefined && !game.course && !game.captains.some((c) => c.course)) return;
   ctx.save();
-  for (const { id, x, y, course } of shipMarks(game, camera, ship, boats)) {
+  for (const { id, x, y, course, pin } of shipMarks(game, camera, ship, boats, shown)) {
     const chosen = id === selected;
     if (!chosen && !course) continue;
     ctx.globalAlpha = chosen ? 1 : 0.75;
@@ -245,7 +258,7 @@ export function drawCourses(
       target.x = Math.round(target.x);
       target.y = Math.round(target.y);
       ctx.beginPath();
-      ctx.moveTo(x, y);
+      ctx.moveTo(pin?.x ?? x, pin?.y ?? y);
       ctx.lineTo(target.x, target.y);
       ctx.setLineDash([5, 5]);
       ctx.lineWidth = 2;

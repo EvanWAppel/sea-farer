@@ -116,6 +116,13 @@ it("requires explicit replacement if stable filled the place before autosaving b
   expect(openPlace(1).seed).toBe("fresh");
 });
 
+it("does not claim a place changed before the first save", () => {
+  const waiting = new Keeper(1);
+  const other = playIn(1, game("other"));
+  expect(waiting.keep(game("first"))).toBe("replaced");
+  expect(other.keep(game("other", 1))).toBe("saved");
+});
+
 it("won't overwrite a stable import between claiming an empty place and writing there", () => {
   const text = stableSave(game("stable"));
   const keeper = new Keeper(firstEmpty());

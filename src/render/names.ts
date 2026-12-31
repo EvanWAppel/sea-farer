@@ -167,6 +167,7 @@ export interface IslandName extends Box, MeasuredName {
 
 export interface IslandLayout extends MeasuredName {
   boxes: Box[];
+  reach: number;
 }
 
 const zooms: readonly number[] = LABEL.islandZooms;
@@ -325,8 +326,31 @@ function choose(name: MeasuredName, taken: Box[][]) {
   return choices[0] as ReturnType<typeof fitSide>;
 }
 
+// Two linearly interpolated boxes stay clear if they have a separating
+// edge in common at both ends of every interval.
+function crossesName(boxes: Box[], coast: Box[]) {
+  let previous = 15;
+  return boxes.some((box, i) => {
+    const mark = coast[i] as Box;
+    const dx = box.x - mark.x,
+      dy = box.y - mark.y;
+    const x = (box.wide + mark.wide) / 2,
+      y = (box.tall + mark.tall) / 2;
+    const clear = (dx >= x ? 1 : 0) | (dx <= -x ? 2 : 0) | (dy >= y ? 4 : 0) | (dy <= -y ? 8 : 0);
+    const crosses = !(previous & clear);
+    previous = clear;
+    return crosses;
+  });
+}
+
 /** Fit the seen islands once, keeping a side as the coast grows under the type. */
-export function islandNames(ctx: Pen, seen: Island[], harbours: Set<number>): IslandLayout[] {
+export function islandNames(
+  ctx: Pen,
+  seen: Island[],
+  harbours: Set<number>,
+  previous: IslandLayout[] = [],
+): IslandLayout[] {
+  const prior = new Map(previous.map((layout) => [layout.island, layout]));
   const min = VIEW.zoom.islands;
   const taken = seen.map((island) => ({
     island,
@@ -353,6 +377,7 @@ export function islandNames(ctx: Pen, seen: Island[], harbours: Set<number>): Is
   }
 
   ctx.font = lettering(LABEL.island);
+  const fresh = taken.filter((t) => !prior.has(t.island));
   const order = seen
     .map((island) => {
       const anchor = harbours.has(island.id) ? LABEL.anchor : 0;
@@ -364,6 +389,16 @@ export function islandNames(ctx: Pen, seen: Island[], harbours: Set<number>): Is
         wide: width + anchor,
         tall: LABEL.island * look.text + LABEL.gap,
       };
+      const old = prior.get(island);
+      // Reserve old lettering first unless the new coast crosses it at some zoom.
+      if (
+        old &&
+        old.wide === name.wide &&
+        old.tall === name.tall &&
+        old.anchor === anchor &&
+        !fresh.some((mark) => crossesName(old.boxes, mark.boxes))
+      )
+        return { name, room: -1, old };
       const marks = neighbours(name, LABEL.close);
       // Count openings before placing any names. Break ties by giving
       // the larger island first choice.
@@ -371,10 +406,14 @@ export function islandNames(ctx: Pen, seen: Island[], harbours: Set<number>): Is
         const box = fitAtZoom(name, side, marks, 0);
         return box && gapTo(island, min, box) <= LABEL.close;
       }).length;
-      return { name, room };
+      return { name, room, old: undefined };
     })
     .sort((a, b) => a.room - b.room || b.name.island.reach - a.name.island.reach);
-  return order.map(({ name }) => {
+  return order.map(({ name, old }) => {
+    if (old) {
+      taken.push(old);
+      return old;
+    }
     // If a line takes the box past the search area, check the whole chart.
     let path = choose(name, neighbours(name, LABEL.leader));
     if (Math.max(path.near, path.far) > LABEL.leader)
@@ -385,7 +424,7 @@ export function islandNames(ctx: Pen, seen: Island[], harbours: Set<number>): Is
     const { boxes } = path;
     const reach = extent(name, Math.max(path.near, path.far));
     taken.push({ island: name.island, boxes, reach });
-    return { ...name, boxes };
+    return { ...name, boxes, reach };
   });
 }
 

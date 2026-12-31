@@ -224,6 +224,17 @@ describe("close in", () => {
     expect(lines.some((l) => l.broken)).toBe(false);
   });
 
+  it("keeps the ocean line heavy for a cutter fit for the first crossing", () => {
+    const edge = bands.edges.find((e) => e.of === bands.outer.rule);
+    const camera = viewFor(edge?.points[0] ?? home, 1, 0, 1280, 800);
+    const log = drawn(camera, { ...hullOf("cutter", "local"), fitness: 1 });
+    expect(
+      linesIn(log, 1)
+        .filter((l) => l.path === strokeOf(edge))
+        .map(isHeavy),
+    ).toEqual([true]);
+  });
+
   it("says what is past an edge the ship can't cross, and nothing along one that it can", () => {
     const camera = at("deep", "shallow", 0.3);
     for (const words of EDGE_WORDS("deep", "Skiff"))

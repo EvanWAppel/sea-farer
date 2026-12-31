@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { LANDMARKS, MARK_IDS, MARKS, type MarkId } from "../../src/content/tales";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
-import { drawLandmarks } from "../../src/render/landmarks";
+import { drawLandmarks, writeHearsay } from "../../src/render/landmarks";
+import type { Box } from "../../src/render/names";
 import { type Game, newGame } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
@@ -77,6 +78,16 @@ describe("landmarks on the chart", () => {
       );
     expect(says(drawing(by(id, false), 0.62, 0), name)).toBe(0);
     if (!MARKS[id].continent) expect(says(drawing(game, 0.62, 0), note)).toBe(1);
+  });
+
+  it("reserves no hearsay box for a sea off screen", () => {
+    const { ctx, log } = fakeCanvas();
+    const camera = viewFor({ x: 0, y: 0 }, 1, 0, 1280, 800);
+    const sea = { id: 0, x: 640, y: -100, wide: 60, tall: 20, lines: [], size: 1 };
+    const taken: Box[] = [];
+    writeHearsay(ctx, "Rumour", sea, taken, camera);
+    expect(taken).toHaveLength(0);
+    expect(says(log, "Rumour")).toBe(0);
   });
 
   it("have a drawing each, all of them different", () => {

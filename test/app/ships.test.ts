@@ -23,6 +23,7 @@ import { type Gear, GOOD_IDS } from "../../src/content/goods";
 import { HULLS, type HullId } from "../../src/content/hulls";
 import { QUEUE_BARS } from "../../src/content/levels";
 import { STANDINGS } from "../../src/content/standing";
+import { NOTICE } from "../../src/content/text";
 import { noGoods, weightOf } from "../../src/sim/cargo";
 import { type Command, type Game, obey } from "../../src/sim/game";
 import { barToQueue } from "../../src/sim/queue";
@@ -63,6 +64,16 @@ describe("trying an order out", () => {
     hold(game, far.id);
     const captain = command(game, { kind: "sloop", gear: [], drive: "sail" });
     const id = captain.id;
+    const ocean = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "deep");
+    if (!ocean) throw Error("no deep sea");
+    hold(game, ocean.id);
+    expect(
+      barWords(game, {
+        type: "order-captain",
+        id,
+        order: { kind: "supply", from: game.home, to: ocean.id },
+      }),
+    ).toBe("The ocean is too deep. Needs a frigate.");
     const needs = "Crossing 3. Needs a brig, or a sloop with an engine or iron strakes.";
     for (const order of [
       { kind: "supply", from: game.home, to: far.id },
@@ -503,4 +514,14 @@ describe("how good a crew is at it", () => {
     const effects = Object.keys(STANDINGS[1]?.effects ?? {});
     expect(does.split(/, | and /)).toHaveLength(effects.length);
   });
+});
+
+it("describes depth away from the rim", () => {
+  expect(WATER.name).toBe("Away from the rim");
+});
+
+it("describes a loss in rough or deep water without assuming a crossing", () => {
+  expect(NOTICE.deep.foundered("Arcadia")).toContain(
+    "The ship came apart in water it couldn't handle.",
+  );
 });

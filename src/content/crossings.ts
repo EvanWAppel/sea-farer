@@ -9,6 +9,8 @@ const NEEDS = [
 ];
 export const CROSSINGS = {
   name: "Rim crossings",
+  range: `Rim crossings run from 1 beside Arcadia to ${NEEDS.length - 1} on the far side.`,
+  ratings: NEEDS.slice(1).map((_, i) => i + 1),
   strakes: "the first set raises crossing fitness by one",
   fit: (n: number) => (n === 0 ? "None" : n === 1 ? "1" : `1 to ${n}`),
   label: (n: number) => `Crossing ${n}.`,
