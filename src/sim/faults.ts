@@ -353,7 +353,10 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   const { rounding } = ship;
   if (
     rounding !== undefined &&
-    (!isRecord(rounding) || !count(rounding.island) || !oneOf(rounding.side, [-1, 1]))
+    (!isRecord(rounding) ||
+      !count(rounding.island) ||
+      !oneOf(rounding.side, [-1, 1]) ||
+      (rounding.bearing !== undefined && !num(rounding.bearing, Math.PI)))
   )
     return "ship orders";
   if (!oneOf(ship.rudder, [-1, 0, 1]) || !oneOf(ship.sail, [0, 1, 2])) return "ship orders";
@@ -1058,7 +1061,13 @@ function faultInCaptains(game: Rec): Fault {
       to,
       HULLS[ship.kind as HullId].draft,
     );
-    return l.lands - l.left === Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    // The saved dates still govern position and landfall after the route is tuned.
+    const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    const duration = l.lands - l.left;
+    return (
+      duration >= expected / CAPTAINS.routeTolerance &&
+      duration <= expected * CAPTAINS.routeTolerance
+    );
   };
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;

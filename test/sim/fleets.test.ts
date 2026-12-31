@@ -1,11 +1,11 @@
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { CAPTAINS, HABITS } from "../../src/content/captains";
 import { HULLS } from "../../src/content/hulls";
 import { LEFT, POWERS, PURSE, REALM } from "../../src/content/powers";
-import { DAY_SECONDS } from "../../src/content/tuning";
+import { DAY_SECONDS, SHELF } from "../../src/content/tuning";
 import { captainWage } from "../../src/sim/captains";
 import { nearestIsland, sailDays, setOut, whereabouts } from "../../src/sim/convoy";
-import { depthAt } from "../../src/sim/depths";
+import * as depths from "../../src/sim/depths";
 import {
   callHome,
   guardedBy,
@@ -25,7 +25,7 @@ import { powerOf } from "../../src/sim/powers";
 import { militiaOf } from "../../src/sim/raids";
 import { bandOrHub, landOf } from "../../src/sim/regions";
 import { seedRng } from "../../src/sim/rng";
-import { mealsFor } from "../../src/sim/routes";
+import { land as landCaptain, mealsFor } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { type Fleet, ticksIn } from "../../src/sim/state";
 import { command } from "../helpers/captains";
@@ -65,6 +65,53 @@ function land(game: Game) {
 }
 
 describe("the way a fleet goes", () => {
+  it("plots a skiff between neighbouring islands without sounding the whole shelf again", () => {
+    const game = emptyRealm();
+    const home = landOf(game, game.home);
+    const next = game.world.islands.find((i) => i.region === home.region && i.id !== home.id);
+    if (!next) throw Error("missing neighbour");
+    const sounding = vi.spyOn(depths, "isStraight");
+    try {
+      expect(wayTo(game, home.id, next.id, "shallow")).toBe(dist(home, next));
+      expect(sounding).not.toHaveBeenCalled();
+    } finally {
+      sounding.mockRestore();
+    }
+  });
+
+  it("keeps the saved arrival when the ocean route changes and refuses impossible times", () => {
+    const game = emptyRealm();
+    const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
+    if (!far) throw Error("no far shore");
+    const c = command(game, { kind: "sloop" }, { order: null });
+    setOut(game, c, far.id);
+    if (!c.leg) throw Error("no voyage");
+    const { left, lands } = c.leg;
+    const saved = writeSave(game);
+    for (const duration of [1, 3 * (lands - left), lands - left + 0.5]) {
+      c.leg.lands = left + duration;
+      expect(() => parseSave(writeSave(game))).toThrow(/captains/);
+    }
+    const { short } = SHELF.ocean;
+    try {
+      Object.assign(SHELF.ocean, { short: short + 20 });
+      expect(ticksIn(sailDays(game, c, far.id, game.home))).not.toBe(lands - left);
+      const opened = parseSave(saved);
+      const aboard = opened.captains[0];
+      if (!aboard) throw Error("no captain");
+      expect(aboard.leg?.lands).toBe(lands);
+      opened.tick = lands - 1;
+      landCaptain(opened, aboard);
+      expect(aboard.leg?.lands).toBe(lands);
+      opened.tick = lands;
+      expect(dist(whereabouts(opened, aboard), far)).toBeLessThan(1);
+      landCaptain(opened, aboard);
+      expect(aboard.leg).toBeNull();
+    } finally {
+      Object.assign(SHELF.ocean, { short });
+    }
+  });
+
   it("takes the sloop captain round the ocean and budgets the entire voyage", () => {
     const game = emptyRealm();
     const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 6);
@@ -95,7 +142,7 @@ describe("the way a fleet goes", () => {
     for (let i = 1; i <= 200; i++) {
       game.tick = c.leg.left + ((c.leg.lands - c.leg.left) * i) / 200;
       const at = whereabouts(game, c);
-      expect(depthAt(game.world, at)).not.toBe("ocean");
+      expect(depths.depthAt(game.world, at)).not.toBe("ocean");
       sailed += dist(prev, at);
       prev = at;
     }
@@ -119,7 +166,7 @@ describe("the way a fleet goes", () => {
     const sea = game.world.regions.find((r) => r.ring === "deep");
     if (!sea) throw Error("missing deep sea");
     const at = { x: sea.x * 1.32, y: sea.y * 1.32 };
-    expect(depthAt(game.world, at)).toBe("deep");
+    expect(depths.depthAt(game.world, at)).toBe("deep");
     const c = command(game, { kind: "sloop" });
     const id = nearestIsland(game, at, c.ship);
     expect(game.world.regions[landOf(game, id).region]?.ring).toBe("rim");

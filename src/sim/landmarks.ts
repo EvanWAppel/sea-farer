@@ -66,11 +66,11 @@ export const dealContinents = (rng: Rng): LandmarkId[] =>
     LANDMARK_IDS.filter((id) => drawn(id).continent),
   ).slice(0, PLACED.continents);
 
-/** The Mainland stays inner. In the deep the smaller landmarks pay middling rewards. */
+/** The continents keep their rings. There is nothing to steer by in the deep (G5a). */
 export function fitsLandmark(id: LandmarkId, region: Region): boolean {
   if (id === "mainland") return region.ring === "inner";
   const { band, continent } = drawn(id);
-  if (region.ring === "deep") return !continent && band === "middling";
+  if (region.ring === "inner") return !continent && band === "hard";
   return region.ring === "rim" && bandOf(region) === band;
 }
 
@@ -105,23 +105,21 @@ export function placeLandmarks(
   return [...raised, ...settled];
 }
 
-/** Give each landmark an island in its band, in a region without one if there is one. */
+/** Give each landmark a sea of its own in its band. */
 function settle(rng: Rng, land: Land, used: Set<number>): Dealt[] {
   const taken = new Set([land.home, ...land.ports.map((p) => p.island)]);
-  const wideRegions = new Set(used);
+  const home = islandById(land, land.home).region;
   const landmarks: Dealt[] = [];
   for (const id of deal(rng)) {
     const fit = land.islands.filter(
       (i) =>
-        i.region !== islandById(land, land.home).region &&
+        i.region !== home &&
         fitsLandmark(id, land.regions[i.region] as Region) &&
-        !wideRegions.has(i.region) &&
+        !used.has(i.region) &&
         !taken.has(i.id),
     );
-    const apart = fit.filter((i) => !used.has(i.region));
-    const [island] = shuffled(rng, apart.length > 0 ? apart : fit);
+    const [island] = shuffled(rng, fit);
     if (!island) continue;
-    taken.add(island.id);
     used.add(island.region);
     island.name = drawn(id).name;
     landmarks.push({ id, island: island.id, told: false });

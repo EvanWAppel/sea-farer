@@ -70,13 +70,13 @@ describe("a new planet", () => {
   });
 
   it.each([
-    ["brim", 4175424280],
-    ["test", 2101277288],
-    ["rich", 1299094015],
-    ["seed-7", 833637056],
-    ["", 3200479908],
-    ["round-3", 1630272196],
-    ["marks-12", 2009605418],
+    ["brim", 2566653429],
+    ["test", 1104037759],
+    ["rich", 2536307347],
+    ["seed-7", 4094153421],
+    ["", 705289816],
+    ["round-3", 980135708],
+    ["marks-12", 1099350539],
   ])("has its land and its landmarks where they were: %j", (seed, was) => {
     expect(land(generateWorld(seed))).toBe(was);
   });

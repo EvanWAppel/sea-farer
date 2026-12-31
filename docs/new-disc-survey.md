@@ -5,6 +5,10 @@ Its narrowest gap from home measures 15,416 units, and the narrowest anywhere
 measures 8,983. The limits are 10,000 and 8,000 respectively. A sloop can
 reach the other eleven rim seas. The name on the chart stays Brim Adjacent Again.
 
+The second freeze keeps Arcadia's sea whole. The seven smaller landmarks,
+two continents and the bench each have a sea to themselves. None stands
+in the deep. The same two rules held on 300 generated planets.
+
 ## Sailing times
 
 **32 of 36** outward medians fall between 180 and 300 seconds. The other
@@ -12,6 +16,9 @@ four are within the agreed 15 seconds. Strait of Borrowed Weather to The Long
 Pause takes 178.2 seconds, Thursday Water to The Damp Quarter 173.0 and The
 Audible Edge to Gulf of Second Opinions 172.2. The Reasonable Sea to The Last
 Dry Thought takes 301.7. The four hub routes are for information only.
+All 40 full-speed medians match the first survey to the tenth of a second.
+Only the P90 from The Audible Edge to It Knows the Way changed, from 441.1
+to 436.6 seconds.
 
 Run `pnpm planets 64 3` for the shortlist and `node scripts/crossings.mjs` for
 the frozen planet. To survey a generated planet, pass its name to the script.
@@ -23,8 +30,8 @@ The pilot starts on the shelf edge facing the next sea and stops on first enteri
 its shelf. Each pair comes from the planet survey's neighbour test, sailing toward
 the higher difficulty. There are 41 starts spread evenly over 23 game days,
 a little over two swings of the prevailing wind. The pilot steers every six ticks
-for the centre of the next sea. It allows six seconds to turn away before a
-tack would take it within 2,688 units of the edge, current included. Ships
+for the centre of the next sea. It looks six seconds ahead, current included,
+and keeps at least 2,688 units from the edge on a crossing. Ships
 have their minimum crew, starting supplies and full repair. Wind and current
 act normally. The measure leaves out storms, encounters and wear, and lets
 the cutter cross deep water in advance of T-N04.
@@ -39,7 +46,7 @@ the cutter cross deep water in advance of T-N04.
 | Where It Goes | The Place It Breathes Out | sloop | 244.1 | 593.9 |
 | The Long Downward | The Place It Breathes Out | sloop | 276.8 | 366.9 |
 | It Knows the Way | Where It Goes | sloop | 227.7 | 447.5 |
-| The Audible Edge | It Knows the Way | sloop | 249.6 | 441.1 |
+| The Audible Edge | It Knows the Way | sloop | 249.6 | 436.6 |
 | Nobody's Turn | The Audible Edge | sloop | 216.1 | 380.6 |
 | The Last Dry Thought | Nobody's Turn | sloop | 228.7 | 444.8 |
 | The Reasonable Sea | The Last Dry Thought | cutter | 301.7 | 429.4 |
@@ -83,6 +90,35 @@ These times are in minutes and include the sail across the shelves.
 | --- | ---: | ---: | ---: | ---: |
 | Sloop | 5.3 | 9.0 | 5.6 | 11.7 |
 | Frigate | 5.8 | 9.3 | 6.1 | 12.7 |
+
+## Damaged sloops and shore berths
+
+With minimum hands and 60 ore aboard, sail between the first islands of
+neighbouring rim seas in both directions. Start at 0 and 2,770 game seconds.
+Allow two game hours to come within 300 units of the island's reach.
+
+| Rig | Hull | Speed share | Arrived | Over the edge | Still sailing |
+| ---: | ---: | ---: | ---: | ---: | ---: |
+| 60 | 60 | 0.39 | 48 | 0 | 0 |
+| 40 | 40 | 0.32 | 48 | 0 | 0 |
+| 20 | 30 | 0.20 | 38 | 8 | 2 |
+
+The pilot allows a day's drift if the wind turns, counting on a fifth of
+the best speed in this wind or the best speed inland, whichever is less.
+It drops a course if the ship cannot beat the pull at the projected end.
+At 0.20, all eight losses had stretches of 304 to 524 consecutive seconds
+when even the best heading lost ground to the downhill current, before
+the extra pull of the fall began. A day lasts 240 seconds. Six losses
+were on passages to or from The Place It Breathes Out and two were from
+The Unlit Engine to The Long Downward. Both unfinished voyages were
+from Where It Goes to It Knows the Way.
+
+Within 800 units of a destination at least 2,016 units from the edge, the pilot can tack
+as close as 2,016 units from the edge if it can still get back. All 360
+approaches finished within ten game minutes. On each of Brim Proper,
+`a1` and `a2`, take the 40 outermost berths across sloops and frigates,
+starting at 200, 1,500 and 3,100 seconds. Come within 90 units of the
+seaward mooring at a port or within 190 of a site.
 
 ## Distances
 
@@ -131,7 +167,7 @@ current starts at the Reasonable Sea and reaches 14 units per second opposite it
 | Faster bot trips | 0.82 | 3,024 |
 | Duel positions | 0.85 | 2,520 |
 | Survey of empty water, edge lesson and events at the fall | 0.80 | 3,360 |
-| Pilot and campaign turn back | 0.84 | 2,688 |
+| Pilot on passage, before allowing for drift, and campaign turn back | 0.84 | 2,688 |
 | Bot checks for a lull | 1.02 times distance out | 336 farther out |
 | Distant boats and fleet appearances | 0.90 | 1,680 |
 | Visible boats | 0.97 | 504 |

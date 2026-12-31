@@ -37,6 +37,21 @@ const homeOf = (world: World) => islandById(world, world.home);
 const inRing = (world: World, ring: Region["ring"]) => world.regions.filter((r) => r.ring === ring);
 
 describe("how deep the sea is", () => {
+  it("returns a stranded sloop to the nearer ocean boundary on either side", () => {
+    const world = thePlanet().world;
+    const { ocean, outer } = watersOf(world);
+    for (const [radius, near, far] of [
+      [ocean.reach + 100, ocean, outer],
+      [outer.reach - 100, outer, ocean],
+    ] as const) {
+      const at = { x: radius, y: 0 };
+      expect(depthAt(world, at)).toBe("ocean");
+      const reached = reachedFrom(world, at, "deep");
+      expect(reached.has(near)).toBe(true);
+      expect(reached.has(far)).toBe(false);
+    }
+  });
+
   it.each(SEEDS)("is shallow round all land and every place to work: %s", (seed) => {
     const world = generateWorld(seed);
     const dry: string[] = [];

@@ -97,6 +97,8 @@ export const CAPTAINS = {
   owed: 10,
   /** How fast they sail, as a share of what their hull can do: somebody has to find the way. */
   pace: 0.6,
+  /** A saved passage can differ from today's route by this factor either way. */
+  routeTolerance: 2,
   /** Days in port at each end of a leg. */
   turnround: 0.25,
 } as const;

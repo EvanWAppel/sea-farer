@@ -9,6 +9,7 @@ import {
   PLACED,
 } from "../../src/content/tales";
 import { DISC, ISLANDS, REGIONS, SITES } from "../../src/content/tuning";
+import { embark } from "../../src/sim/game";
 import { dist, TAU, wrap } from "../../src/sim/geometry";
 import { bandOf } from "../../src/sim/regions";
 import { coastRadius, generateWorld, islandById, regionAt, type World } from "../../src/sim/world";
@@ -27,6 +28,10 @@ function faults(world: World): string[] {
   check(landmarks.length - big.length === PLACED.landmarks, `${landmarks.length} in all`);
   check(new Set(landmarks.map((l) => l.id)).size === landmarks.length, "two alike");
   check(new Set(landmarks.map((l) => l.island)).size === landmarks.length, "two on one island");
+  check(
+    new Set(landmarks.map((l) => islandById(world, l.island).region)).size === landmarks.length,
+    "two in one sea",
+  );
   check(new Set(islands.map((i) => i.name)).size === islands.length, "two of one name");
   for (const { id, island, told } of landmarks) {
     const land = islandById(world, island);
@@ -34,11 +39,11 @@ function faults(world: World): string[] {
     if (!sea) throw Error("missing sea");
     if (id === "mainland") check(sea.ring === "inner", "mainland outside the inner seas");
     else {
-      check(sea.ring === "rim" || sea.ring === "deep", `${id} outside rim or deep`);
       check(
-        drawn(id).band === (sea.ring === "deep" ? "middling" : bandOf(sea)),
-        `${id} in wrong band`,
+        sea.ring === "rim" || (!isContinent(id) && sea.ring === "inner"),
+        `${id} in the ${sea.ring}`,
       );
+      check(drawn(id).band === bandOf(sea), `${id} in wrong band`);
     }
     check(land.name === drawn(id).name, `${id} is called ${land.name}`);
     check(island !== home && !ports.some((p) => p.island === island), `${id} on a harbour`);
@@ -88,6 +93,13 @@ function faults(world: World): string[] {
 }
 
 describe("landmarks on a new planet", () => {
+  it("leaves the deep empty and the bench alone in its sea on the frozen planet", () => {
+    const { world } = embark("marks");
+    const seas = world.landmarks.map((l) => islandById(world, l.island).region);
+    expect(seas).toHaveLength(PLACED.landmarks + PLACED.continents + 1);
+    expect.soft(new Set(seas).size).toBe(seas.length);
+    expect(seas.filter((id) => world.regions[id]?.ring === "deep")).toEqual([]);
+  });
   const FIVES = Array.from({ length: 60 }, (_, i) => i * 5);
   it.each(FIVES)("are all there, and in nobody's way: seeds from %d", (from) => {
     for (let i = from; i < from + 5; i++)

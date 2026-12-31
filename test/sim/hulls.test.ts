@@ -8,7 +8,7 @@ import { dist, TAU, type Vec } from "../../src/sim/geometry";
 import { sailToward } from "../../src/sim/pilot";
 import { atCoast, coastRadius, type Island, islandById } from "../../src/sim/world";
 import { layUp } from "../helpers/fleet";
-import { clearTheSky, freshGame, ofType } from "../helpers/game";
+import { freshGame, ofType } from "../helpers/game";
 
 /** Sailing has to stay sound for ships far bigger than the one the planet was measured for. */
 
@@ -52,11 +52,12 @@ const PLANETS = ["hull-0", "hull-3", "hull-5"];
 describe.each(HULL_IDS)("a %s", (kind) => {
   it.each(PLANETS)("leaves home, calls at the ports it can get to, and comes back: %s", (seed) => {
     const game = setOff(kind, seed);
-    clearTheSky(game);
     game.quiet = 1e8;
-    game.world.hazards = [];
-    game.world.relics = [];
     const { ship, world } = game;
+    expect.soft(world.hazards.length).toBeGreaterThan(0);
+    expect.soft(world.relics.length).toBeGreaterThan(0);
+    expect(game.sky.systems.length).toBeGreaterThan(0);
+    expect(game.sky.brews).toBeLessThan(1e9);
     const home = islandById(world, game.home);
     const ports = world.ports
       .map((p) => islandById(world, p.island))

@@ -1,5 +1,5 @@
 import { HULLS } from "../content/hulls";
-import { type Depth, DISC, HELM, LANDING, PILOT, RIM } from "../content/tuning";
+import { DAY_SECONDS, type Depth, DISC, HELM, LANDING, PILOT, RIM, SHELF } from "../content/tuning";
 import { canReach, draftOf, isSailable, passageTo, sailableAhead } from "./depths";
 import { currentAt } from "./fields";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
@@ -243,7 +243,14 @@ function wayRound(sailor: Sailor, island: Island, to: Vec): Vec {
   const left = (((there - here) % TAU) + TAU) % TAU;
   // Whichever side it is already pointing along has a head start, or it would go to and fro.
   const headway = Math.sin(ship.heading - here);
-  const side = ship.rounding?.island === island.id ? ship.rounding.side : 0;
+  // Measure from the destination when the side was chosen. A chase can
+  // move a little on every order and still end up round the other side.
+  const last = ship.rounding;
+  const keep =
+    last?.island === island.id &&
+    last.bearing !== undefined &&
+    Math.abs(wrap(there - last.bearing)) < PILOT.newBearing;
+  const side = keep ? last.side : 0;
   const cost = (by: number) => {
     const discount =
       side === 0
@@ -254,7 +261,8 @@ function wayRound(sailor: Sailor, island: Island, to: Vec): Vec {
     return secondsRound(sailor, island, here, by) * (1 - discount);
   };
   const by = cost(left) < cost(left - TAU) ? left : left - TAU;
-  ship.rounding = { island: island.id, side: by < 0 ? -1 : 1 };
+  const chosen = by < 0 ? -1 : 1;
+  if (side !== chosen) ship.rounding = { island: island.id, side: chosen, bearing: there };
   // From out at sea, to where the way round is a tangent. From close by, a stretch along it.
   const tangent = Math.acos(Math.min(1, off / Math.max(off, dist(ship, island))));
   const ahead = Math.min(Math.abs(by), Math.max(tangent, STRIDE / off));
@@ -272,6 +280,45 @@ function toward(sailor: Sailor, large: readonly Island[], to: Vec): Vec {
   if (first && !isAshore(first, to)) return wayRound(sailor, first, to);
   delete ship.rounding;
   return to;
+}
+
+/** Leave room to turn, and for a lull if the best tack barely holds against the slope. */
+function clearOfFall({ ship, world, how }: Sailor, courses: Course[], place: Vec) {
+  const radius = Math.hypot(ship.x, ship.y);
+  if (radius < SHELF.ocean.outer) return { courses, urgent: false };
+  const ahead = PILOT.turnAway;
+  const pullAt = (at: Vec, r: number) => {
+    const current = currentAt(world, at);
+    return ((at.x * current.x + at.y * current.y) * how.current) / r;
+  };
+  const pull = pullAt(ship, radius);
+  const inland = (c: Course) => -(c.vx * ship.x + c.vy * ship.y) / radius;
+  const best = courses.reduce((speed, c) => Math.max(speed, inland(c)), -Infinity);
+  // A following wind can swing against us before we get back. Allow a
+  // day's drift under that wind, or this one if it is worse.
+  const fastest = courses.reduce((speed, c) => Math.max(speed, c.speed), 0);
+  const drive = best + pull;
+  const reserve = how.speed ? Math.min(drive, fastest * PILOT.windward) : drive;
+  const margin = DAY_SECONDS * Math.max(0, pull - reserve);
+  // On the final approach allow room to tack past a berth, subject to the same return check.
+  const landing =
+    dist(ship, place) <= LOOK && Math.hypot(place.x, place.y) <= DISC.radius - DISC.landLimit;
+  const safe = DISC.radius - (landing ? DISC.landLimit : BRINK) - margin;
+  if (radius + ahead * HULLS[ship.kind].speed * 2 < safe) return { courses, urgent: false };
+
+  const clear = courses.filter((c) => {
+    const at = { x: ship.x + ahead * c.vx, y: ship.y + ahead * c.vy };
+    const r = Math.hypot(at.x, at.y);
+    return r < safe && pullAt(at, r) < drive;
+  });
+  if (clear.length) return { courses: clear, urgent: false };
+  // A ship with power to spare can finish its turn. With drift to make
+  // up, even the cost of turning must not outweigh the best way back.
+  for (const c of courses) {
+    const out = Math.hypot(ship.x + ahead * c.vx, ship.y + ahead * c.vy);
+    c.gain = (safe - out) / ahead;
+  }
+  return { courses, urgent: margin > 0 };
 }
 
 /** The heading that gains on a place fastest, given the wind, the current, the land and the depth. */
@@ -319,19 +366,10 @@ export function courseTo(sailor: Sailor, place: Vec): number {
       for (const c of courses)
         if (Math.sign(wrap(c.heading - ship.heading)) !== ship.rudder) c.gain -= hull.speed;
   }
-  // Leave room to turn before the current gathers. Include drift even on a
-  // tangential tack. If already caught, take the course that gains most inland.
-  const safe = DISC.radius - BRINK;
-  const ahead = PILOT.turnAway;
-  if (Math.hypot(ship.x, ship.y) + ahead * hull.speed * 2 > safe) {
-    const out = (c: Course) => Math.hypot(ship.x + ahead * c.vx, ship.y + ahead * c.vy);
-    const clear = courses.filter((c) => out(c) < safe);
-    if (clear.length) courses = clear;
-    else for (const c of courses) c.gain = (safe - out(c)) / ahead;
-  }
-  for (const c of courses)
-    c.gain -=
-      Math.abs(wrap(c.heading - ship.heading)) * (close ? PILOT.closeTurnCost : PILOT.turnCost);
+  const safe = clearOfFall(sailor, courses, place);
+  courses = safe.courses;
+  const turning = safe.urgent ? 0 : close ? PILOT.closeTurnCost : PILOT.turnCost;
+  for (const c of courses) c.gain -= Math.abs(wrap(c.heading - ship.heading)) * turning;
 
   // Looking for land is the slow part, and it can only make a course worse. So take the most
   // promising first, and stop once none of the rest could beat the best one found.

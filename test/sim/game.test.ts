@@ -115,10 +115,21 @@ describe("replay and saves", () => {
     Object.assign(game.ship.rounding, { side: 0 });
     expect(() => parseSave(writeSave(game))).toThrow(/damaged/);
   });
+  it("opens a version 23 rounding without a bearing and checks new bearings", () => {
+    const game = newGame("turn");
+    game.ship.rounding = { island: game.home, side: 1 };
+    const file = JSON.parse(writeSave(game));
+    file.version = 23;
+    expect(parseSave(JSON.stringify(file)).ship.rounding).toEqual(game.ship.rounding);
+    Object.assign(game.ship.rounding, { bearing: 1 });
+    expect(parseSave(writeSave(game)).ship.rounding).toEqual(game.ship.rounding);
+    Object.assign(game.ship.rounding, { bearing: 4 });
+    expect(() => parseSave(writeSave(game))).toThrow(/ship orders/);
+  });
   // Recorded on the new disc (D-136).
   it.each([
-    ["trade-winds", "64b14a325021f0e577fa2f671c83c1bd327f49ade06b64a0029a120a6c397320"],
-    ["spring-tide", "4fdc2530acaf6788fe11cd406787ba2461faae29d27076c63795ef146378271a"],
+    ["trade-winds", "38b8043ae6ff4c0f2ecbdb923a23d5d9e70f056f2dcbfd061ac0a2cd9fdb055e"],
+    ["spring-tide", "36d13b69f3828a76f8ee881090f19050806f4ecf41ae73bddbc2a056d8ccfa88"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
     const ticks = ticksIn(3);

@@ -837,19 +837,36 @@ Give the pilot the next sea as its destination. A short moving target hid
 the risk of a long outward tack. Every helm allows for the current and room
 to turn. On a big coast, reckon the time on both tacks and keep the chosen
 side until it closes or the other saves seven tenths of the remaining time.
+Choose afresh once the destination has moved a quarter turn round the island.
+Measure from the bearing when the pilot chose the side, so that chasing a
+moving ship doesn't mean choosing again every few ticks. Version 24 saves
+that bearing. On opening a version 23 save, the pilot chooses afresh.
+
+Give a slow ship room for a day's drift in a contrary wind. On the last
+approach to a berth, let it tack nearer the fall. In either case discard
+a heading if the pull six seconds ahead would beat the best tack back.
+If none is safe, make as much headway inland as the coast allows.
+
 A captain out of sight follows tangents and an arc round the ocean where
 the ship's draft requires it. This keeps the chart, pay and food on the
 same clock without sailing every ship tick by tick. Powers can cross the ocean.
+Skiffs go straight between islands on a shelf. Of 22,276 pairs on 40 planets,
+none needed a detour through the centre of its sea.
 
 A damaged ship can take longer than the twelve days allowed a fleet. Save
 its pace at departure so a change in its cargo cannot invalidate its arrival
 date. After a diversion, the nearest reachable island starts the new leg.
 Keep the port that loaded the cargo separately so it still gets delivered.
+Keep the saved arrival when the chart changes. Accept a passage from half
+to twice the new estimate at the saved pace. That leaves room for a change
+of route while ruling out an instant passage or years at sea for a short trip.
 On a beat to a shore site, aim four hull radii inside working range where
 there is room. The shallows still have to give the ship a clear berth.
 
-Danger follows difficulty. Keep the gentle seas near Arcadia, the rich rim
-landmarks in hard water and the Mainland in the inner ring. An event about
+Danger follows difficulty. Deal at most one landmark to a sea and none
+in the deep (G5a). Keep the Mainland in the inner ring and the other
+continents on the hard rim. The smaller landmarks follow their reward
+band round the rim, with the inner seas open to hard ones too. An event about
 the fall needs the edge nearby as well as a hard rim sea. Teach the edge
 on approach even at home. Hearsay, hiring and passenger deliveries reach
 28,000 units to cover the next sea.

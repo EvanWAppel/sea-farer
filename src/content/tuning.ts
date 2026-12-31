@@ -170,6 +170,10 @@ export const SAIL_POWER: readonly (readonly [number, number])[] = [
 export const PILOT = {
   /** Seconds ahead to allow for a loaded ship to turn away from the fall. */
   turnAway: 6,
+  /** Share of the best speed to count on when beating back from the rim. */
+  windward: 0.2,
+  /** A quarter turn round the island calls for a fresh choice of side. */
+  newBearing: Math.PI / 2,
   /** Change sides only for a saving of at least this share of the time left. */
   saving: 0.7,
   /** Allow for turns and lost speed on each stretch along the coast. */

@@ -9,7 +9,6 @@ import {
   VIEW,
 } from "../content/powers";
 import { DAY_SECONDS, type Depth, SHELF } from "../content/tuning";
-import { isStraight } from "./depths";
 import { dist, polar, type Vec, wrap } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
 import { powerOf } from "./powers";
@@ -20,7 +19,7 @@ import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
-/** The way from one place to another: by shelf, straight, or tangent to the hub or ocean. */
+/** The way from one place to another: straight, or tangent to the hub or ocean. */
 interface Course {
   length: number;
   /** Where a fleet is after going this far. */
@@ -36,23 +35,6 @@ function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: 
     y: from.y + (to.y - from.y) * share,
   });
   const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
-  // A shelf is radial about its sea's centre. Both spokes are safe even
-  // when a shortcut across an indentation would put a skiff in deep water.
-  if (draft === "shallow" && a.region === b.region && !isStraight(game.world, a, b, draft)) {
-    const centre = game.world.regions[a.region];
-    if (!centre) throw Error("missing shelf centre");
-    const first = dist(a, centre);
-    const last = dist(centre, b);
-    return {
-      length: first + last,
-      at: (gone) =>
-        gone < first
-          ? along(a, centre, gone / first)
-          : last === 0
-            ? b
-            : along(centre, b, (gone - first) / last),
-    };
-  }
   // Only a rim-to-rim voyage in a deep-draft ship has to skirt the ocean.
   // Use the pilot's offing, so the chart's chords also clear the boundary.
   const { outer, short } = SHELF.ocean;
