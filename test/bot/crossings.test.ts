@@ -22,7 +22,7 @@ it("takes three to five minutes to cross in fair weather", () => {
   }
   // Include the shortest crossing as well. Small samples can miss a wind
   // shift, so use the survey's 41 departures on this subset of the routes.
-  for (const from of ["What the Tide Kept", "The Audible Edge"]) {
+  for (const from of ["What the Tide Kept", "It Knows the Way"]) {
     const short = legs.find((l) => l.from.name === from && l.to.ring === "deep");
     if (!short) throw Error("missing short crossing");
     if (!sample.includes(short)) sample.push(short);

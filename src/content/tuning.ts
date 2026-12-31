@@ -53,7 +53,8 @@ export const REGIONS = {
     { ring: "deep", count: 8, turn: -1 / 6 },
     { ring: "rim", count: 12, turn: 0 },
   ],
-  audible: 3,
+  /** Counted turnwise from home, so this is three seas widdershins (P6). */
+  audible: 9,
   /** Bring the long diagonal from this rim sea to its deep neighbour into sailing range. */
   inset: { step: 8, by: 3400 },
   minIslands: 8,

@@ -1,5 +1,7 @@
 # T-N03 and T-N04 · A survey of the new disc
 
+Names follow the planet as frozen for D-139.
+
 Of 64 candidates, 14 met every limit. **Brim Proper** scored highest (64).
 Its narrowest gap from home measures 15,416 units, and the narrowest anywhere
 measures 8,983. The limits are 10,000 and 8,000 respectively. A bare sloop can
@@ -13,8 +15,7 @@ in the deep. The same two rules held on 300 generated planets.
 
 **32 of 36** outward medians fall between 180 and 300 seconds. The other
 four are within the agreed 15 seconds. Strait of Borrowed Weather to The Long
-Pause takes 178.2 seconds, Thursday Water to The Damp Quarter 173.0 and The
-Audible Edge to Gulf of Second Opinions 172.2. From the Reasonable Sea to the Strait of Borrowed Weather takes 165.0.
+Pause takes 178.2 seconds, Thursday Water to The Damp Quarter 173.0 and It Knows the Way to Gulf of Second Opinions 172.2. From the Reasonable Sea to the Strait of Borrowed Weather takes 165.0.
 The four hub routes are for information only. With the following wind, the
 two outward cutter medians fell from 244.1 and 301.7 to 210.7 and 220.0 seconds.
 
@@ -36,35 +37,35 @@ The rim ships match their crossing. At 1 and 2 they sail bare, at 3 and 4
 with iron strakes. At 5 and 6 the brig keeps its strakes and runs under
 steam and diesel respectively, with fuel throughout. Those times are
 independent of the wind. A bare sailing brig took 334.5 seconds from
-What the Tide Kept to The Patient Water. A diesel brig without strakes
-took 164.1 from The Unlit Engine to The Long Downward.
+What the Tide Kept to The Audible Edge. A diesel brig without strakes
+took 164.1 from The Patient Water to The Unlit Engine.
 
 | From | To | Ship | Median | P90 |
 | --- | --- | --- | ---: | ---: |
 | The Reasonable Sea | Sea of Final Notices | cutter | 210.7 | 386.4 |
 | Sea of Final Notices | What the Tide Kept | sloop | 256.6 | 508.8 |
-| What the Tide Kept | The Patient Water | sloop | 298.1 | 471.1 |
-| The Patient Water | The Unlit Engine | brig | 287.5 | 458.9 |
-| The Unlit Engine | The Long Downward | brig | 203.5 | 203.5 |
-| Where It Goes | The Place It Breathes Out | brig | 180.1 | 180.1 |
-| The Long Downward | The Place It Breathes Out | brig | 180.6 | 180.6 |
-| It Knows the Way | Where It Goes | brig | 224.4 | 224.4 |
-| The Audible Edge | It Knows the Way | brig | 282.1 | 459.3 |
-| Nobody's Turn | The Audible Edge | sloop | 224.3 | 389.8 |
+| What the Tide Kept | The Audible Edge | sloop | 298.1 | 471.1 |
+| The Audible Edge | The Patient Water | brig | 287.5 | 458.9 |
+| The Patient Water | The Unlit Engine | brig | 203.5 | 203.5 |
+| The Long Downward | The Place It Breathes Out | brig | 180.1 | 180.1 |
+| The Unlit Engine | The Place It Breathes Out | brig | 180.6 | 180.6 |
+| Where It Goes | The Long Downward | brig | 224.4 | 224.4 |
+| It Knows the Way | Where It Goes | brig | 282.1 | 459.3 |
+| Nobody's Turn | It Knows the Way | sloop | 224.3 | 389.8 |
 | The Last Dry Thought | Nobody's Turn | sloop | 228.7 | 444.8 |
 | The Reasonable Sea | The Last Dry Thought | cutter | 220.0 | 344.3 |
 | What the Tide Kept | Thursday Water | frigate | 232.0 | 374.2 |
 | Sea of Final Notices | Thursday Water | frigate | 282.0 | 495.0 |
-| The Unlit Engine | The Unminuted Deep | frigate | 255.0 | 588.0 |
-| The Patient Water | The Unminuted Deep | frigate | 213.6 | 357.9 |
-| The Long Downward | Sound of Someone Else | frigate | 246.1 | 599.5 |
-| The Unlit Engine | Sound of Someone Else | frigate | 222.0 | 381.6 |
-| Where It Goes | The Leaning Sea | frigate | 278.3 | 997.3 |
+| The Patient Water | The Unminuted Deep | frigate | 255.0 | 588.0 |
+| The Audible Edge | The Unminuted Deep | frigate | 213.6 | 357.9 |
+| The Unlit Engine | Sound of Someone Else | frigate | 246.1 | 599.5 |
+| The Patient Water | Sound of Someone Else | frigate | 222.0 | 381.6 |
+| The Long Downward | The Leaning Sea | frigate | 278.3 | 997.3 |
 | The Place It Breathes Out | The Leaning Sea | frigate | 226.5 | 544.8 |
-| It Knows the Way | Waters Previously Mentioned | frigate | 208.8 | 613.9 |
-| Where It Goes | Waters Previously Mentioned | frigate | 268.9 | 839.0 |
+| Where It Goes | Waters Previously Mentioned | frigate | 208.8 | 613.9 |
+| The Long Downward | Waters Previously Mentioned | frigate | 268.9 | 839.0 |
 | Nobody's Turn | Gulf of Second Opinions | frigate | 258.9 | 463.0 |
-| The Audible Edge | Gulf of Second Opinions | frigate | 172.2 | 556.4 |
+| It Knows the Way | Gulf of Second Opinions | frigate | 172.2 | 556.4 |
 | The Last Dry Thought | Bay of Accepted Losses | frigate | 220.9 | 398.8 |
 | Nobody's Turn | Bay of Accepted Losses | frigate | 268.5 | 607.6 |
 | The Reasonable Sea | Strait of Borrowed Weather | frigate | 165.0 | 294.2 |
@@ -113,8 +114,8 @@ At 0.20, all eight losses had stretches of 304 to 524 consecutive seconds
 when even the best heading lost ground to the downhill current, before
 the extra pull of the fall began. A day lasts 240 seconds. Six losses
 were on passages to or from The Place It Breathes Out and two were from
-The Unlit Engine to The Long Downward. Both unfinished voyages were
-from Where It Goes to It Knows the Way.
+The Patient Water to The Unlit Engine. Both unfinished voyages were
+from The Long Downward to Where It Goes.
 
 Within 800 units of a destination at least 2,016 units from the edge, the pilot can tack
 as close as 2,016 units from the edge if it can still get back. All 360
@@ -135,7 +136,7 @@ and local news depend on how close the two parties are within those waters.
 | Measure | Before | Now |
 | --- | ---: | ---: |
 | Disc radius | 16,800 | 51,500 |
-| Rim centres | 13,104 nominal | 46,500, with The Unlit Engine at 43,100 |
+| Rim centres | 13,104 nominal | 46,500, with The Patient Water at 43,100 |
 | Middle, now deep, centres | 9,072 nominal | 28,750 |
 | Inner centres | 4,704 nominal | 12,450 |
 | Ocean boundary from hub | 55–68% of radius, one line | 20,600 and 37,625 |

@@ -80,6 +80,28 @@
   align-items: center;
 }
 
+/* Match the compass below, even on a short desktop where the key scrolls. */
+@container sea (min-width: 62.01rem) {
+  .legend {
+    width: 19.25rem;
+    max-width: none;
+  }
+}
+
+@container sea (min-width: 62.01rem) and (min-height: 49rem) {
+  .legend {
+    line-height: 1.1;
+    padding: 0.375rem 0.4rem;
+  }
+  .legend ul {
+    gap: 0;
+    margin-block: 0.125rem 0;
+  }
+  .legend li {
+    gap: 0.25rem;
+  }
+}
+
 .envoy {
   padding: 0.6rem 0.9rem;
   display: grid;

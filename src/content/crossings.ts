@@ -17,6 +17,6 @@ export const CROSSINGS = {
   rough: (risk: "ahead" | "in", n: number, short: number) =>
     `Rough water${risk === "ahead" ? " ahead" : ""}. Crossing ${n}. The ship falls short by ${short}. ${risk === "ahead" ? "Turn back." : "The hull is wearing away. Make for the shallows."}`,
   edge: (n: number) => [`ROUGH WATER · CROSSING ${n}`],
-  legend: "Rim crossings by number. A broken line is out of reach.",
+  legend: `Rim crossings 1–${NEEDS.length - 1} · dashed if out of reach`,
   ocean: "The ocean is too deep. Needs a frigate.",
 };

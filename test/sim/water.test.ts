@@ -53,12 +53,14 @@ it("gives a sail a following wind on every heading at home", () => {
 
 it("leaves no storm force in the Reasonable Sea", () => {
   const game = freshGame("water");
-  addWeather(game, { strength: 3 });
+  const spent = addWeather(game, { strength: 3 });
   expect(weatherAt(game, game.ship).force).toBe(0);
   const cloud = addWeather(game, { kind: "cloud" });
   game.tick = TICKS_PER_SECOND / 2;
   passSky(game);
   expect(game.sky.systems).toContain(cloud);
+  expect(game.sky.systems).toContain(spent);
+  expect(spent.kind).toBe("cloud");
   expect(game.sky.systems.some((s) => s.kind === "storm" && reasonable(game.world, s))).toBe(false);
 });
 

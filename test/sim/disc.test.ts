@@ -35,7 +35,8 @@ describe("the new disc", () => {
       expect(rim[0]).toMatchObject({ x: 0, id: home.region, name: "The Reasonable Sea" });
       expect((rim[0] as Region).y).toBeLessThan(0);
       expect(rim.map((r) => r.difficulty)).toEqual([0, 1, 2, 3, 4, 5, 6, 5, 4, 3, 2, 1]);
-      expect(rim.find((r) => r.name === "The Audible Edge")?.difficulty).toBe(3);
+      // Three seas widdershins, past Kopekiya. Greenwood is three turnwise (Evan, 2026-12-31).
+      expect(rim[9]).toMatchObject({ name: "The Audible Edge", difficulty: 3 });
       expect(rim[6]?.name).toBe("The Place It Breathes Out");
       const names = [...regions, ...islands].flatMap((i) => [i.name, i.nick]);
       expect(new Set(names).size).toBe(names.length);

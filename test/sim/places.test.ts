@@ -56,15 +56,15 @@ const land = (w: World) =>
   ).s;
 
 describe("a new planet", () => {
-  // Taken from the generator for the new disc (D-136).
+  // Taken from the generator for the new disc (D-136), with six names moved on the rim (D-139).
   // If one of these moves again, so has what every seed anybody has shared leads to. A planet in play
   // is in its save, and stays as it is.
   it.each([
-    ["brim", 2013597673],
-    ["test", 3428024758],
-    ["rich", 3123628002],
-    ["seed-7", 3954054476],
-    ["", 3393882667],
+    ["brim", 2059084997],
+    ["test", 3627386600],
+    ["rich", 524209076],
+    ["seed-7", 1602771892],
+    ["", 4030200733],
   ])("is where it was: %j", (seed, was) => {
     expect(landmarks(generateWorld(seed))).toBe(was);
   });

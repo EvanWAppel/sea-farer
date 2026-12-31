@@ -94,11 +94,17 @@ describe("the powers on the chart", () => {
     const [a, b, c] = islands;
     for (const id of [a, b, c]) give(game, "unmoored", id);
     expect(realmsSeen(game).regions[region]).toEqual(["unmoored"]);
-    // One flag for each island, and one sign by the region's name.
-    expect(signs(drawing(game, 1), "unmoored")).toBe(4);
+    // The counted standard and the region's seal. Only the count changes
+    // when a third holding isn't known, and the seal goes away.
+    const flags = (n: number) => {
+      const log = drawing(game, 1);
+      expect(log.filter((l) => l.startsWith(`strokeText(${n},`))).toHaveLength(1);
+      return signs(log, "unmoored");
+    };
+    expect(flags(3)).toBe(2);
     islandById(game.world, c).seen = false;
     expect(realmsSeen(game).regions[region]).toEqual([]);
-    expect(signs(drawing(game, 1), "unmoored")).toBe(2);
+    expect(flags(2)).toBe(1);
   });
 
   it("get a line round it, beside the player's if they share it", () => {

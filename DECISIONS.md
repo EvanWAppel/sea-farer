@@ -889,3 +889,37 @@ by hull speed and slowdown. The anchor still reduces wear.
 Keep the whole home region safe. Ease the following wind in over the
 600 units outside its border, with a floor of 80% inside. Weather and
 battle keep their own wind. See the [survey](docs/new-disc-survey.md).
+
+## D-138 · 2026-12-31 · Names and weather on the larger disc *(for review)*
+
+Give every sea room for its islands before placing the names. Fit them at
+ordinary size before enlarging any. Keep their bearings through a zoom.
+If the ship crosses the lettering, pin her position and draw her alongside.
+Count overlapping flags by owner and sea. Name islands from 0.055, keeping
+the chart key and marks to 0.16.
+
+Keep each name beside its island. Fixing the centre on the chart left
+the name farther out to sea with every turn of the wheel. Pick a side
+from the islands seen, below if there's room, and keep it through the
+zoom. Allow for the coast, the mark and the harbour sign. Fit the most
+crowded islands first. Where a line is unavoidable, keep it short and
+give priority to the view from 0.08 in. Hazards, sites and the ship
+give way. On desktop, match the key to the width of the compass and
+keep the type full size. The key still scrolls on short screens.
+
+Keep weather everywhere so the view cannot affect a forecast. Aim for 265
+storms and 70 cloud banks. A storm reaching home continues as cloud. Sample
+the wind every 2.5 seconds, interpolate for drawing and let nearby boats
+share a search. Repaint the distant sky within half a pixel of drift.
+Run `node scripts/views.mjs` for coverage and timings.
+
+Evan chose a faint mark at each storm's centre on the world view so the
+islands, names and flags stay clear. From 0.055 to 0.07 the marks fade
+out as the clouds, storm outlines, rain and arrows fade in.
+
+## D-139 · 2026-12-31 · The Audible Edge lies widdershins *(Evan, 2026-12-31)*
+
+Evan put it three seas widdershins, past Kopekiya, which leaves the third
+turnwise for Greenwood (P6). The planet is frozen again from the same seed.
+Six of the rim's names change place. No shore, island or wind does, so
+the crossing times stand.

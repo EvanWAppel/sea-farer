@@ -168,7 +168,7 @@ describe("how weather comes and goes", () => {
     game.sky.brews = 0;
     blow(game, 0.1);
     expect(game.sky.systems.length).toBeGreaterThan(0);
-    expect(game.sky.systems.length).toBeLessThan(14);
+    expect(game.sky.systems.length).toBeLessThan((BREWS.most.cloud + BREWS.most.storm) / 3);
     let most = 0;
     blow(game, 6, () => (most = Math.max(most, game.sky.systems.length)));
     expect(kinds(game, "cloud").length).toBeGreaterThanOrEqual(BREWS.most.cloud - 3);
@@ -209,4 +209,14 @@ describe("how weather comes and goes", () => {
     expect(share(strong.middling)).toBeGreaterThan(0.02);
     expect(share(strong.hard)).toBeGreaterThan(share(strong.middling) * 1.5);
   });
+});
+
+it("starts with enough weather for the whole disc, including open water", () => {
+  const { sky } = newGame("overcast");
+  // Even before overlap, gathering and going over the edge, cover at least
+  // the minimum share that a stationary ship should get in the long run.
+  const area = (s: Weather) => ((s.reach * (1 - 0.2 * SYSTEM.edge)) / DISC.radius) ** 2;
+  const cover = (systems: Weather[]) => systems.reduce((sum, s) => sum + area(s), 0);
+  expect(cover(sky.systems.filter((s) => s.kind === "storm"))).toBeGreaterThan(0.06);
+  expect(cover(sky.systems)).toBeGreaterThan(0.08);
 });

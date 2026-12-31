@@ -98,6 +98,7 @@ export const slowTests = [
   "test/bot/powers.test.ts",
   "test/bot/war.test.ts",
   "test/render/captains.test.ts",
+  "test/render/fit.test.ts",
   "test/render/height.test.ts",
   "test/render/hills.test.ts",
   "test/render/hub.test.ts",

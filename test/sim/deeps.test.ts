@@ -35,7 +35,7 @@ import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { pastEdge } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
-import { calmWind, noPowers, ofType, openSea, run } from "../helpers/game";
+import { calmWind, clearTheSky, noPowers, ofType, openSea, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
 import { addWeather } from "../helpers/weather";
 
@@ -75,7 +75,8 @@ describe("water too deep for the ship", () => {
   });
 
   it("slows an engine as well, and a storm slows it again", () => {
-    const game = innerDeep();
+    // Establish the fair-weather thrust before adding the storm.
+    const game = clearTheSky(innerDeep());
     Object.assign(game.ship, { drive: "steam", hold: noGoods({ coal: 4 }) });
     const inShallows = handlingOf(game, islandById(game.world, game.home)).thrust;
     expect(inShallows).toBeGreaterThan(0);
