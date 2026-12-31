@@ -119,8 +119,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   faction a player meets on the way round it. All they can open is the deep: beating them doesn't count
   for H2 or O5. *(Evan, 2026-12-30)*
 - **P6. Warlords hold the seven rim seas farthest from Arcadia,** one each, and can be won over by a deal or
-  a beating. Loosi Fatwad holds The Audible Edge, the first warlord's sea widdershins. The worst is The
-  Place It Breathes Out, directly opposite Arcadia. *(Evan agreed, 2026-12-30. Widdershins: 2026-12-31.)*
+  a beating. Loosi Fatwad holds The Bleeding Edge, the first warlord's sea widdershins. The worst is The
+  Place It Breathes Out, directly opposite Arcadia. *(Evan agreed, 2026-12-30. Widdershins, and the name, which was
+  The Audible Edge: 2026-12-31.)*
 - **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 - **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
@@ -135,9 +136,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
-- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the five written
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the six written
   so far: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
   Mai Tai Town, the second turnwise, in [`docs/backlog/mai-tai-town.md`](../backlog/mai-tai-town.md); Greenwood,
   the third turnwise, in [`docs/backlog/greenwood.md`](../backlog/greenwood.md); Tena, the first sea
-  widdershins, in [`docs/backlog/tena.md`](../backlog/tena.md); and Kopekiya, the second widdershins, in
-  [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md).
+  widdershins, in [`docs/backlog/tena.md`](../backlog/tena.md); Kopekiya, the second widdershins, in
+  [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md); and The Bleeding Edge, the third widdershins, in
+  [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md).

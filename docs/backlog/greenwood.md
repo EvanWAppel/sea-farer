@@ -29,7 +29,7 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 - **Touches** G3b, G4, H4, O1a, O2b, O3, P1, P5, P6, P8. No rule changes.
 - **P6.** The sea has one warlord's seat. Two people are arguing in it until the player settles that. It can be won by a
   deal or a beating, as the rule says. Its crossing is roughness 3 (O2b).
-- **P6, The Audible Edge.** With Greenwood here, Loosi Fatwad's sea is the third one widdershins, past Kopekiya. Evan
+- **P6, The Bleeding Edge.** With Greenwood here, Loosi Fatwad's sea is the third one widdershins, past Kopekiya. Evan
   settled this on 2026-12-31.
 - **P5 and O3.** This is one of the seven blessings. It doesn't count for H2 or O5.
 - **The winks.** `QUOTES.md` keeps our world out and allows a nod. The agents and the bed have names of their own, and so
@@ -172,13 +172,13 @@ Small gaps Claude filled. Evan can overrule any of them.
 
 - What the bed is, how it kills, and why only the first.
 - What four blessings open, and what the pilot does (O3, G5a). This entry only records that the blessing was given.
-- The Audible Edge and the other warlords' seas.
+- The Bleeding Edge and the other warlords' seas.
 - What survivors make of an Iconoclast, a Firebrand or any other earlier perk not named above.
 - Colonies and capitals (H2, H3).
 
 ## Done when
 
-- A new game has Greenwood three seas turnwise of Arcadia, with these nine islands and contacts, and The Audible Edge three
+- A new game has Greenwood three seas turnwise of Arcadia, with these nine islands and contacts, and The Bleeding Edge three
   seas widdershins.
 - Gary's scene plays on the first landing, whichever island it is, and never again.
 - The agents offer the choice at the third island held there, and not before. It can be put off.

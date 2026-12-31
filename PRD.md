@@ -63,7 +63,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
-  Audible Edge is three seas widdershins. The Place It Breathes Out, directly opposite, is
+  Bleeding Edge is three seas widdershins. The Place It Breathes Out, directly opposite, is
   the hardest at six. You can turn back and try the other way at any point. The deep and
   inner seas have difficulties seven and eight and both use the hard tables. The hub is
   nine, with rules of its own and a machine under the island.
@@ -450,7 +450,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
-  farthest from Arcadia. Loosi Fatwad holds The Audible Edge. The nobles under High Lord
+  farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
   Ribbersheath take the fourth inner sea. The four inner factions contend for the hub.
   Wear a faction down and take its home port to defeat it. Beating a warlord does not count.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its

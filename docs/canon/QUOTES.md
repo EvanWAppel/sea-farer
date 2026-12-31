@@ -56,9 +56,9 @@ How to read it:
 
 - **Bio:** Not the smartest warlord on the rim, but highly successful. Loosi has a taste for noodles
   served with a kelp sauce, which many chefs have described as inedible. *(Written by: Evan)*
-- **Seat:** warlord of The Audible Edge, a rim region from `names.ts`. *(Written by: Claude; Evan
-  asked for a rim region the game already has.)* A planet has 10 rim regions and 14 names to draw
-  from, so the region is not on every map.
+- **Seat:** warlord of The Bleeding Edge, the third sea widdershins of Arcadia. *(Written by: Evan, who renamed
+  it on 2026-12-31. It was The Audible Edge.)*
+- **She** is a woman, and extremely lucky. *(Evan, 2026-12-31)*
 - **Works:** none known. Loosi is quoted, not read.
 
 ### Lines
@@ -241,7 +241,7 @@ its source goes; the rest is open.
 | The New Year Festival | A festival people buy gifts for. | Finchfall, *Guide to Rim-Side Museums Worth Seeing* |
 | Rim-side museums | There are enough of them, some worth seeing, to fill a guide. They sell gifts. | Finchfall's title and line |
 | Riding the edge | The greatest thing a sailor can do, for as long as their balls can take it. Loosi claims to manage a full lap, round to New Year. | Loosi Fatwad, spoken |
-| Rim warlords | There are several. Loosi Fatwad is not the smartest of them, and holds The Audible Edge. | Loosi's bio and seat |
+| Rim warlords | There are several. Loosi Fatwad is not the smartest of them, and holds The Bleeding Edge. | Loosi's bio and seat |
 | Kelp-sauce noodles | Loosi's favourite. Many chefs call the sauce inedible. | Loosi's bio |
 | A talking cat | Abaa speaks. Even experienced mariners are unsettled by it. | Abaa's bio |
 | The hub's rats | Excellent, and fierce. Fiercer than the humans on the hub islands. | Abaa the Cat, spoken |
