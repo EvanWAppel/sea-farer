@@ -10,7 +10,7 @@ import { gain } from "./experience";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
 import { isLeaking } from "./port";
-import { reasonable } from "./reasonableSea";
+import { homeSpan, reasonable } from "./reasonableSea";
 import type { Ship } from "./sailing";
 import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
 import type { Game, GameEvent } from "./state";
@@ -86,23 +86,29 @@ export function comesIn(
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
   const far = x * x + y * y;
   // Nothing closes that fast, and most of them are on the other side of the planet.
-  if (far > (reach + HASTE * within) ** 2 || reasonable(world, ship)) return null;
+  if (far > (reach + HASTE * within) ** 2) return null;
   const gap = far - reach * reach;
-  if (gap <= 0) return 0;
-  // How it moves, as seen from the ship.
+  if (gap <= 0 && !reasonable(world, ship)) return 0;
   const { to, pace } = aheadOf(game, storm);
-  let [vx, vy] = [Math.cos(to) * pace, Math.sin(to) * pace];
-  if (!stays) {
-    const current = currentAt(world, ship);
-    vx -= Math.cos(ship.heading) * ship.speed + current.x;
-    vy -= Math.sin(ship.heading) * ship.speed + current.y;
-  }
+  const current = currentAt(world, ship);
+  const dx = stays ? 0 : Math.cos(ship.heading) * ship.speed + current.x;
+  const dy = stays ? 0 : Math.sin(ship.heading) * ship.speed + current.y;
+  const vx = Math.cos(to) * pace - dx,
+    vy = Math.sin(to) * pace - dy;
   const closing = -(x * vx + y * vy);
   const square = vx * vx + vy * vy;
   const meets = closing * closing - square * gap;
-  if (closing <= 0 || meets < 0) return null;
-  const seconds = (closing - Math.sqrt(meets)) / square;
-  return seconds <= within ? seconds : null;
+  if (meets < 0 || (gap > 0 && closing <= 0)) return null;
+  const root = Math.sqrt(meets);
+  const first = square ? Math.max(0, (closing - root) / square) : 0;
+  const last = square ? Math.min(within, (closing + root) / square) : within;
+  if (first > last) return null;
+  // Only the part of the ship's track outside home is exposed. It may
+  // already be under the storm's footprint while still sheltered.
+  const at = (t: number) => ({ x: ship.x + t * dx, y: ship.y + t * dy });
+  const home = homeSpan(world, at(first), at(last));
+  if (!home || home.start > 0) return first;
+  return home.end < 1 ? first + home.end * (last - first) : null;
 }
 
 /** Whether it is over the ship. */

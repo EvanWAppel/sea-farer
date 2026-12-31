@@ -704,6 +704,7 @@ export type Refusal =
   | "engaged"
   | "too-far"
   | "slow-hail"
+  | "home-border"
   | "shy"
   | "unarmed"
   | "not-now"

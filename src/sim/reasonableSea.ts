@@ -52,18 +52,35 @@ export function windFor(wind: Wind, heading: number, share: number): Wind {
 }
 
 /** Clip the passage against the same half planes as the wind. */
-export function entersHome(world: MapOfSeas, a: Vec, b: Vec) {
+export function homeSpan(world: MapOfSeas, a: Vec, b: Vec) {
   let start = 0,
     end = 1;
   const lines = edges(world);
-  if (!lines.length) return false;
+  if (!lines.length) return null;
   for (const edge of lines) {
     const gap = edge.limit - edge.x * a.x - edge.y * a.y;
     const change = edge.x * (b.x - a.x) + edge.y * (b.y - a.y);
     if (change > 0) end = Math.min(end, gap / change);
     else if (change < 0) start = Math.max(start, gap / change);
-    else if (gap < 0) return false;
-    if (start > end) return false;
+    else if (gap < 0) return null;
+    if (start > end) return null;
   }
-  return true;
+  return { start, end };
+}
+
+export const entersHome = (world: MapOfSeas, a: Vec, b: Vec) => homeSpan(world, a, b) !== null;
+
+/** Outward normal to the nearest border, within the following wind's reach. */
+export function awayFromHome(world: MapOfSeas, at: Vec): Vec | null {
+  let best = null;
+  let far = 0;
+  for (const edge of edges(world)) {
+    const off = edge.x * at.x + edge.y * at.y - edge.limit;
+    if (off >= FOLLOWING.fade) return null;
+    if (off > far) {
+      best = edge;
+      far = off;
+    }
+  }
+  return best;
 }

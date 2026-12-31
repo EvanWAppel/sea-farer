@@ -21,6 +21,7 @@ import { reasonable } from "../sim/reasonableSea";
 import type { Site } from "../sim/sites";
 import { reachAt } from "../sim/sky";
 import { type Game, ticksIn } from "../sim/state";
+import { fitness } from "../sim/waterway";
 import { coastRadius, type Island } from "../sim/world";
 import { Bar } from "./Condition";
 import { paper } from "./paper";
@@ -116,12 +117,13 @@ function details({ game, camera, at }: Place) {
     const sites = world.sites.filter((s) => s.known && s.island === land.id);
     if (localIsland(game, land.id)) return { land, sites };
     const depot = depotOn(game, land.id);
+    const needs = outOfReach(game, land);
     return (
       <>
         <h2>{land.name}</h2>
         <em>{officialRegion(game, land.region)}</em>
-        <p>{outOfReach(game, land)}</p>
-        <p>{sites.map((s) => SITE_KINDS[s.kind].name).join(" · ")}</p>
+        {needs && <p>{needs}</p>}
+        {sites.length > 0 && <p>{sites.map((s) => SITE_KINDS[s.kind].name).join(" · ")}</p>}
         {depot && (
           <>
             <strong>{PORT.stores}</strong>
@@ -142,7 +144,13 @@ function details({ game, camera, at }: Place) {
   }
   for (const { start, end, roughness } of watersOf(world).crossings) {
     if (off({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }) <= pick.site)
-      return <p>{CROSSINGS.needs(roughness)}</p>;
+      return (
+        <p>
+          {fitness(game.ship) >= roughness
+            ? CROSSINGS.label(roughness)
+            : CROSSINGS.needs(roughness)}
+        </p>
+      );
   }
   const pos = {
     x: camera.x + (at.x - camera.width / 2) / zoom,

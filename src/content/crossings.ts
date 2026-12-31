@@ -11,6 +11,7 @@ export const CROSSINGS = {
   name: "Rim crossings",
   strakes: "the first set raises crossing fitness by one",
   fit: (n: number) => (n === 0 ? "None" : n === 1 ? "1" : `1 to ${n}`),
+  label: (n: number) => `Crossing ${n}.`,
   needs: (n: number) => `Crossing ${n}. Needs ${NEEDS[n]}.`,
   cut: (n: number, home: string) => `It can't cross to ${home}. Crossing ${n}. Needs ${NEEDS[n]}.`,
   rough: (risk: "ahead" | "in", n: number, short: number) =>

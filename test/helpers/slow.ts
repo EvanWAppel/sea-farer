@@ -16,6 +16,7 @@ export const simulations = [
   "test/sim/boats.test.ts",
   "test/sim/hulls.test.ts",
   "test/sim/pilot.test.ts",
+  "test/sim/passage.test.ts",
   "test/sim/rim-pilot.test.ts",
   "test/sim/schemes.test.ts",
 ];

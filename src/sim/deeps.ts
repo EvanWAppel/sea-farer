@@ -1,11 +1,18 @@
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { type Depth, HULL, ROUGH, TICKS_PER_SECOND, TOO_DEEP } from "../content/tuning";
-import { type Crossing, canReach, crossingAt, depthAt, draftBetween, shortAt } from "./depths";
+import {
+  type Crossing,
+  canReach,
+  crossingAt,
+  depthAt,
+  draftBetween,
+  fitStart,
+  shortAt,
+} from "./depths";
 import { polar, type Vec } from "./geometry";
 import type { Ship } from "./sailing";
 import type { Game, GameEvent } from "./state";
 import { accessOf, fitness, highest } from "./waterway";
-import { islandById } from "./world";
 
 /** What water too deep for the player's ship does to it. Where that is, is in `depths.ts`. */
 
@@ -16,11 +23,9 @@ export const depthHere = ({ world, ship }: Game): Depth => depthAt(world, ship);
 export const tooDeepAt = ({ world, ship }: Game, at: Vec = ship): number =>
   shortAt(world, at, accessOf(ship));
 
-/** Where the player sets out from, for somewhere else: home, if the ship has strayed out of its depth. */
+/** Where the player sets out from, for somewhere else: nearest fit water if the ship has strayed out of its depth. */
 const startOf = (game: Pick<Game, "world" | "ship">): Vec =>
-  shortAt(game.world, game.ship, accessOf(game.ship)) > 0
-    ? islandById(game.world, game.world.home)
-    : game.ship;
+  fitStart(game.world, game.ship, accessOf(game.ship));
 
 /** Whether the player's ship can get to a place without going into water too deep for it. */
 export const canGetTo = (game: Pick<Game, "world" | "ship">, to: Vec): boolean =>
@@ -54,13 +59,19 @@ export function crossingNeeded(world: Game["world"], from: Vec, to: Vec) {
 }
 export const crossingTo = (game: Game, to: Vec) => crossingNeeded(game.world, startOf(game), to);
 
-export function crossingWear(ship: Ship, crossing: Crossing) {
+export function crossingWear(ship: Ship, crossing: Crossing, from: Vec = ship) {
   const short = Math.max(0, crossing.roughness - fitness(ship));
   const pace =
     ((ROUGH.usual * HULLS[ship.kind].speed) / HULLS.skiff.speed) * (ROUGH.speed[short] as number);
+  // Count ground gained on either shore. Tacking across the line costs only time.
+  const { start, end, length } = crossing;
+  const along =
+    (Math.abs((ship.x - from.x) * (end.x - start.x) + (ship.y - from.y) * (end.y - start.y)) *
+      TICKS_PER_SECOND) /
+    length;
+  const rate = along * (1 - ROUGH.time) + pace * ROUGH.time;
   return (
-    (((ROUGH.loss[short] as number) * pace) / crossing.length) *
-    (ship.anchored ? TOO_DEEP.anchored : 1)
+    (((ROUGH.loss[short] as number) * rate) / length) * (ship.anchored ? TOO_DEEP.anchored : 1)
   );
 }
 
@@ -96,7 +107,7 @@ export function depthRisk(game: Game): DepthRisk {
 }
 
 /** A tick of it, after the ship has sailed. `was` is how it stood before that. */
-export function passDepth(game: Game, was: DepthRisk): GameEvent[] {
+export function passDepth(game: Game, was: DepthRisk, from: Vec): GameEvent[] {
   const { ship } = game;
   const now = depthRisk(game);
   const events: GameEvent[] = [];
@@ -107,7 +118,8 @@ export function passDepth(game: Game, was: DepthRisk): GameEvent[] {
   const before = ship.hull;
   const crossing = crossingAt(game.world, ship);
   ship.hull -=
-    (crossing ? crossingWear(ship, crossing) : wearOf(ship, tooDeepAt(game))) / TICKS_PER_SECOND;
+    (crossing ? crossingWear(ship, crossing, from) : wearOf(ship, tooDeepAt(game))) /
+    TICKS_PER_SECOND;
   if (before >= HULL.holed && ship.hull < HULL.holed) events.push({ type: "holed" });
   return events;
 }

@@ -214,10 +214,10 @@ export function harbourNear(game: Game, island: number, ship?: Ship): number {
   const open = ship
     ? all.filter((id) => canReach(game.world, from, landOf(game, id), accessOf(ship)))
     : all;
-  if (!open.length) return island;
+  const choices = open.length ? open : all;
 
   const far = (id: number) => wayTo(game, island, id, ship && accessOf(ship));
-  return open.reduce((best, id) => (far(id) < far(best) ? id : best));
+  return choices.reduce((best, id) => (far(id) < far(best) ? id : best));
 }
 
 /** Make for the nearest harbour of the player's, from wherever they are. */

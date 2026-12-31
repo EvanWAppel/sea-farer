@@ -1,14 +1,12 @@
 import { CROSSINGS } from "../content/crossings";
 import { GOODS, type Good, type Goods } from "../content/goods";
-import { HULLS } from "../content/hulls";
 import { TRADE } from "../content/text";
 import { TRADES, type Trade } from "../content/trades";
 import { CREW, DAY_SECONDS, TICKS_PER_SECOND } from "../content/tuning";
-import { canGetTo, crossingTo, hullFor } from "../sim/deeps";
+import { canGetTo, crossingTo } from "../sim/deeps";
 import type { Game } from "../sim/game";
 import type { Vec } from "../sim/geometry";
 import { toHand } from "../sim/port";
-import { landOf } from "../sim/regions";
 import type { HeldTrade } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { officialName } from "./places";
@@ -61,12 +59,6 @@ export function foodDays(game: Game): number {
   if (game.testing) return Number.POSITIVE_INFINITY;
   const { hands, hold } = game.ship;
   return hold.provisions / (hands * CREW.eats * effectsOf(game).appetite);
-}
-
-/** The hull it takes to get to an island, or null if the player's ship can. */
-export function hullWanted(game: Game, island: number): string | null {
-  const land = landOf(game, island);
-  return canGetTo(game, land) ? null : HULLS[hullFor(game, land)].name.toLowerCase();
 }
 
 export function outOfReach(game: Game, at: Vec) {

@@ -51,7 +51,7 @@ export function openingLine(game: Game): string {
 /** An island they know of. If the ship can't get there, they say so, and what could. */
 export function rumourLine(game: Game, island: number): string {
   const [name, hull] = [chartedName(game, island), outOfReach(game, landOf(game, island))];
-  if (hull) return [name, hull].join(" · ");
+  if (hull) return MEETING_WORDS.distantIsland(name, hull);
   return oneOf(MEETING_WORDS.rumour, game, metBy(game).id)(name);
 }
 

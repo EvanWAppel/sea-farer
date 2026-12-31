@@ -36,7 +36,7 @@ import { LARGE, sailorOf, steerFor } from "./pilot";
 import { inPort } from "./port";
 import { meet, powerOf } from "./powers";
 import { hullsOrdered } from "./queue";
-import { reasonable } from "./reasonableSea";
+import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
@@ -88,26 +88,49 @@ export function passBoats(game: Game): GameEvent[] {
     wearBoats(game, TRAFFIC.think / TICKS_PER_SECOND);
   }
   const safe = reasonable(world, game.ship);
+  const sight = sightOf(game);
   let entered = false;
   const night = isNight(game);
   const time = secondsOf(game);
   const events: GameEvent[] = [];
   for (const boat of game.boats) {
     const { ship } = boat;
-    if (barredAtHome(game, boat)) {
+    const enemy = hostile(game, boat);
+    if (enemy && reasonable(world, ship)) {
       entered = true;
       continue;
     }
     if (safe && boat.mood === "chasing") boat.mood = "sailing";
     // Swinging round fast, it must think more often, or it would pass its course and come back.
     const every = Math.abs(ship.turn) > TRAFFIC.swinging ? TRAFFIC.turning : TRAFFIC.think;
+    const visibleEnemy = enemy && awayFrom(game, boat) <= sight;
+    const decide = (tick + boat.id) % every === 0;
+    const away = visibleEnemy && decide ? awayFromHome(world, ship) : null;
     const captain =
       boat.captain === undefined ? undefined : game.captains.find((c) => c.id === boat.captain);
-    if (captain?.course) pilotCourse(game, ship, captain.course);
-    else if ((tick + boat.id) % every === 0) events.push(...think(game, boat));
+    if (away) {
+      // Steer out through the water already under the boat. A shallow
+      // draft alone could turn it back towards the home shelf.
+      boat.mood = "sailing";
+      boat.bound = { island: null, x: ship.x + away.x * AWAY, y: ship.y + away.y * AWAY };
+      ship.anchored = false;
+      Object.assign(
+        ship,
+        steerFor(
+          { ...sailorOf(game, ship), world: around(world, ship), draft: depthAt(world, ship) },
+          boat.bound,
+        ),
+      );
+    } else if (captain?.course) pilotCourse(game, ship, captain.course);
+    else if (decide) events.push(...think(game, boat));
     // Whatever it bumps into, it knew was there.
+    const { x, y } = ship;
     if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
-    entered ||= barredAtHome(game, boat);
+    if (enemy && reasonable(world, ship)) {
+      // Already too close to complete the turn. Hold the line while the helm comes round.
+      if (visibleEnemy) Object.assign(ship, { x, y });
+      else entered = true;
+    }
     // A diverted captain has no port timer. The position on the chart and in saves follows the boat.
     if (captain?.course) {
       const { harvest, arrived } = captain.course;

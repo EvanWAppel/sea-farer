@@ -112,7 +112,10 @@ it("charges for the whole way between shelves, in both directions and at each hu
         if (crossingAt(world, ship) !== c) throw Error("gap in crossing");
         if (i === 0) expect(handlingOf(game).speed / base).toBeCloseTo(share);
         const before = ship.hull;
-        passDepth(game, "in");
+        passDepth(game, "in", {
+          x: ship.x - (end.x - start.x) / ticks,
+          y: ship.y - (end.y - start.y) / ticks,
+        });
         ship.hull = before - (before - ship.hull) * Math.min(stride, ticks - i);
       }
       expect(100 - ship.hull).toBeCloseTo([0, 55, 110, 200, 320, 480, 640][n] as number, 1);

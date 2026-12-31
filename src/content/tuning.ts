@@ -170,6 +170,8 @@ export const SAIL_POWER: readonly (readonly [number, number])[] = [
 export const PILOT = {
   /** Seconds ahead to allow for a loaded ship to turn away from the fall. */
   turnAway: 6,
+  /** Room for the helm to answer on the hubward side of a rim passage. */
+  oceanRoom: 600,
   /** Share of the best speed to count on when beating back from the rim. */
   windward: 0.2,
   /** A quarter turn round the island calls for a fresh choice of side. */
@@ -445,6 +447,8 @@ export const ROUGH = {
   speed: [1, 0.8, 0.65, 0.5, 0.35, 0.35, 0.35],
   loss: [0, 55, 110, 200, 320, 480, 640],
   usual: 73,
+  /** Share charged for time in the crossing even without making headway. */
+  time: 0.03,
 } as const;
 
 /** The following wind reaches full strength at the border. */

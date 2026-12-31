@@ -1,14 +1,16 @@
 import { HULLS, type HullId } from "../content/hulls";
-import { DEPTHS, type Depth, SHELF } from "../content/tuning";
+import { DEPTHS, type Depth, PILOT, SHELF } from "../content/tuning";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { next, seedRng } from "./rng";
 import { isRich, type Site } from "./sites";
 import {
   type Access,
+  bearingOf,
   crossingIndex,
   depthLimit,
   extent,
   highest,
+  sector,
   turnBetween,
   withinRim,
 } from "./waterway";
@@ -253,7 +255,7 @@ export function sailableAhead(
 }
 
 /** Whether a straight line from here to there stays in water no deeper than `draft`. */
-export function isStraight(world: Land, from: Vec, to: Vec, draft: Access): boolean {
+export function isStraight(world: Land, from: Vec, to: Vec, draft: Access, room = 0): boolean {
   const far = dist(from, to);
   if (far === 0) return isSailable(world, to, draft);
   // Most rim passages lie wholly outside the ocean. Test the nearest point
@@ -267,7 +269,12 @@ export function isStraight(world: Land, from: Vec, to: Vec, draft: Access): bool
     const dx = to.x - from.x;
     const dy = to.y - from.y;
     const t = Math.max(0, Math.min(1, -(from.x * dx + from.y * dy) / (far * far)));
-    if (Math.hypot(from.x + t * dx, from.y + t * dy) >= watersOf(world).outer.reach) return true;
+    const nearest = Math.hypot(from.x + t * dx, from.y + t * dy);
+    const outer = watersOf(world).outer.reach;
+    if (nearest >= outer) {
+      // Let a ship approach a destination in the margin, or sail straight out of it.
+      return !room || nearest >= outer + room || t === 0 || t === 1;
+    }
   }
   return sailableAhead(world, from, Math.atan2(to.y - from.y, to.x - from.x), far, draft) === far;
 }
@@ -388,14 +395,25 @@ export const draftBetween = (world: Land, from: Vec, to: Vec, fitness?: number):
 /** How far in from the edge a ship makes for when it is out of its depth. */
 const ASHORE = 250;
 
+/** At either end of the open arc the nearest point can be on the radial
+ * boundary, well clear of both the shelf and the ocean. */
+function rimPoint(from: Vec, limit: number, radius: number, inset: number): Vec {
+  const bearing = bearingOf(from);
+  const angle = Math.sign(bearing) * Math.min(Math.abs(bearing), limit * sector) - Math.PI / 2;
+  const along = from.x * Math.cos(angle) + from.y * Math.sin(angle);
+  const out = Math.max(radius + inset, along);
+  return polar(withinRim(from, limit) ? angle : angle - (Math.sign(bearing) * inset) / out, out);
+}
+
 /** The pool with its edge nearest to a ship that is out of all of them. Null only if there are none. */
 function nearestOf(pools: readonly Pool[], from: Vec, limit: number): Pool | null {
   let best: Pool | null = null;
   let nearest = Number.POSITIVE_INFINITY;
   for (const pool of pools) {
-    if (pool.outside && !withinRim(from, limit)) continue;
     const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
-    const off = (dist(from, pool) - coastRadius(pool, angle)) * (pool.outside ? -1 : 1);
+    const off = pool.outside
+      ? dist(from, rimPoint(from, limit, pool.reach, 0))
+      : dist(from, pool) - coastRadius(pool, angle);
     if (off >= nearest) continue;
     nearest = off;
     best = pool;
@@ -406,15 +424,19 @@ function nearestOf(pools: readonly Pool[], from: Vec, limit: number): Pool | nul
 /** The nearest water it can sail to a ship that is out of it, in a pool with a way to `to` if any has. */
 function wayBack({ pools, parts, limit }: Chart, from: Vec, there: readonly number[]): Vec {
   const good = there.map((i) => parts[i]);
-  const some = pools.filter((_, i) => good.includes(parts[i]));
+  const some = good.length ? pools.filter((_, i) => good.includes(parts[i])) : pools;
   const pool = nearestOf(some.length > 0 ? some : pools, from, limit);
   if (!pool) return from;
+  if (pool.outside) return rimPoint(from, limit, pool.reach, ASHORE);
   const angle = Math.atan2(from.y - pool.y, from.x - pool.x);
-  const step = polar(
-    angle,
-    Math.max(0, coastRadius(pool, angle) + (pool.outside ? ASHORE : -ASHORE)),
-  );
+  const step = polar(angle, Math.max(0, coastRadius(pool, angle) - ASHORE));
   return { x: pool.x + step.x, y: pool.y + step.y };
+}
+
+/** Plot a way out from the closest fit water, without granting passage across a closed stretch. */
+export function fitStart(world: Land, from: Vec, draft: Access): Vec {
+  if (isSailable(world, from, draft)) return from;
+  return wayBack(chartOf(world, draft), from, []);
 }
 
 /**
@@ -442,7 +464,7 @@ const PULLS = [0.15, 0.3, 0.45, 0.6, 0.8, 1];
  * is nothing in between, or if there is no way at all.
  */
 export function passageTo(world: Land, from: Vec, to: Vec, draft: Access): Vec {
-  if (draft === "ocean" || isStraight(world, from, to, draft)) return to;
+  if (draft === "ocean" || isStraight(world, from, to, draft, PILOT.oceanRoom)) return to;
   const chart = chartOf(world, draft);
   const there = poolsAt(chart, to);
   const here = poolsAt(chart, from);
@@ -452,7 +474,7 @@ export function passageTo(world: Land, from: Vec, to: Vec, draft: Access): Vec {
   if (shared !== undefined) return bent(world, from, to, chart.pools[shared] as Pool, draft);
   const join = nextJoin(chart, here, there);
   if (!join) return to;
-  return isStraight(world, from, join.at, draft)
+  return isStraight(world, from, join.at, draft, PILOT.oceanRoom)
     ? join.at
     : bent(world, from, join.at, chart.pools[join.by] as Pool, draft);
 }
@@ -464,7 +486,7 @@ function bent(world: Land, from: Vec, to: Vec, pool: Pool, draft: Access): Vec {
     const angle = Math.atan2(from.y, from.x);
     const delta = turnBetween(from, to, draft);
     const radius = pool.reach + SHELF.ocean.short;
-    const step = Math.acos(pool.reach / radius);
+    const step = Math.acos((pool.reach + PILOT.oceanRoom) / radius);
     return polar(angle + Math.sign(delta) * Math.min(step, Math.abs(delta)), radius);
   }
   for (const pull of PULLS) {

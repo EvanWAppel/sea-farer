@@ -348,6 +348,7 @@ export const NOTICE = {
     near:
       "The rim is close, and past here the current wins. Anchor now and be sure of it, or turn back " +
       "at once if you trust the boat.",
+    turn: "The anchor won't hold. Turn back now while the ship still can.",
     last: "Anchor now. In a moment there will be nothing down there to hold, and nobody up here to ask.",
     stuck:
       "The water is leaving faster than this wind can bring you back. Anchor and wait for a better " +
@@ -433,6 +434,7 @@ export const REFUSED = {
   engaged: "You are in the middle of something.",
   "too-far": "They're too far off to hear you. Yell all you like.",
   "slow-hail": "Slow to half ahead to hail. Full-ahead hails unlock at level 3.",
+  "home-border": "Hostile ships won't answer a hail across the border of the Reasonable Sea.",
   shy: "They've seen you already, and once was plenty.",
   unarmed: "You'd need a weapon for that, or one hell of a story.",
   "not-now": "That can't be done now.",

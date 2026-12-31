@@ -131,7 +131,8 @@ describe("replay and saves", () => {
   // Recorded after following winds and safe waters (D-137). Take the first affordable choice.
   it.each([
     ["trade-winds", "2407901dad5ddc5ae9049bda345150a5e24fa82e60434d29c98e0da4b3057635"],
-    ["spring-tide", "94d0e92496ae16a459ac019e5649ec61960253e19c74f1cfe3d0b640ad7ae371"],
+    // 296 ticks in a crossing. D-137 now charges for the way made.
+    ["spring-tide", "fcd439c93159d15d6f18d41459c73d6ff063191c0933d5dc663530609839edb6"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
     const ticks = ticksIn(3);

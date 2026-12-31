@@ -46,13 +46,13 @@ export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
   const ship = via ? boatOfCaptain(game, via)?.ship : game.ship;
   if (!ship || dist(boat.ship, ship) > TRAFFIC.hail) return refuse("too-far");
   if (
-    isShy(game, boat) ||
-    (hostile(game, boat) &&
-      (reasonable(game.world, ship) ||
-        reasonable(game.world, boat.ship) ||
-        reasonable(game.world, game.ship)))
+    hostile(game, boat) &&
+    (reasonable(game.world, ship) ||
+      reasonable(game.world, boat.ship) ||
+      reasonable(game.world, game.ship))
   )
-    return refuse("shy");
+    return refuse("home-border");
+  if (isShy(game, boat)) return refuse("shy");
   if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
     return refuse("slow-hail");
   if (boat.flag) meet(game, boat.flag);

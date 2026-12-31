@@ -881,8 +881,10 @@ Keep the Reasonable Sea and the name on the chart. At a deep radius of
 
 Cache one chart per draft and fitness. The open stretches form one arc
 through Arcadia, even when the shorter way round is closed. Use the same
-arc for captains out of sight. Reckon wear over the gap between shelves
-at 73 units a second for a skiff, scaled by hull speed and the slowdown.
+arc for captains out of sight. Charge 97% of the crossing loss by distance
+made along the line between shelves, counting both directions. Charge the
+remaining 3% by time at the usual 73 units a second for a skiff, scaled
+by hull speed and slowdown. The anchor still reduces wear.
 
 Keep the whole home region safe. Ease the following wind in over the
 600 units outside its border, with a floor of 80% inside. Weather and
