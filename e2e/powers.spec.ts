@@ -1,6 +1,7 @@
 import { expect, type Page, test } from "@playwright/test";
 import { officialName } from "../src/app/places";
 import { settled } from "../src/bot/powers";
+import { HULLS } from "../src/content/hulls";
 import {
   ATTACK,
   DEALING,
@@ -542,7 +543,8 @@ function offPort() {
   const land = landOf(game, port.island);
   land.seen = true;
   Object.assign(game.ship, { x: land.x, y: land.y + land.reach + 500, anchored: false, sail: 0 });
-  game.ship.speed = 0;
+  // At home in deep water, or warnings about the hull would come first.
+  Object.assign(game.ship, { speed: 0, kind: "frigate", hands: HULLS.frigate.minHands });
   return { game, port, land };
 }
 

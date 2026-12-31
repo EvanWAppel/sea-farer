@@ -1,5 +1,6 @@
 import { expect, type Page, test } from "@playwright/test";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../src/content/events";
+import { HULLS } from "../src/content/hulls";
 import { LESSON_IDS } from "../src/content/lessons";
 import { TALE_WORDS } from "../src/content/tales";
 import { type Game, newGame, step } from "../src/sim/game";
@@ -23,6 +24,8 @@ const TICKS = 30;
 /** Under way in open water, where this comes up by itself in three to seven seconds. */
 function soon(id: EventId): Game {
   const game = atSea(newGame("events"), "middling");
+  // At home in deep water, or warnings about the hull would slow the clock.
+  Object.assign(game.ship, { kind: "frigate", hands: HULLS.frigate.minHands });
   // A tagged fish can only turn up after contact with the Bureau.
   const { when }: Happening = EVENTS[id];
   if (when?.talks) meet(game, when.talks);
@@ -73,6 +76,7 @@ const kept = async (page: Page): Promise<Game> => {
 };
 
 test("comes up by itself, and nothing meant for the boat answers it", async ({ page }) => {
+  test.slow(); // It comes up after some seconds of the game, and a busy computer plays slowly.
   await open(page, soon("fish"), "status", LESSON_IDS, true);
   const dialog = card(page, "fish");
   await page.keyboard.down("KeyA");
@@ -94,10 +98,11 @@ test("comes up by itself, and nothing meant for the boat answers it", async ({ p
 });
 
 test("the rudder is let go of as soon as the card is up", async ({ page }) => {
+  test.slow();
   await open(page, soon("rain"), "status", LESSON_IDS, true);
   await page.keyboard.down("ArrowRight");
   const dialog = card(page, "rain");
-  await expect(dialog).toBeVisible({ timeout: 9000 });
+  await expect(dialog).toBeVisible({ timeout: 25_000 });
   await settled(page);
   await page.keyboard.press("Escape");
   await expect(dialog).toContainText(TALE_WORDS.nothing);
