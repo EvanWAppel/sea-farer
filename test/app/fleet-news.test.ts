@@ -69,7 +69,7 @@ describe("what is said about ships and people", () => {
 
   it("names the ships that went with an island", () => {
     const game = gameAtHome();
-    const [a = 0, b = 0] = islandsOut(game, "inner");
+    const [a = 0, b = 0] = islandsOut(game, "easy");
     for (const island of [a, b]) hold(game, island);
     const lost = (island: number, ships?: string[]) =>
       ({ type: "holding-lost", island, why: "revolt", ...(ships && { ships }) }) as const;

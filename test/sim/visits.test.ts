@@ -65,14 +65,12 @@ it("uses the captain's actual anchor, not the copied hull or the destination, an
   expect(validRun(parseSave(writeSave(game)), order)).toBe(true);
 });
 
-it("credits logged market visits on upgrade and gives no credit for sight alone", () => {
+it("keeps market visits across a save and gives no credit for sight alone", () => {
   const { game, island, order } = birch();
-  const file = JSON.parse(writeSave(game));
-  file.version = 20;
-  delete file.game.visitedMarkets;
-  expect(validRun(parseSave(JSON.stringify(file)), order)).toBe(false);
-  file.game.ship.logbook.port = island.id;
-  expect(validRun(parseSave(JSON.stringify(file)), order)).toBe(true);
+  expect(validRun(parseSave(writeSave(game)), order)).toBe(false);
+  anchorBy(game, island);
+  step(game, []);
+  expect(validRun(parseSave(writeSave(game)), order)).toBe(true);
 });
 
 it("rejects invalid or repeated ports in visit history", () => {

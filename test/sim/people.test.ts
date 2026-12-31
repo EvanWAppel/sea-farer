@@ -575,7 +575,7 @@ describe("what they are good for", () => {
     const [plain, helped] = [visit(), visit(someone("forager", { trait: "noble" }))];
     const { gather, unease } = ROLES.forager.effects;
     expect(plain.ticks / helped.ticks).toBeCloseTo(gather, 1);
-    expect(plain.unease).toBeCloseTo(3 / UNEASE.patience.inner);
+    expect(plain.unease).toBeCloseTo(3 / UNEASE.patience.easy);
     expect(helped.unease / plain.unease).toBeCloseTo(unease);
   });
 

@@ -48,7 +48,7 @@ describe("the music", () => {
   });
 
   it("never plays the same phrase twice in a while", () => {
-    const tunes = phrases({ mode: "inner", temper: "day" }).map(({ notes, rests }) =>
+    const tunes = phrases({ mode: "easy", temper: "day" }).map(({ notes, rests }) =>
       JSON.stringify([notes.map((n) => [n.instrument, Math.round(n.hz), n.at.toFixed(2)]), rests]),
     );
     expect(new Set(tunes).size).toBe(tunes.length);
@@ -63,14 +63,14 @@ describe("the music", () => {
   });
 
   it("is sparser at night and busier in a fight", () => {
-    const at = (temper: TemperId) => density(phrases({ mode: "middle", temper }));
+    const at = (temper: TemperId) => density(phrases({ mode: "middling", temper }));
     expect(at("night")).toBeLessThan(at("day"));
     expect(at("day")).toBeLessThan(at("danger"));
     expect(at("danger")).toBeLessThan(at("fight"));
   });
 
   it("mostly comes to rest on the note it is about", () => {
-    const home = phrases({ mode: "middle", temper: "day" }).filter(({ notes }) => {
+    const home = phrases({ mode: "middling", temper: "day" }).filter(({ notes }) => {
       const last = notes.filter((n) => n.level > 0.7 && n.instrument !== "drone").at(-1);
       const octaves = Math.log2((last?.hz ?? 0) / MUSIC.low);
       return Math.abs(octaves - Math.round(octaves)) < 1e-6;
@@ -79,8 +79,8 @@ describe("the music", () => {
   });
 
   it("goes up an octave after the last note of a mode, and down below the first", () => {
-    expect(pitchOf("inner", 5, 0)).toBeCloseTo(MUSIC.low * 2);
-    expect(pitchOf("inner", 0, 1)).toBeCloseTo(MUSIC.low * 2);
-    expect(pitchOf("inner", -1, 1)).toBeCloseTo(MUSIC.low * 2 ** (9 / 12));
+    expect(pitchOf("easy", 5, 0)).toBeCloseTo(MUSIC.low * 2);
+    expect(pitchOf("easy", 0, 1)).toBeCloseTo(MUSIC.low * 2);
+    expect(pitchOf("easy", -1, 1)).toBeCloseTo(MUSIC.low * 2 ** (9 / 12));
   });
 });

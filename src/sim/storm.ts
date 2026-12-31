@@ -3,15 +3,24 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
-import { STORM, type Unsafe } from "../content/weather";
+import { STORM, SYSTEM, type Unsafe } from "../content/weather";
 import { hasWeathered } from "./crews";
 import { tooDeepAt } from "./deeps";
 import { gain } from "./experience";
 import { currentAt } from "./fields";
 import { dist } from "./geometry";
 import { isLeaking } from "./port";
+import { homeSpan, reasonable } from "./reasonableSea";
 import type { Ship } from "./sailing";
-import { aheadOf, feltAt, type Overhead, reachAt, type Weather, weatherAt } from "./sky";
+import {
+  aheadOf,
+  feltAt,
+  nearbyWeather,
+  type Overhead,
+  reachAt,
+  type Weather,
+  weatherAt,
+} from "./sky";
 import type { Game, GameEvent } from "./state";
 import { effectsAboard, effectsOf } from "./trades";
 import { founder } from "./wrecks";
@@ -81,32 +90,38 @@ export function comesIn(
   stays: boolean = game.ship.anchored,
 ): number | null {
   const { ship, world, tick } = game;
-  const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
   const far = x * x + y * y;
   // Nothing closes that fast, and most of them are on the other side of the planet.
-  if (far > (reach + HASTE * within) ** 2) return null;
+  if (far > (storm.reach + (stays ? SYSTEM.pace : HASTE) * within) ** 2) return null;
+  const reach = Math.max(reachAt(storm, tick), reachAt(storm, tick + within * TICKS_PER_SECOND));
   const gap = far - reach * reach;
-  if (gap <= 0) return 0;
-  // How it moves, as seen from the ship.
+  if (gap <= 0 && !reasonable(world, ship)) return 0;
   const { to, pace } = aheadOf(game, storm);
-  let [vx, vy] = [Math.cos(to) * pace, Math.sin(to) * pace];
-  if (!stays) {
-    const current = currentAt(world, ship);
-    vx -= Math.cos(ship.heading) * ship.speed + current.x;
-    vy -= Math.sin(ship.heading) * ship.speed + current.y;
-  }
+  const current = currentAt(world, ship);
+  const dx = stays ? 0 : Math.cos(ship.heading) * ship.speed + current.x;
+  const dy = stays ? 0 : Math.sin(ship.heading) * ship.speed + current.y;
+  const vx = Math.cos(to) * pace - dx,
+    vy = Math.sin(to) * pace - dy;
   const closing = -(x * vx + y * vy);
   const square = vx * vx + vy * vy;
   const meets = closing * closing - square * gap;
-  if (closing <= 0 || meets < 0) return null;
-  const seconds = (closing - Math.sqrt(meets)) / square;
-  return seconds <= within ? seconds : null;
+  if (meets < 0 || (gap > 0 && closing <= 0)) return null;
+  const root = Math.sqrt(meets);
+  const first = square ? Math.max(0, (closing - root) / square) : 0;
+  const last = square ? Math.min(within, (closing + root) / square) : within;
+  if (first > last) return null;
+  // Only the part of the ship's track outside home is exposed. It may
+  // already be under the storm's footprint while still sheltered.
+  const at = (t: number) => ({ x: ship.x + t * dx, y: ship.y + t * dy });
+  const home = homeSpan(world, at(first), at(last));
+  if (!home || home.start > 0) return first;
+  return home.end < 1 ? first + home.end * (last - first) : null;
 }
 
 /** Whether it is over the ship. */
-export const isUnder = ({ ship, tick }: Game, storm: Weather): boolean =>
-  storm.kind === "storm" && feltAt(storm, ship, tick) > 0;
+export const isUnder = ({ ship, tick, world }: Game, storm: Weather): boolean =>
+  storm.kind === "storm" && feltAt(storm, ship, tick) > 0 && !reasonable(world, ship);
 
 /** How far its edge is from the ship. */
 const gapTo = ({ ship, tick }: Game, storm: Weather): number =>
@@ -172,7 +187,7 @@ export function passStorms(game: Game): GameEvent[] {
 function rideOut(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const events: GameEvent[] = [];
-  for (const storm of sky.systems) {
+  for (const storm of nearbyWeather(sky.systems, ship)) {
     if (storm.ridden === null) continue;
     if (isUnder(game, storm)) {
       if (!ship.anchored) storm.ridden++;
@@ -218,7 +233,7 @@ function clearUp(game: Game): GameEvent[] {
     const reach = reachAt(s, tick);
     return s.kind === "storm" && reach > 0 && dist(s, ship) < reach + STORM.clears;
   };
-  if (sky.systems.some(isBy)) return [];
+  if (!reasonable(game.world, ship) && sky.systems.some(isBy)) return [];
   sky.took = null;
   // What has gone over the ship isn't still going by. If they run after it, it is news again.
   for (const s of sky.systems) if (s.told && !isDue(game, s)) s.told = false;

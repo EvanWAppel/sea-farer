@@ -469,7 +469,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   events.push(...weather(game));
   passSky(game);
   events.push(...passStorms(game));
-  events.push(...passDepth(game, risk));
+  events.push(...passDepth(game, risk, from));
   if (isLeaking(game)) ship.hull -= HULL.leak / 60 / TICKS_PER_SECOND;
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];

@@ -7,7 +7,7 @@ import { battleOf, spoilsRoom } from "../sim/battle";
 import { boatsInSight, isEnemy, isShy } from "../sim/boats";
 import { noGoods, roomIn, weightOf } from "../sim/cargo";
 import { canGetTo } from "../sim/deeps";
-import { draftOf, sailableAhead } from "../sim/depths";
+import { sailableAhead } from "../sim/depths";
 import { mostHands } from "../sim/fittings";
 import { chooseAct } from "../sim/foe";
 import type { Command, Game } from "../sim/game";
@@ -16,8 +16,10 @@ import { priceOf } from "../sim/market";
 import { demandOdds } from "../sim/meeting";
 import { sailToward } from "../sim/pilot";
 import { hireBill, inPort, isShut, openPortHere, repairBill } from "../sim/port";
+import { bandOf } from "../sim/regions";
 import { type Boat, boatById } from "../sim/state";
 import { strengthNow, strengthOf } from "../sim/strength";
+import { accessOf } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt } from "../sim/world";
 
 /**
@@ -142,14 +144,14 @@ export function flee(game: Game, armed: boolean): Command[] | null {
     return dist(at, ship) < 60 ? [{ type: "anchor", down: true }] : sailToward(game, at);
   // The way there is most room, starting with straight away from it.
   const straight = Math.atan2(ship.y - after.ship.y, ship.x - after.ship.x);
-  const room = (way: number) => sailableAhead(game.world, ship, way, AWAY, draftOf(ship));
+  const room = (way: number) => sailableAhead(game.world, ship, way, AWAY, accessOf(ship));
   const ways = ASIDE.map((aside) => straight + aside);
   const off = polar(
     ways.reduce((best, way) => (room(way) > room(best) ? way : best)),
     AWAY,
   );
   const to = { x: ship.x + off.x, y: ship.y + off.y };
-  const pull = Math.min(1, (DISC.radius * TRAFFIC.safe) / Math.hypot(to.x, to.y));
+  const pull = Math.min(1, (DISC.radius - TRAFFIC.safe) / Math.hypot(to.x, to.y));
   return sailToward(game, { x: to.x * pull, y: to.y * pull });
 }
 
@@ -204,7 +206,7 @@ function nearestPort(game: Game, but: number | null = null): number | null {
   const near = game.world.ports
     .filter((p) => p.island !== but && !isShut(game, p.island))
     .map((p) => islandById(game.world, p.island))
-    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius * TRAFFIC.safe && canGetTo(game, i))
+    .filter((i) => Math.hypot(i.x, i.y) < DISC.radius - TRAFFIC.safe && canGetTo(game, i))
     .sort((a, b) => dist(a, game.ship) - dist(b, game.ship));
   return near[0]?.id ?? null;
 }
@@ -262,7 +264,7 @@ function wander(game: Game, me: Hunter): Command[] {
   const here = regionAt(world, ship).id;
   if (!me.searched.includes(here) && isInMiddle(game, world.regions[here] as Vec))
     me.searched.push(here);
-  const all = world.regions.filter((r) => r.ring === "inner" || r.ring === "middle");
+  const all = world.regions.filter((r) => r.ring !== "hub" && bandOf(r) !== "hard");
   const open = all.filter((r) => canGetTo(game, r));
   if (open.length < 2) {
     const round = world.islands.filter((i) => canGetTo(game, i));

@@ -22,7 +22,7 @@ describe("beasts", () => {
   it("come out of sight, in the middle and rim rings, and never more than so many", () => {
     const seen: BeastKind[] = [];
     for (let s = 0; s < 12; s++) {
-      const game = outThere(s % 2 ? "middle" : "rim");
+      const game = outThere(s % 2 ? "middling" : "hard");
       game.rng = { s: s * 991 };
       game.ship.hold.provisions = 30;
       let id = game.nextBeast;
@@ -38,14 +38,14 @@ describe("beasts", () => {
         expect(dist(fresh, game.ship)).toBeGreaterThanOrEqual(RIM_SEA.appears[0]);
         expect(regionAt(game.world, fresh).ring).not.toBe("inner");
         if (fresh.kind === "hush")
-          expect(Math.hypot(fresh.x, fresh.y)).toBeLessThan(DISC.radius * HUSH.between[1]);
+          expect(Math.hypot(fresh.x, fresh.y)).toBeLessThan(DISC.radius - HUSH.between[1]);
       }
     }
     expect(new Set(seen).size).toBe(3);
   });
 
   it("don't come near home, and cost no luck there", () => {
-    const game = outThere("inner");
+    const game = outThere("easy");
     const rng = structuredClone(game.rng);
     pass(game, 400);
     expect(game.beasts).toEqual([]);
@@ -71,7 +71,7 @@ describe("beasts", () => {
   });
 
   it("are noticed once, when they are near enough", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     game.ship.anchored = true;
     const hush = addBeast(game, "hush", RIM_SEA.seen.hush + 100, { known: false });
     expect(ofType(run(game, 15), "beast-seen")).toEqual([]);
@@ -80,7 +80,7 @@ describe("beasts", () => {
   });
 
   it("don't leave while anybody is looking", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     game.ship.anchored = true;
     const hush = addBeast(game, "hush", 900, { until: game.tick });
     expect(ofType(run(game, 30), "beast-gone")).toEqual([]);

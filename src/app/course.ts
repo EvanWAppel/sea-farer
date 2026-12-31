@@ -2,9 +2,11 @@ import { VIEW } from "../content/view";
 import { type Camera, toScreen } from "../render/camera";
 import { shipMarks } from "../render/captains";
 import { storeMark } from "../render/chart";
+import { isSailable } from "../sim/depths";
 import { dist, type Vec } from "../sim/geometry";
 import { isPassing } from "../sim/sites";
 import type { Boat, Command, Game } from "../sim/state";
+import { accessOf } from "../sim/waterway";
 import { coastRadius, islandById, regionAt } from "../sim/world";
 
 type Picked =
@@ -23,11 +25,21 @@ export function chartClick(
   selected: number | null | undefined,
   count: number,
   resources = true,
+  shown?: Vec,
 ): Picked | null {
   const home = islandById(game.world, game.home).region;
   const inside = (p: Vec) => regionAt(game.world, p).id === home;
-  const near = shipMarks(game, camera, ship, boats)
-    .filter((m) => dist(m, at) <= VIEW.pick.boat && inside(m.position))
+  const stranded = (id: number | null, at: Vec) => {
+    const vessel = id === null ? game.ship : game.captains.find((c) => c.id === id)?.ship;
+    return vessel && !isSailable(game.world, at, accessOf(vessel));
+  };
+  const marks = shipMarks(game, camera, ship, boats, shown);
+  // Count the flagship only once even where the two targets overlap.
+  const near = marks
+    .map((m) => (m.pin && dist(m.pin, at) < dist(m, at) ? { ...m, ...m.pin } : m))
+    .filter(
+      (m) => dist(m, at) <= VIEW.pick.boat && (inside(m.position) || stranded(m.id, m.position)),
+    )
     .sort((a, b) => dist(a, at) - dist(b, at));
   const first = near[0];
   if (first && (first.id !== selected || near.length > 1)) {
@@ -40,7 +52,12 @@ export function chartClick(
     x: camera.x + (at.x - camera.width / 2) / camera.zoom,
     y: camera.y + (at.y - camera.height / 2) / camera.zoom,
   };
-  if (!inside(to)) return selected === undefined ? null : { type: "outside" };
+  if (!inside(to)) {
+    if (selected === undefined) return null;
+    const mark = marks.find((m) => m.id === selected);
+    if (!mark || !stranded(selected, mark.position)) return { type: "outside" };
+    return { type: "course", id: selected, to, speed: count >= 2 ? 2 : 1 };
+  }
   const gap = (p: Vec) => dist(toScreen(camera, p), at);
   if (resources && selected !== undefined) {
     const contact = boats

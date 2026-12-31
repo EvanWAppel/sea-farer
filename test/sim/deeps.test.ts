@@ -1,15 +1,15 @@
 import { describe, expect, it } from "vitest";
 import { HULLS, type HullId } from "../../src/content/hulls";
-import { DISC, HULL, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning";
+import { DISC, HULL, RADIUS, TICKS_PER_SECOND, TOO_DEEP } from "../../src/content/tuning";
 import { keepCompany } from "../../src/sim/boats";
 import { barToOrder } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import {
   canGetTo,
+  crossingTo,
   depthAhead,
   depthHere,
   depthRisk,
-  hullFor,
   tooDeepAt,
   wearOf,
 } from "../../src/sim/deeps";
@@ -30,16 +30,24 @@ import { loseShip } from "../../src/sim/loss";
 import { canReturn, sailToward } from "../../src/sim/pilot";
 import { isShut } from "../../src/sim/port";
 import { strike } from "../../src/sim/trades";
+import { accessOf } from "../../src/sim/waterway";
 import { islandById } from "../../src/sim/world";
 import { command } from "../helpers/captains";
 import { pastEdge } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
-import { calmWind, noPowers, ofType, openSea, run } from "../helpers/game";
+import { calmWind, clearTheSky, noPowers, ofType, openSea, run } from "../helpers/game";
 import { hold } from "../helpers/holdings";
 import { addWeather } from "../helpers/weather";
 
 const S = TICKS_PER_SECOND;
 
+/** Deep water on the hub side of the ocean still goes by draft. */
+function innerDeep() {
+  const game = pastEdge(300);
+  Object.assign(game.ship, { x: 7000, y: 0 });
+  expect(depthHere(game)).toBe("deep");
+  return game;
+}
 describe("water too deep for the ship", () => {
   it("is known by its bands", () => {
     const game = pastEdge(200);
@@ -47,7 +55,7 @@ describe("water too deep for the ship", () => {
     expect(tooDeepAt(game)).toBe(1);
     game.ship.kind = "sloop";
     expect(tooDeepAt(game)).toBe(0);
-    const rim = polar(0, DISC.radius * 0.86);
+    const rim = polar(0, RADIUS.deep + 4000);
     expect(tooDeepAt(game, rim)).toBe(1);
     game.ship.kind = "cutter";
     expect(tooDeepAt(game, rim)).toBe(2);
@@ -56,7 +64,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("slows it, and by more the deeper it is", () => {
-    const game = pastEdge(200);
+    const game = innerDeep();
     const inShallows = handlingOf(game, islandById(game.world, game.home)).speed;
     expect(handlingOf(game).speed).toBeCloseTo(inShallows * TOO_DEEP.speed[1]);
     game.ship.kind = "sloop";
@@ -67,7 +75,8 @@ describe("water too deep for the ship", () => {
   });
 
   it("slows an engine as well, and a storm slows it again", () => {
-    const game = pastEdge(200);
+    // Establish the fair-weather thrust before adding the storm.
+    const game = clearTheSky(innerDeep());
     Object.assign(game.ship, { drive: "steam", hold: noGoods({ coal: 4 }) });
     const inShallows = handlingOf(game, islandById(game.world, game.home)).thrust;
     expect(inShallows).toBeGreaterThan(0);
@@ -78,7 +87,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("wears the hull steadily, less at anchor, and the same for any distance whatever sails it", () => {
-    const game = pastEdge(300);
+    const game = innerDeep();
     const was = game.ship.hull;
     run(game, 4 * S);
     expect(was - game.ship.hull).toBeCloseTo(4 * TOO_DEEP.wears[1], 1);
@@ -115,7 +124,7 @@ describe("water too deep for the ship", () => {
   });
 
   it("sinks it in the end, by that name, and they wash up where a skiff can get home from", () => {
-    const game = pastEdge(900);
+    const game = innerDeep();
     game.ship.hull = 2;
     const events = run(game, 2 * S);
     expect(ofType(events, "foundered")).toHaveLength(1);
@@ -157,6 +166,8 @@ describe("what is said of it", () => {
 describe("the warning", () => {
   const isWarned = (kind: HullId, by: number) => {
     const game = pastEdge(by, kind);
+    const shelf = watersOf(game.world).shelves[0] as Outline;
+    Object.assign(game.ship, { x: (shelf.coast[0] as number) + by, y: 0, heading: 0 });
     game.ship.speed = HULLS[kind].speed;
     return depthRisk(game) === "ahead";
   };
@@ -193,7 +204,7 @@ describe("the warning", () => {
   });
 
   it("is followed by word of the hull when that is nearly gone, once", () => {
-    const game = pastEdge(300);
+    const game = innerDeep();
     game.ship.hull = HULL.holed + 1;
     const events = run(game, 3 * S);
     expect(ofType(events, "holed")).toHaveLength(1);
@@ -206,8 +217,8 @@ describe("the rim, for a ship out of its depth", () => {
   function limit(game: Game): number {
     const { wind } = calmWind(game).world;
     for (let share = 0.6; share < 1; share += 0.005) {
-      // Where there is ocean, not some cluster's shallows, on this planet.
-      const at = polar(2, DISC.radius * share);
+      // Where there is deep water, not some cluster's shallows, on this planet.
+      const at = polar(2, DISC.radius - 16800 * (1 - share));
       wind.heading -= windAt(wind, at, 0).to;
       if (!canReturn(game, at)) return share;
     }
@@ -227,7 +238,7 @@ describe("deliveries", () => {
       const game = newGame(`parcel-${i}`);
       for (let tries = 0; tries < 200 && !game.trades.some((t) => t.to !== null); tries++) {
         game.trades = [];
-        strike(game, "inner");
+        strike(game, "easy");
       }
       const to = game.trades.find((t) => t.to !== null)?.to;
       expect(to).toBeDefined();
@@ -282,7 +293,11 @@ describe("what others tell the player of", () => {
       expect(inRegion(game, island)).not.toBe(home);
       const land = islandById(game.world, island);
       expect(canGetTo(game, land)).toBe(false);
-      expect(HULLS[hullFor(game, land)].draft).toBe(draftBetween(game.world, game.ship, land));
+      const ocean = draftBetween(game.world, game.ship, land) === "ocean";
+      const needed = crossingTo(game, land);
+      expect(needed).toBe(ocean ? 0 : game.world.regions[land.region]?.difficulty);
+      const kind = ocean ? "frigate" : needed === 1 ? "cutter" : "sloop";
+      expect(canReach(game.world, game.ship, land, accessOf({ ...game.ship, kind }))).toBe(true);
     }
   });
 
@@ -302,14 +317,13 @@ describe("what others tell the player of", () => {
     const game = pastEdge(200);
     const home = islandById(game.world, game.home);
     expect(canGetTo(game, home)).toBe(true);
-    expect(hullFor(game, home)).toBe("skiff");
-    const rim = game.world.regions.find((r) => r.ring === "rim") as Vec;
+    const rim = game.world.regions.find((r) => r.ring === "deep") as Vec;
     expect(canGetTo(game, rim)).toBe(false);
-    expect(hullFor(game, rim)).toBe("frigate");
+    expect(crossingTo(game, rim)).toBe(0);
     // Nor is anything delivered to where it can't.
     for (let tries = 0; tries < 200; tries++) {
       game.trades = [];
-      strike(game, "inner");
+      strike(game, "easy");
       for (const { to } of game.trades)
         if (to !== null) expect(canGetTo(game, islandById(game.world, to))).toBe(true);
     }
@@ -456,7 +470,9 @@ describe("captains", () => {
     noPowers(game);
     const home = islandById(game.world, game.home);
     const far = game.world.islands.find(
-      (i) => draftBetween(game.world, home, i) === "deep" && i.region !== 0,
+      (i) =>
+        draftBetween(game.world, home, i) === "deep" &&
+        game.world.regions[i.region]?.difficulty === 2,
     );
     if (!far) throw new Error("nothing across deep water");
     hold(game, far.id);

@@ -1,4 +1,5 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
+import { CROSSINGS } from "../../content/crossings";
 import { EDGE_ART } from "../../content/depth-art";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
@@ -20,6 +21,7 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
       ref={useScrolls()}
     >
       <h2>{LEGEND.title}</h2>
+      <p>{CROSSINGS.legend}</p>
       <ul>
         <li>
           <svg class="sign" viewBox="-15 -21 16 13" aria-hidden="true">

@@ -1,6 +1,7 @@
 import type { PowerId } from "../content/powers";
+import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
-import { INK, PAPER, POWER_INK } from "./ink";
+import { INK, lettering, PAPER, POWER_INK } from "./ink";
 
 type Line = readonly (readonly [number, number])[];
 
@@ -135,4 +136,54 @@ export function drawSeals(
     ctx.stroke();
   }
   drawSigns(ctx, marks, size, 0, 0);
+}
+
+/** Once any two flags of the same owner in a sea touch, one speaks for
+ * the whole group. The list of islands itself stays intact for warnings. */
+export function flagCounts<T extends { x: number; y: number; region: number; by?: PowerId }>(
+  marks: T[],
+): Map<T, number> {
+  const counts = new Map<T, number>();
+  const groups = new Map<string, T[]>();
+  for (const mark of marks) {
+    const key = [mark.by, mark.region].join();
+    const group = groups.get(key) ?? [];
+    group.push(mark);
+    groups.set(key, group);
+  }
+  for (const group of groups.values()) {
+    if (
+      !group.some((a, i) =>
+        group.some(
+          (b, j) =>
+            j < i &&
+            Math.abs(a.x - b.x) < LABEL.flagWidth &&
+            Math.abs(a.y - b.y) < LABEL.flagHeight,
+        ),
+      )
+    )
+      continue;
+    const first = group.reduce((a, b) => (a.y <= b.y ? a : b));
+    for (const m of group) counts.set(m, m === first ? group.length : 0);
+  }
+  return counts;
+}
+
+export function drawCount(
+  ctx: CanvasRenderingContext2D,
+  at: { x: number; y: number },
+  count: number,
+) {
+  ctx.save();
+  ctx.font = lettering(LABEL.count, "bold", undefined, 1);
+  ctx.textAlign = "left";
+  ctx.textBaseline = "middle";
+  ctx.strokeStyle = PAPER;
+  ctx.fillStyle = INK;
+  ctx.lineWidth = 3;
+  const x = at.x + LABEL.gap,
+    y = at.y - LABEL.flagHeight / 2;
+  ctx.strokeText(String(count), x, y);
+  ctx.fillText(String(count), x, y);
+  ctx.restore();
 }

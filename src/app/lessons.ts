@@ -18,8 +18,9 @@ import { HULL, SIGHT } from "../content/tuning";
 import { boardOdds, shotOdds } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, cargoWeight } from "../sim/cargo";
-import { draftOf, sailableAhead } from "../sim/depths";
+import { sailableAhead } from "../sim/depths";
 import { burnsFuel, isSailing, secondsLeft } from "../sim/drives";
+import { nearEdge } from "../sim/fields";
 import { mostHands } from "../sim/fittings";
 import { dist } from "../sim/geometry";
 import { windOver } from "../sim/handling";
@@ -27,7 +28,8 @@ import { claimsHere } from "../sim/holdings";
 import { mastered } from "../sim/lessons";
 import { choicesFor } from "../sim/perks";
 import { atHome, inPort, openPortHere, portHere } from "../sim/port";
-import { controls, landOf } from "../sim/regions";
+import { reasonable } from "../sim/reasonableSea";
+import { bandOrHub, controls, easyAtHub, landOf } from "../sim/regions";
 import { offWind } from "../sim/sailing";
 import { siteInReach } from "../sim/sites";
 import { weatherAt } from "../sim/sky";
@@ -35,6 +37,7 @@ import { strainOn } from "../sim/stability";
 import type { Battle, Game } from "../sim/state";
 import { stormOn } from "../sim/storm";
 import { isArmed } from "../sim/strength";
+import { accessOf } from "../sim/waterway";
 import { atCoast, islandById } from "../sim/world";
 import { knowsCaptains } from "./captains";
 import { edgeHere } from "./edge";
@@ -81,9 +84,9 @@ const degreesOff = (game: Game): number =>
 const hasCargo = ({ ship: { hold } }: Game): boolean =>
   hold.timber + hold.fibre + hold.ore + hold.salvage > 0;
 
-const isMiddling = ({ world, region }: Game): boolean => {
-  const ring = world.regions[region]?.ring;
-  return ring === "inner" || ring === "hub";
+const isEasy = ({ world, region }: Game): boolean => {
+  const sea = world.regions[region];
+  return !!sea && easyAtHub(bandOrHub(sea)) === "easy";
 };
 
 /** An island that is there for the taking, with what it takes aboard. */
@@ -100,18 +103,19 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   raids: ({ holdings }) => holdings.some((h) => h.raid),
   depths: (game) =>
     isAfloat(game) &&
-    sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, draftOf(game.ship)) <
+    sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, accessOf(game.ship)) <
       DUE.deep,
-  edge: (game) => game.world.regions[game.region]?.ring === "rim",
+  edge: ({ ship }) => nearEdge(ship),
   storms: (game) => stormOn(game) !== null,
   cloud: ({ ship, ...game }) => ship.drive === "solar" && weatherAt(game, ship).cloud > 0,
   goal: isAfloat,
   creatures: (game) => edgeHere(game)?.kind === "beast",
   machinery: (game) => edgeHere(game)?.kind === "relic",
   hub: ({ hub }) => hub.stage === "open",
-  // Close to the middle they leave the unarmed alone.
+  // In easy waters they leave the unarmed alone.
   pirates: (game) =>
-    (isArmed(game.ship) || !isMiddling(game)) &&
+    !reasonable(game.world, game.ship) &&
+    (isArmed(game.ship) || !isEasy(game)) &&
     boatsInSight(game).some((b) => b.kind === "pirate"),
   hazards: ({ world, ship }) =>
     world.hazards.some((h) => h.known && dist(h, ship) <= h.reach + SIGHT.island),
@@ -207,7 +211,9 @@ const isStillSo = (game: Game, screen: Screen, id: LessonId): boolean =>
 
 /** What the player shows they know already, by what they have done or what they have open. */
 export const known = (game: Game, { chart, speed }: Screen): LessonId[] => [
-  ...mastered(game),
+  // Everything that counts as getting under way can be done in a following wind.
+  // Only the player putting the wind card away should retire it.
+  ...mastered(game).filter((id) => id !== "wind"),
   ...(chart ? (["chart"] as const) : []),
   ...(speed > 1 ? (["time"] as const) : []),
 ];
@@ -262,6 +268,7 @@ export class Teacher {
 
   /** An alarm can hide it for so long that it is about nothing any more. */
   #isOver(id: LessonId, game: Game, screen: Screen): boolean {
+    if ((id === "pirates" || id === "wind") && reasonable(game.world, game.ship)) return true;
     const about: Spot | undefined = (LESSONS[id] as Lesson).about;
     const isBack = this.#wasHidden && !screen.alarm;
     return (isBack || HERE.has(about)) && !isStillSo(game, screen, id);

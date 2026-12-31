@@ -34,7 +34,7 @@ export const STABILITY = {
   lately: 5,
   each: -2.5,
   forgotten: -10,
-  /** Enough hands and walls for this ring, or not. */
+  /** Enough hands and walls for this band, or not. */
   guarded: 0.5,
   bare: -3.5,
   /** In a region you control. */
@@ -90,8 +90,8 @@ export const CLAIM = {
   wary: 5,
 } as const;
 
-/** What a holding needs by way of defence before it feels safe, by ring. */
-export const GUARD = { inner: 2, middle: 4, rim: 6 } as const;
+/** What a holding needs by way of defence before it feels safe, by band. */
+export const GUARD = { easy: 2, middling: 4, hard: 6 } as const;
 
 export const RAIDS = {
   /** Warning, in days. */
@@ -100,8 +100,8 @@ export const RAIDS = {
   chance: { calm: 0.02, grumbling: 0.06, raids: 0.3, unrest: 0.4 },
   /** Added to that for an island with nobody on guard, and in proportion for one with too few. */
   tempting: 0.16,
-  /** How strong they come, by ring. GUARD, with calm islanders, holds off about two in three. */
-  strength: { inner: [1.6, 3.5], middle: [2.5, 5.5], rim: [3.5, 8] },
+  /** How strong they come, by band. GUARD, with calm islanders, holds off about two in three. */
+  strength: { easy: [1.6, 3.5], middling: [2.5, 5.5], hard: [3.5, 8] },
   /** Nobody comes with less than this, however well they are watched for. */
   least: 1.6,
   /** Met at sea, their ship is between these many times as strong as the raid. */
@@ -134,8 +134,8 @@ export const RAIDS = {
 } as const;
 
 export const ASSAULT = {
-  /** How strong a ship a free port sends out to defend it, by ring. */
-  militia: { inner: [2, 3.5], middle: [4, 7], rim: [7, 11] },
+  /** How strong a ship a free port sends out to defend it, by band. */
+  militia: { easy: [2, 3.5], middling: [4, 7], hard: [7, 11] },
   /** The ship an island of a power's sends out, next to the strength it has. */
   garrison: [0.95, 1.05],
   /** Days until a port that saw you off can be attacked again. */

@@ -1,9 +1,9 @@
 import { FIELD } from "../content/battle";
 import { CONTEST } from "../content/hub";
 import { DISC } from "../content/tuning";
+import { calmAt } from "./beasts";
 import { currentAt } from "./fields";
 import { dist, polar, type Vec } from "./geometry";
-import { windOver } from "./handling";
 import {
   ahead,
   FACINGS,
@@ -148,10 +148,11 @@ export type Field = Pick<Battle, "land" | "wind" | "drift" | "works"> & { places
 /** The sea around two ships, as a map to fight on. `places` are where the two of them start. */
 export function fieldAround(game: Game, a: Vec, b: Vec): Field {
   const { centre, land } = wetterPlace(game.world, { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-  const wind = windOver(game, centre);
+  // The field has one wind. Bellows and a hush affect it, a ship's heading never does.
+  const wind = windIn(game.world, centre, secondsOf(game));
   return {
     land,
-    wind: { to: facingOf(wind.to), strength: wind.strength },
+    wind: { to: facingOf(wind.to), strength: wind.strength * calmAt(game, centre) },
     drift: driftAt(game, centre),
     places: startingPlaces(land, Math.atan2(b.y - a.y, b.x - a.x)),
   };
@@ -189,7 +190,7 @@ function driftAt(game: Game, at: Vec): { to: Facing; every: number } | null {
  * farther out than the place itself once past the last of the land, where there is no way back.
  */
 export function clearWaterNear(world: World, at: Vec, radius: number, off = 0, toward = 0): Vec {
-  const outermost = Math.max(Math.hypot(at.x, at.y), DISC.radius * DISC.landLimit);
+  const outermost = Math.max(Math.hypot(at.x, at.y), DISC.radius - DISC.landLimit);
   for (let far = off; far <= DISC.radius; far += FIELD.hex / 2)
     for (const turn of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6]) {
       const step = polar(toward + (turn * Math.PI) / 6, far);

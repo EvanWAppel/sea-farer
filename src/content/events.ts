@@ -5,14 +5,15 @@
  */
 import type { RoleId } from "./crew";
 import type { AnswerId } from "./hub";
-import type { OuterRing, PowerId } from "./powers";
+import type { PowerId } from "./powers";
 import type { Tale } from "./talk";
+import type { Band } from "./tuning";
 
 /** Where the ship can be. Each is a different sort of place, but the rim is also at sea, and so is a ship. */
 export type Place =
   /** Open water, under way or not. */
   | "sea"
-  /** The same, in the outer ring. */
+  /** The same, in a hard sea on the rim. */
   | "rim"
   /** The same, with a trader not far off. */
   | "ship"
@@ -39,7 +40,8 @@ export type Fact =
 
 /** What has to be so for something to happen. All of it at once. */
 export interface When extends Partial<Record<Fact, Span>> {
-  rings?: readonly OuterRing[];
+  bands?: readonly Band[];
+  edge?: true;
   night?: boolean;
   /** Somebody with this job is aboard. The words can call them {hand}. */
   role?: RoleId;
@@ -524,10 +526,10 @@ export const EVENTS = {
     ],
   },
 
-  // ---- At sea, farther out
+  // ---- At sea, in tougher waters
   lastweek: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "Last week",
     text: "It's still last week in the water up ahead. You can see yourselves out there, coming the other way, looking like crap.",
@@ -560,7 +562,7 @@ export const EVENTS = {
   },
   chair: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "A chair",
     text: "There's a dining chair standing on the water, bolt upright, like it's waiting on a date. A rope goes down into the water from each leg, pulled tight.",
@@ -594,7 +596,7 @@ export const EVENTS = {
     at: ["sea"],
     when: {
       spare: { least: 1 },
-      rings: ["middle", "rim"],
+      bands: ["middling", "hard"],
       follows: { event: "chair", as: ["supper"], days: 5 },
     },
     title: "Eight chairs",
@@ -628,7 +630,7 @@ export const EVENTS = {
   },
   arrow: {
     at: ["sea"],
-    when: { rings: ["middle", "rim"] },
+    when: { bands: ["middling", "hard"] },
     again: 60,
     title: "This way",
     text: "A row of lights just came on under the water, one after another, as far out as you can see. The closest one is an arrow.",
@@ -661,6 +663,7 @@ export const EVENTS = {
   },
   bucket: {
     at: ["rim"],
+    when: { edge: true },
     again: 60,
     title: "A bucket",
     text: "There's a bucket floating next to the boat, on a rope. The rope runs all the way back to the edge of the planet, and over it. Somebody down there let it out.",
@@ -693,7 +696,11 @@ export const EVENTS = {
   },
   below: {
     at: ["rim"],
-    when: { spare: { least: 1 }, follows: { event: "bucket", as: ["filled"], days: 4 } },
+    when: {
+      edge: true,
+      spare: { least: 1 },
+      follows: { event: "bucket", as: ["filled"], days: 4 },
+    },
     title: "From below",
     text: "The bucket you filled is back, with a letter from the people under the edge. They want to know what it's like up here, and if it's true about the sky.",
     choices: [
@@ -725,6 +732,7 @@ export const EVENTS = {
   },
   painter: {
     at: ["rim"],
+    when: { edge: true },
     again: 80,
     title: "Views of the edge",
     text: "There's a woman anchored out here painting the edge, for people who can't make the trip. She's sold every painting but one, and that one is of you.",
@@ -1351,7 +1359,7 @@ export const EVENTS = {
   },
   inspector: {
     at: ["sea"],
-    when: { talks: "bureau", rings: ["inner", "middle"] },
+    when: { talks: "bureau", bands: ["easy", "middling"] },
     title: "A second signature",
     text: "An inspector from the Bureau has rowed out to measure how deep the sea is, immediately beside you. He has recorded that it is satisfactory. The form requires a second signature.",
     choices: [
@@ -1409,7 +1417,7 @@ export const EVENTS = {
   },
   introduction: {
     at: ["sea"],
-    when: { talks: "unmoored", rings: ["middle", "rim"] },
+    when: { talks: "unmoored", bands: ["middling", "hard"] },
     again: 90,
     title: "An introduction",
     text: "The Unmoored don't believe in land. One of their captains wants to know what the hell that is, over there. You tell her it's an island. She says yeah, she's heard that one.",

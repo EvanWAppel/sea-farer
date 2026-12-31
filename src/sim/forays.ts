@@ -7,7 +7,7 @@ import { fitsOn } from "./cargo";
 import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
 import { hasFought } from "./crews";
 import { offend } from "./dealings";
-import { canReach, draftOf } from "./depths";
+import { canReach } from "./depths";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
 import { powerOf } from "./powers";
@@ -17,6 +17,7 @@ import { next } from "./rng";
 import { mealsFor, putAshore } from "./routes";
 import { appetiteOf } from "./stability";
 import type { Captain, Domain, Fleet, Game, GameEvent } from "./state";
+import { accessOf } from "./waterway";
 
 /**
  * Captains with orders to escort or to raid, when nobody is near enough to see: how they follow, whom
@@ -67,7 +68,7 @@ export function turnBack(game: Game, captain: Captain): GameEvent[] {
 function follow(game: Game, captain: Captain): void {
   if (boatOfCaptain(game, captain) || game.tick < (captain.leg?.lands ?? captain.ready)) return;
   endLeg(game, captain);
-  const to = nearestIsland(game, game.ship);
+  const to = nearestIsland(game, game.ship, captain.ship);
   if (to !== captain.island) setOut(game, captain, to);
 }
 
@@ -109,11 +110,11 @@ export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | n
   const here = captain.leg ? null : captain.island;
   const from = landOf(game, captain.island);
   const canGet = (id: number) =>
-    canReach(game.world, from, landOf(game, id), draftOf(captain.ship));
+    canReach(game.world, from, landOf(game, id), accessOf(captain.ship));
   const all = game.domains
     .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);
-  const far = (q: Quarry) => wayTo(game, captain.island, q.island);
+  const far = (q: Quarry) => wayTo(game, captain.island, q.island, accessOf(captain.ship));
   return all.sort((a, b) => a.strength - b.strength || far(a) - far(b))[0] ?? null;
 }
 

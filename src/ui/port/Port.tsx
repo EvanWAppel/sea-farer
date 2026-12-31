@@ -15,6 +15,7 @@ import type { Command, Game } from "../../sim/game";
 import { builtAt } from "../../sim/harbour";
 import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
+import { outerBand } from "../../sim/regions";
 import { islandById } from "../../sim/world";
 import { Ashore } from "../empire/Ashore";
 import { Chandler } from "./Chandler";
@@ -37,10 +38,11 @@ export interface Props {
 /** What the place is like, and whose it is. */
 function greeting(game: Game, port: Harbour): string {
   const island = islandById(game.world, port.island);
-  const ring = game.world.regions[island.region]?.ring;
-  if (!ring || ring === "hub") throw new Error(`a harbour in the hub: ${island.name}`);
   const by = ownerOf(game, port.island);
-  return [harbourLine(ring, island.id), ...(by ? [OWNED.island(shortOf(by))] : [])].join(" ");
+  return [
+    harbourLine(outerBand(game, island.region), island.id),
+    ...(by ? [OWNED.island(shortOf(by))] : []),
+  ].join(" ");
 }
 
 /** What the place has too much of, and too little. */

@@ -11,7 +11,7 @@ import { run } from "../helpers/game";
 
 describe("the hush", () => {
   it("takes nearly all of the wind out of where it is, and none from beyond", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const before = windOver(game, game.ship).strength;
     const hush = addBeast(game, "hush", 0);
     expect(calmAt(game, hush)).toBe(HUSH.wind);
@@ -22,7 +22,7 @@ describe("the hush", () => {
   });
 
   it("leaves a boat its oars, so it can be rowed out of", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const hush = addBeast(game, "hush", 0);
     expect(handlingOf(game).thrust).toBeGreaterThan(HUSH.oars * 0.9);
     const to = { x: hush.x + 3000, y: hush.y };
@@ -34,8 +34,8 @@ describe("the hush", () => {
   });
 
   it("is never anywhere a ship couldn't row home from", () => {
-    const game = outThere("middle");
-    const far = DISC.radius * HUSH.between[1];
+    const game = outThere("middling");
+    const far = DISC.radius - HUSH.between[1];
     for (let way = 0; way < 8; way++) {
       const [x, y] = [Math.cos((way / 8) * TAU), Math.sin((way / 8) * TAU)];
       Object.assign(game.ship, { x: x * far, y: y * far });
@@ -46,7 +46,7 @@ describe("the hush", () => {
   });
 
   it("wanders, slowly, between its limits", () => {
-    const game = outThere("middle");
+    const game = outThere("middling");
     const hush = addBeast(game, "hush", 0, { until: game.tick + ticksIn(20) });
     const from = { x: hush.x, y: hush.y };
     for (let i = 0; i < 300; i++) swim(game);
@@ -57,9 +57,9 @@ describe("the hush", () => {
         game.tick++;
         swim(game);
       }
-      const out = Math.hypot(hush.x, hush.y) / DISC.radius;
-      expect(out).toBeGreaterThan(HUSH.between[0] - 0.01);
-      expect(out).toBeLessThan(HUSH.between[1] + 0.01);
+      const out = Math.hypot(hush.x, hush.y);
+      expect(out).toBeGreaterThan(HUSH.between[0] - 168);
+      expect(out).toBeLessThan(DISC.radius - HUSH.between[1] + 168);
     }
   });
 });

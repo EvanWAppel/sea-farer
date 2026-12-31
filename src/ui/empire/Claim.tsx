@@ -41,7 +41,7 @@ export function Claim({ session, order, onClose }: Props) {
   if (!first) throw new Error("there is nothing to claim here");
   const name = officialName(game, first.island);
   const title = CLAIMING.title(name);
-  const contact = CONTACTS.find((c) => c.island === name || c.previous === name);
+  const contact = CONTACTS.find((c) => c.island === name);
   const mood = moodOn(game, first.island);
   const choose = ({ how, island }: Offer) => {
     if (contact?.accepted && how === "outpost" && island === first.island) {

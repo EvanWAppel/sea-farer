@@ -9,13 +9,9 @@ export const PLANET = {
    */
   name: "Brim Adjacent Again",
   /** How the seed of a game on it begins. The rest is that game's luck. Never change it: saves have it. */
-  mark: "planet#1:",
+  mark: "planet#2:",
 } as const;
 
-/** Whether a seed is marked as being on a planet that is kept, but not on one there is. */
-export const isLost = (seed: string): boolean =>
-  seed.startsWith("planet#") && !seed.startsWith(PLANET.mark);
-
-/** What the planet a game is on is called. One from before there was only this one is called by its seed. */
+/** Generated planets are called by their seed. */
 export const planetNamed = (seed: string): string =>
   seed.startsWith(PLANET.mark) ? PLANET.name : seed;

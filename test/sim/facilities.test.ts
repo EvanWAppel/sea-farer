@@ -55,13 +55,12 @@ it("limits new industries to the starting region and rejects unaffordable purcha
     expect(obey(game, { type: "collector", good })).toEqual([]);
   expect(game.industry[0]?.collectors).toHaveLength(5);
 });
-it("opens version 15 site-based collectors and rejects forged facilities", () => {
+it("opens site-based collectors and rejects forged facilities", () => {
   const { game, seam } = coalPort();
   obey(game, { type: "collector", site: seam.id });
   const save = JSON.parse(writeSave(game));
-  save.version = 15;
   expect(parseSave(JSON.stringify(save)).industry).toEqual(game.industry);
-  expect(JSON.parse(writeSave(game)).version).toBe(22);
+  expect(JSON.parse(writeSave(game)).version).toBe(24);
   const c = save.game.industry[0].collectors;
   for (const good of ["glow", "oil", "canvas", "planks"]) {
     c.push({ good, next: 1 });

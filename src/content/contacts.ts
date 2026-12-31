@@ -1,5 +1,4 @@
 export const BIRCH = "Birch Landing";
-export const ANDESITE = "Andesite Mountain";
 export const LIGNITE = "Lignite Mountain";
 export const MONUMENT = "Monument Island";
 export const OLD_MAN = "Island of the Old Man";
@@ -7,7 +6,6 @@ export const OLD_MAN = "Island of the Old Man";
 export interface Contact {
   island: string;
   former?: string;
-  previous?: string;
   scene?: string;
   name: string;
   portrait: string;
@@ -19,7 +17,6 @@ export interface Contact {
 export const CONTACTS: readonly Contact[] = [
   {
     island: LIGNITE,
-    previous: ANDESITE,
     former: "Nearer Umbrage",
     name: "Herschel",
     portrait: "contacts/herschel.jpg",

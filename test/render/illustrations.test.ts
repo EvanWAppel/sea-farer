@@ -1,6 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { DRAWING, SITE_ART, WASH } from "../../src/content/drawing";
 import { SITE_KIND_IDS, type SiteKind } from "../../src/content/sites";
+import { DISC } from "../../src/content/tuning";
 import type { Camera } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import {
@@ -118,7 +119,11 @@ describe("drawings of places to work", () => {
         });
         return log;
       };
-      for (const camera of [view({ x: 0, y: 0 }, 0.04), view(site, 0.62), view(site)]) {
+      for (const camera of [
+        view({ x: 0, y: 0 }, 400 / DISC.radius),
+        view(site, 0.62),
+        view(site),
+      ]) {
         site.known = true;
         const marked = chart(camera);
         site.known = false;

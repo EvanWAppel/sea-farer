@@ -20,7 +20,7 @@ export function freeze(from: string, game: Pick<Game, "world" | "powers" | "doma
     from,
     home: world.home,
     wind: world.wind,
-    regions: world.regions.map(({ id: _, ...region }) => region),
+    regions: world.regions.map(({ id: _, difficulty: __, ...region }) => region),
     islands: world.islands.map(({ id: _, seen: __, reach: ___, ...island }) => island),
     sites: world.sites.map(({ kind, island, max, home, ...at }) => ({
       kind,

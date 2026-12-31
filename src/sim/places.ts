@@ -1,6 +1,8 @@
+import { HOME_SEA } from "../content/home-sea";
 import { HUB_NICK, ISLAND_NICKS, type NickForm, REGION_NICKS } from "../content/nicknames";
 import { THEME_IDS, THEME_MOST, THEMES, type ThemeId } from "../content/themes";
 import { NICKNAMES } from "../content/tuning";
+import type { BandOrHub } from "./regions";
 import { pick, type Rng, seedRng } from "./rng";
 import { weighted } from "./sites";
 import type { Ring } from "./world";
@@ -8,23 +10,32 @@ import type { Ring } from "./world";
 /**
  * What a planet has beyond its shape: what each region is like, and what the crew calls everything.
  * Both come from generators of their own, made from the seed, so that giving them to a planet moves
- * nothing else on it, and an older planet gets exactly what a new one of the same seed would.
+ * nothing else on it.
  */
 
-/** A theme for each region, in order, and none for the hub. No ring gets too much of one. */
-export function themesFor(seed: string, rings: readonly Ring[]): (ThemeId | null)[] {
+/** A theme for each region, in order, and none for the hub. No band gets too much of one. */
+export function themesFor(
+  seed: string,
+  bands: readonly BandOrHub[],
+  homeRegion?: number,
+): (ThemeId | null)[] {
   const rng = seedRng(`themes:${seed}`);
   const given: (ThemeId | null)[] = [];
-  for (const ring of rings) {
-    if (ring === "hub") {
+  for (const band of bands) {
+    if (given.length === homeRegion) {
+      given.push(HOME_SEA.region.theme);
+      continue;
+    }
+    if (band === "hub") {
       given.push(null);
       continue;
     }
-    const sharing = (id: ThemeId) => given.filter((t, i) => t === id && rings[i] === ring).length;
-    const open = THEME_IDS.filter((id) => sharing(id) < THEME_MOST[ring]);
+    const sharing = (id: ThemeId) => given.filter((t, i) => t === id && bands[i] === band).length;
+    const eligible = THEME_IDS.filter((id) => THEMES[id].odds[band] > 0);
+    const open = eligible.filter((id) => sharing(id) < THEME_MOST[band]);
     // Only a planet with more regions than the game makes can run out.
-    const from = open.length > 0 ? open : THEME_IDS;
-    const chances = Object.fromEntries(from.map((id) => [id, THEMES[id].odds[ring]]));
+    const from = open.length > 0 ? open : eligible;
+    const chances = Object.fromEntries(from.map((id) => [id, THEMES[id].odds[band]]));
     given.push(weighted<ThemeId>(rng, chances));
   }
   return given;

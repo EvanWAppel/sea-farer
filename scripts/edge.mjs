@@ -31,7 +31,7 @@ if (isMainThread) {
   ).flat();
   const mean = (values) => values.reduce((a, b) => a + b, 0) / values.length;
   for (const name of Object.keys(OUTFITS))
-    for (const where of ["inner", "rim"]) {
+    for (const where of ["easy", "hard"]) {
       const trips = all.filter((t) => t.name === name && t.where === where);
       const minutes = mean(trips.map((t) => t.minutes));
       const coin = mean(trips.map((t) => t.coin));
@@ -47,7 +47,7 @@ if (isMainThread) {
   const trips = [];
   for (const seed of workerData) {
     const sites = sitesToTry(seed);
-    for (const where of ["inner", "rim"]) {
+    for (const where of ["easy", "hard"]) {
       const some = sites[where].filter((_, i) => i % Math.ceil(sites[where].length / 4) === 0);
       for (const [name, outfit] of Object.entries(OUTFITS))
         for (const site of some) trips.push({ name, where, ...trip(seed, outfit, site.id) });

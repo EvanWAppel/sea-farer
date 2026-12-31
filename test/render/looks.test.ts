@@ -4,7 +4,7 @@ import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest
 import { PALETTE_IDS } from "../../src/app/settings";
 import { POWER_IDS } from "../../src/content/powers";
 import { type Holder, hatchOf, LINES } from "../../src/render/borders";
-import { toScreen, viewFor } from "../../src/render/camera";
+import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { drawRealm } from "../../src/render/holdings";
 import {
@@ -20,7 +20,7 @@ import {
   setLook,
   USUAL_LOOK,
 } from "../../src/render/ink";
-import { nameBoxes, nameSizes, topOf, twoLines } from "../../src/render/names";
+import { firstLine, nameBoxes, twoLines } from "../../src/render/names";
 import { type Game, newGame } from "../../src/sim/game";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { apart, contrast, EYES, type Eyes, over } from "../helpers/sight";
@@ -123,6 +123,8 @@ describe("the chart, as the player wants it", () => {
 
   const calm = () => {
     const game = newGame("Trivet Major");
+    // A moving front can enter or leave the frame between the two samples.
+    game.sky.systems = [];
     for (const i of game.world.islands) i.seen = true;
     for (const s of game.world.sites) s.known = true;
     game.world.hazards = [];
@@ -213,7 +215,7 @@ describe("the names of regions on the whole chart", () => {
   const camera = viewFor(ship, 0.62, 1, 1280, 720);
   /** About as wide as the letters are in the chart's font. */
   const pen = { font: "", measureText: (s: string) => ({ width: s.length * 5.6 }) as TextMetrics };
-  const sizes = () => nameSizes(pen, world.regions, camera, here);
+  const sizes = () => new Map(nameBoxes(pen, world, camera).map((n) => [n.id, n.size]));
 
   it("are as ever at the usual size", () => {
     expect([...sizes().values()].every((s) => s === 1)).toBe(true);
@@ -231,7 +233,7 @@ describe("the names of regions on the whole chart", () => {
   it.each([1, 2])("take the room that is kept clear of marks for sites (text %d)", (text) => {
     setLook({ text });
     const all = sizes();
-    const boxes = nameBoxes(pen, world.regions, camera, here);
+    const boxes = nameBoxes(pen, world, camera);
     for (const [i, region] of world.regions.entries()) {
       const size = all.get(region.id) ?? 1;
       const lines = twoLines(region.name);
@@ -240,25 +242,16 @@ describe("the names of regions on the whole chart", () => {
       expect(box.tall).toBe(lines.length * 14 * size);
       expect(box.wide).toBeCloseTo(Math.max(...lines.map((l) => l.length)) * 5.6 * size);
       // The feet of the last line are in it, and the top of the first.
-      const first = toScreen(camera, region).y + topOf(region, lines, size);
+      const first = firstLine(box);
       expect(box.y + box.tall / 2).toBeCloseTo(first + (lines.length - 1) * 14 * size);
     }
   });
 
   it("don't run into each other when they grow", () => {
     setLook({ text: 2 });
-    const all = sizes();
-    const boxes = world.regions
-      .filter((r) => r.ring !== "hub")
-      .map((r) => {
-        const size = all.get(r.id) ?? 1;
-        const lines = twoLines(r.name);
-        const wide = Math.max(...lines.map((l) => l.length)) * 5.6 * size;
-        return { ...toScreen(camera, r), size, wide, tall: lines.length * 14 * size };
-      });
+    const boxes = nameBoxes(pen, world, camera);
     for (const [i, a] of boxes.entries()) {
       for (const b of boxes.slice(i + 1)) {
-        if (a.size === 1 && b.size === 1) continue;
         const isClear =
           Math.abs(a.x - b.x) >= (a.wide + b.wide) / 2 ||
           Math.abs(a.y - b.y) >= (a.tall + b.tall) / 2;

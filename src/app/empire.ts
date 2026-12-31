@@ -43,7 +43,7 @@ import { duesIn, duesOf, isTended, officeIn, officePay, payLasts, whyShut } from
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
-import { bonusOf, controls, holdsRegion, regionOf } from "../sim/regions";
+import { bonusOf, controls, holdsRegion, outerBand, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
 import {
   appetiteOf,
@@ -59,7 +59,6 @@ import {
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
-import type { Ring } from "../sim/world";
 import { callersAt, isSupplied } from "./callers";
 import { joinersAgainst } from "./company";
 import { asPercent } from "./orders";
@@ -67,13 +66,6 @@ import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { queueLine } from "./queue";
 import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
-
-/** Which ring an island is in. Nobody holds the hub. */
-export function ringOf(game: Pick<Game, "world">, island: number): Exclude<Ring, "hub"> {
-  const ring = game.world.regions[regionOf(game, island)]?.ring;
-  if (!ring || ring === "hub") throw new Error(`island ${island} is no place to hold`);
-  return ring;
-}
 
 const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
   world.ports.find((p) => p.island === island) ?? null;
@@ -84,7 +76,9 @@ export const canLand = (game: Game): boolean =>
 
 /** How many hands it would take for an island to feel safe, walls included. */
 export function handsWanted(game: Game, { island, buildings }: Holding): number {
-  return Math.ceil(GUARD[ringOf(game, island)] / (buildings.includes("fort") ? RAIDS.fort : 1));
+  return Math.ceil(
+    GUARD[outerBand(game, regionOf(game, island))] / (buildings.includes("fort") ? RAIDS.fort : 1),
+  );
 }
 
 export interface Raid {

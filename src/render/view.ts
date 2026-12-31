@@ -66,7 +66,9 @@ export function reach(zoom: number, whole: number): number {
 function keep(at: Vec, limit: number): Vec {
   if (limit <= 0) return { x: 0, y: 0 };
   const far = Math.hypot(at.x, at.y);
-  return far <= limit ? { x: at.x, y: at.y } : { x: (at.x * limit) / far, y: (at.y * limit) / far };
+  return far <= limit * (1 + Number.EPSILON)
+    ? { x: at.x, y: at.y }
+    : { x: (at.x * limit) / far, y: (at.y * limit) / far };
 }
 
 /** The view the player has asked for: where a glide ends, and where the view is when there is none. */

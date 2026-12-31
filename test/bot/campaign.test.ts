@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { endowRegions, keep, WANT } from "../../src/bot/campaign";
 import { command, pantry, payroll, servedBy } from "../../src/bot/captains";
 import { defend, mend, newLandlord, press, rule } from "../../src/bot/empire";
-import { crewKept, dueIn, larderFor, note } from "../../src/bot/outlook";
+import { crewKept, daysBetween, dueIn, larderFor, note } from "../../src/bot/outlook";
 import { ashore } from "../../src/bot/quay";
 import { follow, type Progress } from "../../src/bot/reign";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
@@ -14,12 +14,13 @@ import type { Port } from "../../src/sim/market";
 import { controlled, regionOf } from "../../src/sim/regions";
 import type { Ship } from "../../src/sim/sailing";
 import { type Holding, ticksIn } from "../../src/sim/state";
-import { islandById, type Region } from "../../src/sim/world";
+import { type Island, islandById, type Region, regionAt } from "../../src/sim/world";
 import { addBoat, meet } from "../helpers/fight";
 import { layUp } from "../helpers/fleet";
-import { anchorBy, anchorHome, noPowers } from "../helpers/game";
+import { anchorBy, anchorHome, noPowers, ordinaryWaters } from "../helpers/game";
 import { tended } from "../helpers/offices";
 import { gameInPort } from "../helpers/ports";
+import { islandsWith } from "../helpers/powers";
 import { commission } from "../helpers/routes";
 import { bareGame, hold, islandsIn, islandsOut, pass } from "../helpers/upkeep";
 
@@ -51,7 +52,7 @@ describe("what a campaign does next", () => {
   it("finishes the region it has most of, before any nearer island", () => {
     const game = ready(bareGame());
     hideHomes(game);
-    const [first, second] = islandsOut(game, "inner") as [number, number];
+    const [first, second] = islandsOut(game, "easy") as [number, number];
     for (const id of [first, second]) hold(game, id, content).stores.provisions = 25;
     const project = nextProject(game);
     expect(project).toMatchObject({ what: "claim" });
@@ -60,7 +61,7 @@ describe("what a campaign does next", () => {
 
   it("builds an office in a region as soon as it controls it, and at home for home's", () => {
     const game = ready(bareGame());
-    const its = islandsOut(game, "inner").slice(0, REGION.hold);
+    const its = islandsOut(game, "easy").slice(0, REGION.hold);
     for (const id of its) hold(game, id, content).stores.provisions = 25;
     const project = nextProject(game);
     expect(project).toMatchObject({ what: "build", building: "office" });
@@ -74,7 +75,7 @@ describe("what a campaign does next", () => {
 
   it("puts off both when it couldn't pay for another", () => {
     const game = ready(bareGame());
-    for (const id of islandsOut(game, "inner").slice(0, REGION.hold))
+    for (const id of islandsOut(game, "easy").slice(0, REGION.hold))
       hold(game, id, content).stores.provisions = 25;
     game.coin = OFFICE.coin;
     expect(nextProject(game)).not.toMatchObject({ building: "office" });
@@ -114,7 +115,7 @@ describe("a region at the far end of a voyage", () => {
   /** Off an island it has just claimed there, with what one more takes and this much food. */
   const begun = (some: Partial<Ship["hold"]> = {}, had = 1) => {
     const game = ready(bareGame());
-    const its = islandsOut(game, "middle");
+    const its = islandsOut(game, "middling");
     for (const id of its.slice(0, had)) hold(game, id, content);
     anchorBy(game, islandById(game.world, its[0] as number));
     game.region = regionOf(game, its[0] as number);
@@ -143,12 +144,18 @@ describe("a region at the far end of a voyage", () => {
   });
 
   it("isn't set out for without food for the way and for everybody left there", () => {
-    const sets = (provisions: number) => {
+    const sets = (provisions: number, upwind = false) => {
       const game = ready(bareGame());
       // Nobody gets hungry, or has anything to say.
       noPowers(game);
       const all = { planks: 18, canvas: 9, provisions: 12 };
-      const [island] = islandsOut(game, "middle") as [number];
+      if (upwind) ordinaryWaters(game.world);
+      // On the new disc the same stores cover the nearer voyage, but
+      // beating upwind can take the full ration the crew plans to buy.
+      const way = (at: Island) => daysBetween(game, game.ship, at);
+      const near = islandsWith(game, "easy", false).sort((a, b) => way(a) - way(b))[0];
+      if (!near) throw Error("missing neighbouring island");
+      const island = upwind ? (islandsOut(game, "easy")[0] as number) : near.id;
       Object.assign(game.ship.hold, { ...all, provisions });
       Object.assign(game.ship, { hands: 14 });
       layUp(game, "sloop");
@@ -161,6 +168,8 @@ describe("a region at the far end of a voyage", () => {
     };
     expect(sets(20)).toMatchObject({ why: "food" });
     expect(sets(50)).toMatchObject({ why: "claim" });
+    expect(sets(50, true)).toMatchObject({ why: "food" });
+    expect(sets(52, true)).toMatchObject({ why: "claim" });
   });
 });
 
@@ -168,7 +177,7 @@ describe("a campaign out for food", () => {
   /** Whether it is still after food, having called for some at this many places a moment ago. */
   const stillAfter = (calls: number, aboard: number) => {
     const game = ready(bareGame());
-    hold(game, islandsOut(game, "inner")[0] as number, content);
+    hold(game, islandsOut(game, "easy")[0] as number, content);
     game.coin = 0;
     game.stores.provisions = 40;
     game.ship.hold.provisions = aboard;
@@ -219,22 +228,28 @@ describe("a campaign running out of land it knows of", () => {
     game.ship.kind = hull;
     game.ship.gear = ["muskets", "sails", "hold"];
     game.ship.hands = 12;
-    const shown = game.world.regions.filter((r) => r.ring !== "hub").slice(0, seen);
+    const shown = game.world.regions.filter((r) => r.ring === "rim").slice(0, seen);
     for (const land of game.world.islands) land.seen = shown.some((r) => r.id === land.region);
     game.ship.hold.provisions = 40;
     const me = newLandlord(WANT);
     // Its letters go first.
     for (let i = 0; i < 20 && !me.errand; i++)
       for (const order of rule(game, me)) obey(game, order);
-    return { why: me.errand?.why, at: me.errand?.at, home: regionOf(game, game.home) };
+    return {
+      why: me.errand?.why,
+      at: me.errand?.at,
+      world: game.world,
+      home: regionOf(game, game.home),
+    };
   };
 
   it("goes to look for more before it has run out, in a ship fit for it", () => {
     expect(looks(3).why).toBe("look");
     expect(looks(12).why).not.toBe("look");
     // A skiff can only look round its own.
-    const { at, home } = looks(3, "skiff");
-    expect(at).toMatchObject({ id: home });
+    const { at, home, world } = looks(3, "skiff");
+    if (!at) throw Error("no destination");
+    expect(regionAt(world, at).id).toBe(home);
   });
 });
 
@@ -312,7 +327,7 @@ describe("at a quay, on a campaign", () => {
 
   it("delivers an office in two loads, and leaves the first one there", () => {
     const game = bareGame();
-    const its = islandsOut(game, "inner").slice(0, REGION.hold);
+    const its = islandsOut(game, "easy").slice(0, REGION.hold);
     const [holding] = its.map((id) => hold(game, id, content)) as [Holding];
     anchorBy(game, islandById(game.world, holding.island));
     const { needs } = BUILDINGS.office;
@@ -334,7 +349,9 @@ describe("a landlord with goods to trade", () => {
   it("doesn't sell what it has just bought, however full the hold is", () => {
     const { game, port } = gameInPort();
     Object.assign(game.ship, { kind: "sloop", hands: 14, gear: ["muskets", "sails", "hold"] });
-    const there = game.world.ports[1] as Port;
+    const there = game.world.ports.find(
+      (p) => p !== port && regionOf(game, p.island) === regionOf(game, port.island),
+    ) as Port;
     islandById(game.world, there.island).seen = true;
     const me = newLandlord(WANT);
     note(game, me, there);
@@ -357,7 +374,7 @@ describe("a landlord with goods to trade", () => {
     // Fit to cross the ocean, or it wouldn't try.
     Object.assign(game.ship, { kind: "frigate", hands: 30 });
     const me = newLandlord({ ...WANT, ways: [] });
-    const region = game.world.regions.find((r) => r.ring === "rim") as Region;
+    const region = game.world.regions.find((r) => r.ring === "inner") as Region;
     const errand = { why: "look", island: null, site: null, at: region } as const;
     me.errand = errand;
     rule(game, me);
@@ -385,7 +402,7 @@ describe("what a campaign keeps by it", () => {
   it("fetches what every outpost in a region takes in one load", () => {
     const game = ready(bareGame());
     hideHomes(game);
-    const [first] = islandsOut(game, "inner") as [number];
+    const [first] = islandsOut(game, "easy") as [number];
     hold(game, first, content).stores.provisions = 25;
     const planks = () => nextProject(game)?.needs.planks;
     const each = CLAIM.outpost.planks as number;
@@ -455,7 +472,7 @@ describe("the ship a campaign is fought from", () => {
   it("stays out of a raid it could well lose", () => {
     const meets = (strength: number) => {
       const game = ready(bareGame());
-      const holding = hold(game, islandsOut(game, "inner")[0] as number, { garrison: 0 });
+      const holding = hold(game, islandsOut(game, "easy")[0] as number, { garrison: 0 });
       const land = islandById(game.world, holding.island);
       Object.assign(game.ship, { x: land.x + 1200, y: land.y });
       holding.raid = { lands: game.tick + ticksIn(0.2), strength };

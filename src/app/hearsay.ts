@@ -8,7 +8,7 @@ import { landOf, regionOf } from "../sim/regions";
 import type { Command, Game, GameEvent, PortNews, Power, Side } from "../sim/state";
 import { chartedName, crewName } from "./places";
 import { type Deed, leftOf, shortOf } from "./powers";
-import { hullWanted } from "./words";
+import { outOfReach } from "./words";
 
 /** What the player gets to hear of the powers, and what the powers have heard of the player. */
 
@@ -93,8 +93,8 @@ export function portLine(game: Game, { island, what, good, times }: PortNews): s
   const { about } = NEWS[what];
   const [name, called] = [chartedName(game, island), GOODS[good].name.toLowerCase()];
   const text = RUMOURS.port(name, about, called, times > 1);
-  const hull = hullWanted(game, island);
-  return hull ? `${text} ${RUMOURS.portFar(hull)}` : text;
+  const hull = outOfReach(game, landOf(game, island));
+  return hull ? `${text} ${hull}` : text;
 }
 
 /** Several things that have happened, in one notice: the latest of them, and how many more there are. */

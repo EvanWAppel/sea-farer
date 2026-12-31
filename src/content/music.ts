@@ -90,12 +90,12 @@ export const INSTRUMENTS = {
 export type InstrumentId = keyof typeof INSTRUMENTS;
 export const INSTRUMENT_IDS = Object.keys(INSTRUMENTS) as InstrumentId[];
 
-/** Steps up from the lowest note, in twelfths of an octave. The further out, the fewer of them agree. */
+/** Steps up from the lowest note, in twelfths of an octave. In harder waters fewer of them agree. */
 export const MODES = {
   hub: [0, 2, 4, 6, 8, 10],
-  inner: [0, 2, 4, 7, 9],
-  middle: [0, 2, 3, 5, 7, 9, 10],
-  rim: [0, 1, 5, 7, 10],
+  easy: [0, 2, 4, 7, 9],
+  middling: [0, 2, 3, 5, 7, 9, 10],
+  hard: [0, 1, 5, 7, 10],
 } as const;
 export type ModeId = keyof typeof MODES;
 

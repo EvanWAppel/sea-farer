@@ -67,7 +67,7 @@ export function standing(game: Game, day: number): Standing {
   };
   return {
     day,
-    free: { inner: freeIn("inner"), middle: freeIn("middle"), rim: freeIn("rim") },
+    free: { inner: freeIn("inner"), deep: freeIn("deep"), rim: freeIn("rim") },
     islands: each((id) => game.domains.filter((d) => d.by === id).length),
     regions: each(controls),
     coin: each((id) => game.powers.find((p) => p.id === id)?.coin ?? 0),

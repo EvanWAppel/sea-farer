@@ -8,7 +8,7 @@ import type { Game } from "../sim/game";
 import { dist } from "../sim/geometry";
 import { domainOn, holdingOn } from "../sim/holdings";
 import { militiaOf } from "../sim/raids";
-import { heldIn, outerRing, regionOf } from "../sim/regions";
+import { heldIn, outerBand, regionOf } from "../sim/regions";
 import { strengthOf } from "../sim/strength";
 import type { Island } from "../sim/world";
 import { safe } from "./bot";
@@ -122,7 +122,7 @@ export function prizesOf(game: Game, me: Landlord, foe: PowerId | null = null): 
 
 /** How many units farther it would go for this island than for one with nothing on it, by the hub. */
 function worthOf(game: Game, { id, region }: Island): number {
-  const guards = GUARD[outerRing(game, region)] - GUARD.inner;
+  const guards = GUARD[outerBand(game, region)] - GUARD.easy;
   const goods = game.world.sites
     .filter((s) => s.known && s.island === id)
     .map((s) => SITE_KINDS[s.kind].good);

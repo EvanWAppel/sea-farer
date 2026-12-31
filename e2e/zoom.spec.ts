@@ -215,8 +215,9 @@ test("zoomed out, the chart is dragged about, and a key brings the view back", a
   await arrive(page, { ...ship, zoom });
   await expect(page.locator("canvas")).toHaveClass(/loose/);
 
-  await drag(page, MIDDLE, 150, -80);
-  const moved = { x: ship.x - 150 / zoom, y: ship.y + 80 / zoom, zoom };
+  // To water that a skiff can get to, or the click there would set no course.
+  await drag(page, MIDDLE, 150, 80);
+  const moved = { x: ship.x - 150 / zoom, y: ship.y - 80 / zoom, zoom };
   await arrive(page, moved);
   expect(await clicks()).toBe(1);
   await page.mouse.click(MIDDLE.x, MIDDLE.y);

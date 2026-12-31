@@ -24,7 +24,7 @@ function around(game: Game, island: Island): Island[] {
 }
 
 /** One power with one island, in the middle of a planet that is otherwise free. */
-function alone(id: PowerId, ring: "inner" | "middle" | "rim" = "middle") {
+function alone(id: PowerId, ring: "easy" | "middling" | "hard" = "middling") {
   const game = empty();
   const seat = islandsWith(game, ring, false)[0] as Island;
   give(game, id, seat.id, 10);
@@ -65,7 +65,7 @@ describe("settling", () => {
     expect(went.some((to) => rest.some((i) => i.id === to))).toBe(true);
   });
 
-  it("stays out of the player's home region at first", () => {
+  it("stays out of the player's home region even after the old grace period", () => {
     const game = empty();
     const home = landOf(game, game.home);
     const [seat] = around(game, home);
@@ -79,13 +79,15 @@ describe("settling", () => {
       return errands(all, "settle") + errands(all, "attack");
     };
     expect(came(REALM.polite - 0.1)).toBe(0);
-    expect(came(REALM.polite)).toBeGreaterThan(10);
+    expect(came(REALM.polite)).toBe(0);
+    expect(came(200)).toBe(0);
   });
 
   it("stops when another island would cost more to run than it brings in", () => {
     const { game } = alone("attendants");
     const before = errands(thoughts(game, "attendants"), "settle");
-    for (const { id } of islandsWith(game, "rim", false).slice(0, 60)) give(game, "attendants", id);
+    for (const { id } of islandsWith(game, "hard", false).slice(0, 60))
+      give(game, "attendants", id);
     expect(before).toBeGreaterThan(20);
     expect(errands(thoughts(game, "attendants", 40), "settle")).toBe(0);
   });
@@ -121,17 +123,17 @@ describe("attacking", () => {
     }
   });
 
-  it("wants free ports less the nearer they are to the hub", () => {
-    const { inner, middle, rim } = SCHEMES.free;
-    expect(inner).toBeLessThan(middle);
-    expect(middle).toBeLessThan(rim);
-    const { game } = alone("unmoored", "inner");
-    const [port] = islandsWith(game, "inner", true);
+  it("wants free ports less in easier seas", () => {
+    const { easy, middling, hard } = SCHEMES.free;
+    expect(easy).toBeLessThan(middling);
+    expect(middling).toBeLessThan(hard);
+    const { game } = alone("unmoored", "easy");
+    const [port] = islandsWith(game, "easy", true);
     const often = () => at(game, "unmoored", port?.id ?? -1).length;
     const before = often();
-    // The same port, on the rim, where it is better defended as well.
+    // The same port, in hard waters, where it is better defended as well.
     const region = game.world.regions[port?.region ?? -1];
-    if (region) region.ring = "rim";
+    if (region) region.difficulty = 5;
     expect(often()).toBeGreaterThan(before + 5);
   });
 
@@ -184,9 +186,14 @@ describe("attacking", () => {
   it("is still worth it for a harbour when no other island is", () => {
     const { game } = alone("attendants");
     sated(game, "attendants", 35);
+    // Keep the same treasury per island as at the start. Even with the
+    // money to settle anywhere in reach, only harbours pay for themselves.
+    powerOf(game, "attendants").coin *= game.domains.length;
     const all = thoughts(game, "attendants", 200);
     expect(errands(all, "settle")).toBe(0);
     expect(errands(all, "attack")).toBeGreaterThan(5);
+    for (const { fleet } of all)
+      if (fleet?.why === "attack") expect(isPort(game, fleet.to)).toBe(true);
   });
 
   it("is worth it for its own sake in a war, even with too much already", () => {
@@ -199,7 +206,7 @@ describe("attacking", () => {
 
   it("is more for an enemy's harbour than for a free one just as strong", () => {
     const { game, seat } = alone("unmoored");
-    const [free, theirs] = islandsWith(game, "middle", true).map((i) => i.id) as [number, number];
+    const [free, theirs] = islandsWith(game, "middling", true).map((i) => i.id) as [number, number];
     for (const id of [free, theirs]) Object.assign(landOf(game, id), { x: seat.x, y: seat.y });
     game.world.ports = game.world.ports.filter((p) => p.island === free || p.island === theirs);
     give(game, "salvage", theirs, militiaOf(game, free));
@@ -218,8 +225,8 @@ describe("attacking", () => {
   });
 
   it("never takes the last free port near the hub", () => {
-    const { game } = alone("unmoored", "inner");
-    const ports = islandsWith(game, "inner", true).map((i) => i.id);
+    const { game } = alone("unmoored", "easy");
+    const ports = islandsWith(game, "easy", true).map((i) => i.id);
     const home = regionOf(game, game.home);
     for (const { island } of game.world.ports)
       if (regionOf(game, island) === home) give(game, "attendants", island);
@@ -314,6 +321,20 @@ describe("guarding", () => {
     }
     give(game, "bureau", other, most);
     expect(strengthened(game, "bureau")).toEqual([]);
+  });
+
+  it("never sends a patrol through home to a weak island", () => {
+    const { game, seat, near } = alone("bureau");
+    const [weak] = near;
+    if (!weak) throw Error("Missing island");
+    give(game, "bureau", seat.id, 100);
+    give(game, "bureau", weak.id, 1);
+    Object.assign(seat, { x: 11000, y: -39000 });
+    Object.assign(weak, { x: 11200, y: -39000 });
+    const patrols = () => errands(thoughts(game, "bureau", 80), "patrol");
+    expect(patrols()).toBeGreaterThan(0);
+    weak.x = -11200;
+    expect(patrols()).toBe(0);
   });
 
   it("can also be a patrol, there and thereabouts for some days", () => {
@@ -491,7 +512,7 @@ describe("the player's islands", () => {
 
   it("are wanted for their own sake in a war, and only then, by a power with too much already", () => {
     const { game, power } = beside("unmoored");
-    const far = islandsWith(game, "rim", false).filter(
+    const far = islandsWith(game, "hard", false).filter(
       (i) => !game.holdings.some((h) => h.island === i.id),
     );
     for (const { id } of far.slice(0, 70)) give(game, "unmoored", id);
@@ -546,14 +567,14 @@ describe("the player's islands", () => {
     expect(found(game, "unmoored")).toEqual([]);
   });
 
-  it("don't include home, nor the waters around it at first", () => {
+  it("don't include home, nor the waters around it even at war", () => {
     const { game } = beside("unmoored");
     const home = landOf(game, game.home);
     const close = around(game, home).filter((i) => i.region === home.region && !isPort(game, i.id));
     game.holdings = [];
     for (const { id } of close.slice(0, 3)) hold(game, id, { rested: 0 });
     Object.assign(landOf(game, powerOf(game, "unmoored").seat ?? -1), { x: home.x, y: home.y });
-    expect(found(game, "unmoored").map((t) => t.holding)).toEqual(game.holdings);
+    expect(found(game, "unmoored")).toEqual([]);
     game.tick = ticksIn(REALM.polite) - 1;
     expect(found(game, "unmoored")).toEqual([]);
   });

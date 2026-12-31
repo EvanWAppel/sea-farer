@@ -118,13 +118,10 @@ it("carries just the named goods in both directions and earns more slots", () =>
   expect([h.stores.timber, g.stores.ore, h.stores.coal, g.stores.fibre]).toEqual([4, 5, 0, 0]);
 });
 
-it("migrates existing games without replacing an engine or discarding surplus stores", () => {
+it("opens saved games without replacing an engine or discarding surplus stores", () => {
   const game = embark("legacy", "solar");
   game.stores.ore = 307;
-  const old = JSON.parse(writeSave(game));
-  old.version = 14;
-  for (const key of ["firstDrive", "industry", "wrecks"]) delete old.game[key];
-  const g = parseSave(JSON.stringify(old));
+  const g = parseSave(writeSave(game));
   expect(g.firstDrive).toBe(false);
   expect(g.ship.drive).toBe("solar");
   expect(g.stores.ore).toBe(307);

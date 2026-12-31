@@ -13,6 +13,36 @@ import { afloat, emptyRealm, give, islandsWith, war } from "../helpers/powers";
 
 const SEEDS = Array.from({ length: 40 }, (_, i) => `powers-${i}`);
 
+it("puts a neighbouring sea within reach of a power and keeps other seats well clear of home", () => {
+  const game = embark("reach");
+  const { islands, regions } = game.world;
+  const home = islandById(game.world, game.home);
+  const rim = regions.filter((r) => r.ring === "rim");
+  for (const [i, sea] of rim.entries()) {
+    const here = islands.filter((a) => a.region === sea.id);
+    const middle = here.sort((a, b) => dist(a, sea) - dist(b, sea))[0];
+    if (!middle) throw Error("empty sea");
+    if (sea.id === home.region) expect(here.every((a) => dist(a, home) < REALM.clear)).toBe(true);
+    for (const step of [-1, 1]) {
+      const next = rim[(i + step + rim.length) % rim.length];
+      expect(
+        islands.some((b) => b.region === next?.id && dist(middle, b) < REALM.reach),
+        sea.name,
+      ).toBe(true);
+    }
+  }
+});
+
+it("rules out an otherwise eligible seat within the home clearance", () => {
+  const game = newGame("clearance");
+  const home = islandById(game.world, game.home);
+  const eligible = game.world.islands.filter((i) => game.world.regions[i.region]?.ring === "inner");
+  game.world.islands = [home, ...eligible];
+  expect(seatPowers(game).domains.length).toBeGreaterThan(0);
+  for (const i of eligible) Object.assign(i, { x: home.x + REALM.clear - 1, y: home.y });
+  expect(seatPowers(game).domains).toEqual([]);
+});
+
 describe("the other powers, to begin with", () => {
   it("each have a seat in their own waters, and the islands around it", () => {
     for (const seed of SEEDS) {
@@ -30,6 +60,7 @@ describe("the other powers, to begin with", () => {
         expect(Math.max(...mine.map((d) => d.strength))).toBe(domainOn(game, seat)?.strength);
         for (const { island } of mine) {
           const place = islandById(game.world, island);
+          expect(game.world.regions[place.region]?.difficulty).toBeGreaterThanOrEqual(4);
           expect(dist(place, home)).toBeGreaterThanOrEqual(REALM.clear);
           expect(dist(place, at)).toBeLessThan(6000);
         }
@@ -43,9 +74,17 @@ describe("the other powers, to begin with", () => {
       const at = game.powers.map((p) => islandById(game.world, p.seat ?? -1));
       for (const [i, one] of at.entries())
         for (const other of at.slice(i + 1)) expect(dist(one, other)).toBeGreaterThan(4000);
-      return Math.round((Math.atan2(at[1]?.y ?? 0, at[1]?.x ?? 0) * 180) / Math.PI);
+      // The seas themselves have fixed angles. Check changes of island
+      // within each sea as well as the choice of sea for each power.
+      return at.map((i) => ({
+        angle: Math.round((Math.atan2(i.y, i.x) * 18000) / Math.PI),
+        sea: i.region,
+      }));
     });
-    expect(new Set(seats).size).toBeGreaterThan(30);
+    for (const i of POWER_IDS.keys()) {
+      expect(new Set(seats.map((s) => s[i]?.angle)).size, POWER_IDS[i]).toBeGreaterThan(30);
+      expect(new Set(seats.map((s) => s[i]?.sea)).size, POWER_IDS[i]).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("have nowhere to be on a planet with no room, which is not the end of the world", () => {
@@ -106,8 +145,8 @@ describe("what the powers live on", () => {
   /** A power with this many islands, some of them ports, that never gets round to doing anything. */
   const rich = (islands: number, ports = 0) => {
     const game = emptyRealm();
-    const bare = [...islandsWith(game, "rim", false), ...islandsWith(game, "middle", false)];
-    const harbours = islandsWith(game, "middle", true);
+    const bare = [...islandsWith(game, "hard", false), ...islandsWith(game, "middling", false)];
+    const harbours = islandsWith(game, "middling", true);
     for (const { id } of [...bare.slice(0, islands - ports), ...harbours.slice(0, ports)])
       give(game, "attendants", id);
     for (const power of game.powers) power.thinks = game.tick + ticksIn(100);
@@ -162,7 +201,7 @@ describe("what the powers live on", () => {
 describe("the powers from day to day", () => {
   it("each decide something at their own time, never two at once", () => {
     const game = emptyRealm();
-    islandsWith(game, "rim", false)
+    islandsWith(game, "hard", false)
       .slice(0, 4)
       .forEach(({ id }, i) => {
         give(game, POWER_IDS[i] ?? "bureau", id);
@@ -187,7 +226,7 @@ describe("the powers from day to day", () => {
 
   it("move to their strongest island when they lose their seat, however they lost it", () => {
     const game = emptyRealm();
-    const [seat, weak, strong] = islandsWith(game, "rim", false).map((i) => i.id);
+    const [seat, weak, strong] = islandsWith(game, "hard", false).map((i) => i.id);
     if (!seat || !weak || !strong) throw new Error("no islands");
     give(game, "bureau", seat, 9);
     give(game, "bureau", weak, 2);
@@ -201,7 +240,7 @@ describe("the powers from day to day", () => {
 
   it("are out of it with no islands left: fleets home, wars over, and everybody told once", () => {
     const game = emptyRealm();
-    const [seat, other, mine] = islandsWith(game, "rim", false).map((i) => i.id);
+    const [seat, other, mine] = islandsWith(game, "hard", false).map((i) => i.id);
     if (!seat || !other || !mine) throw new Error("no islands");
     give(game, "bureau", seat, 1);
     give(game, "unmoored", other);

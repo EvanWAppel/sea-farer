@@ -8,62 +8,90 @@ import {
   RIVALRY,
   VIEW,
 } from "../content/powers";
-import { DAY_SECONDS } from "../content/tuning";
-import { dist, polar, type Vec, wrap } from "./geometry";
+import { DAY_SECONDS, SHELF } from "../content/tuning";
+import { dist, polar, type Vec } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
 import { powerOf } from "./powers";
 import { holdOdds, militiaOf } from "./raids";
-import { landOf, outerRing, regionOf } from "./regions";
+import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
+import { type Access, extent, turnBetween } from "./waterway";
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
-/** The way from one place to another: straight, or along a tangent to the hub and round it. */
+/** The way from one place to another: straight, or tangent to the hub or ocean. */
 interface Course {
   length: number;
   /** Where a fleet is after going this far. */
   at: (gone: number) => Vec;
 }
 
-function courseFrom(a: Vec, b: Vec): Course {
-  const { hub } = REALM;
+function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Access): Course {
+  const a = landOf(game, from);
+  const b = landOf(game, to);
   const straight = dist(a, b);
   const along = (from: Vec, to: Vec, share: number): Vec => ({
     x: from.x + (to.x - from.x) * share,
     y: from.y + (to.y - from.y) * share,
   });
   const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
+  // Only a rim-to-rim voyage in a deep-draft ship has to skirt the ocean.
+  // Use the pilot's offing, so the chart's chords also clear the boundary.
+  const { outer, short } = SHELF.ocean;
+  const radius =
+    draft !== "ocean" && extent(draft) > 0 && Math.min(ra, rb) >= outer
+      ? Math.min(ra, rb, outer + short)
+      : REALM.hub;
   const start = Math.atan2(a.y, a.x);
-  const turn = wrap(Math.atan2(b.y, b.x) - start);
+  const turn = turnBetween(
+    a,
+    b,
+    a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
+  );
   // Seen from the hub, how far round each tangent point is from its end of the way.
-  const [out, back] = [Math.acos(Math.min(1, hub / ra)), Math.acos(Math.min(1, hub / rb))];
+  const [out, back] = [Math.acos(Math.min(1, radius / ra)), Math.acos(Math.min(1, radius / rb))];
   const round = Math.abs(turn) - out - back;
   if (round <= 0) return { length: straight, at: (gone) => along(a, b, gone / (straight || 1)) };
   const side = Math.sign(turn);
-  const tangent = (r: number) => Math.sqrt(Math.max(0, r * r - hub * hub));
-  const [first, arc, last] = [tangent(ra), round * hub, tangent(rb)];
+  const tangent = (r: number) => Math.sqrt(Math.max(0, r * r - radius * radius));
+  const [first, arc, last] = [tangent(ra), round * radius, tangent(rb)];
   const at = (gone: number): Vec => {
-    if (gone < first) return along(a, polar(start + side * out, hub), gone / first);
-    if (gone < first + arc) return polar(start + side * (out + (gone - first) / hub), hub);
-    return along(polar(start + turn - side * back, hub), b, (gone - first - arc) / last);
+    if (gone < first) return along(a, polar(start + side * out, radius), gone / first);
+    if (gone < first + arc) return polar(start + side * (out + (gone - first) / radius), radius);
+    return last === 0
+      ? b
+      : along(polar(start + turn - side * back, radius), b, (gone - first - arc) / last);
   };
   return { length: first + arc + last, at };
 }
 
-/** How far it is from one island to another by sea, going round the hub. */
-export const wayTo = (game: Pick<Game, "world">, from: number, to: number): number =>
-  courseFrom(landOf(game, from), landOf(game, to)).length;
+/** How far by sea. A power can sail any water and only skirts the hub. */
+export const wayTo = (
+  game: Pick<Game, "world">,
+  from: number,
+  to: number,
+  draft: Access = "ocean",
+): number => courseFrom(game, from, to, draft).length;
+
+type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
+
+/** Work out the way once, even when the chart needs a dozen points along it. */
+export function trackOf(
+  game: Pick<Game, "world">,
+  { from, to, left, lands }: Voyage,
+  draft: Access = "ocean",
+): (tick: number) => Vec {
+  const { length, at } = courseFrom(game, from, to, draft);
+  return (tick) => {
+    const share = lands > left ? (tick - left) / (lands - left) : 1;
+    return at(length * Math.min(1, Math.max(0, share)));
+  };
+}
 
 /** Where a fleet is now. */
-export function placeOf(
-  game: Pick<Game, "world" | "tick">,
-  fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
-): Vec {
-  const { from, to, left, lands } = fleet;
-  const { length, at } = courseFrom(landOf(game, from), landOf(game, to));
-  const share = lands > left ? (game.tick - left) / (lands - left) : 1;
-  return at(length * Math.min(1, Math.max(0, share)));
+export function placeOf(game: Pick<Game, "world" | "tick">, fleet: Voyage, draft?: Access): Vec {
+  return trackOf(game, fleet, draft)(game.tick);
 }
 
 /** The coin this much strength costs a power, whether it sails or stays. */
@@ -75,7 +103,7 @@ export const upkeepOf = (islands: number): number => PURSE.upkeep * islands ** P
 
 /** How strong an island like this usually is under this power, seats aside. */
 export const usualOn = (game: Pick<Game, "world">, id: PowerId, island: number): number =>
-  REALM.strength[outerRing(game, regionOf(game, island))] * POWERS[id].walls;
+  REALM.strength[outerBand(game, regionOf(game, island))] * POWERS[id].walls;
 
 /** The strongest it can be made. */
 export const mostOn = (game: Pick<Game, "world">, { id, seat }: Power, island: number): number =>
@@ -140,10 +168,10 @@ const patrols = (game: Game, { by, island }: Domain): Fleet[] =>
 export const guardedBy = (game: Game, domain: Domain): number =>
   patrols(game, domain).reduce((sum, f) => sum + f.strength, domain.strength);
 
-/** Whether this is the only free port left near the hub, which everybody leaves alone. */
+/** Whether this is the only free port left in easy waters, which everybody leaves alone. */
 export function isLastFree(game: Game, island: number): boolean {
   const free = (id: number) =>
-    outerRing(game, regionOf(game, id)) === "inner" && !domainOn(game, id) && !holdingOn(game, id);
+    outerBand(game, regionOf(game, id)) === "easy" && !domainOn(game, id) && !holdingOn(game, id);
   return (
     portOn(game, island) !== null &&
     free(island) &&
@@ -158,6 +186,10 @@ export function landFleets(game: Game): GameEvent[] {
   return due.flatMap((fleet) => {
     // One that landed just before can have sunk it.
     if (!game.fleets.includes(fleet)) return [];
+    if (fleet.why !== "trade" && game.world.regions[regionOf(game, fleet.to)]?.difficulty === 0) {
+      callHome(game, (f) => f === fleet);
+      return [];
+    }
     if (fleet.why === "attack" && holdingOn(game, fleet.to)) return [];
     disband(game, (f) => f === fleet);
     if (fleet.why === "trade") unloadCargo(game, fleet);

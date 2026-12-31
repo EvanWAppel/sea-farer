@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { Session } from "../../src/app/session";
 import { NOTICE } from "../../src/content/text";
 import { newGame } from "../../src/sim/game";
+import { goAbroad } from "../helpers/deeps";
 import { clearTheSky } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
 
@@ -40,6 +41,7 @@ it("acknowledges both copies of a rim warning but still shows a worsening danger
 
 it("dismisses a weather tag until the warning changes or another storm arrives", () => {
   const game = clearTheSky(newGame("Charts"));
+  game.region = goAbroad(game, "deep").region;
   addWeather(game);
   const session = new Session(game);
   const warning = session.sky;

@@ -25,6 +25,7 @@ import { toHand } from "../../src/sim/port";
 import { inHand, roomOn, waitingOn } from "../../src/sim/queue";
 import { parseSave, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
+import { islandById } from "../../src/sim/world";
 import { addRelic, outThere } from "../helpers/edge";
 import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
@@ -41,6 +42,13 @@ function atHome(testing: boolean, seed = "test game"): Game {
 }
 const testGame = () => atHome(true);
 const realGame = () => atHome(false);
+
+/** Clear of the harbour and still on the home shelf. */
+function offHome(game: Game) {
+  const { x, y } = islandById(game.world, game.home);
+  return { x: x + 700, y, anchored: false };
+}
+
 /** The same game, had it been begun as a test game. Only for what a planet has to be built for. */
 const asTest = <T extends Game>(game: T): T => Object.assign(game, { testing: true });
 
@@ -222,7 +230,9 @@ describe("a test game", () => {
   it("is never short of what something asks for, wherever it is", () => {
     const game = testGame();
     for (const good of GOOD_IDS) expect(toHand(game, good)).toBeGreaterThanOrEqual(TEST_GAME.goods);
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false });
+    Object.assign(game.ship, {
+      ...offHome(game),
+    });
     for (const good of GOOD_IDS) {
       game.ship.hold[good] = 0;
       expect(toHand(game, good)).toBe(TEST_GAME.goods);
@@ -231,7 +241,12 @@ describe("a test game", () => {
 
   it("patches the hull with no timber aboard, and feeds old machinery with nothing", () => {
     const game = testGame();
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, speed: 0, sail: 0, hull: 20 });
+    Object.assign(game.ship, {
+      ...offHome(game),
+      speed: 0,
+      sail: 0,
+      hull: 20,
+    });
     game.ship.hold.timber = 0;
     order(game, { type: "patch" });
     expect(game.ship.hull).toBe(20 + HULL.patch.mends);
@@ -263,7 +278,10 @@ describe("a test game", () => {
     order(game, { type: "refit", drive: "steam" });
     expect(game.stores).toEqual(full());
     expect(ofType(run(game, ticksIn(REFITS.steam.days)), "refitted")).toHaveLength(1);
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, sail: 2 });
+    Object.assign(game.ship, {
+      ...offHome(game),
+      sail: 2,
+    });
     game.ship.hold.coal = 2;
     run(game, 60);
     expect(game.ship.hold.coal).toBe(1);
@@ -271,7 +289,10 @@ describe("a test game", () => {
 
   it("has a crew that doesn't eat", () => {
     const game = testGame();
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, sail: 0 });
+    Object.assign(game.ship, {
+      ...offHome(game),
+      sail: 0,
+    });
     game.ship.hold.provisions = 3;
     // Anybody else would be hungry within the minute.
     game.ship.meal = 0.999;
@@ -313,7 +334,10 @@ describe("a test game", () => {
 
   it("sinks like any other, and is still one afterwards", () => {
     const game = testGame();
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, hull: 0.0001 });
+    Object.assign(game.ship, {
+      ...offHome(game),
+      hull: 0.0001,
+    });
     expect(ofType(run(game, 600), "sunk")).toHaveLength(1);
     expect([game.losses, game.testing]).toEqual([1, true]);
   });
@@ -379,7 +403,12 @@ describe("any other game", () => {
 
   it("has a crew that eats, and a hull that takes timber to patch", () => {
     const game = realGame();
-    Object.assign(game.ship, { x: 0, y: 4000, anchored: false, sail: 0, speed: 0, hull: 20 });
+    Object.assign(game.ship, {
+      ...offHome(game),
+      sail: 0,
+      speed: 0,
+      hull: 20,
+    });
     game.ship.hold.timber = 0;
     expect(refusal(game, { type: "patch" })).toBe("short");
     game.ship.hold.provisions = 0;
@@ -490,7 +519,7 @@ describe("the mark", () => {
     expect(given).toBeGreaterThan(50);
   });
 
-  it("is written by nothing in the rules but the beginning of a game and the opening of an old save", () => {
+  it("is written by nothing in the rules but the beginning of a game", () => {
     const writes = readdirSync("src/sim", { recursive: true, encoding: "utf8" })
       .filter((file) => file.endsWith(".ts"))
       .flatMap((file) =>
@@ -508,8 +537,6 @@ describe("the mark", () => {
       "game.ts: return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);",
       'game.ts: export function newGame(name: string, drive: StarterId = "sail", testing = false): Game {',
       "game.ts: testing,",
-      "save.ts: testing: old.testing ?? false,",
-      "save.ts: return isRecord(old) ? { ...old, testing: false } : old;",
     ]);
   });
 
@@ -529,11 +556,10 @@ describe("the mark", () => {
     expect(() => parseSave(writeSave(real), true)).toThrow(/isn't a test game/);
   });
 
-  it("is not something an older save can have", () => {
-    const old = JSON.parse(readFileSync("test/fixtures/save-v11.json", "utf8"));
-    old.game.testing = true;
-    // The mark came with version 12, so this one is given the answer every older game gets.
-    expect(parseSave(JSON.stringify(old)).testing).toBe(false);
-    expect(() => parseSave(JSON.stringify(old), true)).toThrow(SaveError);
+  it("rejects a missing test mark in either place", () => {
+    const file = JSON.parse(writeSave(realGame()));
+    delete file.game.testing;
+    for (const asTest of [true, false])
+      expect(() => parseSave(JSON.stringify(file), asTest)).toThrow(/damaged \(test mark\)/);
   });
 });

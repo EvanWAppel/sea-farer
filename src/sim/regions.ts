@@ -1,7 +1,37 @@
 import { BONUS_IDS, BONUSES, type BonusId, REGION } from "../content/holdings";
 import type { PowerId } from "../content/powers";
+import { type Band, DIFFICULTY, REGIONS } from "../content/tuning";
 import type { Game } from "./state";
-import { type Island, islandById, type Ring } from "./world";
+import { type Island, islandById, type Region, type Ring } from "./world";
+
+/** Rim ids are consecutive in turnwise order, starting with the spring. */
+export function withDifficulty(region: Omit<Region, "difficulty">, homeRegion: number): Region {
+  const steps = Math.abs(region.id - homeRegion);
+  const difficulty =
+    region.ring === "rim"
+      ? Math.min(steps, REGIONS.rings[2].count - steps)
+      : DIFFICULTY[region.ring];
+  return { ...region, difficulty };
+}
+
+export function bandOf({ difficulty }: Pick<Region, "difficulty">): Band {
+  if (difficulty <= DIFFICULTY.easyThrough) return "easy";
+  return difficulty <= DIFFICULTY.middlingThrough ? "middling" : "hard";
+}
+
+/** Some tables and rules, including traffic and music, treat the hub separately. */
+export type BandOrHub = Band | "hub";
+export const bandOrHub = (region: Region): BandOrHub =>
+  region.ring === "hub" ? "hub" : bandOf(region);
+
+export function bandOrHubHere({ world, region }: Pick<Game, "world" | "region">): BandOrHub {
+  const sea = world.regions[region];
+  if (!sea) throw new Error(`no region ${region}`);
+  return bandOrHub(sea);
+}
+
+/** The hub shares easy hulls, cargo, gossip and protection for the unarmed. */
+export const easyAtHub = (waters: BandOrHub): Band => (waters === "hub" ? "easy" : waters);
 
 /** What controlling this region gives. It belongs to the planet, not to chance. */
 export function bonusOf(region: number): BonusId {
@@ -22,6 +52,13 @@ export function outerRing({ world }: Pick<Game, "world">, region: number): Exclu
   const ring = world.regions[region]?.ring;
   if (!ring || ring === "hub") throw new Error(`region ${region} is no place to hold an island`);
   return ring;
+}
+
+/** The band of a region where islands can be held. */
+export function outerBand({ world }: Pick<Game, "world">, region: number): Band {
+  const sea = world.regions[region];
+  if (!sea || sea.ring === "hub") throw new Error(`region ${region} is no place to hold an island`);
+  return bandOf(sea);
 }
 
 type Held = Pick<Game, "world" | "home" | "holdings">;

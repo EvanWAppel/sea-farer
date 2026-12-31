@@ -3,6 +3,8 @@ import { whereabouts } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
 import { calls } from "../sim/itinerary";
 import type { Boat, Captain, Course, Game, Supply } from "../sim/state";
+import type { Access } from "../sim/waterway";
+import { accessOf } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { label } from "./holdings";
 import { GLOW, INK, PAPER, RED } from "./ink";
@@ -80,10 +82,12 @@ export function drawCaptains(
   const met = new Set(boats.map((b) => b.captain));
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  for (const { id, leg, island, order, course } of game.captains) {
+  for (const { id, leg, island, order, course, ship } of game.captains) {
     // An escort who is in sight is only ever on the way to the player.
     if (!leg || course || (order?.kind === "escort" && met.has(id))) continue;
-    const points = courseOf(game, { ...leg, to: island }).map((at) => toScreen(camera, at));
+    const points = courseOf(game, { ...leg, to: island }, accessOf(ship)).map((at) =>
+      toScreen(camera, at),
+    );
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2;
     // The line of a supply run is there already, on the whole chart, and dashes take long to draw.
@@ -162,10 +166,12 @@ const RUNG = 3.5;
 /** Every supply run as a line between its two ends, crossed all the way along like a ladder. One for each pair. */
 export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Camera): void {
   const { world } = game;
-  const runs = new Map<string, { from: number; to: number }>();
-  for (const { order } of game.captains)
+  const runs = new Map<string, { from: number; to: number; draft: Access }>();
+  for (const { order, ship } of game.captains)
     if (order?.kind === "supply") {
-      for (const leg of legs(order)) runs.set(`${leg.from} ${leg.to}`, leg);
+      const draft = accessOf(ship);
+      for (const leg of legs(order))
+        runs.set([leg.from, leg.to, JSON.stringify(draft)].join(" "), { ...leg, draft });
     }
   if (runs.size === 0) return;
   ctx.strokeStyle = RED;
@@ -174,8 +180,8 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
   ctx.globalAlpha = 0.7;
   ctx.beginPath();
   for (const run of runs.values()) {
-    const points = courseOf({ world, tick: 0 }, { ...run, left: 0, lands: 1 }).map((at) =>
-      toScreen(camera, at),
+    const points = courseOf({ world, tick: 0 }, { ...run, left: 0, lands: 1 }, run.draft).map(
+      (at) => toScreen(camera, at),
     );
     points.forEach((p, i) => {
       const last = points[i - 1];
@@ -195,17 +201,29 @@ export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Ca
 }
 
 /** The ship under the pointer must be the one on the paper, even partway through a tick. */
-export function shipMarks(game: Game, camera: Camera, ship: Vec, boats: readonly Boat[]) {
-  const marks: (Vec & { id: number | null; position: Vec; course: Course | undefined })[] = [];
+export function shipMarks(
+  game: Game,
+  camera: Camera,
+  ship: Vec,
+  boats: readonly Boat[],
+  shown: Vec = ship,
+) {
+  const marks: (Vec & {
+    id: number | null;
+    position: Vec;
+    pin: Vec | undefined;
+    course: Course | undefined;
+  })[] = [];
   const add = (
     id: number | null,
     position: Vec,
     course: Course | undefined,
     spot = toScreen(camera, position),
   ) => {
-    marks.push({ x: spot.x, y: spot.y, id, position, course });
+    const pin = id === null && shown !== ship ? toScreen(camera, ship) : undefined;
+    marks.push({ x: spot.x, y: spot.y, id, position, course, pin });
   };
-  add(null, ship, game.course);
+  add(null, ship, game.course, toScreen(camera, shown));
   for (const boat of boats) {
     if (boat.captain === undefined) continue;
     const captain = game.captains.find((c) => c.id === boat.captain);
@@ -226,10 +244,11 @@ export function drawCourses(
   ship: Vec,
   boats: readonly Boat[],
   selected: number | null | undefined,
+  shown?: Vec,
 ) {
   if (selected === undefined && !game.course && !game.captains.some((c) => c.course)) return;
   ctx.save();
-  for (const { id, x, y, course } of shipMarks(game, camera, ship, boats)) {
+  for (const { id, x, y, course, pin } of shipMarks(game, camera, ship, boats, shown)) {
     const chosen = id === selected;
     if (!chosen && !course) continue;
     ctx.globalAlpha = chosen ? 1 : 0.75;
@@ -239,7 +258,7 @@ export function drawCourses(
       target.x = Math.round(target.x);
       target.y = Math.round(target.y);
       ctx.beginPath();
-      ctx.moveTo(x, y);
+      ctx.moveTo(pin?.x ?? x, pin?.y ?? y);
       ctx.lineTo(target.x, target.y);
       ctx.setLineDash([5, 5]);
       ctx.lineWidth = 2;

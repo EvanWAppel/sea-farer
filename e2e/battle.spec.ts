@@ -1,7 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
 import { FIELD } from "../src/content/battle";
+import { CROSSINGS } from "../src/content/crossings";
 import { SPOILS_WORDS } from "../src/content/fight-words";
-import { CUT_OFF, WATER } from "../src/content/fleet-words";
+import { WATER } from "../src/content/fleet-words";
 import { STANDINGS, type Standing } from "../src/content/standing";
 import { reachOf } from "../src/sim/battle";
 import { type Game, newGame } from "../src/sim/game";
@@ -232,7 +233,7 @@ for (const [size, width, height, text] of [
     const game = armed();
     goAbroad(game, "deep");
     game.ship.kind = "sloop";
-    const cut = CUT_OFF("deep", islandById(game.world, game.home).name);
+    const cut = CROSSINGS.cut(2, islandById(game.world, game.home).name);
     await open(page, beaten(game, 6), "turn");
     const dialog = page.getByRole("dialog");
     const take = dialog.getByRole("radio", { name: /^Take the ship/ });
