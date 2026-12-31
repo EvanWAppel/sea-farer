@@ -12,9 +12,9 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Ready |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |
 | 6 | [The player's gender](player-gender.md) | Ready |
-| 7 | [Tena](tena.md), after the new disc and the player's gender | Draft |
+| 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
 | 8 | [BURN IT DOWN](burn-it-down.md), after the new disc | Ready |
-| 9 | [Kopekiya](kopekiya.md), after the new disc, the player's gender and BURN IT DOWN | Draft |
+| 9 | [Kopekiya](kopekiya.md), after claiming an island, the player's gender and BURN IT DOWN | Ready |
 | 10 | [Mai Tai Town](mai-tai-town.md), after claiming an island | Ready |
 | 11 | [Free Frunkle](free-frunkle.md), after Mai Tai Town | Ready |
 | 12 | [Greenwood](greenwood.md), after the new disc and BURN IT DOWN | Draft |

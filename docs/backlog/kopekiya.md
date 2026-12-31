@@ -1,8 +1,7 @@
 # Kopekiya
 
-**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
-problem. This sea's are still to be written. Build it after [the new disc](new-disc.md), which makes the map it
-stands on, [the player's gender](player-gender.md), which one perk needs, and [BURN IT DOWN](burn-it-down.md).
+**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
+stands on, [claiming an island](claiming.md), [the player's gender](player-gender.md), which one perk needs, and [BURN IT DOWN](burn-it-down.md).
 
 ## What the player sees
 
@@ -53,6 +52,9 @@ and people who are warm, and either answer follows the player into the seas afte
     the snow starts to melt. Nobody explains it.
 - **Dangers.** Drifting ice, and inspectors who stop the ship for papers the player can't possibly have. The player
   pays the fine, talks their way out or fights. The inspectors stop once the choice is made.
+- **Coal.** Kotel sells it, a great deal of it and very cheap: thirty years' worth that nobody has burned. Marfa also sells
+  the boiler's spare engine, which is an ordinary steam engine.
+- **Something lives under the boiler** at Kotel. Nobody finds out what.
 - **A player who is neither man nor woman** can't be processed, because the form has only two boxes. Inspectors have
   to let them go.
 - **The look.** The form chart is for this sea only, with black censor bars over islands the player hasn't visited.
@@ -73,6 +75,21 @@ and people who are warm, and either answer follows the player into the seas afte
 | Slukh | Everyone is listening | Yegor, who reads the player's words back to them |
 | Nul | Abolished by decree, still there | Zoya, dead on paper, so nobody can arrest her. She is the forger. |
 
+### The problems
+
+Settling one claims its island. Blankograd has none, because it comes with the choice.
+
+| Island | The problem | How it is settled |
+|---|---|---|
+| Nakhod | Fenya has lost the document that defines shoes. | Fish up the folder and bring it back. |
+| Sapog | Tolko has an order for forty thousand left boots, and none for right ones. | Fill in a correction and get it in front of Grisha. |
+| Pechat | Grisha has approved his own arrest. Only he can undo it, and his only stamp says APPROVED. | Write an order cancelling the arrest, for him to approve. |
+| Ochered | Lyuda needs ten minutes off, her first in forty years. | Hold her place in the queue while people try to push in. |
+| Kopirka | A fourth Osip has turned up. Each of them swears he isn't the spare. | Decide which one is. He joins the player's crew. |
+| Kotel | Marfa just needs a light. When the player goes to light the coal, something under the boiler blows it out. | Threaten to call the secret police. It leaves in a hurry. |
+| Slukh | Yegor is sick of dull conversations. | Say something worth writing down. |
+| Nul | To stay dead, Zoya needs a funeral with witnesses. | Give the eulogy. She heckles. |
+
 ### Drafted lines, for Evan's edit
 
 Lyuda's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and the inspectors don't swear.
@@ -88,6 +105,26 @@ Lyuda's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and
 | Marfa | "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel." | "Shoes are good. You know what else is good? Fire. So I've heard." | "Approved for spring, it says. What the fuck do I want with a boiler in spring?" | "Listen to her go! Thirty years I've waited to get this fucking filthy!" |
 | Yegor | "You said 'It's cold.' You said it twice. I've put you down as a complainer." | "When your shoes came back you said a word. I had to look it up." | "We've got an index now. You're under B, for boring." | "They burned my notes. Eleven years of other people's conversations. So how are you? No, really, I've no fucking idea." |
 | Zoya | "I died in spring, it's in the file. Best thing that ever happened to me. Tea?" | "The dead don't get shoes. I had to forge the left one." | "You found my file while you were tidying. I'm alive again, you tit. I owe eleven years' tax." | "They burned my death certificate with the rest. I went up a treat." |
+
+Asking for help. Fenya's is her scene on the first landing.
+
+| Contact | Line |
+|---|---|
+| Tolko | "Forty thousand left boots. I asked about the right ones. They said there was no call for them. No fucking *call* for them!" |
+| Grisha | "I'm under arrest. I approved it. I can't stop you, I can't stop me. Next." |
+| Lyuda | "Stand here. Don't move. If it moves, you move. If anybody asks, you're me." |
+| Osip, Osip, Osip and Osip | "There are four of us." "There are three of us." "One of us is lying." "It's him." |
+| Marfa | "Coal, I've got. Boiler, I've got. All I want is a fucking light." |
+| Yegor | "It's all weather and knees. Eleven years of weather and knees. Say something filthy, I'm begging you." |
+| Zoya | "It's only a small funeral. You'll say a few words. You never met me, so keep it nice." |
+
+While it is being settled:
+
+| When | Line |
+|---|---|
+| The light goes out at Kotel | "That's never the draught. Draughts don't fucking giggle." |
+| Marfa, once it has gone | "It took a suitcase. Did you see? It had a suitcase packed." |
+| Zoya, during the eulogy | "Louder! They can't hear you at the back, and I'm at the front, and I'm fucking dead!" |
 
 Other lines:
 
@@ -111,6 +148,11 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Forging means Zoya writes the document, the Osips copy it in triplicate, and Grisha approves it without looking.
 - The player can put the choice off.
 - A player who takes the islands by force (H4) comes to the same choice.
+- At Kotel the player lights only the pilot light, and it burns from then on. Stoking the boiler still needs the heating
+  form, so the sea stays cold until the choice, and Marfa's lines stand.
+- Threatening the thing under the boiler is one choice among several. The others get the light blown out again.
+- If Nakhod is bought or taken by force, returning the folder still brings the shoes back.
+- Any of the four Osips can be picked, and nobody finds out if it was the right one. He is an ordinary hand, who answers to Osip.
 - Grisha stamps the player once. It is a joke and does nothing.
 - Inspectors come only in Kopekiya. A player who changes to Neither in Settings is let go from then on.
 - Ice wears the hull if it is hit, and can be seen in time to steer round it.
@@ -123,6 +165,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Which faction the Kopekiyans serve. It stays unknown.
 - What is on the top floor at Blankograd.
 - What the queue at Ochered is for.
+- What was under the boiler.
 - The warlords' seas, and what each warlord says to a Bureaucrat or a Firebrand.
 - Colonies and capitals (H2, H3).
 
@@ -135,6 +178,9 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Odarka comes when the player holds every island but Blankograd, and not before. The choice can be put off.
 - Each answer can be carried out, gives its own perk and never both, and each contact has the line to match.
 - After organizing, the islands stay cold. After forging, the towers glow, the snow melts and shoes stay on.
+- Each problem can be settled, and settling it claims the island.
+- Kotel sells plenty of coal, cheaper than anywhere before it, and a steam engine.
+- Lighting the pilot light at Kotel warms nobody.
 - Inspectors can be paid, talked round or fought. They let a player who is neither go, and stop after the choice.
 - Everything above survives save and load.
 - The form chart shows in Kopekiya and nowhere else. A censored island can still be found and sailed to, the chart

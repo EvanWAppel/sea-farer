@@ -1,8 +1,7 @@
 # Tena
 
-**Status: Draft.** Interviewed 2026-12-31. It was Ready until [claiming an island](claiming.md) gave every island a
-problem. Zurag's is still open. Build it after [the new disc](new-disc.md), which makes the map
-it stands on, and [the player's gender](player-gender.md), which one contact's lines need.
+**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it stands on,
+[claiming an island](claiming.md), and [the player's gender](player-gender.md), which one contact's lines need.
 
 ## What the player sees
 
@@ -90,7 +89,7 @@ Settling one claims its island. Ordan has none, because it comes with the choice
 | Tolgai | Nobody agrees what Tengis looked like above the knees. | Pose for Nomi. |
 | Suun | Chimeg has lost Tengis's cup. She is drinking out of it. | Tell her, and she puts it down and loses it again. Get the cup from her hand to its shelf before she fills it. |
 | Boroo | A horse has gone on strike, on Batu's advice. | The crew works its shift on the treadmill. |
-| Zurag | Open. Evan wants something else here. | |
+| Zurag | One of the monsters has gone from the map of the hub and left a hole in the felt. Enkhe wants it back before the hole gets any bigger. | It is asleep in the player's hold, and it is made of felt, probably. Bring it back without waking it. |
 | Uulen | The nine sons want a day out. Tuya wants it more. | Take all nine sailing, and bring all nine back. |
 | Gants | The men have gone quiet, and Sarnai suspects a revolt. They are planning her birthday. | Find out, then tell her or keep the secret. Either will do. |
 
@@ -137,6 +136,7 @@ Asking for help:
 | Nomi | "They all agree about the feet. Get up on that box and look like you own something." |
 | Chimeg | "I've lost his cup. The holy one. Hold on, I'll have a drink and think about it." |
 | Batu | "He's withdrawn his labour. I said to him, I said, what are you, a fucking animal?" |
+| Enkhe | "There was one here. Six legs, no face. Now there's a hole, and this morning the hole had my fucking scissors." |
 | Tuya | "Take them out. Anywhere. I don't mind if you hit something." |
 | Sarnai | "The men have stopped complaining. All of them, all at once. Somebody is going to fucking die." |
 
@@ -176,6 +176,9 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The sons come now and then, in a boat of their own, and never in the middle of a fight. They ask for a little. Refused, they
   sulk alongside for a while and go. They never do any harm, and they can't be sunk.
 - They live on Uulen as before, and nobody asks how they get about.
+- The monster is in the hold from the moment Enkhe asks. It wakes in rough water, and then it has to be left to settle. It does no
+  harm, though some of the provisions will have been chewed.
+- Enkhe sews it back on. Nobody explains how it got out, and nothing says whether the hub has any like it.
 - The player has no portrait, so the statue is drawn from far below: mostly chin and nostrils. If the island was bought
   or taken by force, the statue stops at the knees for good.
 - The negotiating horse settles for a night indoors in exchange for carrots, or a night outdoors itself in exchange for more.
