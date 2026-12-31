@@ -34,10 +34,17 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
 - **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
   *(Evan, 2026-12-30)*
+- **G3b. Eight to ten islands a sea.** Every island has a character and a contact, written one sea at a
+  time. *(Evan, 2026-12-30. Whether the deep seas are an exception, by G5, is open.)*
+- **G3c. Three to five minutes from one sea to the next,** at normal speed. Coming home upstream takes
+  longer. *(Evan agreed, 2026-12-30)*
 - **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
   by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
   *(Evan, 2026-12-30)*
 - **G5. The deep seas.** Mostly open deep water, with a few strange islands. *(Evan, 2026-12-30)*
+- **G5a. Nobody finds the way in the deep alone.** It has no shores or landmarks to steer by, so a ship
+  without a guide gets lost and drifts back to the rim. The warlords' blessing (O3) comes with a pilot
+  who knows the way. *(Evan agreed, 2026-12-30)*
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
   and the nobles under High Lord Ribbersheath. *(Evan, 2026-12-30)*
@@ -53,6 +60,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **O2. A better class of ship opens the next sea.** Kinds of power and sizes of hull should give
   more than one good answer. It has to be interesting and never totally frustrating.
   *(Evan, 2026-12-30)*
+- **O2a. Hulls and seas.** A skiff to a brig cover the rim, with engines and fittings filling the gaps
+  between them. The deep needs a frigate. The inner seas are where a leviathan earns its keep.
+  *(Evan agreed, 2026-12-30)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
@@ -101,7 +111,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   faction a player meets on the way round it. All they can open is the deep: beating them doesn't count
   for H2 or O5. *(Evan, 2026-12-30)*
 - **P6. Warlords hold the seven rim seas farthest from Arcadia,** one each, and can be won over by a deal or
-  a beating. Loosi Fatwad holds The Audible Edge. *(Evan agreed, 2026-12-30)*
+  a beating. Loosi Fatwad holds The Audible Edge, the first warlord's sea on one way round. The worst is The
+  Place It Breathes Out, directly opposite Arcadia. *(Evan agreed, 2026-12-30)*
 - **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 
@@ -113,5 +124,6 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 
 Ask Evan. Don't build past these.
 
+- How many islands a deep sea has. G3b says eight to ten, G5 says a few.
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
 - The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1).
