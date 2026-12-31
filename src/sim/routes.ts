@@ -93,7 +93,10 @@ export function land(game: Game, captain: Captain): GameEvent[] {
     return [];
   }
   if (island === order.to) unload(captain, depot, crewFood(game, captain, order.from));
-  if (island === order.from) unload(captain, depot, 0);
+  if (island === order.from) {
+    const food = order.market ? ration(game, captain, [order.to, order.from]) : 0;
+    unload(captain, depot, food);
+  }
   return [];
 }
 
@@ -157,11 +160,10 @@ function endMarket(game: Game, c: Captain, order: Supply): GameEvent[] {
 function loadMarket(game: Game, c: Captain, order: Supply) {
   const here = depotOn(game, order.from);
   if (!here || !order.market) return;
-  unload(c, here, 0);
   const food = ration(game, c, [order.to, order.from]);
+  unload(c, here, food);
   const { hold } = c.ship;
   take(c, here, "provisions", food - hold.provisions);
-  if (hold.provisions < food) return;
   const { sell, buy } = order.market;
   take(c, here, sell, here.stores[sell]);
   if (hold[sell] > (sell === "provisions" ? food : 0) || (buy && here.stores[buy] < here.room))

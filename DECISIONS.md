@@ -807,3 +807,13 @@ Clara is always glad to see the player.
 Use the existing portrait for neutral and two sheets of original illustrations
 for wary and warm. Each sheet loads four characters together, so the first visit
 costs more to download but subsequent visits can reuse the same art.
+
+## D-134 · 2026-12-30 · Market rations and island pay *(Evan's choices)*
+
+Keep the crew's round-trip ration aboard at the source so the garrison can't eat
+it. Take what the shelf can spare and sail short if need be. Only surplus food
+is for sale.
+
+Amends D-118. The island pays between orders only while its captain sails a skiff.
+In a larger hull the player pays the usual wage. Island captains remain outside
+the hiring limit.

@@ -60,10 +60,10 @@ export const captainWage = (
   { kind }: Pick<Captain["ship"], "kind">,
 ): number => CAPTAINS.wage[kind] * (habitOf(captain).wage ?? 1);
 
-/** Only the skiff granted with an island has its local crew supported between orders.
+/** An island supports its crew between orders only while they sail a skiff.
  * A manual course suspends the old loop. Waiting for a site to refresh is still work. */
-export function islandPays({ islander, course, order, leg }: Captain): boolean {
-  if (!islander) return false;
+export function islandPays({ islander, ship, course, order, leg }: Captain): boolean {
+  if (!islander || ship.kind !== "skiff") return false;
   if (course) return !!course.arrived && !course.harvest;
   return order === null && leg === null;
 }

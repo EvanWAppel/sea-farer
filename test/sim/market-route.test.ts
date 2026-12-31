@@ -1,6 +1,7 @@
 import { expect, it } from "vitest";
 import { routeDetails } from "../../src/app/captains";
 import { SUPPLY } from "../../src/content/holdings";
+import { HULLS } from "../../src/content/hulls";
 import { captainRoom, orderCaptain, passCaptains } from "../../src/sim/captains";
 import { cargoWeight } from "../../src/sim/cargo";
 import { holdingOn } from "../../src/sim/holdings";
@@ -13,7 +14,7 @@ import type { Captain, Game, Supply } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { hold } from "../helpers/holdings";
 import { commission } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
+import { divertAtStop, shipping } from "../helpers/shipping";
 
 function voyage() {
   const { game, a } = shipping();
@@ -134,12 +135,12 @@ it("reports market cargo once per landing and respects scarce stock", () => {
   expect(passCaptains(game, 0)).toEqual([]);
 });
 
-it("waits for provisions and never sells or spends at a port which has changed hands", () => {
+it("sails without provisions and never sells or spends at a port which has changed hands", () => {
   const { game, c, port, order } = voyage();
   expect(orderCaptain(game, c.id, order)).toEqual([]);
   game.stores.provisions = 0;
   sailOn(game, c, 0);
-  expect(c.leg).toBeNull();
+  expect(c.leg?.from).toBe(order.from);
   game.stores.provisions = 50;
   sail(game, c, port.island);
   const before = game.coin;
@@ -189,4 +190,61 @@ it("lists the outbound sale and capped purchase on the chart", () => {
   const route = routeDetails(game, c);
   expect(route?.title).toBe("Trade route");
   expect(route?.stops[0]?.instructions).toBe(`Sell Timber · Buy Ore · Up to ${market.budget} coin`);
+});
+
+it("keeps the crew's food aboard through the turnround at the source", () => {
+  const { game, c, order, a } = voyage();
+  a.stores.provisions = 0;
+  c.ship.hold.provisions = 1;
+  expect(orderCaptain(game, c.id, { ...order, from: a.island })).toEqual([]);
+  sail(game, c, a.island);
+  dock(game, c);
+  expect(c.ship.hold.provisions).toBe(1);
+  expect(a.stores.provisions).toBe(0);
+});
+
+it("tops up a short ration and sails with cargo even when the shelf runs out", () => {
+  const { game, c, order } = voyage();
+  Object.assign(c.ship, { kind: "brig", hands: HULLS.brig.maxHands });
+  game.stores.provisions = 1;
+  c.ship.hold.provisions = 1;
+  expect(orderCaptain(game, c.id, order)).toEqual([]);
+  sail(game, c, order.to);
+  expect(c.ship.hold.provisions).toBe(2);
+  expect(game.stores.provisions).toBe(0);
+  expect(c.ship.hold.timber).toBeGreaterThan(0);
+});
+
+it("waits with only the crew's food to sell and keeps it on a buying trip", () => {
+  const { game, c, order, port, market } = voyage();
+  game.stores.provisions = 0;
+  c.ship.hold.provisions = 1;
+  order.market = { sell: "provisions", budget: 0 };
+  expect(orderCaptain(game, c.id, order)).toEqual([]);
+  sailOn(game, c, 0);
+  expect(c.leg).toBeNull();
+  order.market = { ...market, sell: "provisions" };
+  expect(orderCaptain(game, c.id, order)).toEqual([]);
+  sail(game, c, order.to);
+  const stock = port.stock.provisions;
+  dock(game, c);
+  expect(port.stock.provisions).toBe(stock);
+  expect(c.ship.hold.provisions).toBe(1);
+  expect(c.ship.hold.ore).toBeGreaterThan(0);
+});
+
+it("doesn't spend a second budget after a diversion during the market turnround", () => {
+  const { game, c, order, port } = voyage();
+  port.stock.ore = 10;
+  expect(orderCaptain(game, c.id, order)).toEqual([]);
+  sail(game, c, order.to);
+  dock(game, c);
+  expect(c.ship.hold.ore).toBe(2);
+  const coin = game.coin;
+  expect(divertAtStop(game, c)).toEqual([]);
+  expect(game.coin).toBe(coin);
+  expect(c.ship.hold.ore).toBe(2);
+  sail(game, c, order.from);
+  dock(game, c);
+  expect(game.stores.ore).toBe(2);
 });

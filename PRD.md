@@ -357,8 +357,8 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   from that island and a local crew. The flagship must still anchor and satisfy the
   ordinary claim conditions. For outposts, spend goods aboard first and draw only the
   shortfall from home. A second claim cannot produce another boat. These local commands
-  leave the player's hiring allowance intact. The island pays the crew while idle, even
-  at a waypoint with a suspended route. The player pays the ordinary rate on orders,
+  leave the player's hiring allowance intact. The island pays the crew while idle in a
+  skiff, even at a waypoint with a suspended route. In a larger hull the player pays. The player pays the ordinary rate on orders,
   including periods waiting for a harvest to resume. Outstanding wages stay due.
   Hired captains still draw pay between assignments.
 - Start with a named flotilla based in the home region. Each ship records its last port

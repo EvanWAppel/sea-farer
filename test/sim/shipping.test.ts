@@ -6,7 +6,7 @@ import { forgetIsland, land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Captain, Game, Supply } from "../../src/sim/state";
 import { commission, passFor } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
+import { divertAtStop, shipping } from "../helpers/shipping";
 
 function loaded() {
   const { game, a, b } = shipping();
@@ -201,4 +201,21 @@ it("keeps other ships working while one brings materials and completes a worksho
   expect(a.stores.timber).toBeGreaterThan(1);
   expect(other.order?.kind).toBe("supply");
   expect(game.captains[1]?.order).toBeNull();
+});
+
+it("resumes a circuit with the pickup still due and the next stop's food intact", () => {
+  const { game, a, b, loop, dispatch } = loaded();
+  a.stores.ore = 5;
+  dispatch(loop);
+  const c = game.captains[0];
+  if (!c) throw Error("Missing ship");
+  arrive(game, c, a.island);
+  expect(a.stores.provisions).toBe(3);
+  divertAtStop(game, c);
+  expect(a.stores.provisions).toBe(3);
+  arrive(game, c, b.island);
+  expect(b.stores.provisions).toBe(6);
+  expect(a.stores.ore).toBe(3);
+  arrive(game, c, game.home);
+  expect(game.stores.ore).toBe(2);
 });

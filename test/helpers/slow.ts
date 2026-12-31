@@ -167,3 +167,11 @@ export const slowTests = [
   "test/sim/stow.test.ts",
   "test/sim/wardens.test.ts",
 ];
+
+export function deferredOnCommit(changed: readonly string[]) {
+  const files = new Set(changed);
+  return slowTests.filter((test) => {
+    const source = test.replace(/^test\//, "src/").replace(/\.test\.ts$/, ".ts");
+    return !files.has(test) && !files.has(source);
+  });
+}

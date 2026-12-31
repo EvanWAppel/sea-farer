@@ -24,8 +24,9 @@ orchestrator's brief: stop and report the question instead.
   anything.
 - One agent to a worktree. Don't edit another agent's.
 - Run only the tests that bear on the change. The commit hook runs affected tests and checks that
-  read files directly. The slow files named in `test/helpers/slow.ts` wait for `pnpm check`, once
-  before a merge. Never run the whole suite in two worktrees at the same time.
+  read files directly. A slow test in `test/helpers/slow.ts` runs on commit if it or its matching
+  source file changed. The rest wait for `pnpm check`, once before a merge. Never run the whole
+  suite in two worktrees at the same time.
 - Every pull request ends with **Faster next time**: what cost the most time or tokens, and one thing to
   change so it costs less.
 - Commits are patches, pull requests are minors and deploys are majors, until beta.

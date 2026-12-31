@@ -3,7 +3,7 @@ import { mkdtempSync, readFileSync, rmSync, statSync, writeFileSync } from "node
 import { resolve } from "node:path";
 import { expect, it, onTestFinished } from "vitest";
 import { fresh } from "./helpers/fresh";
-import { slowTests } from "./helpers/slow";
+import { deferredOnCommit, slowTests } from "./helpers/slow";
 
 it("finishes the other checks before starting the browser and reports every failure", () => {
   const dir = mkdtempSync(resolve("test", ".check-"));
@@ -50,4 +50,19 @@ it("builds a fixture once and gives each test its own nested state", () => {
   game().ship.cargo.push(2);
   expect(game().ship.cargo).toEqual([1]);
   expect(builds).toBe(1);
+});
+
+it("runs a slow test on commit when it or its corresponding source changed", () => {
+  const deferred = deferredOnCommit([
+    "src/sim/routes.ts",
+    "test/app/session.test.ts",
+    "src/sim/boats.ts",
+    "src/content/captains.ts",
+  ]);
+  expect(deferred).not.toContain("test/sim/routes.test.ts");
+  expect(deferred).not.toContain("test/app/session.test.ts");
+  expect(deferred).not.toContain("test/sim/boats.test.ts");
+  expect(deferred).toContain("test/render/boats.test.ts");
+  expect(deferred).toContain("test/sim/captains.test.ts");
+  expect(deferredOnCommit([])).toEqual(slowTests);
 });

@@ -104,8 +104,8 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     Object.assign(afloat.ship, clearWaterNear(game.world, at, radius));
     game.boats.push(afloat);
   }
-  const from = c.leg?.from ?? c.course?.from;
-  if (from !== undefined) course.from = from;
+  // A diversion during turnround starts at a stop already served.
+  course.from = c.leg?.from ?? c.course?.from ?? c.island;
   c.leg = null;
   c.course = course;
   afloat.bound = null;
@@ -173,7 +173,7 @@ export function hailOnArrival(game: Game, signal: typeof hail): GameEvent[] {
     if (dist(ship, target.ship) > TRAFFIC.hail || target.shy > game.tick) continue;
     if (levelOf(game) < LOCAL.hailLevel && ship.sail === 2) ship.sail = 1;
     const events = signal(game, target.id, captain ?? undefined);
-    if (game.meeting) {
+    if (isHeld(game)) {
       finishPursuit(game, ship, course);
       return events;
     }

@@ -1,12 +1,13 @@
 import { expect, it } from "vitest";
 import { obey, step } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
+import { roomAt } from "../../src/sim/holdings";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { islandById } from "../../src/sim/world";
 import { alongside, command } from "../helpers/captains";
 import { commission } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
+import { divertAtStop, shipping } from "../helpers/shipping";
 
 it("sails on a click until the player takes the helm or reaches the waypoint", () => {
   const { game } = shipping();
@@ -84,4 +85,30 @@ it("takes a captain out from a berth and rounds the island to a mark on the far 
   expect(c.course?.arrived).toBe(true);
   expect(dist(c.ship, to)).toBeLessThan(65);
   expect(c.leg).toBeNull();
+});
+
+it("puts a harvest and what had no room ashore when a supply captain returns from a diversion", () => {
+  const { game, a } = shipping();
+  const c = commission(game, game.home, {
+    order: {
+      kind: "supply",
+      from: game.home,
+      to: a.island,
+      cargo: { out: ["timber"], back: ["ore"] },
+    },
+  });
+  sailOn(game, c, 0);
+  if (!c.leg) throw Error("Missing crossing");
+  // The shelf fills en route. Only one timber fits on arrival.
+  a.stores.timber = roomAt(a, game) - 1;
+  const sent = c.ship.hold.timber;
+  expect(sent).toBeGreaterThan(1);
+  game.tick = c.leg.lands;
+  land(game, c);
+  expect(c.ship.hold.timber).toBe(sent - 1);
+  a.stores.timber = 0;
+  c.ship.hold.ore = 2;
+  divertAtStop(game, c);
+  expect([c.ship.hold.timber, c.ship.hold.ore]).toEqual([0, 0]);
+  expect([a.stores.timber, a.stores.ore]).toEqual([sent - 1, 2]);
 });

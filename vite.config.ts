@@ -2,10 +2,20 @@ import { execFileSync } from "node:child_process";
 import { unwatchFile, watchFile } from "node:fs";
 import { defineConfig } from "vitest/config";
 import { buildVersion } from "./scripts/releases.ts";
-import { simulations, slowTests } from "./test/helpers/slow.ts";
+import { deferredOnCommit, simulations } from "./test/helpers/slow.ts";
 
 const version = buildVersion();
 const committing = process.env.SEA_COMMIT === "1";
+
+// Match Vitest --changed, including untracked files and changes on either side of the index.
+function changedFiles() {
+  const paths = (...args: string[]) =>
+    execFileSync("git", args, { encoding: "utf8" }).split("\0").filter(Boolean);
+  return [
+    ...paths("diff", "--cached", "--name-only", "-z"),
+    ...paths("ls-files", "-z", "--others", "--modified", "--exclude-standard"),
+  ];
+}
 
 export default defineConfig({
   envDir: false,
@@ -39,7 +49,9 @@ export default defineConfig({
           name: "unit",
           include: ["test/**/*.test.ts"],
           // The second hook always runs looks, which also imports the game.
-          exclude: committing ? [...slowTests, "test/render/looks.test.ts"] : simulations,
+          exclude: committing
+            ? [...deferredOnCommit(changedFiles()), "test/render/looks.test.ts"]
+            : simulations,
           globalSetup: [],
         },
       },
