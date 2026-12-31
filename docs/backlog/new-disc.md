@@ -79,6 +79,23 @@ begins, and Evan gets one pull request at the end. Tasks are T-N01 to T-N06 in `
 5. **The views.** World and local views, weather and frame time at the new size.
 6. **The voyage.** The bot's crossings, the lessons' words, the PRD and the whole suite.
 
+## Sizes to start from
+
+Measured 2026-12-31: over a whole crossing, with the wind as it comes and tacking where it must, a skiff
+makes about 73 units a second good, not its best of 126. A crossing's middle time has to be three to five
+minutes in the smallest ship meant for it, so start from these and move them until the pilot's times fit.
+
+| | From the centre | Seas |
+|---|---|---|
+| Edge | 52,000 | |
+| Rim | 47,000 | 12 |
+| Deep | 30,000 | 8 |
+| Inner | 14,500 | 4 |
+
+The Reasonable Sea is at the top of the chart, the high side. The current is close to nothing there and
+grows to about 14 units a second at the far side. The pull at the edge stays, all the way round, weakest by
+Arcadia, and no wider in units than it is now.
+
 ## Readings
 
 An agent's, made to get from the canon to numbers. Evan to confirm them in play.
