@@ -52,6 +52,11 @@ thing. His sea asks early what sort of conqueror the player means to be.
 - **Horse boats.** Horses on a treadmill turn the paddles. It is a new kind of power that ignores the wind and
   eats provisions instead of fuel. It counts the same as steam toward a crossing (O2b). Boroo's boatyard
   sells it from the first visit. The horses refuse to work in a storm.
+- **Captain Sarnai.** A player who is neither man nor woman can have her as a captain, from their first meeting.
+  She brings her own horse boat and a crew of her warriors, who are strong at boarding. There is no hiring fee
+  and she takes no captain's place, but she draws ordinary wages. A player can change to Neither in Settings and
+  go to meet her, and once she has joined she stays, whatever they change to. Gants is still claimed the usual
+  way.
 - **The look.** The felt chart is for this sea only. As in Ur-Gamesh, contacts keep the present portrait style
   with the clothes and backdrop of the place, and buttons and gauges stay where they are.
 
@@ -88,12 +93,20 @@ Sarnai's greeting depends on the player:
 |---|---|
 | A man | "You steered here? Yourself? With nobody holding your hand? Girls, come and look at this one, he's practically house-trained." |
 | A woman | "Conquer the whole disc, is it? Every girl on this island wanted that when she was nine. Then she got a fucking hobby." |
-| Neither | "Oh. Oh, it's you. Spears down, all of you, and kneel. I'm yours, if you've a ship for me, and I don't say that to any fucker." |
+| Neither | "You! The prophecy is fulfilled! I pledge my fealty to you and will be by your side as you ascend as God Throne [character name]! The beaches will be soaked in the blood of your enemies by my spear!" |
 
-She pledges fealty to a player who is neither. She becomes a captain they
-can have, on terms still open in [the player's gender](player-gender.md). After the choice she says the same to men and women. Conquered: "Fine, we're conquered. The men won't notice the
-difference." Mandate: "Heir to a man. I'd keep that quiet, if I were you."
-To a player who is neither, she says of either choice: "I'd already knelt. The rest of them are just slow."
+The last is Evan's, word for word. After the choice she says the same to men and women. Conquered: "Fine, we're
+conquered. The men won't notice the difference." Mandate: "Heir to a man. I'd keep that quiet, if I were you."
+
+Once Sarnai has sailed with a player who is neither, her deputy, Oyuna, speaks for Gants:
+
+| When | Oyuna says |
+|---|---|
+| Greeting | "She's off with you, so I'm chief. The men asked if that changes anything for them. It fucking doesn't." |
+| Greeting, if the player is now a man | "She left us for that? Stand up straight. No, that's worse." |
+| Greeting, if the player is now a woman | "Still conquering, are you? Lovely. Some of us have an island to run." |
+| Declared conquered | "Conquered by our own chief's captain. I've told the men it was their fault." |
+| Inherited the mandate | "She always said there'd be a prophecy. She said it about lunch, mostly." |
 
 Ogdo's declaration of war:
 
@@ -113,6 +126,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Only Boroo sells the horse drive. It fits any hull, like the others.
 - The Bureau and the Company never answer Ogdo's letter.
 - The raiders take one good from the hold, never the last of the provisions and never anything fitted.
+- Nobody explains Sarnai's prophecy.
+- A player who doesn't take Sarnai on at once can come back for her. As a captain she can be lost like any other.
 - The nobles aren't a power yet, so their half of the mandate waits until they are.
 - Prices, the size of each effect and how long is "too long" are start values, in `src/content`.
 
@@ -135,7 +150,9 @@ Small gaps Claude filled. Evan can overrule any of them.
 - A horse boat moves whichever way the wind blows, uses provisions, stops in a storm and counts 1 toward a
   crossing.
 - Raiders take one thing, never sink a ship, and stop after the choice.
-- Sarnai's greeting matches the player, and only a player who is neither can have her as a captain.
+- Sarnai's greeting matches the player, with the character's name in the third.
+- Only a player who is neither can take her on. She brings her own ship, costs no fee and no captain's place, and
+  stays after a change in Settings. Oyuna then speaks for Gants.
 - Everything above survives save and load.
 - The felt chart shows in Tena and nowhere else. It stays readable at 200% text, and nothing on it moves when
   motion is off.

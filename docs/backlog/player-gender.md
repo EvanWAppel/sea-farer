@@ -1,6 +1,6 @@
 # The player's gender
 
-**Status: Draft.** Evan is being interviewed. Don't build it yet.
+**Status: Ready.** Interviewed 2026-12-31. Build it before [Tena](tena.md), which needs it.
 
 ## What the player sees
 
@@ -36,13 +36,23 @@ Evan, 2026-12-31:
 | Emperor | Empress | Throne |
 | God Emperor | God Empress | God Throne |
 
-## Open
+## Settled while drafting
 
-Each has Claude's recommendation. None is decided.
+Small gaps Claude filled. Evan can overrule any of them.
 
-1. **Changing gender around Sarnai.** She offers once, the first time she meets a player who is neither, even if
-   they changed in Settings to get there. Once she has joined she stays, whatever the player changes to.
-2. **What she brings.** Her own horse boat and a crew of her warriors, strong at boarding. There is no hiring fee,
-   and she doesn't count toward the limit on captains. She draws ordinary wages.
-3. **Who speaks for Gants once she has sailed.** Her deputy, who is just as rude to men. Gants is still claimed
-   like any other island.
+- A change in Settings shows at once in titles and in what people say next. Nothing already earned is lost.
+
+## Out of scope
+
+- Sarnai herself, who is built with [Tena](tena.md).
+- Perks for a man or a woman, and any others. Each comes with the sea it belongs to.
+- How the character looks. The player has no portrait.
+
+## Done when
+
+- A new game asks for a gender on the beach, with the name, and won't go on without one.
+- Every title has its three forms and the right one shows, God Throne included.
+- Settings can change it at any time, and it survives save and load.
+- The game says "they" of a player who is neither, wherever it uses a pronoun.
+- Prices, fights and what a player may do are the same for all three.
+- Evan has played it.

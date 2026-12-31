@@ -9,7 +9,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 1 | T-R78 in `TASKS.md`: make the tests cheaper | Done, b1f9916 |
 | 2 | [The new disc](new-disc.md) | Ready |
 | 3 | [Ur-Gamesh](ur-gamesh.md), after the new disc | Ready |
-| 5 | [The player's gender](player-gender.md) | Draft |
+| 5 | [The player's gender](player-gender.md) | Ready |
 | 6 | [Tena](tena.md), after the new disc and the player's gender | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
