@@ -747,3 +747,11 @@ stores and captain orders. Keep other regions and later story work out of this p
   | `sim/sites.test.ts` | 27.04 | 48.16 |
   | `sim/tales.test.ts` | 43.20 | 36.73 |
   | `check.test.ts` | new | 1.11 |
+
+- [ ] **T-R79 Fix what the review of PR #19 found.** Approved by Evan 2026-12-30.
+  - Chasing a patrol that is already hunting the player opens the fight. Today the fight starts, its event is
+    dropped, and the game stands still with nothing on screen.
+  - A market route keeps its crew's food aboard and doesn't stop in silence when the island has none.
+  - A captain diverted just after serving a stop doesn't serve it twice.
+  - An island pays its captain between orders only while they sail a skiff.
+  - A commit runs a changed file's own tests, even those `test/helpers/slow.ts` puts off.
