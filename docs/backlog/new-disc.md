@@ -1,6 +1,7 @@
 # The new disc
 
-**Status: Building.** Interviewed 2026-12-30. Started 2026-12-31 on Evan's go-ahead.
+**Status: Done,** built 2026-12-31 (T-N01 to T-N07). Interviewed 2026-12-30. Evan still has it to play
+(`BLOCKED.md`).
 
 ## What the player sees
 

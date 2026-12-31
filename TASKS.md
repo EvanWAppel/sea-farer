@@ -776,5 +776,5 @@ From [the backlog](docs/backlog/new-disc.md), which has the decisions and the st
   third turnwise.
 - [x] **T-N06 Sail it.** Bots to the next sea each way and back, [the lessons' words](docs/new-disc-words.md)
   and the PRD. The orchestrator runs the full checks once before the merge.
-- [ ] **T-N07 Fix what the review found.** The page half and the simulation half, with tests for the rules that
+- [x] **T-N07 Fix what the review found.** The page half and the simulation half, with tests for the rules that
   had none.

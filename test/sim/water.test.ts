@@ -1,6 +1,6 @@
 import { expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
-import { ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
+import { RADIUS, ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { keepCompany, passBoats } from "../../src/sim/boats";
 import { canGetTo, crossingWear, passDepth, tooDeepAt } from "../../src/sim/deeps";
 import {
@@ -15,15 +15,16 @@ import { canHappen } from "../../src/sim/events";
 import { fieldAround } from "../../src/sim/field";
 import { trackOf } from "../../src/sim/fleets";
 import { embark } from "../../src/sim/game";
-import { dist, polar } from "../../src/sim/geometry";
+import { dist, polar, wrap } from "../../src/sim/geometry";
 import { handlingOf, windOver } from "../../src/sim/handling";
 import { attack, hail } from "../../src/sim/meeting";
-import { following, reasonable } from "../../src/sim/reasonableSea";
+import { following, reasonable, windFor } from "../../src/sim/reasonableSea";
 import { passSky, weatherAt } from "../../src/sim/sky";
-import { accessOf, fitness, sector } from "../../src/sim/waterway";
-import { pastEdge } from "../helpers/deeps";
+import { accessOf, fitness, sector, withinRim } from "../../src/sim/waterway";
+import { homeBorder, pastEdge } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
 import { freshGame } from "../helpers/game";
+import { emptyRealm, give } from "../helpers/powers";
 import { addWeather } from "../helpers/weather";
 
 it("opens three rim seas each way to a brig and one to a steam skiff", () => {
@@ -200,4 +201,45 @@ it("breaks pursuit at the border even in wartime, and admits no hostile arrivals
   keepCompany(game);
   expect(game.boats.length).toBeGreaterThan(0);
   expect(game.boats.every((b) => !reasonable(world, b.ship) || b.kind === "trader")).toBe(true);
+});
+
+it("keeps patrols and flagged traders out of home waters even near a power", () => {
+  const g = emptyRealm();
+  const { at } = homeBorder(g);
+  const seat = g.world.islands.find((i) => g.world.regions[i.region]?.difficulty === 1);
+  if (!seat) throw Error("Missing seat");
+  Object.assign(seat, at(50));
+  give(g, "bureau", seat.id);
+  Object.assign(g.ship, at(-3000), { kind: "frigate" });
+  keepCompany(g);
+  const home = g.boats.filter((b) => reasonable(g.world, b.ship));
+  expect(home.length).toBeGreaterThan(0);
+  for (const b of home) {
+    expect(b.kind).toBe("trader");
+    expect(b.flag).toBeUndefined();
+  }
+});
+
+it("eases the wind through the shorter turn over 600 units outside home", () => {
+  const g = freshGame("water");
+  const { at } = homeBorder(g);
+  const wind = { to: Math.PI - 1, strength: 1 };
+  const heading = 1 - Math.PI;
+  const direction = (off: number) => windFor(wind, heading, following(g.world, at(off))).to;
+  expect(direction(-1)).toBeCloseTo(heading);
+  expect(wrap(direction(1))).toBeCloseTo(heading);
+  expect(wrap(direction(150) - Math.PI)).toBeGreaterThan(0.5);
+  expect(Math.abs(direction(300))).toBeCloseTo(Math.PI);
+  expect(direction(599)).toBeCloseTo(wind.to);
+  expect(direction(600)).toBe(wind.to);
+});
+
+it("includes the centre bearing of the last open sea on either side", () => {
+  for (const side of [-1, 1]) {
+    for (let n = 1; n <= 5; n++) {
+      const centre = side * n * sector - Math.PI / 2;
+      expect(withinRim(polar(centre, RADIUS.rim), n)).toBe(true);
+      expect(withinRim(polar(centre + side * 0.001, RADIUS.rim), n)).toBe(false);
+    }
+  }
 });

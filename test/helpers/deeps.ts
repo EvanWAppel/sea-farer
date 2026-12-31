@@ -1,6 +1,6 @@
 import { HULLS, type HullId } from "../../src/content/hulls";
-import type { Depth } from "../../src/content/tuning";
-import { depthAt, draftBetween } from "../../src/sim/depths";
+import { type Depth, SHELF } from "../../src/content/tuning";
+import { depthAt, draftBetween, watersOf } from "../../src/sim/depths";
 import type { Game } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import { type Island, islandById } from "../../src/sim/world";
@@ -48,4 +48,34 @@ export function goAbroad(game: Game, over: Exclude<Depth, "shallow">): Island {
   anchorBy(game, there);
   there.seen = true;
   return there;
+}
+
+/** Along the line to the next sea, in units outside the home border. */
+export function homeBorder(g: Game) {
+  const crossing = watersOf(g.world).crossings[0];
+  if (!crossing) throw Error("Missing crossing");
+  const { from, to } = crossing;
+  const heading = Math.atan2(to.y - from.y, to.x - from.x);
+  const at = (off: number) => ({
+    x: (from.x + to.x) / 2 + off * Math.cos(heading),
+    y: (from.y + to.y) / 2 + off * Math.sin(heading),
+  });
+  return { at, heading };
+}
+
+/** On the rim side of the ocean in emptyRealm, closer to a deep island than a rim one. */
+export function besideOcean(game: Game) {
+  Object.assign(game.ship, polar(-Math.PI / 2 - 0.2, SHELF.ocean.outer + 75), { anchored: false });
+}
+
+/** Four seas each way from home. The nearer island as the crow flies is farther by the open arc. */
+export function acrossRim(game: Game) {
+  const { islands, regions } = game.world;
+  const ends = islands.filter((i) => regions[i.region]?.difficulty === 4);
+  const from = ends.find((i) => i.x > 0);
+  const opposite = ends.filter((i) => i.x < 0).sort((a, b) => a.y - b.y);
+  const near = opposite[0],
+    far = opposite.at(-1);
+  if (!from || !near || !far) throw Error("Missing ends of the arc");
+  return { from, near, far };
 }

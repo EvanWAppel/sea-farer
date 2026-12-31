@@ -1108,6 +1108,7 @@ const AT_SEA: Damage[] = [
   ["captains", (g) => (g.captains[0].island = -1)],
   ["captains", (g) => (g.captains[0].ready = 1e9)],
   ["captains", (g) => (g.captains[0].leg.from = -1)],
+  ["captains", (g) => (g.captains[0].leg.loaded = -1)],
   ["captains", (g) => (g.captains[0].leg.left = g.tick + 1)],
   ["captains", (g) => (g.captains[0].leg.lands = g.tick + (REALM.voyage + 0.1) * DAY)],
   ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],

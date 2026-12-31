@@ -19,8 +19,9 @@ import { dist } from "../../src/sim/geometry";
 import { loseShip } from "../../src/sim/loss";
 import { aheadOf, feltAt, type Overhead, weatherAt } from "../../src/sim/sky";
 import { type GameEvent, ticksIn } from "../../src/sim/state";
-import { comesIn, stormBy, stormOn, tollOf, watchSky } from "../../src/sim/storm";
+import { comesIn, passStorms, stormBy, stormOn, tollOf, watchSky } from "../../src/sim/storm";
 import { alongside, command } from "../helpers/captains";
+import { homeBorder } from "../helpers/deeps";
 import { addBoat, joinBattle } from "../helpers/fight";
 import { calmWind, gameAt, ofType, openSea, runOn } from "../helpers/game";
 import { addWeather } from "../helpers/weather";
@@ -572,6 +573,17 @@ describe("what the player is told of it", () => {
     expect(comesIn(game, storm, STORM.warning)).toBeNull();
     watchSky(game);
     expect([storm.told, stormOn(game)]).toEqual([true, storm]);
+  });
+
+  it("reports storm-over on reaching home with the storm still alongside", () => {
+    const game = gameAt({ x: 0, y: 0 });
+    const { at } = homeBorder(game);
+    Object.assign(game.ship, at(50));
+    addWeather(game);
+    expect(passStorms(game).map((e) => e.type)).toContain("storm-here");
+    const { took } = game.sky;
+    Object.assign(game.ship, at(-50));
+    expect(passStorms(game)).toEqual([{ type: "storm-over", ...took }]);
   });
 
   it("isn't put off saying that it has gone by a cloud", () => {

@@ -1,4 +1,4 @@
-import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
+import { HULLS } from "../content/hulls";
 import { type Depth, HULL, ROUGH, TICKS_PER_SECOND, TOO_DEEP } from "../content/tuning";
 import {
   type Crossing,
@@ -30,25 +30,6 @@ const startOf = (game: Pick<Game, "world" | "ship">): Vec =>
 /** Whether the player's ship can get to a place without going into water too deep for it. */
 export const canGetTo = (game: Pick<Game, "world" | "ship">, to: Vec): boolean =>
   canReach(game.world, startOf(game), to, accessOf(game.ship));
-
-/** The smallest hull that could. */
-export function hullFor(game: Pick<Game, "world" | "ship">, to: Vec): HullId {
-  const from = startOf(game);
-  return (
-    HULL_IDS.find((kind) =>
-      canReach(
-        game.world,
-        from,
-        to,
-        accessOf({
-          kind,
-          drive: game.ship.drive,
-          gear: HULLS[kind].slots.plate ? game.ship.gear : [],
-        }),
-      ),
-    ) ?? "frigate"
-  );
-}
 
 /** The least fitness that opens the way. Zero for a local trip or a passage governed by depth. */
 export function crossingNeeded(world: Game["world"], from: Vec, to: Vec) {

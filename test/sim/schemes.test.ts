@@ -323,6 +323,20 @@ describe("guarding", () => {
     expect(strengthened(game, "bureau")).toEqual([]);
   });
 
+  it("never sends a patrol through home to a weak island", () => {
+    const { game, seat, near } = alone("bureau");
+    const [weak] = near;
+    if (!weak) throw Error("Missing island");
+    give(game, "bureau", seat.id, 100);
+    give(game, "bureau", weak.id, 1);
+    Object.assign(seat, { x: 11000, y: -39000 });
+    Object.assign(weak, { x: 11200, y: -39000 });
+    const patrols = () => errands(thoughts(game, "bureau", 80), "patrol");
+    expect(patrols()).toBeGreaterThan(0);
+    weak.x = -11200;
+    expect(patrols()).toBe(0);
+  });
+
   it("can also be a patrol, there and thereabouts for some days", () => {
     const { game } = alone("bureau");
     const all = thoughts(game, "bureau").filter((t) => t.fleet?.why === "patrol");

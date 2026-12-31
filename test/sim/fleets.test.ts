@@ -65,6 +65,27 @@ function land(game: Game) {
 }
 
 describe("the way a fleet goes", () => {
+  it("takes the short way across the far bearing within a sea or inside the ocean", () => {
+    const { game, ours, theirs } = pair();
+    const a = landOf(game, ours);
+    const b = landOf(game, theirs);
+    const draft = { draft: "deep", fitness: 3 } as const;
+    for (const y of [46500, 12000]) {
+      Object.assign(a, { x: -1000, y });
+      Object.assign(b, { x: 1000, y, region: y === 46500 ? a.region : a.region + 1 });
+      expect(wayTo(game, a.id, b.id, draft)).toBeCloseTo(2000);
+    }
+  });
+
+  it("arrives on the arc when the last tangent has zero length", () => {
+    const { game, ours, theirs } = pair();
+    Object.assign(landOf(game, ours), { x: 46500, y: 0 });
+    const end = { x: 0, y: SHELF.ocean.outer };
+    Object.assign(landOf(game, theirs), end);
+    const trip = { from: ours, to: theirs, left: 0, lands: game.tick };
+    expect(placeOf(game, trip, "deep")).toMatchObject(end);
+  });
+
   it("plots a skiff between neighbouring islands without sounding the whole shelf again", () => {
     const game = emptyRealm();
     const home = landOf(game, game.home);

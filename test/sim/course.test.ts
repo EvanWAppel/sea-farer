@@ -1,11 +1,17 @@
 import { expect, it } from "vitest";
-import { obey, step } from "../../src/sim/game";
+import { pilotCourse } from "../../src/sim/course";
+import { canGetTo } from "../../src/sim/deeps";
+import { watersOf } from "../../src/sim/depths";
+import { embark, obey, step } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
 import { roomAt } from "../../src/sim/holdings";
+import { reasonable } from "../../src/sim/reasonableSea";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { islandById } from "../../src/sim/world";
 import { alongside, command } from "../helpers/captains";
+import { homeBorder } from "../helpers/deeps";
+import { addBoat } from "../helpers/fight";
 import { commission } from "../helpers/routes";
 import { divertAtStop, shipping } from "../helpers/shipping";
 
@@ -132,4 +138,49 @@ it("puts a harvest and what had no room ashore when a supply captain returns fro
   divertAtStop(game, c);
   expect([c.ship.hold.timber, c.ship.hold.ore]).toEqual([0, 0]);
   expect([a.stores.timber, a.stores.ore]).toEqual([sent - 1, 2]);
+});
+
+it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner) => {
+  const g = embark("shelter");
+  const c = owner === "captain" ? command(g, { kind: "brig" }) : null;
+  const ship = c ? alongside(g, c).ship : g.ship;
+  const [first, , , fourth] = watersOf(g.world).crossings;
+  if (!first || !fourth) throw Error("Missing crossing");
+  const { start, end, from } = fourth;
+  Object.assign(ship, {
+    kind: "brig",
+    x: start.x + (end.x - start.x) * 0.05,
+    y: start.y + (end.y - start.y) * 0.05,
+  });
+  const click = { type: "course", id: c?.id ?? null, speed: 1 } as const;
+  for (const to of [first.to, islandById(g.world, g.home)]) {
+    expect(canGetTo({ world: g.world, ship }, to)).toBe(true);
+    expect(obey(g, { ...click, to })).toEqual([{ type: "refused", why: "not-now" }]);
+  }
+  expect(obey(g, { ...click, to: from })).toEqual([]);
+});
+
+it("lets a stranded ship return home across the border when that shelf is nearest", () => {
+  const g = embark("shelter");
+  Object.assign(g.ship, homeBorder(g).at(20));
+  expect(reasonable(g.world, g.ship)).toBe(false);
+  expect(obey(g, { type: "course", id: null, to: islandById(g.world, g.home), speed: 1 })).toEqual(
+    [],
+  );
+});
+
+it("a captain gives up a chase beyond the shallows even within the home sea", () => {
+  const g = embark("chase");
+  const c = command(g, { kind: "skiff" });
+  const boat = alongside(g, c);
+  const trader = addBoat(g, "trader");
+  expect(
+    obey(g, { type: "course", id: c.id, to: trader.ship, chase: trader.id, speed: 1 }),
+  ).toEqual([]);
+  if (!c.course) throw Error("Missing chase");
+  Object.assign(trader.ship, homeBorder(g).at(-100));
+  expect(reasonable(g.world, trader.ship)).toBe(true);
+  pilotCourse(g, boat.ship, c.course);
+  expect(c.course.chase).toBeUndefined();
+  expect(c.course.arrived).toBe(true);
 });

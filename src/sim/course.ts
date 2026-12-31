@@ -96,6 +96,8 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     ? siteBerth(game, at, radius, site)
     : clearWaterNear(game.world, to, radius, 0, Math.atan2(at.y - to.y, at.x - to.x));
   if (!canReach(game.world, start, target, access)) return refuse("too-deep");
+  if (rescue && regionAt(game.world, target).id !== regionAt(game.world, start).id)
+    return refuse("not-now");
   const course: Course = { x: target.x, y: target.y, speed };
   if (contact) course.chase = contact.id;
   if (site) course.harvest = { site: site.id, progress: 0 };

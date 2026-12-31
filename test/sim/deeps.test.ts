@@ -6,10 +6,10 @@ import { barToOrder } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import {
   canGetTo,
+  crossingTo,
   depthAhead,
   depthHere,
   depthRisk,
-  hullFor,
   tooDeepAt,
   wearOf,
 } from "../../src/sim/deeps";
@@ -293,15 +293,11 @@ describe("what others tell the player of", () => {
       expect(inRegion(game, island)).not.toBe(home);
       const land = islandById(game.world, island);
       expect(canGetTo(game, land)).toBe(false);
-      const kind = hullFor(game, land);
+      const ocean = draftBetween(game.world, game.ship, land) === "ocean";
+      const needed = crossingTo(game, land);
+      expect(needed).toBe(ocean ? 0 : game.world.regions[land.region]?.difficulty);
+      const kind = ocean ? "frigate" : needed === 1 ? "cutter" : "sloop";
       expect(canReach(game.world, game.ship, land, accessOf({ ...game.ship, kind }))).toBe(true);
-      expect(kind).toBe(
-        draftBetween(game.world, game.ship, land) === "ocean"
-          ? "frigate"
-          : game.world.regions[land.region]?.difficulty === 1
-            ? "cutter"
-            : "sloop",
-      );
     }
   });
 
@@ -321,10 +317,9 @@ describe("what others tell the player of", () => {
     const game = pastEdge(200);
     const home = islandById(game.world, game.home);
     expect(canGetTo(game, home)).toBe(true);
-    expect(hullFor(game, home)).toBe("skiff");
     const rim = game.world.regions.find((r) => r.ring === "deep") as Vec;
     expect(canGetTo(game, rim)).toBe(false);
-    expect(hullFor(game, rim)).toBe("frigate");
+    expect(crossingTo(game, rim)).toBe(0);
     // Nor is anything delivered to where it can't.
     for (let tries = 0; tries < 200; tries++) {
       game.trades = [];

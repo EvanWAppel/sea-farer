@@ -1,12 +1,19 @@
 import { expect, it } from "vitest";
+import { TRAFFIC } from "../../src/content/boats";
 import { passBeasts } from "../../src/sim/beasts";
 import { newShip } from "../../src/sim/berth";
-import { passBoats } from "../../src/sim/boats";
+import { accost, boatInReach, confront, passBoats } from "../../src/sim/boats";
 import { keepStation } from "../../src/sim/company";
-import { harbourNear, orderNeeds } from "../../src/sim/convoy";
+import {
+  callCaptains,
+  goHome,
+  harbourNear,
+  isTooDeep,
+  nearestIsland,
+  orderNeeds,
+} from "../../src/sim/convoy";
 import { launchAt } from "../../src/sim/dealings";
 import { tooDeepAt } from "../../src/sim/deeps";
-import { watersOf } from "../../src/sim/depths";
 import { windAt } from "../../src/sim/fields";
 import { landFleets } from "../../src/sim/fleets";
 import { embark, type Game, secondsOf } from "../../src/sim/game";
@@ -21,6 +28,7 @@ import { targetsAmong } from "../../src/sim/schemes";
 import { comesIn, watchSky } from "../../src/sim/storm";
 import { sector } from "../../src/sim/waterway";
 import { alongside, command } from "../helpers/captains";
+import { besideOcean, homeBorder } from "../helpers/deeps";
 import { addBeast } from "../helpers/edge";
 import { addBoat } from "../helpers/fight";
 import { clearTheSky } from "../helpers/game";
@@ -75,7 +83,7 @@ it("launchAt refuses a home holding even in war", () => {
   expect(g.fleets).toEqual([]);
 });
 
-it("rejects a power's scheme when the segment between two foreign islands cuts through home", () => {
+it("rejects a power's scheme and attack when the segment between two foreign islands cuts through home", () => {
   const g = emptyRealm();
   const p = g.powers[0];
   if (!p) throw Error("Missing power");
@@ -96,18 +104,13 @@ it("rejects a power's scheme when the segment between two foreign islands cuts t
     entersHome(g.world, from, to),
   ]).toEqual([false, false, true]);
   expect(aims()).toBe(false);
+  expect(launchAt(g, p.id, h, 1)).toEqual([]);
+  expect(h.raid).toBeNull();
 });
 
 function border() {
   const g = clearTheSky(embark("border"));
-  const crossing = watersOf(g.world).crossings[0];
-  if (!crossing) throw Error("Missing crossing");
-  const { from, to } = crossing;
-  const heading = Math.atan2(to.y - from.y, to.x - from.x);
-  const at = (off: number) => ({
-    x: (from.x + to.x) / 2 + off * Math.cos(heading),
-    y: (from.y + to.y) / 2 + off * Math.sin(heading),
-  });
+  const { at, heading } = homeBorder(g);
   Object.assign(g.ship, at(-50), { heading, speed: 90, anchored: false, sail: 1 });
   g.tick = 1;
   return { g, at, heading };
@@ -116,6 +119,7 @@ function border() {
 it("gives a hostile hail across the border its own refusal", () => {
   const { g, at } = border();
   const pirate = addBoat(g, "pirate", at(50));
+  expect(boatInReach(g)).toBeNull();
   expect(hail(g, pirate.id)).toEqual([{ type: "refused", why: "home-border" }]);
   expect(g.meeting).toBeNull();
 });
@@ -229,4 +233,46 @@ it("the visitor leaves a sloop on the fit side of crossing three", () => {
     expect(passBeasts(g, 0).map((e) => e.type)).toContain("carried-off");
     expect(tooDeepAt(g)).toBe(0);
   }
+});
+
+it("a hunter beyond the wind change declines a chase into home waters", () => {
+  const { g, at } = border();
+  g.quiet = 0;
+  g.ship.gear = ["muskets"];
+  const b = addBoat(g, "pirate", { ...at(700), kind: "brig", hands: 18 });
+  g.tick = TRAFFIC.think * 2 - b.id;
+  passBoats(g);
+  expect(b.mood).toBe("sailing");
+  Object.assign(g.ship, at(10));
+  g.tick += TRAFFIC.think;
+  passBoats(g);
+  expect(b.mood).toBe("chasing");
+});
+
+it("neither a patrol nor a pirate can stop a ship at home", () => {
+  const { g, at } = border();
+  const patrol = addBoat(g, "patrol", at(50), { flag: "bureau" });
+  const pirate = addBoat(g, "pirate", at(50));
+  expect(confront(g, patrol)).toEqual([]);
+  expect(g.battle).toBeNull();
+  expect(accost(g, pirate)).toEqual([]);
+  expect(g.meeting).toBeNull();
+});
+
+it("uses reachable islands for orders, both ends of an escort leg and the way home", () => {
+  const g = emptyRealm();
+  const c = command(g);
+  besideOcean(g);
+  alongside(g, c, 0, 0);
+  const near = nearestIsland(g, g.ship);
+  const fit = nearestIsland(g, g.ship, c.ship);
+  expect(g.world.regions[landOf(g, near).region]?.ring).toBe("deep");
+  expect(g.world.regions[landOf(g, fit).region]?.ring).toBe("rim");
+  expect(isTooDeep(g, c, { kind: "escort" })).toBe(false);
+  callCaptains(g);
+  expect(c.island).toBe(fit);
+  expect(c.leg?.from).toBe(fit);
+  c.course = { x: c.ship.x, y: c.ship.y, speed: 1 };
+  goHome(g, c);
+  expect(c.leg?.from).toBe(fit);
 });

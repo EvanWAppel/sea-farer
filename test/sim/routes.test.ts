@@ -15,12 +15,14 @@ import { leastHands } from "../../src/sim/handling";
 import { depotOn, holdingOn } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, passRaids, raidChance, raidOdds } from "../../src/sim/raids";
 import { regionOf } from "../../src/sim/regions";
-import { mealsFor, patrolOver, wearPatrols } from "../../src/sim/routes";
+import { mealsFor, patrolOver, sailOn, wearPatrols } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf, daysLeft, passHoldings } from "../../src/sim/stability";
 import { type Captain, type Holding, type Order, ticksIn } from "../../src/sim/state";
 import { effectsAboard } from "../../src/sim/trades";
+import { acrossRim } from "../helpers/deeps";
 import { ofType } from "../helpers/game";
+import { emptyRealm } from "../helpers/powers";
 import { allGoods, another, archipelago, commission, HOUR, passFor } from "../helpers/routes";
 import { hold, islandsOut } from "../helpers/upkeep";
 
@@ -502,6 +504,18 @@ function patrolled(strength = 4) {
 }
 
 describe("a patrol", () => {
+  it("chooses the nearer base by the arc the patrol can sail", () => {
+    const game = emptyRealm();
+    const { from, near, far } = acrossRim(game);
+    for (const i of [from, near, far]) hold(game, i.id);
+    const order = { kind: "patrol", region: near.region } as const;
+    for (const kind of ["brig", "frigate"] as const) {
+      const c = commission(game, from.id, { order }, { kind, drive: "steam" });
+      sailOn(game, c, 0);
+      expect(c.island).toBe(kind === "brig" ? near.id : far.id);
+    }
+  });
+
   it("adds its strength to every island of the player's in the region", () => {
     const { game, holding, captain, region, raid } = patrolled();
     const [, other] = game.holdings as [Holding, Holding];

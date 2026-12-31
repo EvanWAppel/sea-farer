@@ -14,7 +14,7 @@ import { boatInReach, keepCompany } from "../../src/sim/boats";
 import { captainRoom, passCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { crewFor, edgeOver, sidesFor, withPlayer, withThem } from "../../src/sim/company";
-import { callCaptains } from "../../src/sim/convoy";
+import { callCaptains, nearestIsland } from "../../src/sim/convoy";
 import { findFault } from "../../src/sim/faults";
 import { sendHome } from "../../src/sim/fleet";
 import { chooseAct } from "../../src/sim/foe";
@@ -25,15 +25,18 @@ import { hexDistance } from "../../src/sim/hex";
 import { sailToward } from "../../src/sim/pilot";
 import { powerOf } from "../../src/sim/powers";
 import { guardOff } from "../../src/sim/raids";
+import { following, reasonable } from "../../src/sim/reasonableSea";
 import { bandOrHub, landOf } from "../../src/sim/regions";
 import { next, type Rng, seedRng } from "../../src/sim/rng";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { appetiteOf } from "../../src/sim/stability";
 import type { Boat, Captain, Fighter } from "../../src/sim/state";
 import { ticksIn } from "../../src/sim/state";
+import { regionAt } from "../../src/sim/world";
 import { addBoat, meetAtSea } from "../helpers/battle";
 import { alongside, boatOf, command } from "../helpers/captains";
 import { agreed, atWar, neighbours, viewOf } from "../helpers/dealings";
+import { acrossRim, besideOcean } from "../helpers/deeps";
 import { seaOf } from "../helpers/difficulty";
 import { anchorBy, anchorHome, calmWind, gameAt, ofType, openSea } from "../helpers/game";
 import { afloat, emptyRealm, give, islandsWith } from "../helpers/powers";
@@ -177,6 +180,15 @@ describe("an escort", () => {
     expect(boat.ship.anchored).toBe(true);
     expect(captain).toMatchObject({ island: game.home, leg: null });
     expect(findFault(game)).toBeNull();
+  });
+
+  it("an unseen escort follows to a reachable island even when a deep island is closer", () => {
+    const game = emptyRealm();
+    besideOcean(game);
+    const c = command(game);
+    passCompany(game);
+    expect(c.island).not.toBe(nearestIsland(game, game.ship));
+    expect(c.island).toBe(nearestIsland(game, game.ship, c.ship));
   });
 
   it("follows as a number when it is too far to be a boat, and is one again when near", () => {
@@ -652,6 +664,21 @@ describe("packs", () => {
     expect(two.mates / two.packs).toBeGreaterThan(1.3 * (one.mates / one.packs));
   });
 
+  it("keeps pack mates outside home when pirates appear along the border", () => {
+    const game = emptyRealm();
+    Object.assign(game.ship, { x: -2000, y: -36000, kind: "frigate", anchored: false });
+    game.region = regionAt(game.world, game.ship).id;
+    alongside(game, command(game, { kind: "frigate" }));
+    // The lead appears less than one station from home, with a mate due on the home side.
+    game.rng = seedRng("border pack 34");
+    keepCompany(game);
+    expect(game.boats.some((b) => b.kind === "pirate" && following(game.world, b.ship) > 0)).toBe(
+      true,
+    );
+    for (const b of game.boats)
+      if (b.lead !== undefined) expect(reasonable(game.world, b.ship)).toBe(false);
+  });
+
   it("don't come close to home", () => {
     expect(turnUp(2, "easy").mates).toBe(0);
   });
@@ -707,6 +734,22 @@ describe("raiding", () => {
     );
     return { game, captain };
   }
+
+  it("ignores unreachable quarry and breaks ties by the way round the ocean", () => {
+    const game = emptyRealm();
+    const { from, near, far } = acrossRim(game);
+    const c = command(game, { kind: "brig", drive: "steam" }, { island: from.id });
+    give(game, "bureau", far.id);
+    give(game, "bureau", near.id);
+    const quarry = () => quarryFor(game, c, "bureau")?.island;
+    expect(quarry()).toBe(near.id);
+    const deep = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "deep");
+    if (!deep) throw Error("Missing deep island");
+    give(game, "bureau", deep.id, 2);
+    expect(quarry()).toBe(near.id);
+    c.ship.kind = "frigate";
+    expect(quarry()).toBe(deep.id);
+  });
 
   it("goes for whatever of theirs is weakest, shipping or an island", () => {
     const { game, captain } = raider();
