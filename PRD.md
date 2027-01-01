@@ -473,7 +473,7 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   remaining island. It falls when it loses its last one.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
-  Ribbersheath take the fourth inner sea, Much Obliged. The four inner factions contend for the hub.
+  Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers. The four inner factions contend for the hub.
   Wear a faction down and take its home port to defeat it. Beating a warlord does not count.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its
   border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can

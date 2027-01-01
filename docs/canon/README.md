@@ -50,7 +50,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
   and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
-  whatever the player then does with Ribbersheath. *(Evan, 2026-12-30. The sea, and what defeats them: Evan agreed, 2027-01-01.)*
+  whatever the player then does with Ribbersheath. The Company's sea is Finders Keepers. Its home port, Going Concern, never stops moving,
+  and making it stop and labelling it unattended defeats them, whatever the player then tells the Receiver.
+  *(Evan, 2026-12-30. The two seas, and what defeats each: Evan agreed, 2027-01-01.)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -158,5 +160,6 @@ Ask Evan. Don't build past these.
   [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md); The Neighbours, the fourth widdershins, in
   [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
-  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). One inner sea is written too: Much Obliged, the
-  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md).
+  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). Two inner seas are written too: Much Obliged, the
+  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md), and Finders Keepers, the Company's, in
+  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md).
