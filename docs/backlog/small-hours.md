@@ -55,6 +55,8 @@ is also where everything the player did on the way round gets read back to them.
 - **Kissberries** grow in a field in the snow, outside the inn. They make the player black out and take part in an orgy there.
   When the player wakes up, Grug is still the wicked one, so they can only assume that they performed well. They have a pocketful
   of berries, which is what you feed a constipated log.
+- **Remembering it.** Each time the player eats one of the berries they remember a little of the orgy. Bertram tells them so, after
+  the presents (Evan, 2027-01-01).
 - **Mrs. Tidy's inspection** can't be passed, and nobody ever has. She opens up the messiest of the crew, finds them already full of
   straw, and is mortified. Nobody asks how long they have been like that.
 - **Dangers.** The dark: the player sees only as far as the ship's light reaches, and the goblins have been moving the rocks.
@@ -179,6 +181,8 @@ While it is being settled:
 | The goat, at three in the morning | It doesn't do anything. It is a very large amount of straw. It is *extremely* dry. |
 | Bertram, after the berries | "Oh. Oh dear. You may want to step back. You may want to step back *further*." |
 | Bertram, a little later | "It was a sledge. That explains a great deal." |
+| Bertram, after the presents | "Everybody loves the new year orgy, but you don't need those memories just bouncing around all year. You'd never get anything done." |
+| Bertram, on the berries that are left | "Have one whenever you want a bit of it back. Just the one. You've got a boat to steer." |
 
 The kissberries:
 
@@ -193,6 +197,17 @@ The kissberries:
 | The barman | "Everybody paid, everybody said thank you, and somebody did the fucking washing up. Come back any time." |
 | The crew | "We were worried sick, Captain. Then we heard the singing." |
 | Mr. Switch | "I looked it up. It's not wicked. There's a note here. It just says 'generous'." |
+
+Eating one afterwards. Each berry brings back one of these:
+
+| What the player remembers |
+|---|
+| Somebody was holding the soup. They held it the whole time. They never spilled a drop. |
+| There was a vote. You don't remember what about. It was unanimous. |
+| Somebody kept the score on a slate. Somebody else kept asking what the score was *for*. |
+| You made a speech. It was very well received. It was mostly about boats. |
+| At one point everybody stopped to look for an earring. It was in the fucking soup. |
+| You shook hands with everyone at the end. It seemed only polite. |
 
 The ending:
 
@@ -222,6 +237,13 @@ Small gaps Claude filled. Evan can overrule any of them.
 - **The night at the inn** happens entirely off the page. The screen goes from the field to the morning. Nothing is shown or
   described, in pictures or in words. Everybody at the inn is an adult, and the whole inn had eaten the berries too, so nobody
   took advantage of anybody. It costs the player a night, happens once, and nobody says who was there.
+- What a berry brings back is one silly, harmless moment from round the edges of that night, and never the night itself. It names
+  nobody.
+- Bertram's line about the new year orgy is Evan's, word for word. His other lines are drafts.
+- Only the field makes the player black out. A berry eaten later just brings back a memory, at any time and in any sea. Bertram
+  needs a handful and the player keeps the rest. When they run out there are more in the field, which is safe to walk in by then.
+  Once every memory has come back they start again.
+- The berries take no room in the hold and can't be sold. If Bertram was never fed, the player can still eat them and find out.
 - The berries can be gathered once Bertram has asked. A player who buys Log or takes it by force never has to go near them.
 - The name kissberries is Claude's.
 - The quay scene plays wherever the player first lands. After that everybody is on their own island.
@@ -278,7 +300,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The quay scene plays on the first landing, whichever island it is, and never again. The list reads out things the player really did.
 - Each problem can be settled, and settling it claims the island.
 - Mr. Switch offers only confessions that are true in this game, and always at least one.
-- The kissberries cut straight to the morning, and nothing of the night is shown or described.
+- The kissberries cut straight to the morning, and nothing of the night is shown or described beyond the remembered moments above.
+- Bertram says Evan's line word for word after the presents. Eating a berry brings back one memory and never another blackout.
 - The choice comes when the player holds every island but Flue, and not before. It can be put off.
 - Handing Grug over gives the blessing and Good Riddance. The poem gives the blessing and Let Off. Burning the goat gives the
   blessing and neither.
