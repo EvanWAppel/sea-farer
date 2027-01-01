@@ -5,6 +5,9 @@
 which one title follows, and [Kopekiya](kopekiya.md), where the player gets their resume. It also needs leviathans and a way into the
 inner seas (O4).
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Much Obliged, in reading order](../much-obliged-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 In one of the four inner seas the chart turns into an illuminated manuscript: gold leaf, a border of vines, and rude things going on

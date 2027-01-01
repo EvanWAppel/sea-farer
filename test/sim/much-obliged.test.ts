@@ -439,7 +439,10 @@ it("counts the snail's clue on the accident, and remembers who heard the castle 
   at(g, "Swoon");
   at(g, "Lists");
   at(g, "Margin");
-  expect(answer(g)).toContainEqual({ type: "claim-log", text: "A remarkable family for chins." });
+  expect(answer(g)).toContainEqual({
+    type: "claim-log",
+    text: "The High Lords are a remarkable family for chins.",
+  });
   const m = g.seas[name];
   if (!m) throw Error(name);
   m.arrived = true;
@@ -533,7 +536,10 @@ it("charges by Ur-Gamesh's ending, drops the chain for papers and sends another 
     g.ship.x += rules.chainRadius[0];
   }
   g.seas.Kopekiya = { ...blankSea(), facts: { organized: true } };
-  expect(sail(g)).toContainEqual({ type: "claim-log", text: "The chain drops." });
+  expect(sail(g)).toContainEqual({
+    type: "claim-log",
+    text: "They know who you are. The chain drops.",
+  });
   expect(passage(g)).toBeUndefined();
   const ships = fleet(g);
   g.seas.Tena = { ...blankSea(), facts: { ending: "mandate" } };

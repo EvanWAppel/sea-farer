@@ -271,7 +271,10 @@ function challenged(g: Game, seed: number) {
 it("drops the chains for a Bureaucrat and makes the knights hesitate over a Firebrand", () => {
   const official = papers(false);
   enterCourt(official, court.chainRadius[0]);
-  expect(sail(official)).toContainEqual({ type: "claim-log", text: "The chain drops." });
+  expect(sail(official)).toContainEqual({
+    type: "claim-log",
+    text: "They know who you are. The chain drops.",
+  });
   // The same patrol roll falls between the two challenge rates.
   expect(challenged(embark("papers"), 0)).toBe(true);
   expect(challenged(papers(true), 0)).toBe(false);
