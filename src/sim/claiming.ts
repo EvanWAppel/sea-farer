@@ -462,9 +462,10 @@ function solved(game: Game, entry: Game["claims"]["problems"][number], answer?: 
   for (const observer of SEA_CLAIMS) observer.onSolved?.(game, island, seaTools(), answer);
 }
 
-/** A picture gets a turn of its own even when nobody speaks. */
+/** Words get a page, and so does a picture that nothing else shows. */
 export function hasReply(answer: Answer | NonNullable<Speech["answers"]>[number]) {
-  return !!answer.picture || ("label" in answer ? answer.reply.length > 0 : !!answer.after);
+  if ("label" in answer) return answer.reply.length > 0 || !!answer.picture;
+  return !!answer.after || !!answer.pictureOnly;
 }
 
 /** The first press holds a reply. Only repeating that exact choice on Go on commits it. */

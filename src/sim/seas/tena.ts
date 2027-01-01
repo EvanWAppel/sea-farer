@@ -144,7 +144,14 @@ export function activities(
       island: here,
       card: {
         text: prophecy(g),
-        choices: [{ says: T.hire, picture: T.sarnaiAboard, act: (g, id) => hire(g, id, newShip) }],
+        choices: [
+          {
+            says: T.hire,
+            picture: T.sarnaiAboard,
+            pictureOnly: true,
+            act: (g, id) => hire(g, id, newShip),
+          },
+        ],
       },
     });
   if (here === "Suun" && !f?.singing) {

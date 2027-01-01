@@ -37,6 +37,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
   bar?: (game: Game) => Refusal | null;
   after?: string;
   picture?: OutcomePicture;
+  /** Nobody speaks and no later page shows the picture, so it gets a page of its own. */
+  pictureOnly?: boolean;
   /** A repeatable or intermediate action. Pays any costs and leaves the claim open. */
   act?: (game: Game, island: number, tools: SeaTools) => GameEvent[];
   /** A full night passes in this scene. */

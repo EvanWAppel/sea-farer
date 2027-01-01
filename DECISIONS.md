@@ -2719,8 +2719,10 @@ share a picture: nine inscriptions on the plinth would otherwise differ only in
 lettering, which these pictures leave out. Where the story has already changed
 somebody, as with the eyebrows in The Afterglow, paint both.
 
-Show the picture on the page that tells the result (D-186). Where a button has
-no words, show the picture by itself with **Go on** and add none. Keep the first
+Show the picture on the page that tells the result (D-186), or on the next
+speaker’s page where the story goes straight there. Where neither exists, show
+the picture by itself with **Go on** and add no words. The button asks for that
+page, since giving it to every wordless button showed some pictures twice. Keep the first
 of Plongar’s two signatures quiet, since the player can still turn back there.
 
 [The Neighbours](docs/backlog/neighbours.md) says the brawl is described and

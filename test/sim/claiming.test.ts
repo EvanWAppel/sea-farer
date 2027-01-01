@@ -63,9 +63,11 @@ vi.mock("../../src/content/claiming", async (original) => ({
             {
               text: "Help?",
               choices: [
-                { says: "Yes" },
+                // The next page shows this one, so it acts at once.
+                { says: "Yes", picture: { path: "yes.jpg", description: "A nod." } },
                 {
                   says: "Pay",
+                  pictureOnly: true,
                   costs: { coin: 1 },
                   picture: { path: "coin.jpg", description: "A coin." },
                 },
