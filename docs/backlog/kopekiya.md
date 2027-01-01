@@ -54,6 +54,8 @@ and people who are warm, and either answer follows the player into the seas afte
   pays the fine, talks their way out or fights. The inspectors stop once the choice is made.
 - **Coal.** Kotel sells it, a great deal of it and very cheap: thirty years' worth that nobody has burned. Marfa also sells
   the boiler's spare engine, which is an ordinary steam engine.
+- **The resume.** Zoya writes the player a resume, and everything on it is true. They need it in [Much Obliged](much-obliged.md), an inner sea,
+  and can get it before or after they go there (Evan, 2027-01-01).
 - **Something lives under the boiler** at Kotel. Nobody finds out what.
 - **A player who is neither man nor woman** can't be processed, because the form has only two boxes. Inspectors have
   to let them go.
@@ -126,6 +128,14 @@ While it is being settled:
 | Marfa, once it has gone | "It took a suitcase. Did you see? It had a suitcase packed." |
 | Zoya, during the eulogy | "Louder! They can't hear you at the back, and I'm at the front, and I'm fucking dead!" |
 
+Zoya, and the resume:
+
+| When | Line |
+|---|---|
+| Offering | "You've got the look of somebody who's going to be asked for paperwork. Sit down. What have you done? Not what you'll *say* you've done." |
+| Writing it | "And this is all *true?* All of it? I've never done a real one. I feel fucking *dirty*." |
+| Handing it over | "There. It's got your name on it, and it's the right name. Don't tell anybody I did this." |
+
 Other lines:
 
 | When | Line |
@@ -154,10 +164,12 @@ Small gaps Claude filled. Evan can overrule any of them.
 - If Nakhod is bought or taken by force, returning the folder still brings the shoes back.
 - Any of the four Osips can be picked, and nobody finds out if it was the right one. He is an ordinary hand, who answers to Osip.
 - Grisha stamps the player once. It is a joke and does nothing.
+- Zoya writes the resume from the player's first visit to Nul, however the island was claimed or if it wasn't, and after either choice. It is free, keeps itself up to
+  date, and nothing in Kopekiya needs it. Grisha approves it if he is shown it. An inspector says it isn't those papers either.
 - Inspectors come only in Kopekiya. A player who changes to Neither in Settings is let go from then on.
 - Ice wears the hull if it is hit, and can be seen in time to steer round it.
 - These perks add to those from Ur-Gamesh and Tena. None replaces another.
-- The nobles aren't a power yet, so their part of either perk waits until they are.
+- The nobles aren't a power yet, so their part of either perk waits until they are. They are in [Much Obliged](much-obliged.md).
 - Prices, fines, the size of each effect and the amount of ice are start values, in `src/content`.
 
 ## Out of scope
@@ -181,6 +193,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Each problem can be settled, and settling it claims the island.
 - Kotel sells plenty of coal, cheaper than anywhere before it, and a steam engine.
 - Lighting the pilot light at Kotel warms nobody.
+- Zoya writes the resume at any time, before or after the choice, and it lists only what the player has done.
 - Inspectors can be paid, talked round or fought. They let a player who is neither go, and stop after the choice.
 - Everything above survives save and load.
 - The form chart shows in Kopekiya and nowhere else. A censored island can still be found and sailed to, the chart

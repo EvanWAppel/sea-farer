@@ -13,6 +13,7 @@ How to read it:
 - **Nobody here is from our world**, and nothing is quoted from it.
 - **Winks at real literature are a theme.** A line may nod at a real book, as Abai's mariner with a
   bird round his neck does. It never names the book or its writer, and never quotes it word for word.
+  Evan has made one exception, for the words "some watery bint" in Much Obliged (2027-01-01).
 - A line goes in only after Evan has reviewed it.
 
 ## Bo Falswand
@@ -157,6 +158,9 @@ How to read it:
 
 - **Bio:** A noble from the middle of the disc, notably inbred and deformed. He simply wants to
   control as much of the disc as possible. *(Written by: Evan)*
+- **Seat:** High Dudgeon, in Much Obliged, one of the inner seas. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
+- **His secret:** he is immortal, and has been his own heir for nine hundred years. Everybody calls him inbred because every High
+  Lord has had the same enormous chin. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Ribbersheath is quoted, not read.
 
 ### Lines
@@ -251,7 +255,7 @@ its source goes; the rest is open.
 | The hub's rats | Excellent, and fierce. Fiercer than the humans on the hub islands. | Abaa the Cat, spoken |
 | The bird on a chain | Rumour has Clerky Abai carrying one round his neck. He is sensitive about it. | Abai's bio |
 | Warlord Grug | A pirate captain, insane and bloodthirsty, after plunder only. Has a sensitive side for poetry. Holds The Small Hours. | Grug's bio and seat |
-| High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. | Ribbersheath's bio |
+| High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. Secretly immortal, and his own heir. Holds Much Obliged. | Ribbersheath's bio, seat and secret |
 | Nobles and money | The disc has nobles, inherited wealth and interest payments. By one noble's account, that is how you get ahead. | Ribbersheath, spoken |
 | Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. Lives on the Pile, in The Afterglow. | Wibble's bio, home and line |
 | The scrap-sickness | Something Wibble is afraid of catching. Real since 2027-01-01 (Evan): it makes people glow and feel awful until they rest, and never kills. | Wibble, spoken |

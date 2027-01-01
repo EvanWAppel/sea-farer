@@ -200,7 +200,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The negotiating horse settles for a night indoors in exchange for carrots, or a night outdoors itself in exchange for more.
 - If Sarnai has sailed with the player before her problem is settled, Oyuna has the same one, and it is her birthday.
 - A player who doesn't take Sarnai on at once can come back for her. As a captain she can be lost like any other.
-- The nobles aren't a power yet, so their half of the mandate waits until they are.
+- The nobles aren't a power yet, so their half of the mandate waits until they are. They are in [Much Obliged](much-obliged.md).
 - Prices, the size of each effect and how long is "too long" are start values, in `src/content`.
 
 ## Out of scope

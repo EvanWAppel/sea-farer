@@ -26,6 +26,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
 | 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
 | 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
+| 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
+| 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
