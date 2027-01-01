@@ -368,13 +368,14 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
 export function callOffAssault(game: Game): boolean {
   const { stake, boats, battle, home } = game;
   const sent = boats.find((b) => b.kind === SENT.assault);
-  if (!battle || !sent || stake?.what !== "assault") return false;
+  // By the spoils the player may have seen to the island's boat already, with others still waiting.
+  if (!battle || (!sent && battle.stage !== "spoils") || stake?.what !== "assault") return false;
   const { island } = stake;
   const known = game.world.islands.some((i) => i.id === island);
   if (!known || island === home || holdingOn(game, island) || emptyShore(game, island))
     return false;
   game.stake = null;
-  breakOff(game);
+  breakOff(game, true);
   game.boats = game.boats.filter((b) => b !== sent);
   return true;
 }

@@ -66,11 +66,18 @@ test("a list too long to fit has a bar in the HUD's own style", async ({ baseURL
     viewport: { width: 1280, height: 680 },
     baseURL: baseURL ?? "",
   });
-  await open(page, working(4));
+  // A big hold has the longest numbers, and a second bar under the list would hide some of it.
+  const game = working(4);
+  Object.assign(game.ship, { kind: "leviathan", drive: "steam", hands: 30 });
+  game.ship.hold.timber = 180;
+  await open(page, game);
   const list = page.locator(".flotilla ol");
   await expect.poll(() => scrolling(page)).toEqual(["OL"]);
   await expect(list).toHaveAttribute("tabindex", "0");
   expect(await list.evaluate((el) => (el as HTMLElement).offsetWidth - el.clientWidth)).toBe(9);
+  expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBe(0);
+  await page.keyboard.press("KeyM");
+  await expect(page.locator(".side[data-tight]")).toHaveCount(0);
   await browser.close();
 });
 

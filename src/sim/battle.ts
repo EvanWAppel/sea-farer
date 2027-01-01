@@ -1188,11 +1188,14 @@ function partCompany(game: Game, held: boolean): GameEvent[] {
   return events;
 }
 
-/** A timed challenge can end without a winner or any spoils. So can a fight an old save had begun. */
-export function breakOff(game: Game): GameEvent[] {
+/**
+ * A timed challenge can end without a winner or any spoils. So can a fight an old save had begun, and
+ * then nobody is running, so the captains in it are `safe`.
+ */
+export function breakOff(game: Game, safe = false): GameEvent[] {
   // By the spoils, everybody has learnt what they will.
   if (battleOf(game).stage !== "spoils") lesson(game, null);
-  return [{ type: "battle-over", how: "they-fled" }, ...partCompany(game, false)];
+  return [{ type: "battle-over", how: "they-fled" }, ...partCompany(game, safe)];
 }
 
 const isFighting = (game: Game, { id }: Boat) => battleOf(game).fighters.some((f) => f.boat === id);

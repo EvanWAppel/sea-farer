@@ -543,3 +543,8 @@
   grid-area: 1 / 2;
   font-size: var(--label);
 }
+/* Beside a scroll bar there is a little less room, and a big hold has long numbers. */
+.side[data-tight] [data-scrolls] .flotilla-readings,
+.side[data-tight] [data-scrolls] .flotilla-readings > span {
+  column-gap: 1px;
+}
