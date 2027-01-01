@@ -44,7 +44,9 @@ rules.
 | 34 | [Not Amused](not-amused.md), the Victorian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
 | 35 | [What opens the water](what-opens-the-water.md), after Ur-Gamesh and before Stopovers | Ready |
 | 36 | [A leviathan in eight parts](leviathan-parts.md), once all eight deep seas are written | Draft |
-| 37 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN | Draft: Evan has agreed the heart of it and hasn't seen the rest |
+| 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
+| 50 | [Pass It On](pass-it-on.md), the Inca stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
+| 51 | [Untouched](untouched.md), the Amazonian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
