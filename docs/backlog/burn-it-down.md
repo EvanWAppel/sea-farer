@@ -51,6 +51,7 @@ plain.
 | [The United](the-united.md) | THERE'S ONLY ONE CHAIR | Eight fallen dictators play musical chairs. Nobody dares to stop the music. It settles nothing. |
 | [Over My Dead Body](over-my-dead-body.md) | I CAN'T DIE EITHER | They check. The player dies and washes up on shore. It settles nothing. |
 | [Pleasure](pleasure.md) | SCRUM MEETING | It lasts six hours. The Order are mortified that they never thought of it. It settles nothing. |
+| [Fixing To](fixing-to.md) | HOLD MY DRINK | The player drills a second hole to let the water out. It gets a standing ovation. It settles nothing, and a man turns up in later seas still holding the drink. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

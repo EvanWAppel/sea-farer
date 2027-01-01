@@ -176,7 +176,8 @@ Ask Evan. Don't build past these.
   nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md); Finders Keepers, the Company's, in
   [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); The Asylum, the Attendants', in
   [`docs/backlog/asylum.md`](../backlog/asylum.md); and The United, the Bureau's, in
-  [`docs/backlog/the-united.md`](../backlog/the-united.md). Three deep
+  [`docs/backlog/the-united.md`](../backlog/the-united.md). Four deep
   seas are written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md); Over My Dead Body, a
-  working name, in [`docs/backlog/over-my-dead-body.md`](../backlog/over-my-dead-body.md); and Pleasure, in
-  [`docs/backlog/pleasure.md`](../backlog/pleasure.md).
+  working name, in [`docs/backlog/over-my-dead-body.md`](../backlog/over-my-dead-body.md); Pleasure, in
+  [`docs/backlog/pleasure.md`](../backlog/pleasure.md); and Fixing To, in
+  [`docs/backlog/fixing-to.md`](../backlog/fixing-to.md).
