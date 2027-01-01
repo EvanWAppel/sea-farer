@@ -7,7 +7,7 @@ import { ROLES } from "../../src/content/crew";
 import { DAYLIGHT } from "../../src/content/tuning";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
 import { UR_PRICES } from "../../src/content/ur-goods";
-import { PEOPLE_TIME } from "../../src/content/ur-people";
+import { ASKS, PEOPLE_TIME } from "../../src/content/ur-people";
 import { claimCards } from "../../src/sim/claiming";
 import { embark, embarkInSea, type Game, type GameEvent, obey, step } from "../../src/sim/game";
 import { holdingOn, takeIsland } from "../../src/sim/holdings";
@@ -948,4 +948,80 @@ it("keeps Belet's answers after her last sentence and opens an earlier save on h
   // The first reply used to follow the greeting and four authored turns.
   g.memory.active = { scene: "second", choice: 1, turn: 5 };
   expect(conversation(save(g))).toEqual(reply);
+});
+
+it("opens version 26 at Temmet's question or at the start of her speech", () => {
+  const g = start();
+  const island = visit(g, "Qarit");
+  const file = JSON.parse(writeSave(g));
+  file.version = 26;
+  file.game.memory = { ...g.memory, read: { island, turn: 1 } };
+  delete file.game.seas;
+  delete file.game.gender;
+  delete file.game.neon;
+  const resumed = parseSave(JSON.stringify(file));
+  const turns = claimCards(resumed)[0]?.card.turns;
+  expect(resumed.memory.read?.island).toBe(island);
+  expect([turns?.[0], ASKS.Temmet[1]]).toContain(turns?.[resumed.memory.read?.turn ?? -1]);
+});
+
+it("keeps a spaced slash in the name on Clara's letter", () => {
+  const g = start();
+  g.player = "Jo / Ray";
+  settle(g, "kept");
+  g.tick = ticksIn(DAYLIGHT);
+  visit(g, "Arcadia");
+  read(g, "intro");
+  read(g, "why");
+  expect(read(g, "letter", 0, true).text).toContain("Dear Jo / Ray,");
+});
+
+function buyBack(g: Game, island: number) {
+  giveUp(g, island);
+  g.coin = 5000;
+  expect(obey(g, { type: "claim", how: "agreement" })).toContainEqual({
+    type: "claimed",
+    island,
+    how: "agreement",
+  });
+  return save(g);
+}
+
+it.each(["Tell Ushmu", "Qarit", "Abna"])(
+  "skips the obsolete purchase speech after settling %s",
+  (name) => {
+    const g = start();
+    const id = visit(g, name);
+    answer(g, name, 0);
+    if (name === "Tell Ushmu") {
+      for (const stop of ["Shikkar", "Qarit", "Erubat", "Dubbar", name]) {
+        visit(g, stop);
+        answer(g, name, 0);
+      }
+    } else if (name === "Abna") {
+      visit(g, "Arcadia");
+      step(g, []);
+      visit(g, name);
+    }
+    expect(g.claims.problems.find((p) => p.island === id)?.step).toBeNull();
+    const back = buyBack(g, id);
+    expect(atLanding(back)).toBeNull();
+    expect(obey(back, { type: "conversation", scene: "bought" })).toMatchObject([
+      { type: "refused" },
+    ]);
+  },
+);
+
+it("keeps Hadda's gifts and the rope offer when buying Tell Ushmu back", () => {
+  const g = afterForce("Tell Ushmu");
+  for (const stop of ["Shikkar", "Qarit", "Erubat", "Dubbar"]) {
+    visit(g, stop);
+    answer(g, "Tell Ushmu", 0);
+  }
+  const id = visit(g, "Tell Ushmu");
+  const gifts = [...g.claims.things];
+  expect(gifts).toHaveLength(4);
+  const back = buyBack(g, id);
+  expect.soft(optionsHere(back)).toContain("rope");
+  expect(back.claims.things).toEqual(gifts);
 });

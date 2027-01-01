@@ -1,7 +1,7 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
 import { type Step, speechTurns } from "../../src/content/claiming";
-import { AFTER_FIRE } from "../../src/content/ur-gamesh";
+import { AFTER_FIRE, UR_CONTACTS } from "../../src/content/ur-gamesh";
 import { ASKS } from "../../src/content/ur-people";
 import { LANDING, STORY } from "../../src/content/ur-story";
 
@@ -31,6 +31,12 @@ it("keeps Evan's two lines", () => {
     "You should have seen your face when they started to drag you to the altar!",
   );
   expect(LANDING.altar.choices[0].says).toBe("Burn the fucker to the ground!");
+});
+
+it.each(UR_CONTACTS)("keeps $name's greetings after the fire and both endings", (person) => {
+  expect(script).toContain(`- **First fire here** · ${person.afterFire}`);
+  expect(script).toContain(`- **Burned** · ${person.burned}`);
+  expect(script).toContain(`- **Kept** · ${person.kept}`);
 });
 
 it.each(Object.entries(ASKS))(

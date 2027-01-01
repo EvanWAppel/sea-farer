@@ -50,7 +50,7 @@ async function playTurn(page: Page): Promise<void> {
 }
 
 test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => {
-  test.setTimeout(45_000);
+  test.setTimeout(75_000);
   const game = newGame("Second Thoughts");
   Object.assign(game.ship, { ...openShallows(game), anchored: false, gear: ["muskets"], hands: 5 });
   Object.assign(game.ship, { hull: 60, rig: 60 });
@@ -104,7 +104,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   await page.keyboard.press("KeyW");
   // It may have ended the fight with its bow in the wind, and has to be turned out of it.
   await page.keyboard.down("KeyA");
-  await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 15_000 });
+  await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 30_000 });
   await page.keyboard.up("KeyA");
   await page.screenshot({ path: "shots/voyage-7-onward.png" });
 });

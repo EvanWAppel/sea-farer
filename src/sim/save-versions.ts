@@ -81,7 +81,20 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
     return { ...game, memory };
   },
   // Before the beach offered a choice, resume without asking the player to land again.
-  26: (game) => (isRecord(game) ? { ...game, gender: "neither" } : game),
+  26: (game) => {
+    if (!isRecord(game)) return game;
+    // Temmet's first turn split in two. Keep her question on the far side of both.
+    const read = isRecord(game.memory) && game.memory.read;
+    if (
+      isRecord(read) &&
+      read.turn === 1 &&
+      isRecord(game.world) &&
+      Array.isArray(game.world.islands) &&
+      game.world.islands.some((i) => isRecord(i) && i.id === read.island && i.name === "Qarit")
+    )
+      read.turn = 2;
+    return { ...game, gender: "neither" };
+  },
   // Give older saves their seed's first signs.
   27: (game) => {
     if (!isRecord(game) || typeof game.seed !== "string" || !isRecord(game.world)) return game;
