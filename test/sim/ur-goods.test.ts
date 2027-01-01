@@ -26,6 +26,15 @@ function land(g: Game, name: string) {
   return island.id;
 }
 
+/** The same, with the priests already seen elsewhere. */
+function visit(g: Game, name: string) {
+  const id = land(g, name);
+  const zamug = g.world.islands.find((i) => i.name === "Zamug");
+  if (!zamug) throw Error("no Zamug");
+  burnTemple(g, zamug.id);
+  return id;
+}
+
 it("only the nine standing temples sell bitumen and each fire opens one ordinary dig", () => {
   const g = embark("dig");
   g.coin = 1000;
@@ -36,8 +45,10 @@ it("only the nine standing temples sell bitumen and each fire opens one ordinary
   for (const i of islands) {
     land(g, i.name);
     const before = g.ship.hold.bitumen;
-    expect(buy()[0]?.type).toBe("bought");
-    expect(g.ship.hold.bitumen).toBe(before + 1);
+    // At the first one they'll sell nothing until they've had their say.
+    const sold = g.claims.burned.length ? 1 : 0;
+    expect(buy()[0]?.type).toBe(sold ? "bought" : "refused");
+    expect(g.ship.hold.bitumen).toBe(before + sold);
     const preview = copyOf(g);
     burnTemple(preview, i.id);
     expect(g.world.sites.some((s) => s.kind === "bitumen" && s.island === i.id)).toBe(false);
@@ -51,16 +62,16 @@ it("only the nine standing temples sell bitumen and each fire opens one ordinary
     Object.assign(g.ship, moor(i, Math.atan2(pit.y - i.y, pit.x - i.x)));
     obey(g, { type: "work", on: true });
     expect(g.work?.site).toBe(pit.id);
-    for (let tick = 0; tick < 120 && g.ship.hold.bitumen === before + 1; tick++) work(g, 1);
-    expect(g.ship.hold.bitumen).toBe(before + 2);
+    for (let tick = 0; tick < 120 && g.ship.hold.bitumen === before + sold; tick++) work(g, 1);
+    expect(g.ship.hold.bitumen).toBe(before + sold + 1);
     // Only one temple can be down before the priests have asked.
     if (g.claims.burned.length > 1) continue;
-    expect(parseSave(writeSave(g)).ship.hold.bitumen).toBe(2);
+    expect(parseSave(writeSave(g)).ship.hold.bitumen).toBe(1);
     expect(() => parseSave(writeSave({ ...g, claims: { ...g.claims, burned: [] } }))).toThrow(
       /bitumen/,
     );
   }
-  expect(g.ship.hold.bitumen).toBe(18);
+  expect(g.ship.hold.bitumen).toBe(17);
 });
 
 it("counts both fuels once and burns coal then bitumen before wood", () => {
@@ -90,7 +101,7 @@ it("counts both fuels once and burns coal then bitumen before wood", () => {
 it("tar travels with the hull and only counts once with strakes", () => {
   const g = embark("tar");
   const tar = () => obey(g, { type: "ur-buy", what: "tar" });
-  land(g, "Qarit");
+  visit(g, "Qarit");
   expect(tar()[0]?.type).toBe("refused");
   g.ship.hold.bitumen = 4;
   tar();
@@ -112,7 +123,7 @@ it("tar travels with the hull and only counts once with strakes", () => {
   expect(parseSave(writeSave(g)).laidUp.find((s) => s.called === old)?.ship.tarred).toBe(true);
   const engine = () => obey(g, { type: "ur-buy", what: "steam" });
   expect(engine()[0]?.type).toBe("refused");
-  land(g, "Erubat");
+  visit(g, "Erubat");
   engine();
   expect(g.ship.drive).toBe("steam");
   expect(engine()[0]?.type).toBe("refused");
@@ -121,7 +132,7 @@ it("tar travels with the hull and only counts once with strakes", () => {
 
 it("provides the test game's tar without requiring a load", () => {
   const g = embark("tar", "sail", true);
-  land(g, "Qarit");
+  visit(g, "Qarit");
   obey(g, { type: "ur-buy", what: "tar" });
   expect(g.ship.tarred).toBe(true);
   expect(g.ship.hold.bitumen).toBe(0);
@@ -175,7 +186,7 @@ it("resupplies from a mixed shelf and leaves overflow as freight", () => {
 
 it.each(HULL_IDS)("Ennan fits %s, charges once and takes no level", (kind) => {
   const g = embark("copper");
-  const id = land(g, "Erubat");
+  const id = visit(g, "Erubat");
   expect(offersOn(g, id)).toContain("steam");
   g.ship.kind = kind;
   const buy = () => obey(g, { type: "ur-buy", what: "steam" });

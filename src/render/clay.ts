@@ -264,14 +264,18 @@ export function drawTemple(
     ctx.stroke(path);
   }
   if (!ruin) {
+    if (!main) ctx.scale(C.temple.plume, C.temple.plume);
     ctx.translate(0, mark.view === "ziggurat" ? -40 : mark.view === "shrine" ? -23 : -30);
-    ctx.fillStyle = C.temple.smoke;
-    for (let i = 0; i < C.temple.puffs; i++) {
-      const age = (i + time * C.temple.speed) % C.temple.puffs;
-      ctx.globalAlpha = 1 - age / C.temple.puffs;
-      ctx.beginPath();
-      ctx.arc(Math.sin(age) * 6 + age * 2, -age * 12, 7 + age * 2, 0, TAU);
-      ctx.fill();
+    // The pale edges go down first, or each puff would be outlined over the last.
+    for (const edge of [3, 0]) {
+      ctx.fillStyle = edge ? C.light : C.temple.smoke;
+      for (let i = 0; i < C.temple.puffs; i++) {
+        const age = (i + time * C.temple.speed) % C.temple.puffs;
+        ctx.globalAlpha = 1 - age / C.temple.puffs;
+        ctx.beginPath();
+        ctx.arc(Math.sin(age) * 6 + age * 2, -age * 12, 7 + age * 2 + edge, 0, TAU);
+        ctx.fill();
+      }
     }
   }
   ctx.restore();

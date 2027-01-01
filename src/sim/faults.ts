@@ -298,9 +298,7 @@ function faultInReply(game: Game): Fault {
   const answer = claimCards(game).find((c) => c.island === island && c.step === step)?.card.choices[
     choice
   ];
-  return answer?.after && !(typeof step === "number" && barToAnswer(game, island, answer))
-    ? null
-    : "reply";
+  return answer?.after && !barToAnswer(game, island, answer, step) ? null : "reply";
 }
 
 /** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
@@ -922,7 +920,7 @@ function faultInBoats(game: Rec): Fault {
       boat.kind === "gatherer" &&
       ("flag" in boat ||
         "captain" in boat ||
-        !inUr(world as Game["world"], boat.ship as Vec) ||
+        // One can be just over the border until the boats are next looked over.
         settledGamesh(game as unknown as Game))
     )
       return "gatherer boat";

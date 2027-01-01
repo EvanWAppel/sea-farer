@@ -1,8 +1,10 @@
 import { type ComponentChildren, isValidElement, toChildArray } from "preact";
 import { expect, it, vi } from "vitest";
+import { contactOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
+import { greetingFor } from "../../src/content/reception";
 import { AFTER_FIRE } from "../../src/content/ur-gamesh";
-import { LANDING } from "../../src/content/ur-story";
+import { COURTESY, LANDING } from "../../src/content/ur-story";
 import { embark } from "../../src/sim/game";
 import { holdingOn } from "../../src/sim/holdings";
 import { Choice } from "../../src/ui/Choice";
@@ -96,6 +98,9 @@ it("keeps the altar, the reed and the reply on the page, with no other way past 
   page().press("Accept your fate");
   expect(page()).toMatchObject({ locked: true, buttons: ["Burn the fucker to the ground!"] });
   page().press("Burn the fucker to the ground!");
+  // The temple is alight, so it's back aboard. The lake can wait for the next landing.
+  expect(onClose).toHaveBeenCalledOnce();
+  onClose.mockClear();
   page().press("Blow bubbles through a reed");
   page().press("Ask what the debt is for");
   page().press("Blow two bubbles");
@@ -118,8 +123,8 @@ it("puts both lines beside the priest and leaves only the scene in plain type", 
   });
 });
 
-it("keeps the first fire, greeting and question together beside Ilshu, in order", () => {
-  const { page } = landing("Dubbar");
+it("has Ilshu laugh about the fire on the next landing, until there is business to do", () => {
+  const { page, game, island } = landing("Dubbar");
   page().press("Kick over a brazier");
   expect(page()).toMatchObject({
     face: "Ilshu",
@@ -131,6 +136,19 @@ it("keeps the first fire, greeting and question together beside Ilshu, in order"
       "It is either the name of our god or it needs more leeks.",
     ],
   });
+  game.claims.problems.push({ island: island.id, step: 1, since: game.tick, claimed: false });
+  expect(contactOn(game, island.id)).toMatchObject({
+    line: expect.stringMatching(/^I'd made out your receipt/),
+    opening: undefined,
+  });
+  // Elsewhere the news of it comes after whatever they think of you.
+  const ennan = game.world.islands.find((i) => i.name === "Erubat");
+  if (!ennan) throw Error("no Erubat");
+  const says = () => contactOn(game, ennan.id) as { line: string };
+  const polite = says().line;
+  game.claims.forced.push(ennan.id);
+  expect(polite).toContain(COURTESY.Erubat);
+  expect(says().line).toBe(`${greetingFor("Ennan", "wary").line} ${COURTESY.Erubat}`);
 });
 
 it("gives Pirrig and the ship's log portraits without a contact's mood", () => {

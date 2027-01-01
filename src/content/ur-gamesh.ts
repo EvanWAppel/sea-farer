@@ -175,6 +175,7 @@ export const CLAY = {
     offset: 0.55,
     minPixels: 9,
     puffs: 6,
+    plume: 2,
     speed: 1.2,
     crowd: [0.6, 0.79, 1.02],
     figure: 1.8,

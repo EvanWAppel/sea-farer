@@ -312,7 +312,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       Digit1: () => session.setSpeed(1),
       Digit2: () => session.setSpeed(2),
       Digit3: () => session.setSpeed(4),
-      KeyG: () => session.toggleWork(),
+      KeyG: () => (firstLanding(game) ? show("claim") : session.toggleWork()),
       KeyP: () => session.order({ type: "patch" }),
       KeyX: () => {
         session.waitOut();
@@ -370,6 +370,9 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     };
 
     const down = (e: KeyboardEvent) => {
+      // The browser closes a dialog on a third Esc, whatever is held with it.
+      if (e.code === "Escape" && screen === "claim" && (game.claims.reply || firstLanding(game)))
+        e.preventDefault();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
       if (code !== "KeyX") session.stopWaiting();

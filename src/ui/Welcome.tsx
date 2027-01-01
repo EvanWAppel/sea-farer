@@ -10,10 +10,14 @@ type Face = {
   description: string;
   hurt?: string | true;
   line?: string;
+  opening?: string | undefined;
 };
 
 export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
-  const tile = person.hurt || mood === "neutral" ? null : greetingFor(person.name, mood).tile;
+  const tile =
+    typeof person.hurt === "string" || mood === "neutral"
+      ? null
+      : greetingFor(person.name, mood).tile;
   const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
   return (
     <span class={person.hurt === true ? "islander bruised" : "islander"}>
@@ -42,12 +46,10 @@ export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
 export function WelcomeAshore({
   person,
   mood,
-  opening,
   children,
 }: {
   person: Face;
   mood: Welcome | null;
-  opening?: string | undefined;
   children?: ComponentChildren;
 }) {
   return (
@@ -55,7 +57,7 @@ export function WelcomeAshore({
       <Portrait person={person} mood={mood ?? "neutral"} />
       <div>
         <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
-        {opening && <p>{opening}</p>}
+        {person.opening && <p>{person.opening}</p>}
         <p>{person.line ?? greetingFor(person.name, mood ?? "neutral").line}</p>
         {children}
       </div>

@@ -790,8 +790,8 @@ T-U03.
   head at its ruler's island. No sea has any problems until T-U02.
 - [x] **T-C02 Begin a test game in any sea** on the rim, go straight to an island in it, and start it again.
 - [x] **T-U01 The place.** Nine islands, their contacts and portraits, and the clay chart.
-- [ ] **T-U02 The story.** The first landing, the eight problems, King Shumeb, the choice and what it leaves
+- [x] **T-U02 The story.** The first landing, the eight problems, King Shumeb, the choice and what it leaves
   behind.
-- [ ] **T-U03 The goods and the dangers.** Bitumen, tar, the engine and the boat for sale, dust storms and
+- [x] **T-U03 The goods and the dangers.** Bitumen, tar, the engine and the boat for sale, dust storms and
   Gatherers.
 - [ ] **T-U04 Check it.** Two reviews, the full suite once, and the merge. Then Evan plays it.

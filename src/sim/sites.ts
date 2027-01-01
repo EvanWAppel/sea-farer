@@ -17,6 +17,7 @@ import {
 } from "../content/tuning";
 import { captainRoom } from "./captains";
 import { fitsOn, roomFor, settleFuel } from "./cargo";
+import { firstLanding } from "./claiming";
 import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
@@ -385,7 +386,8 @@ export function startWork(game: Game): GameEvent[] {
 export function work(game: Game, pace: number): GameEvent[] {
   const course = game.course;
   if (course?.harvest) game.work = course.arrived && game.ship.anchored ? course.harvest : null;
-  if (!game.work) return [];
+  // Standing orders wait for the priests as well.
+  if (!game.work || firstLanding(game)) return [];
   return gather(game, game.work, pace);
 }
 

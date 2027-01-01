@@ -20,6 +20,7 @@ export const UR_SHOP = {
   command: (called: string) =>
     `You’re in command of the ${called}. Your old ship is on her way home.`,
   coin: (n: number) => `${n} coin`,
+  costs: (price: string) => `Costs ${price}.`,
   tarred: "Tarred hull",
   dug: "Dig bitumen at the pit marked on the chart.",
   aboard: (n: number, coin: number) => `Bitumen aboard ${n} · ${coin} coin`,

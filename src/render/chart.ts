@@ -405,6 +405,15 @@ function drawCrossings(
     ctx.moveTo(x + dx, y + dy);
     ctx.lineTo(end.x, end.y);
     ctx.stroke();
+    // Some fall on a sea's painted border.
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 5 * px;
+    ctx.strokeStyle = PAPER;
+    ctx.strokeText(String(roughness), x, y);
+    ctx.restore();
     ctx.fillText(String(roughness), x, y);
   }
   ctx.restore();

@@ -11,12 +11,13 @@ import { VIEW } from "../content/powers";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { FIRE_LOG, LANDING, RITES, SEA_PERKS, VOICES } from "../content/ur-story";
 import { depthAt, isWithin, watersOf } from "./depths";
+import { standDownGatherers } from "./gatherers";
 import { barToTaking, holdingOn, takeIsland } from "./holdings";
 import { pay } from "./port";
 import { landOf } from "./regions";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
-import { burnTemple, hasTemple } from "./temples";
+import { burnTemple, hasTemple, seaPerk } from "./temples";
 import { atCoast, type Island, type World } from "./world";
 
 const written = (world: World, region: number) =>
@@ -67,7 +68,17 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (!sea) return;
   const story = storyOn(world, land.id);
   if (story) {
-    if ("steps" in story) progress(game, land.id).claimed = true;
+    if ("steps" in story) {
+      const entry = progress(game, land.id);
+      entry.claimed = true;
+      // Nobody is waiting for the errand any more.
+      if (entry.step !== null && !story.keepAsking) {
+        const given = story.steps
+          .flatMap((s) => ("aboard" in s ? [] : [s, ...(s.elsewhere ?? [])]))
+          .flatMap((s) => s.choices.flatMap((a) => a.give ?? []));
+        claims.things = claims.things.filter((t) => !given.includes(t));
+      }
+    }
     if (how === "force" && !claims.forced.includes(land.id)) claims.forced.push(land.id);
   }
   if (!sea.conflict) return;
@@ -157,10 +168,21 @@ export function claimCards(game: Game): ClaimCard[] {
   return cards.sort((a, b) => last(a) - last(b));
 }
 
-export function barToAnswer(game: Game, island: number, answer: Answer) {
+/** What the ruler decides hands the island over, and so does taking a passenger off it in the end. */
+export function barToAnswer(
+  game: Game,
+  island: number,
+  answer: Answer,
+  step: Response["step"] = 0,
+) {
+  if (compulsory(step)) return null;
+  if (typeof step !== "number") return barToTaking(game, island);
   if (answer.take?.some((t) => !game.claims.things.includes(t))) return "short";
+  const story = storyOn(game.world, island);
+  const next =
+    story && "steps" in story && answer.next !== undefined ? story.steps[answer.next] : undefined;
   if (
-    answer.next === undefined &&
+    (!next || "aboard" in next) &&
     !game.claims.problems.some((p) => p.island === island && p.claimed)
   ) {
     const bar = barToTaking(game, island);
@@ -177,7 +199,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   const answer = here.card.choices[choice];
   if (!answer) return refuse("not-now");
   const { claims, world } = game;
-  const bar = typeof step === "number" ? barToAnswer(game, island, answer) : null;
+  const bar = barToAnswer(game, island, answer, step);
   if (bar) return refuse(bar);
   const { reply } = claims;
   if (reply) {
@@ -217,7 +239,12 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
         power.view = Math.max(-VIEW.most, Math.min(VIEW.most, power.view + perk.view[power.id]));
     }
     open.result = answer.as ?? true;
-    return takeIsland(game, island, "agreement");
+    standDownGatherers(game);
+    const perk = seaPerk(game);
+    return [
+      ...takeIsland(game, island, "agreement"),
+      ...(perk ? [{ type: "claim-log" as const, text: `${perk.name}. ${perk.does}` }] : []),
+    ];
   }
 
   pay(game, answer.costs?.goods ?? {});
@@ -233,6 +260,15 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   if (entry.step === null && !entry.claimed && game.home !== island && !holdingOn(game, island))
     events.push(...takeIsland(game, island, "agreement"));
   return events;
+}
+
+/** Whoever was being carried got wet, and made their own way back. */
+export function losePassengers(game: Game) {
+  for (const p of game.claims.problems) {
+    const story = storyOn(game.world, p.island);
+    const step = story && "steps" in story && p.step !== null ? story.steps[p.step] : undefined;
+    if (step && "aboard" in step) Object.assign(p, { step: 0, since: game.tick });
+  }
 }
 
 /** Pirrig disembarks on the crossing, without waiting for the player to open Claim. */
@@ -254,6 +290,8 @@ export function passClaims(game: Game): GameEvent[] {
     if (!passage || !("aboard" in passage)) continue;
     const shelf = watersOf(world).shelves[landOf(game, p.island).region];
     if (shelf && !isWithin(shelf, ship.x, ship.y)) {
+      // Somebody has made a pact over the island since. The passenger stays until it's settled.
+      if (!p.claimed && barToTaking(game, p.island)) continue;
       p.step = null;
       p.since = tick;
       events.push({ type: "claim-log", text: passage.away });

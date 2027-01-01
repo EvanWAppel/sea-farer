@@ -3,10 +3,10 @@ import { type Answer, CLAIM_WORDS } from "../content/claiming";
 import { CONTACTS } from "../content/contacts";
 import { CLAIMING } from "../content/empire-words";
 import { CLAIM, STABILITY } from "../content/holdings";
-import type { Welcome } from "../content/reception";
+import { greetingFor, type Welcome } from "../content/reception";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
-import { UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
+import { AFTER_FIRE, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { COURTESY } from "../content/ur-story";
 import { barToAnswer, type ClaimCard, claimCards, compulsory, storyOn } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
@@ -33,16 +33,22 @@ export function contactOn(game: Game, island: number) {
   const contact = CONTACTS.find((c) => c.island === name);
   const local = UR_CONTACTS.find((c) => c.island === name);
   const result = local && ending(game);
+  const burned = game.claims.burned.includes(island);
   const line =
     local &&
     (result
       ? local[result]
-      : game.claims.burned.includes(island)
+      : burned
         ? local.afterFire
         : game.claims.burned.length && COURTESY[name]
-          ? [local.greeting, COURTESY[name]].join(" ")
+          ? [greetingFor(local.name, moodOn(game, island)).line, COURTESY[name]].join(" ")
           : undefined);
-  const person = contact && line ? { ...contact, greeting: line, line } : contact;
+  // Everybody laughs about it once, before getting down to business.
+  const opening =
+    burned && !result && !game.claims.problems.some((p) => p.island === island && p.step !== 0)
+      ? AFTER_FIRE
+      : undefined;
+  const person = contact && line ? { ...contact, greeting: line, line, opening } : contact;
   if (person && game.claims.forced.includes(island))
     return { ...person, hurt: storyOn(game.world, island)?.hurt ?? (true as const) };
   return person ?? null;
@@ -76,7 +82,7 @@ export function answersFor(game: Game, { card, island, step }: ClaimCard) {
   const answers = card.choices.map((answer: Answer, choice) => {
     const { costs, take, says } = answer;
     const missing = take?.filter((t) => !game.claims.things.includes(t));
-    const bar = typeof step !== "number" ? null : barToAnswer(game, island, answer);
+    const bar = barToAnswer(game, island, answer, step);
     const price = costs ? TALE_WORDS.costs(purse(costs.goods, costs.coin)) : "";
     const why = missing?.length ? CLAIM_WORDS.needs(listed(missing)) : bar ? REFUSED[bar] : "";
     return {

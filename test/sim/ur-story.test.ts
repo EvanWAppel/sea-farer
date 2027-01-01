@@ -9,8 +9,10 @@ import { passTerms } from "../../src/sim/dealings";
 import { watersOf } from "../../src/sim/depths";
 import { embark, embarkInSea, type Game, obey, step } from "../../src/sim/game";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
+import { loseShip } from "../../src/sim/loss";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
+import { addBoat } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
 
 function land(g: Game, name: string) {
@@ -306,4 +308,102 @@ it("hears the contact ashore before the trousers in the hold", () => {
   choose(g, "Hursan");
   const abna = visit(g, "Abna");
   expect(claimCards(g).map((c) => c.island)).toEqual([abna, land(g, "Hursan").id]);
+});
+
+/** Holding all but the ruler's island, with a Gatherer alongside. */
+function summoned() {
+  const g = begun();
+  const at = land(g, "Gamesh");
+  for (const i of g.world.islands)
+    if (i.region === at.region && i !== at) takeIsland(g, i.id, "agreement");
+  visit(g, "Gamesh");
+  const hunter = addBoat(g, "gatherer");
+  delete hunter.flag;
+  return { g, at };
+}
+
+it.each([0, 1])(
+  "sends the Gatherers home with the king's answer, before any time passes (%i)",
+  (end) => {
+    const { g, at } = summoned();
+    expect(() => save(g)).not.toThrow();
+    choose(g, "Gamesh");
+    choose(g, "Gamesh", end);
+    if (end === 0) choose(g, "Gamesh");
+    expect(holdingOn(g, at.id)).toBeTruthy();
+    expect(g.boats.some((b) => b.kind === "gatherer")).toBe(false);
+    expect(save(g).claims).toEqual(g.claims);
+  },
+);
+
+it("keeps everybody aboard until the priests have been seen", () => {
+  for (const [name, orders] of [
+    ["Gamesh", ["bitumen"]],
+    ["Qarit", ["tar", "sloop"]],
+    ["Erubat", ["steam"]],
+  ] as const) {
+    const g = embark("shore");
+    g.coin = 9999;
+    g.ship.hold.bitumen = 9;
+    visit(g, name);
+    for (const what of orders) expect(obey(g, { type: "ur-buy", what })[0]?.type).toBe("refused");
+    expect(obey(g, { type: "buy", good: "timber", amount: 1 })[0]?.type).toBe("refused");
+    expect(obey(g, { type: "work", on: true })[0]?.type).toBe("refused");
+    obey(g, { type: "anchor", down: true });
+    expect(g.work).toBeNull();
+    expect(g.coin).toBe(9999);
+  }
+});
+
+it("puts Pirrig back with Sister Belet if the ship goes down", () => {
+  const g = begun();
+  const abna = visit(g, "Abna");
+  choose(g, "Abna");
+  loseShip(g);
+  g.region = 0;
+  passClaims(g);
+  expect(holdingOn(g, abna)).toBeNull();
+  expect(g.claims.problems.find((p) => p.island === abna)).toMatchObject({ step: 0 });
+});
+
+it("lets nobody hand over an island that somebody with a pact holds", () => {
+  const g = begun();
+  const abna = visit(g, "Abna");
+  const [domain] = g.domains;
+  const power = g.powers.find((p) => p.id === domain?.by);
+  if (!domain || !power) throw Error("nobody holds anything");
+  const pact = () => {
+    g.domains = [...g.domains.filter((d) => d.island !== abna), { ...domain, island: abna }];
+    power.terms = { kind: "pact" } as typeof power.terms;
+  };
+  const terms = power.terms;
+  pact();
+  expect(answersFor(g, ask(g, "Abna"))[0]?.can).toBe(false);
+  power.terms = terms;
+  choose(g, "Abna");
+  pact();
+  crossing(g);
+  passClaims(g);
+  expect(holdingOn(g, abna)).toBeNull();
+  power.terms = terms;
+  passClaims(g);
+  expect(holdingOn(g, abna)).toBeTruthy();
+});
+
+it("lets go of the shopping once its island is bought", () => {
+  const g = begun();
+  g.coin = 99999;
+  visit(g, "Tell Ushmu");
+  choose(g, "Tell Ushmu");
+  visit(g, "Shikkar");
+  const shopping = claimCards(g).find((c) => c.card.choices[0].give?.includes("pickles"));
+  if (!shopping) throw Error("no pickles");
+  obey(g, { type: "respond", island: shopping.island, step: shopping.step, choice: 0 });
+  if (g.claims.reply)
+    obey(g, { type: "respond", island: shopping.island, step: shopping.step, choice: 0 });
+  expect(g.claims.things).toEqual(["pickles"]);
+  visit(g, "Tell Ushmu");
+  expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("claimed");
+  expect(g.claims.things).toEqual([]);
+  expect(() => save(g)).not.toThrow();
 });

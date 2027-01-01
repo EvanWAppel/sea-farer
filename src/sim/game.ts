@@ -29,7 +29,7 @@ import {
   promote,
 } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
-import { passClaims, respond } from "./claiming";
+import { firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -40,7 +40,6 @@ import { gain } from "./experience";
 import { buildShip, buySkiff, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
 import { thePlanet } from "./frozen";
-import { standDownGatherers } from "./gatherers";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
@@ -223,6 +222,21 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "answer-machine",
 ]);
 
+/** What needs somebody ashore. The priests see them first. */
+const ASHORE: ReadonlySet<Command["type"]> = new Set([
+  "work",
+  "ur-buy",
+  "buy",
+  "sell",
+  "repair",
+  "hire",
+  "fit",
+  "unfit",
+  "refit",
+  "sign-on",
+  "buy-skiff",
+]);
+
 /**
  * Carry out one order. It counts at once, even while time is stopped. A test game is made good
  * after it, whatever it was and however it went.
@@ -288,6 +302,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     // Whatever this is about, it may be the end of it.
     rest(game);
   }
+  if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
     case "course":
     case "resume":
@@ -313,7 +328,10 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       meetNeighbours(game);
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
-      return [...collect(game), ...(siteInReach(game)?.shutUntil === null ? startWork(game) : [])];
+      return [
+        ...collect(game),
+        ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
+      ];
     case "work":
       if ("id" in command) return giveCourse(game, command);
       if (game.course?.harvest) delete game.course;
@@ -370,11 +388,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return settled(game, takeSpoils(game, command.choose, command.take));
     case "claim":
       return claim(game, command.how);
-    case "respond": {
-      const result = respond(game, command);
-      standDownGatherers(game);
-      return result;
-    }
+    case "respond":
+      return respond(game, command);
     case "assault":
       return assault(game);
     case "station":

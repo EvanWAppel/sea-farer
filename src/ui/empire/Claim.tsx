@@ -9,7 +9,6 @@ import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
 import { greetingFor, type Welcome } from "../../content/reception";
 import { SITE } from "../../content/text";
-import { AFTER_FIRE } from "../../content/ur-gamesh";
 import { claimCards, compulsory, storyOn } from "../../sim/claiming";
 import type { Command } from "../../sim/game";
 import { holdingOn } from "../../sim/holdings";
@@ -32,7 +31,6 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const { game } = session;
   const [accepted, setAccepted] = useState<Contact | null>(null);
   const [selected, select] = useState<number>();
-  const [fire, setFire] = useState(false);
   const { settle, ignoreSoon } = useSettle();
   if (accepted?.accepted) {
     const title = CLAIMING.title(accepted.island);
@@ -62,15 +60,12 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     settle();
     order(command);
     if (game.claims.reply) return;
-    const next = claimCards(game);
-    const burned = compulsory(command.step) && game.claims.burned.length > 0;
-    if (!next.length) {
-      if (burned && canLand(game)) onLand();
-      else onClose();
-      return;
-    }
-    setFire(burned);
-    select(command.island);
+    // Nobody stops to chat beside a burning temple, and the trousers can wait to be asked about.
+    const next = claimCards(game).find(
+      (c) => c.island === command.island || c.host === first?.island,
+    );
+    if (!next || (compulsory(command.step) && !compulsory(next.step))) onClose();
+    else select(next.island);
   };
   const said = reply && current?.card.choices[reply.choice];
   const speaker = said?.who ?? current?.card.speaker;
@@ -82,7 +77,10 @@ export function Claim({ session, order, onClose, onLand }: Props) {
         <h2>{title}</h2>
         <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
           {voice ? (
-            <WelcomeAshore person={{ ...voice, line: said.after }} mood={mood} />
+            <WelcomeAshore
+              person={{ ...voice, line: said.after, opening: undefined }}
+              mood={mood}
+            />
           ) : (
             <p>{said.after}</p>
           )}
@@ -142,9 +140,8 @@ export function Claim({ session, order, onClose, onLand }: Props) {
           {current.card.scene && <p>{current.card.scene}</p>}
           {voice ? (
             <WelcomeAshore
-              person={!greet ? { ...voice, line: current.card.text } : voice}
+              person={greet ? voice : { ...voice, line: current.card.text, opening: undefined }}
               mood={mood}
-              opening={fire && current.host === game.claims.burned[0] ? AFTER_FIRE : undefined}
             >
               {greet && <p>{current.card.text}</p>}
               {current.card.more && <p>{current.card.more}</p>}
@@ -190,6 +187,9 @@ export function Claim({ session, order, onClose, onLand }: Props) {
             line={contact.greeting}
           />
         ))}
+      {first && current && current.host !== first.island && (
+        <h2>{officialName(game, first.island)}</h2>
+      )}
       {offers.map((offer) => (
         <Way
           key={offer.how}

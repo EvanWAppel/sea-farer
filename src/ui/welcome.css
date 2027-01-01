@@ -68,7 +68,7 @@
   transform: rotate(-25deg);
 }
 .islander.bruised::before {
-  inset: 38% 24% 38% 47%;
+  inset: 33% 42% 53% 42%;
   background: radial-gradient(ellipse, #39203ecc 10%, #81425a99 40%, transparent 72%);
 }
 .islander.bruised::after {

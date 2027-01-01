@@ -212,7 +212,8 @@ function rideOut(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const events: GameEvent[] = [];
   for (const storm of nearbyWeather(sky.systems, ship)) {
-    if (storm.ridden === null) continue;
+    // There is nothing to learn from being dirty.
+    if (storm.ridden === null || storm.dust) continue;
     if (isUnder(game, storm)) {
       if (!ship.anchored) storm.ridden++;
     } else if (storm.ridden >= STORM.teaches * TICKS_PER_SECOND) {

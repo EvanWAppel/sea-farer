@@ -22,7 +22,7 @@ export function UrShop({ game, order, island }: Section & { island: number }) {
             <Choice
               key={what}
               name={W.names[what]}
-              says={[cost, W.about[what], why && REFUSED[why]].filter(Boolean).join(" ")}
+              says={[W.costs(cost), W.about[what], why && REFUSED[why]].filter(Boolean).join(" ")}
               can={!why}
               onChoose={() => order({ type: "ur-buy", what })}
             />

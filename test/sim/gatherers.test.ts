@@ -99,7 +99,10 @@ it("never crosses the border or calls across it", () => {
   Object.assign(game.ship, { x: away.x, y: away.y });
   expect(accost(game, boat)).toEqual([]);
   Object.assign(boat.ship, { x: away.x, y: away.y });
-  expect(() => parseSave(writeSave(game))).toThrow(/boat/);
+  // A save made before the boats are next looked over still has to open.
+  const saved = parseSave(writeSave(game));
+  passBoats(saved);
+  expect(saved.boats.some((b) => b.kind === "gatherer")).toBe(false);
   passBoats(game);
   expect(game.boats).not.toContain(boat);
 });
