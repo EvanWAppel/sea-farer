@@ -463,9 +463,9 @@ button[data-kind="harm"]:active {
 .helm[data-trouble] .bezel {
   fill: var(--red);
 }
+/* The dial is drawn round 0 0, which "center" is not: that is half the box's size from there. */
 .helm[data-trouble] .needle {
-  transform-origin: center;
-  transform-box: view-box;
+  transform-origin: 0 0;
   animation: lost-bearing 1.15s linear infinite;
 }
 .helm[data-trouble] .needle[data-stopped] {

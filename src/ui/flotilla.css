@@ -16,7 +16,6 @@
 .flotilla ol {
   list-style: none;
   padding: 0;
-  scrollbar-width: thin;
   overscroll-behavior: contain;
 }
 .card.flotilla ol {

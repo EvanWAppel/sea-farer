@@ -1,7 +1,7 @@
 import { narrated } from "../content/seas/inherent-vice-words";
 
 /** Writers mark a stressed word with a star on each side. */
-function stressed(text: string) {
+export function stressed(text: string) {
   const parts = text.split(/\*([^*\n]+)\*/);
   return parts.length < 2 ? text : parts.map((part, i) => (i % 2 ? <em key={i}>{part}</em> : part));
 }

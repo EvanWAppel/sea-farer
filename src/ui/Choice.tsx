@@ -1,4 +1,5 @@
 import { ANSWER_KEYS } from "../content/settings-words";
+import { stressed } from "./inherent-vice";
 import { useKeys } from "./keys";
 
 interface Props {
@@ -44,7 +45,7 @@ export function Choice(props: Props) {
       }}
     >
       <span>
-        {name}
+        {stressed(name)}
         {hotkey && <kbd aria-hidden={answer === undefined ? undefined : true}>{shown(hotkey)}</kbd>}
       </span>
       {says && <small>{says}</small>}

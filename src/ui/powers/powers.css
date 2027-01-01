@@ -40,20 +40,6 @@
   flex: none;
 }
 
-/* A bar down its side for as long as there is more of it. A computer's own may only show while it moves. */
-.legend[data-scrolls]::-webkit-scrollbar {
-  width: 9px;
-}
-
-.legend[data-scrolls]::-webkit-scrollbar-track {
-  background: rgb(43 58 66 / 12%);
-}
-
-.legend[data-scrolls]::-webkit-scrollbar-thumb {
-  background: var(--ink);
-  border-radius: 5px;
-}
-
 .legend {
   overflow: auto;
   max-width: 15.5rem;

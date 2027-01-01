@@ -15,7 +15,7 @@ import { isLow } from "./Condition";
 import { Icon } from "./Icon";
 import { paper } from "./paper";
 import { FlagshipWatch, ShipDetails } from "./ShipCard";
-import { useScrolls } from "./scrolls";
+import { tighten, useScrolls } from "./scrolls";
 import "./flotilla.css";
 
 interface Props {
@@ -153,7 +153,7 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
     if (!wide && active) select.current?.scrollIntoView({ block: "nearest" });
   }, [active, wide]);
   return (
-    <li data-selected={active || undefined}>
+    <li data-selected={active || undefined} data-flagship={!!flagship || undefined}>
       <button
         ref={select}
         type="button"
@@ -238,7 +238,8 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
 export function Flotilla(props: Props) {
   const { game, wide = false } = props;
   const [open, setOpen] = useState(true);
-  const list = useScrolls<HTMLOListElement>();
+  const list = useScrolls<HTMLOListElement>(tighten);
+  const card = useScrolls<HTMLElement>();
   const id = useId();
   const { flotilla, captains } = game;
   const region = officialRegion(game, flotilla?.region ?? regionOf(game, game.home));
@@ -246,6 +247,7 @@ export function Flotilla(props: Props) {
   const { level, share } = rank(xp);
   return (
     <section
+      ref={card}
       data-testid="flotilla"
       class={wide ? "flotilla flotilla-wide" : "card flotilla"}
       aria-label={W.title}

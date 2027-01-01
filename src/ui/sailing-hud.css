@@ -230,6 +230,9 @@
   .hud[data-sailing] .card.flotilla {
     min-height: min(13rem, 55%);
     max-height: 100%;
+    overflow: hidden;
+  }
+  .hud[data-sailing] .card.flotilla[data-scrolls] {
     overflow: auto;
   }
   .hud[data-sailing] .here {
@@ -423,4 +426,120 @@
     padding-block: var(--s4);
     gap: 0;
   }
+}
+
+/*
+ * What can't be made to fit has a bar like the gauges, for as long as there is more of it. A
+ * computer's own may only show while it moves, or be as wide as a thumb.
+ */
+.hud ::-webkit-scrollbar {
+  width: 9px;
+  height: 9px;
+}
+.hud ::-webkit-scrollbar-track {
+  background: linear-gradient(var(--rule), var(--rule)) center / 5px 100% no-repeat;
+}
+.hud ::-webkit-scrollbar-thumb {
+  background: var(--glow) content-box;
+  border: solid transparent;
+  border-width: 0 2px;
+}
+@supports not selector(::-webkit-scrollbar) {
+  .hud * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--glow) var(--rule);
+  }
+}
+
+/*
+ * Close quarters: the cards on the left don't all fit as they are. The pictures do without their
+ * names, the flagship without what the compass card says already, and a captain's ship has one line
+ * unless it is picked out or in trouble.
+ */
+.side[data-tight] .gauge-name,
+.side[data-tight] [data-flagship] .flotilla-select > .flotilla-line:last-child {
+  position: absolute;
+  clip-path: inset(50%);
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+}
+.side[data-tight] .flotilla .watch {
+  padding-block: 0 var(--s4);
+}
+.side[data-tight]
+  .flotilla
+  li:not([data-flagship], [data-selected])
+  .flotilla-select:not(:has([data-alarm])) {
+  grid-template-columns: minmax(0, auto) minmax(0, 1fr);
+  align-items: baseline;
+}
+.side[data-tight]
+  .flotilla
+  li:not([data-flagship], [data-selected])
+  .flotilla-select:not(:has([data-alarm]))
+  :is(.flotilla-readings, .flotilla-line:first-child > span) {
+  display: none;
+}
+.side[data-tight]
+  .flotilla
+  li:not([data-flagship], [data-selected])
+  .flotilla-select:not(:has([data-alarm]))
+  > .flotilla-line:last-child {
+  justify-content: flex-end;
+  flex-wrap: nowrap;
+  white-space: nowrap;
+}
+.side[data-tight] .here {
+  gap: var(--s8);
+}
+.side[data-tight] .site .ways {
+  gap: var(--s4);
+}
+.side[data-tight] .site button {
+  padding-block: var(--s4);
+  min-height: 0;
+}
+.side[data-tight] .watch-top .level {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  gap: var(--s4);
+  max-width: none;
+}
+.side[data-tight] .watch-top .level [aria-hidden] {
+  width: 2rem;
+}
+.side[data-tight] .flotilla-heading .flotilla-strip,
+.side[data-tight] .supplies .bar {
+  display: none;
+}
+@container sea (min-width: 62.01rem) {
+  .hud[data-sailing] .side[data-tight] .card.flotilla {
+    min-height: min(11.25rem, 55%);
+    padding-block: var(--s8);
+  }
+  .hud[data-sailing] .side[data-tight] .here {
+    max-height: calc(100% - min(11.25rem, 55%) - var(--s12) + 10px);
+  }
+}
+/* Each picture beside its number, and the gauge under both. */
+.side[data-tight] .flotilla .flotilla-readings {
+  grid-auto-columns: minmax(min-content, 1fr);
+}
+.side[data-tight] .flotilla-readings > span {
+  position: relative;
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: center;
+  column-gap: 3px;
+  white-space: nowrap;
+}
+.side[data-tight] .flotilla-readings .flotilla-strip {
+  grid-area: 2 / 1 / 3 / -1;
+  margin-block: 2px var(--s4);
+}
+.side[data-tight] .flotilla-readings b {
+  grid-area: 1 / 2;
+  font-size: var(--label);
 }
