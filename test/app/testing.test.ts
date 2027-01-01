@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { Session } from "../../src/app/session";
-import { levelUp, offersTests } from "../../src/app/testing";
+import { levelUp, offersTests, restartTest, testSeas } from "../../src/app/testing";
 import { barTo, whyRefused } from "../../src/app/trial";
 import { foodDays } from "../../src/app/words";
 import { LEVEL_WORDS } from "../../src/content/levels";
@@ -8,7 +8,8 @@ import { TALES } from "../../src/content/tales";
 import { TEST_WORDS } from "../../src/content/test-games";
 import { REFUSED } from "../../src/content/text";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
+import { atCoast } from "../../src/sim/world";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { hubGame } from "../helpers/hub";
 
@@ -61,6 +62,7 @@ describe("going up a level, as the menu has it", () => {
     meet(held.meeting as Game, addBoat(held.meeting as Game, "trader"));
     for (const [name, game] of Object.entries(held)) {
       expect(barTo(game, { type: "test-level" }), name).toBe("engaged");
+      expect(barTo(game, { type: "test-island", island: game.home }), name).toBe("engaged");
       expect(levelUp(game), name).toEqual({ says: TEST_WORDS.levelWaits, can: false });
     }
     // And in use wherever they wouldn't.
@@ -87,5 +89,50 @@ describe("going up a level, as the menu has it", () => {
     session.order({ type: "test-level" });
     expect(session.game.xp).toBe(0);
     expect(session.levelled).toBeNull();
+  });
+});
+
+describe("the sea in a test game", () => {
+  it("offers the eleven chart names, nearest first each way, with the opposite sea once", () => {
+    const { world } = embark("chart");
+    const rim = world.regions.filter((r) => r.ring === "rim");
+    const choices = testSeas();
+    expect(choices.map((c) => c.name)).toEqual(
+      [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
+    );
+    expect(choices[0]?.distance).toBe("one sea turnwise");
+    expect(choices[1]?.distance).toBe("one sea widdershins");
+    expect(choices.at(-1)?.distance).toContain("six seas");
+  });
+
+  it("restarts where the ship is now, with fresh luck and the story still to come", () => {
+    const game = embark("moved", "sail", true);
+    const sea = game.world.regions.find((r) => r.ring === "rim" && r.difficulty === 3);
+    if (!sea) throw new Error("no third sea");
+    game.region = sea.id;
+    Object.assign(game.ship, { x: sea.x, y: sea.y });
+    game.xp = xpFor(3);
+    for (const landmark of game.world.landmarks) landmark.told = true;
+    const fresh = restartTest(game);
+    expect(fresh.seed).not.toBe(game.seed);
+    expect(fresh.testing).toBe(true);
+    expect(fresh.region).toBe(sea.id);
+    expect(fresh.xp).toBe(0);
+    expect(fresh.world.landmarks.some((l) => l.told)).toBe(false);
+    expect(() => restartTest(embark("ordinary"))).toThrow();
+  });
+
+  it("shows the new position at once even when the clock is stopped", () => {
+    const session = new Session(embark("visit", "sail", true));
+    session.frame(100);
+    session.paused = true;
+    const { game } = session;
+    const island = game.world.islands.find((i) => i.region === game.region && i.id !== game.home);
+    if (!island) throw new Error("no neighbour");
+    const tick = game.tick;
+    session.order({ type: "test-island", island: island.id });
+    expect(game.tick).toBe(tick);
+    expect(atCoast(island, session.shipNow())).toBe(true);
+    expect(session.wake).toEqual([]);
   });
 });

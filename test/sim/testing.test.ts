@@ -499,6 +499,7 @@ describe("the mark", () => {
       refit: { type: "refit", drive: "steam" },
       perk: { type: "perk", id: "hands" },
       "test-level": { type: "test-level" },
+      "test-island": { type: "test-island", island: game.home },
     };
   }
 

@@ -1,6 +1,7 @@
 import { useState } from "preact/hooks";
 import { fleetOnly, hasHarvest, parkHarvest } from "../app/edition";
 import { Keeper, type Slot } from "../app/storage";
+import { restartTest } from "../app/testing";
 import { BUILDS } from "../content/version";
 import type { Game } from "../sim/game";
 import { useLooks } from "./looks";
@@ -30,7 +31,9 @@ export function App() {
   return (
     <>
       <Sea
+        key={playing.game.seed}
         {...playing}
+        onRestart={() => play({ game: restartTest(playing.game), keeper: playing.keeper })}
         onLeave={() => {
           leave(playing.keeper.place);
           play(null);

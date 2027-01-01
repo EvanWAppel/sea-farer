@@ -151,6 +151,7 @@
   width: 100%;
   max-width: 44rem;
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 0.5rem;
   justify-items: center;
   padding: 0.6rem 1rem;
@@ -181,6 +182,27 @@
 .tests .ask {
   border: 0;
   padding: 0;
+}
+
+.tests .main {
+  width: 100%;
+  min-width: 0;
+}
+
+.tests .test-seas {
+  width: 100%;
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(16rem, 100%), 1fr));
+  gap: 0.4rem;
+  overflow-wrap: anywhere;
+}
+
+.tests .test-seas small {
+  display: block;
+}
+
+.test-seas button:last-child {
+  grid-column: 1 / -1;
 }
 
 .tests .ask legend {

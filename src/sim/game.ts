@@ -6,7 +6,15 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
 import { LOCAL } from "../content/reasonable";
-import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
+import {
+  CREW,
+  DAYLIGHT,
+  DISC,
+  HULL,
+  SEED_LENGTH,
+  START,
+  TICKS_PER_SECOND,
+} from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
@@ -67,7 +75,7 @@ import {
 import { passStorms, watchSky } from "./storm";
 import { addStories } from "./story";
 import { choose, passTales } from "./tales";
-import { levelUp, topUp } from "./testing";
+import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
@@ -88,10 +96,21 @@ const SLOW_TICKS = TICKS_PER_SECOND / 2;
  * A test game begins the same, and never runs short: see testing.ts.
  */
 export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {
-  const { world, realms } = thePlanet();
-  homeCoal(world);
-  addStories(world);
+  const { world, realms } = readyPlanet();
   return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);
+}
+
+function readyPlanet() {
+  const planet = thePlanet();
+  homeCoal(planet.world);
+  addStories(planet.world);
+  return planet;
+}
+
+/** A fresh test game for trying a sea's story, with the same planet as an ordinary start. */
+export function embarkInSea(luck: string, region: number): Game {
+  const { world, realms } = readyPlanet();
+  return begin(`${PLANET.mark}${luck}`, world, "sail", true, realms, region);
 }
 
 /** A game on a planet made from its name, as all of them were once. For tests and bots. */
@@ -106,7 +125,9 @@ function begin(
   drive: StarterId,
   testing: boolean,
   realms?: Realms,
+  sea?: number,
 ): Game {
+  const tick = sea === undefined ? 0 : ticksIn(DAYLIGHT / 2);
   const home = islandById(world, world.home);
   const ship = newShip(world, home, 0, START.provisions, "skiff", drive);
   if (drive === "steam") ship.hold.coal = START.coal;
@@ -115,7 +136,7 @@ function begin(
     player: null,
     visitedMarkets: [],
     rng: seedRng(`play:${seed}`),
-    tick: 0,
+    tick,
     world,
     home: home.id,
     ship,
@@ -157,7 +178,7 @@ function begin(
     nextBeast: 1,
     tale: null,
     told: {},
-    nextEvent: ticksIn(HAPPENS.first),
+    nextEvent: tick + ticksIn(HAPPENS.first),
     taught: [],
     sky: clearSky(seed),
     testing,
@@ -166,6 +187,7 @@ function begin(
   Object.assign(game, seatPowers(game, realms));
   fillSky(game);
   home.seen = true;
+  if (sea !== undefined) startInSea(game, sea);
   lookAround(game);
   game.claimedSkiffs = [];
   syncRoster(game);
@@ -401,6 +423,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return feed(game, command.relic);
     case "test-level":
       return levelUp(game);
+    case "test-island":
+      return testIsland(game, command.island);
   }
 }
 
