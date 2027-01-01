@@ -4,6 +4,9 @@
 are still drafts for their edit. Build it after [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its
 letter and second conversations wait for [People remember](people-remember.md).
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Not Amused, in reading order](../not-amused-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Between The Afterglow and The Small Hours, where everybody was smiling, the chart turns into black-edged mourning paper. There are four islands, and

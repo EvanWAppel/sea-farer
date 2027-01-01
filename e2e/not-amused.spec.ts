@@ -84,7 +84,7 @@ for (const open of [true, false])
     await expect(panel).toContainText("I gave up jam!");
     await press("Go on");
     await expect(page.getByRole("dialog", { name: "Pip" })).toContainText(
-      open ? "She went all red" : "She's different",
+      open ? "She went all red" : "The Queen's different",
     );
     const pip = panel.getByRole("img", { name: /Pip/ });
     await expect(pip).toHaveAttribute("src", /\/contacts\/not-amused\/pip\.jpg$/);

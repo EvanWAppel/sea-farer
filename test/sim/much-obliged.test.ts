@@ -670,7 +670,10 @@ it("lets a funeral through the toll chain", () => {
   const sea = g.world.regions[g.region];
   if (!sea) throw Error(name);
   Object.assign(g.ship, { anchored: false, x: sea.x + rules.chainRadius[0], y: sea.y, sail: 1 });
-  expect.soft(sail(g)).toContainEqual({ type: "claim-log", text: "They take their hats off." });
+  expect.soft(sail(g)).toContainEqual({
+    type: "claim-log",
+    text: "They see your black sails, and take their hats off.",
+  });
   expect(passage(g)).toBeUndefined();
 });
 
