@@ -152,7 +152,7 @@ it.each([
   expect(game.stores.provisions - a.meal).toBeCloseTo(before - elapsed * (perDay - grows));
 });
 it.each([
-  ["Stop", "evening"],
+  ["Tell it to stop", "evening"],
   ["BIG CUTHBERT", "carved"],
   ["LONG ANDERS", "carved"],
   ["CORNELIUS PENNYFATHER", "carved"],
@@ -164,13 +164,17 @@ it.each([
   ["CARVE MY NAME ON IT", "carved"],
 ])("shows the result of %s on the reply page", (says, picture) => {
   const g = start();
-  if (says === "Stop") {
+  if (says === "Tell it to stop") {
     visit(g, tree);
     answer(g, tree);
   } else holdAll(g);
-  const card = claimCards(g).find((c) => c.card.choices.some((a) => a.says === says));
+  const card = claimCards(g).find((c) =>
+    c.card.choices.some((a) => a.says === says || a.says.startsWith(`${says} (`)),
+  );
   if (!card) throw Error(says);
-  const choice = card.card.choices.findIndex((a) => a.says === says);
+  const choice = card.card.choices.findIndex(
+    (a) => a.says === says || a.says.startsWith(`${says} (`),
+  );
   const { island, step } = card;
   obey(g, { type: "respond", island, step, choice });
   expect(g.claims.reply).toMatchObject({ island, step, choice });
@@ -271,7 +275,7 @@ it("settles for each inscription once, with a permanent price and a short sulk",
   answer(
     g,
     monument,
-    choices?.findIndex((a) => a.says === "LONG ANDERS"),
+    choices?.findIndex((a) => a.says === "LONG ANDERS (Beth)"),
   );
   const other = land(g, mine).id;
   expect(moodOn(g, other)).toBe("wary");
@@ -284,7 +288,8 @@ it("settles for each inscription once, with a permanent price and a short sulk",
 it("uses the full name on the plinth and abroad and remembers a declined button", () => {
   const g = start();
   holdAll(g);
-  const cmd = { type: "conversation", scene: "read" } as const;
+  const cmd = { type: "conversation", scene: "read", choice: 1 } as const;
+  expect(obey(g, { type: "conversation", scene: "read" })).toEqual([]);
   expect(obey(g, cmd)).toEqual([]);
   const active = save(g);
   const index = claimCards(active)[0]?.card.choices.findIndex(

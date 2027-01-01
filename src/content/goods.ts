@@ -55,7 +55,8 @@ export const RECIPES = {
   },
   canvas: {
     name: "Weave canvas",
-    about: "Holds the wind, briefly, and lets it go changed.",
+    about:
+      "It's fibre that's been soaked, beaten and stretched until it does as it's told. We've all had jobs like that.",
     needs: { fibre: 6 },
     days: 0.4,
     level: 1,

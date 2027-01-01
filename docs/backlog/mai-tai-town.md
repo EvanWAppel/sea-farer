@@ -3,6 +3,9 @@
 **Status: Done,** built on the night of 2026-12-31 (290a6df, D-159). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
 stands on, and [claiming an island](claiming.md).
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Mai Tai Town, in reading order](../mai-tai-town-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Two seas turnwise of Arcadia, past Ur-Gamesh, the chart turns into a sun-bleached seaside postcard with bunting,

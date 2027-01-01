@@ -425,7 +425,7 @@ it("keeps the speakers straight through the ending on the stairs", () => {
     obey(g, { type: "conversation", scene: "next", ...(p.answers.length ? { choice: 0 } : {}) });
   }
   expect(speakers.get(story.told[1] as string)).toBe("Dame Agony");
-  expect(speakers.get("I've done eleven.")).toBe("The carpenter");
+  expect(speakers.get("She can have one of mine. I've done eleven.")).toBe("The carpenter");
 });
 it("damages once on contact, tires only in earshot, and keeps clear of the anchorage", () => {
   const g = start(),
@@ -594,7 +594,7 @@ it("brings the jar in the onions in the deep, waits, then takes the ship to Tend
   expect(atSea(g)).toBeNull();
   g.tick += ticksIn(3);
   const h = copy(g);
-  expect(say(h, atSea(h), 1)).toContain("I'd leave that alone.");
+  expect(say(h, atSea(h), 1)).toContain("I'd leave that jar alone.");
   expect(h.world.regions[h.region]?.name).toBe("Inherent Vice");
   expect(atSea(h)).toBeNull();
   land(h, "Highwater");

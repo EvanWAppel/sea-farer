@@ -34,13 +34,13 @@ it("seals unseen islands only here and shows the fog, hearses and mourning borde
   const log = chart(stop);
   expect(log).toContain(seal);
   expect(log).toContain("strokeStyle=#171414");
-  expect(log).toContain("A hearse has right of way.");
+  expect(log).toContain("A hearse has right of way over everything. You have to stop.");
   for (const i of game.world.islands) if (i.region === stop.id) i.seen = true;
   expect(chart(stop)).not.toContain(seal);
   const crape = game.world.islands.find((i) => i.name === "Crape");
   if (!crape) throw Error("Crape");
   anchorBy(game, crape);
-  expect(chart(crape)).toContain("Black fog from the dye works.");
+  expect(chart(crape)).toContain("Black fog from the dye works. You can't see very far.");
   game.coin = 1000;
   obey(game, { type: "sea-buy", item: "black-sails" });
   game.ship.sail = 1;

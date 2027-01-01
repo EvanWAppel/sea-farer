@@ -73,12 +73,12 @@ export const locals = [
       "Plongar the Relentless flinches inside the double bunker, a gaff through his padded coat.",
     scene: "A bunker inside a bunker, as far from everything as it could be put",
     greeting:
-      "Who's that? Is it sharp? Are you sharp? Stand over there. Further. There's a second fucking bunker, stand in that.",
-    wary: "Are you sharp? Stand over there.",
-    warm: "Stand over there. Further.",
-    off: "I could die of anything now. Stairs. A cough. They've got a thing called choking, have you heard about this? Soup. I had soup this morning and I held the rail the whole time.",
-    on: "Nothing can get me! I went outside! I stood there with my arms out, and I said, go on, then! And I saw a bird, and I came straight back in.",
-    bang: "I felt that in the inner bunker. The good bunker. I'd just got my feet up. Was it for me? Has it gone? Is there another one? Where are my fucking eyebrows?",
+      "Who's that? Is it sharp? Are you sharp? Stand over there. Further. I've got a second bunker inside this one, and I'm not afraid to fucking use it.",
+    wary: "Show me your hands. Now show me your pockets. No, don't reach in them!",
+    warm: "Oh, it's you. You can come in as far as the first door. Wipe your feet, I could slip.",
+    off: "You turned the machine off, and now I could die of anything. Stairs. A cough. They've got a thing called choking, have you heard about this? Soup. I had soup this morning and I held the rail the whole time.",
+    on: "The machine's still on, so nothing can get me! I went outside! I stood there with my arms out, and I said, go on, then! And I saw a bird, and I came straight back in.",
+    bang: "I felt that bomb in the inner bunker. That's the good bunker. I'd just got my feet up. Was it for me? Has it gone? Is there another one? Where are my fucking eyebrows?",
   },
   {
     island: "The Pile",
@@ -86,14 +86,14 @@ export const locals = [
     name: "Teen Wibble",
     portrait: "contacts/afterglow/wibble.jpg",
     description: "Teen Wibble scowls beside the half-buried machine, her coat hanging behind her.",
-    scene: "Old machinery, half buried, humming one note",
+    scene: "A huge old machine, half buried in the scrap that's come off it",
     greeting:
-      "I can build an engine out of a bucket. I can't find one switch. Don't help. You've got the face of somebody who helps.",
-    wary: "Don't help. You've got the face of somebody who helps.",
-    warm: "I can build an engine out of a bucket.",
-    off: "Hear that? No. Nor do I. Eleven years of that hum, and I hated every minute, and last night I caught myself doing it. Out loud. Same note. Now it's just me in here. Fuck.",
-    on: "Still on. I know where the switch is now. That's worse. I look at it. It looks at me. I hung my coat somewhere else, and now I can't find the coat.",
-    bang: "You set that off on purpose? I've just swept. Idiot.",
+      "I can build an engine out of a bucket. I can't find one off switch. Don't help. You've got the face of somebody who helps.",
+    wary: "Don't touch anything. I know where it all is. Nearly all. Don't fucking touch it.",
+    warm: "Oh, good, it's you. Hold this. No, not by the hot end.",
+    off: "Hear that? No. Nor do I. That machine hummed for eleven years, and I hated every minute. Last night I caught myself humming it. Out loud. Same note. Now it's just me in here. Fuck.",
+    on: "The machine's still on, and I know where the switch is now. That's worse. I look at it. It looks at me. I hung my coat somewhere else, and now I can't find the coat.",
+    bang: "You set that bomb off on purpose? I'd just swept. I'd just fucking swept.",
   },
   {
     island: "Peer Review",
@@ -102,14 +102,15 @@ export const locals = [
     portrait: "contacts/afterglow/fennimores.jpg",
     description:
       "Dr. Fennimore and Dr. Fennimore share one lab coat and glare across the dividing line.",
-    scene: "A laboratory with a line painted down the middle",
+    scene:
+      "A laboratory with a line painted down the middle, and a lab coat with two heads coming out of it",
     greeting:
-      "Welcome to my laboratory. My laboratory. He's a growth. I'm a growth? I had the hat first, you prick.",
-    wary: "I'm a growth? I had the hat first, you prick.",
-    warm: "Welcome to my laboratory.",
-    off: "We predicted this. I predicted this. He predicted a flood.",
-    on: "A control group at last! We're the control group. Then who the fuck is in control?",
-    bang: "Fascinating. Total loss of brow. Yours went first. Write that down.",
+      "I'm Dr. Fennimore. Welcome to my laboratory. No, I'm Dr. Fennimore, and it's my laboratory. He's a growth. A growth? I had this body first, you prick.",
+    wary: "Don't cross the line on the floor. Do cross it, he hates that.",
+    warm: "Come in! Stand on my side. No, come and stand on my side. My side's got a chair.",
+    off: "The gardens came back, just as we predicted. Just as I predicted. He predicted a flood.",
+    on: "You left the machine on, so we've got a control group at last! We're the control group. Then who the fuck is in control?",
+    bang: "Fascinating. One bomb, and a total loss of eyebrows. Yours went first. Write that down.",
   },
   {
     island: "Elbow",
@@ -118,12 +119,12 @@ export const locals = [
     portrait: "contacts/afterglow/nev.jpg",
     description: "Nev studies the red mitten on his fourth arm. The other three wear green.",
     scene: "A glove shop that sells them in fours",
-    greeting: "Three of these are mine. That one just turned up. Don't lend it money.",
-    wary: "Don't lend it money.",
-    warm: "Three of these are mine. That one just turned up.",
-    off: "I've planted beans. It's good soil now, it's hardly blue at all. That's three of us planting, and one digging them up to fucking look.",
-    on: "It's taken up the fiddle. I've not. So I hold the fiddle. It did a slow one last night, and I had to ask it for the handkerchief, and it passed it to me. I don't know what we are any more.",
-    bang: "It's been feeling round my face for an hour. I said, they're gone, mate. It went back and looked again. It's grieving. It liked the left one.",
+    greeting: "Three of these arms are mine. That one just turned up. Don't lend it money.",
+    wary: "Check your pockets before you go. If there's anything missing, I didn't take it. The arm took it.",
+    warm: "Did you see that? My spare arm just waved at you. Nineteen years, and it's never fucking waved at me.",
+    off: "I've planted beans. It's good soil, now the machine's off. It's hardly blue at all. That's three arms planting, and one digging them up again to fucking look.",
+    on: "My fourth arm's taken up the fiddle. I haven't, so I just have to hold the thing. It played a slow one last night, and I had to ask it for the handkerchief, and it passed it to me. I don't know what we are any more.",
+    bang: "That bomb had my eyebrows off, and my fourth arm's been feeling round my face for an hour. I said, they're gone, mate. It went back and looked again. It's grieving. It liked the left one.",
   },
   {
     island: "Late",
@@ -133,11 +134,11 @@ export const locals = [
     description: "Mr. Quill glows faintly behind stacks of papers at his desk.",
     scene: "A street of offices, all open, all staffed by the dead",
     greeting: "Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten.",
-    wary: "Please take a number.",
-    warm: "Good morning. I'm afraid I'm dead, but I can see you at ten.",
-    off: "I understand that I may now retire. I have asked for the form. I am the person who issues the form. I have told myself that it will be six to eight weeks, and I must say that I took it rather badly.",
-    on: "Nineteen years and four days. There is talk of a clock. They asked me what I would like engraved on it, and I said that the time would be sufficient.",
-    bang: "We felt a slight draught. The eyebrows have been entered under sundries.",
+    wary: "Please take a number. Please also return the one that you took last time.",
+    warm: "Good morning. I have put your file at the top of the pile. I have never done that before, and I had to sit down.",
+    off: "Now that the machine is off, I understand that I may retire. I have asked for the form. I am the person who issues the form. I have told myself that it will be six to eight weeks, and I must say that I took it rather badly.",
+    on: "I have now been dead for nineteen years and four days, and I have not missed a day of work. There is talk of giving me a clock. They asked me what I would like engraved on it, and I said that the time would be sufficient.",
+    bang: "We felt a slight draught when the bomb went off. The missing eyebrows have been entered under sundries.",
   },
   {
     island: "Lid",
@@ -146,11 +147,11 @@ export const locals = [
     description: "Doreen peers from under the round lid of her shelter in a field.",
     scene: "One round hatch in a field",
     greeting: "Password! There isn't one! That's how I know you're a fucking liar!",
-    wary: "That's how I know you're a fucking liar!",
-    warm: "Password! There isn't one!",
-    off: "There's a daisy. Right by the hatch. I'd got tins down there with daisies on, so I'd remember. I went down for thirty years, and it's doing fine without me, the smug little shit.",
+    wary: "Go away! I'm not in! I've been not in for thirty years!",
+    warm: "I know that knock! Do it again! Go on, I don't get many!",
+    off: "There's a daisy. Right by my hatch. I had tins down there with daisies on, so I'd remember what they looked like. Thirty years I was underground, and it's doing fine without me, the smug little shit.",
     on: "It's fucking horrible out here. It's raining, and the rain's warm, and there's a dead man in my garden who says he's my postman. I've put a chair out.",
-    bang: "I go outside for one week.",
+    bang: "A bomb! I go outside for one week!",
   },
   {
     island: "Scuttle",
@@ -158,14 +159,14 @@ export const locals = [
     name: "Reg",
     portrait: "contacts/afterglow/reg.jpg",
     description: "Reg, a cockroach in a suit, beams over a tidy stack of forms.",
-    scene: "A very small, very clean office",
+    scene: "A very small, very clean office, with a cockroach in a suit behind the desk",
     greeting:
-      "Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom.",
-    wary: "Sign at the bottom.",
-    warm: "They'd see you at breakfast.",
-    off: "People may now die! I've sold eleven policies since lunch. A gentleman shook my hand, and then another of my hands. My father sold door to door here for forty years and never once had a claim. Forgive me, I'm a little moved.",
-    on: "Another year without a claim that counts. I go round and I tell them that it could happen to anybody, and they look at me so kindly. I do worry that I'm a confidence trick.",
-    bang: "I never had eyebrows. I don't like to say anything. But I have noticed who's asking me for advice.",
+      "Life insurance, Captain? Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom.",
+    wary: "I have had to put your premium up. You have the look of somebody who leans over things.",
+    warm: "Do sit down. May I take your hat, your coat, your bag and your other bag? I have the hands.",
+    off: "The machine is off, and people may now die! I've sold eleven policies since lunch. A gentleman shook my hand, and then another of my hands. My father sold door to door here for forty years and never once had a claim. Forgive me, I'm a little moved.",
+    on: "Nobody here can stay dead while the machine's on, so that's another year without a claim that counts. I go round and I tell them that it could happen to anybody, and they look at me so kindly. I do worry that I'm a confidence trick.",
+    bang: "I never had any eyebrows to lose. I don't like to say anything. But since the bomb went off, I have noticed who's asking me for advice.",
   },
   {
     island: "Tick",
@@ -176,12 +177,12 @@ export const locals = [
       "Ida stares wide-eyed above a ticking meter as signs point in opposite directions.",
     scene: "Signs saying DANGER, all pointing at each other",
     greeting:
-      "Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it!",
-    wary: "Don't move! It's ticking!",
-    warm: "It was ticking before you came!",
-    off: "Nothing's dangerous. I've gone round and checked. I licked a bit. I've put up signs that say FINE. I don't know what to do with my shoulders.",
-    on: "That bit glows, that bit glows, and don't lick that. But that's all right, you can see it, it's just sat there glowing. It's the ticking I couldn't stand. Otherwise, lovely. It's ten past four.",
-    bang: "It was bang on three. I've got a clock, I know that now. I wrote it down. Best bang we've ever had, everybody says so, and I was on the fucking toilet.",
+      "Don't move! My danger-meter's ticking! It was ticking before you came! It's been ticking since I fucking got it!",
+    wary: "Stop right there! My meter's gone faster! That's you doing that!",
+    warm: "Come in, quick! Walk where I walk! Not there! That's where I walked yesterday!",
+    off: "The machine's off, and nothing's dangerous. I've gone round and checked. I licked a bit. I've put up signs that say FINE. I don't know what to do with my shoulders.",
+    on: "That bit glows, that bit glows, and don't lick that. But I don't mind the glowing. You can see it, it just sits there. It's the ticking I couldn't stand. Otherwise, lovely. It's ten past four.",
+    bang: "That bomb went off bang on three. I've got a clock, I know that now, so I wrote it down. Best bang we've ever had, everybody says so, and I was on the fucking toilet.",
   },
   {
     island: "Dud",
@@ -189,13 +190,13 @@ export const locals = [
     name: "Norman",
     portrait: "contacts/afterglow/norman.jpg",
     description: "Norman, a nervous bomb in a bow tie, faces the microphone on the crater stage.",
-    scene: "A crater with nothing wrong with it, and a stage",
+    scene: "A crater with a stage in it, a microphone, and a bomb in a bow tie",
     greeting:
       "Oh, God, people. Hello. I'm a bomb. I had that written down, and it still came out wrong.",
-    wary: "Oh, God, people.",
-    warm: "Hello. I'm a bomb.",
-    off: "It's nice and quiet. They've got a blackbird in. Good room, this. I lie here and I think about the acoustics. You could really fill a room like this.",
-    on: "I do a bit in the evenings now. I just say 'boom'. There's a lady at the front who always puts her hands over her ears. They're very kind about it.",
+    wary: "Oh, God, it's you. Don't look at me like that. You look like you're waiting for a bang.",
+    warm: "Oh, it's you! Sit at the front. Not right at the front.",
+    off: "It's nice and quiet with the machine off. They've got a blackbird in. It's a good room, this. I lie here and I think about the acoustics. You could really fill a room like this.",
+    on: "I do a little show in the evenings now. I just say 'boom'. There's a lady at the front who always puts her hands over her ears. They're very kind about it.",
     bang: "Did you SEE me? Did you fucking SEE me? Was I loud? I felt loud. I want to go again!",
   },
 ];
@@ -213,40 +214,46 @@ export const lines = {
   welcome: "Wuuuuuh... welcome. Sorry. It's a long word.",
   casserole:
     "It's a casserole. We saw your sail on Monday, so we put it on. Don't ask what's in it. We don't know either. It's been lovely not knowing.",
-  late: "Two hours later. Wuuuuuuh.",
-  missed: "You just missed them. They were ever so nice. They dripped on everything.",
-  caught: "There... you are. It's gone... cold. It was... cold.",
-  coat: "That's my coat. That's my coat hook. I put it there so I'd remember. Eleven years. I've been cold. Don't say anything. If you say anything I'll sue you.",
+  late: "Two hours later, the last of them gets here. Wuuuuuuh.",
+  missed:
+    "You just missed the welcoming committee. They've followed you all the way along the bottom of the sea, and they've got something for you in a dish. They were ever so nice. They dripped on everything. They'll be back this afternoon, if you want to wait.",
+  caught: "There... you are. We walked. It's gone... cold. It was... cold.",
+  coat: "That's my coat. That's not a coat hook, that's the *switch*. I hung my coat on it so I'd remember where it was. Eleven years ago. I've been *cold*. Don't say anything. If you say anything I'll sue you.",
   switch:
-    "Right. It goes up for on and down for off. That's the whole of it. Any idiot could do it, and I've been stood next to it for eleven years. I'm not touching it. I only came in here to get out of the rain.",
-  warn: "If you want an engine, want it now. No hum, no cores. I can't knit you one.",
-  closed: "All gone. You switched off the shop, you idiot.",
-  plea: "Don't you touch that switch! I've died once! It was shit! I didn't even get to finish my—",
-  flee: "I'm not running! I've got somewhere to be! It's away! This is just how fast I fucking live!",
-  throw: "Have the chairs! Have the anchor! Have the cook! No, sorry, he's good, give him back!",
-  escaped: "By the time you have turned round he is back in the bunker, and both doors are shut.",
+    "Right. It goes up for on and down for off. Turn it off, and the poison clears up, and the dead can die one day, like anybody. Leave it on, and nothing changes. I'm not touching it. I've been stood next to it for eleven years, and I only came in here to get out of the rain.",
+  warn: "If you want a nuclear engine, buy it *now*. I make them out of this machine while it's running. Once one's fitted, it goes for ever. But switch this off, and that's it. No hum, no cores. I can't knit you one.",
+  closed:
+    "No more engines. I made them out of the machine, and it's off. If you've already got one, it'll keep going. You switched off the shop, you idiot.",
+  plea: "Don't you touch that switch! I've died once! It was *shit*! I'm not doing it again! I didn't even get to finish my—",
+  flee: "That's Plongar's boat, and he's off. Catch him and he'll have to give us his blessing. He's shouting: 'I'm not running! I've got somewhere to be! It's away! This is just how fast I fucking live!'",
+  throw:
+    "Plongar's throwing things overboard to slow us down. 'Have the chairs! Have the anchor! Have the cook! No, sorry, he's good, give him back!'",
+  escaped:
+    "Plongar got away. By the time we'd turned round he was back in his bunker, with both doors shut. We can always chase him out again.",
   puffed:
-    "All right! All right. I'm puffed. I've not been puffed since I was alive, it's fucking awful. Take the blessing. Take the pilot. Mind the gaff, it's load-bearing.",
+    "Caught him. 'All right! All right. I'm puffed. I've not been puffed since I was alive, it's fucking awful. Take my blessing. Take the island. Take my pilot. Mind the gaff, it's load-bearing.'",
   again: "Chase Plongar",
   sign: "Sign the promise to leave it on",
   twice: "Sign it again",
   ruling: [
-    "Plongar the Relentless, dead.",
-    "Plongar the Relentless, alive.",
-    "Plongar the Relentless, pending.",
+    "I have put Plongar the Relentless down as dead.",
+    "I have put Plongar the Relentless down as alive.",
+    "I have put Plongar the Relentless down as pending.",
   ],
   frunkle: "FREE FRUNKLE",
-  larger: "A slightly larger crater. Norman is in one piece.",
+  larger: "A slightly larger crater, with the stage back up. Norman is in one piece.",
   glowing: (name: string) => `${name} · glowing`,
-  green: (name: string) => `${name} got up again. Glows a little.`,
+  green: (name: string) => `${name} died, and got up again. Glows a little.`,
   water: "Glowing water",
   rain: "Warm rain",
   core: "Nuclear power",
-  risk: (what: string) => `${what}. Scrap-sickness in a few seconds.`,
-  ill: "Scrap-sickness. The crew glows, and we're slower. Rest at a harbour.",
+  risk: (what: string) =>
+    `${what}. A few more seconds of this and the crew will have scrap-sickness.`,
+  ill: "The crew's got scrap-sickness. Everybody glows and feels like shit, and the ship's slower. Rest at a harbour to cure it.",
   rested: "The crew has rested. The glow is gone.",
-  lined: "Lead lining fitted. The crew is safe.",
-  debris: "Watch the chairs and the anchor. Somebody's picked up the cook.",
+  lined: "Lead lining fitted. The crew can't catch scrap-sickness now.",
+  debris:
+    "Steer round the chairs and the anchor, or they'll slow us down. Somebody else has picked up the cook.",
 };
 export const committee = {
   name: lines.greeting,
@@ -262,8 +269,10 @@ export function withoutBrows(face: Speaker) {
   };
 }
 
-const appeal = "I demand an appeal! He's always been like this. I was there.";
-const wrong = "That's a hymn! That's what they'd want me to think!";
+const appeal =
+  "You're taking *his* side? I demand an appeal! Read them again! You see? He's always been like this. I was there.";
+const wrong =
+  "That's not the all-clear! That's just what they'd *want* me to come out for! Try another one!";
 const shut = {
   path: "outcomes/afterglow/shut.jpg",
   description: "Rain splashes on Doreen's tightly shut hatch beside a single daisy.",
@@ -295,7 +304,7 @@ const bottle: Answer = {
 const nerves =
   "Hello. I'm Norman. I'm a bomb. ...That was it! That was the whole fucking thing! I did it!";
 const dash =
-  "A dash. Of course. It doesn't say that he's finished, and it doesn't say that he hasn't. It's so respectful. I shall be using it for everybody.";
+  "A dash, for the last words. Of course. It doesn't say that he's finished, and it doesn't say that he hasn't. It's so *respectful*. I shall be using it for everybody.";
 const glow = A.glow;
 
 export const afterNorman = {
@@ -318,7 +327,7 @@ const switchOff = {
   as: "off",
   defer: true,
   after:
-    "The hum stops. Nobody had noticed that it was a hum. Somewhere a door bangs, twice, and then a boat starts.",
+    "The switch goes down, and the hum stops. It had gone on for so long that only Wibble still heard it. Then, a long way off, a bunker door bangs. A second bunker door bangs. A boat starts.",
   unseen: true,
 };
 const leaveOn = {
@@ -336,15 +345,15 @@ const leaveOn = {
   },
   as: "on",
   after:
-    "You'd do that? For me? You had your hand on it. I could see you through the keyhole, I've got a keyhole for it. Nobody's ever not killed me before. Here's your blessing. Here's a pilot. He's dead too, but he's got a fucking wonderful sense of direction.",
+    "You'd do that? For me? You had your hand on the switch. I could see you through the keyhole, I've got a keyhole for it. Nobody's ever not killed me before. Here's my blessing. Have the island, but I'm staying in it. And here's a pilot. He's dead too, but he's got a fucking *wonderful* sense of direction.",
 };
 export const beforeAsylum = {
   "Do you like it here?":
-    "It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. It's the best place I've ever lived. No, this is my cheerful face.",
+    "It's poisoned, it hums, and nobody's asked me to mop a floor in eleven years. It's the best place I've ever lived. No, this *is* my cheerful face.",
   "Where did you live before?":
-    "With a friend. 'As long as you need,' she said. Then there was a list. Then there was a list on the back of the list.",
+    "With a friend. 'Stay as long as you need,' she said. Then there was a list of jobs. Then there was a list on the *back* of the list.",
   "What happened?":
-    "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. I'm better off. Everybody says so. I'd still like the fucking shoe.",
+    "I asked her a question. Next thing, I'm out on the step with a spanner and one shoe. I'm better off here. Everybody says so. I'd still like the fucking shoe.",
 };
 export const afterglow: SeaClaims = {
   sea: SEA,
@@ -362,16 +371,19 @@ export const afterglow: SeaClaims = {
   },
   first: {
     speaker: lines.greeting,
-    scene: "A horde comes out of the haze.",
+    scene:
+      "Hundreds of dead people come shuffling out of the haze towards you. They glow green, and they're moaning.",
     lines: [
       "Wuuuuuh. Wuuuuuuuuh.",
-      "The crew. There's hundreds of the bastards! And they're doing about one mile an hour!",
+      "The crew\tThere's hundreds of the bastards! And they're doing about one mile an hour!",
     ],
     answers: [
       { label: lines.wait, reply: [lines.welcome, lines.casserole, lines.late] },
       {
         label: lines.run,
-        reply: ["Behind you, without any hurry at all, they walk into the sea."],
+        reply: [
+          "You run for the boat. Behind you, without any hurry at all, they walk into the sea and come after you along the bottom.",
+        ],
       },
     ],
   },
@@ -389,11 +401,11 @@ export const afterglow: SeaClaims = {
       p.name,
       {
         topics: {
-          "What happened here?": "the thing",
+          "What happened here?": "Oh, that was the thing. We don't like to go on about the thing.",
           ...(p.island === PILE
             ? {
                 "What's the catch?":
-                  "You'll glow a bit. You'll feel like shit. Ida does a lining. Did I mention I'm not liable?",
+                  "You'll glow a bit. You'll feel like shit. Ida at Tick sells a lead lining that stops it. Did I mention I'm not liable?",
                 ...beforeAsylum,
               }
             : {}),
@@ -412,7 +424,7 @@ export const afterglow: SeaClaims = {
         coin: 1800,
         goods: { glow },
         available: (g) => !g.seas[SEA]?.facts.off,
-        about: `Also costs ${glow} glow. It goes for ever, it eats nothing, and I don't know why. Don't lick it. Somebody always fucking licks it. Without a lead lining the crew gets scrap-sickness. The ship shows at night.`,
+        about: `Also costs ${glow} glow. It goes for ever, it eats nothing, and I don't know why. Don't lick it. Somebody always fucking licks it. Without a lead lining the crew gets scrap-sickness. The ship glows at night, so everybody can see her.`,
       },
     ],
     Tick: [
@@ -421,7 +433,7 @@ export const afterglow: SeaClaims = {
         name: "Fit a lead lining",
         coin: 350,
         level: SEA_LEVELS[4],
-        about: "Keeps out scrap-sickness. A little slower.",
+        about: "Keeps out scrap-sickness in any sea. Makes the ship a little slower.",
         fitted: hasLead,
         fit: fitLead,
       },
@@ -432,7 +444,7 @@ export const afterglow: SeaClaims = {
       island: PILE,
       steps: [
         {
-          text: "It's a switch. It turns things off. I put it there. I can strip this machine down with my eyes shut, I've had it in nine hundred bits, I've labelled them, and I've had the whole north side of the island up. I made a map to it. Guess what I can't fucking find.",
+          text: "This machine's what makes everything glow. It's got an off switch. I know it has, I *put* it there, and now I can't find it. I've had the machine in nine hundred bits. I hung up my coat and dug up half the island. I drew a *map*, and I can't fucking find that either. Find the switch and the island's yours.",
           choices: [{ says: "Look behind the coat", after: lines.coat }],
         },
       ],
@@ -441,14 +453,14 @@ export const afterglow: SeaClaims = {
       island: "Peer Review",
       steps: [
         {
-          text: "Read mine first. His has a drawing of me in it. It's not a kind drawing.",
+          text: "We've each written a paper that proves the other one wrong. Review them for us, and you can have the island. We'd only fight over it. Read mine first, it's on the left. His has a drawing of me in it. It's not a kind drawing. It's a very *good* drawing.",
           choices: [
             { says: "Accept the left paper", after: appeal, next: 0 },
             { says: "Accept the right paper", after: appeal, next: 0 },
             {
               says: "Reject both papers",
               after:
-                "'Unconvincing'? Unconvincing? Who is this arsehole? I've never agreed with you more. Get the big pen.",
+                "You've rejected us *both*? 'Unconvincing'? *Unconvincing?* Who is this arsehole? I've never agreed with you more. Get the big pen. We're writing the next one together.",
             },
           ],
         },
@@ -458,7 +470,7 @@ export const afterglow: SeaClaims = {
       island: "Elbow",
       steps: [
         {
-          text: "It wants something. I woke up, and it was sat up in bed without me. It's been writing me notes, and leaving them in the other glove. It's got lovely handwriting, the shit. I can't talk to it, it goes limp. You have a word. I'll look the other way. I'll hum.",
+          text: "My fourth arm wants something, and it won't tell me. I woke up, and it was sat up in bed without me. It leaves me notes in the *other* glove. It's got lovely handwriting, the shit. When I ask, it goes limp. Sort it out for me, and I'll give you the island. I'll look the other way. I'll hum.",
           choices: [{ says: "Ask the fourth arm", next: 1 }],
         },
         {
@@ -478,7 +490,7 @@ export const afterglow: SeaClaims = {
                 portrait: "contacts/afterglow/nev.jpg",
               },
               after:
-                "You shook its hand? It let you? Nineteen years we've shared a shoulder. It's never let me shake its hand.",
+                "You shook its hand? It let you? Nineteen years we've shared a shoulder, and it's never let *me* shake its hand. Fine. Tell it it can have its fucking Sundays.",
             },
           ],
         },
@@ -488,7 +500,7 @@ export const afterglow: SeaClaims = {
       island: "Late",
       steps: [
         {
-          text: "I have sent nineteen invitations, one for each year. Everyone replied that they would see me at work. And they did, and they said good morning, and nobody brought a flower. I do not want a fuss. I should like somebody to say that I was punctual, and I should like to be there.",
+          text: "I have been dead for nineteen years, without a funeral. I send out invitations every year. Everyone replies that they will see me at work, and nobody brings a flower. I do not want a fuss. I should like somebody to say that I was punctual, and to be there when they do. Arrange it, and the island is yours.",
           choices: [
             { says: "Hold the funeral in working hours", next: 1 },
             {
@@ -500,7 +512,7 @@ export const afterglow: SeaClaims = {
           ],
         },
         {
-          scene: "The rest of Late has come.",
+          scene: "The rest of Late has come, now that it counts as working hours.",
           speaker: {
             name: "The mourners",
             description: "Three smiling mourners glow in the street outside the offices at Late.",
@@ -515,7 +527,7 @@ export const afterglow: SeaClaims = {
               who: quill,
               after:
                 "I shall be brief. I was born, I was prompt, and I have prepared some slides. This is my desk. This is my desk from the side. There will be time for questions, as none of us has anywhere to be.",
-              log: "A mourner, in the fourth hour. He's got a lot to say, for a dead man. I'm dead as well, and I'm fucking exhausted.",
+              log: "Four hours into the funeral, one of the mourners said, 'He's got a lot to say, for a dead man. I'm dead as well, and I'm fucking exhausted.'",
             },
           ],
         },
@@ -525,7 +537,7 @@ export const afterglow: SeaClaims = {
       island: "Lid",
       steps: [
         {
-          text: "I'm not coming out till I hear the all-clear! They said, go down, shut the lid, and you'll hear the tune! Well, I've got tins till Thursday, and I've read the book, and he did it, it was the vicar! How does it go? How should I know how it fucking goes? You've got a mouth! Try some!",
+          text: "They said, go down, shut the lid, and wait for the all-clear tune! That was thirty years ago! I've got tins till Thursday, and I've read the book, and it was the vicar! How does it go? How should *I* know how it fucking goes? You've got a mouth! Try some! Get me out and have the island! I've hardly used it!",
           choices: [
             { says: "Try a hymn", after: wrong, picture: shut, next: 0 },
             { says: "Try a march", after: wrong, picture: shut, next: 0 },
@@ -536,7 +548,7 @@ export const afterglow: SeaClaims = {
                 description: "Doreen pops up through the open hatch, grinning out at the rain.",
               },
               after:
-                "This was always my favorite drinking song as a kid! Well, this is shit. It was all lawn, this. Who's that? Is he dead? He's waving. Who's had my shed?",
+                "This was always my favorite drinking song as a kid! I'm coming out! Oh. Well, this is shit. It was all lawn, this. Who's that? Is he dead? He's *waving*. And who's had my shed?",
             },
           ],
         },
@@ -546,7 +558,7 @@ export const afterglow: SeaClaims = {
       island: "Scuttle",
       steps: [
         {
-          text: "I have been selling life insurance here for twenty-six years, and I have had one claim. One! And it's him, and he sent it in himself. Is he dead? He's got a gaff through him. He offered me a biscuit. And then there's box nine, last words. He began some. I can't submit half a sentence. I've asked him, and he goes a funny colour.",
+          text: "I have sold life insurance here for twenty-six years, and I have had one claim. It's from Plongar, and he sent it in *himself*. Is he dead? He's got a gaff through him. He offered me a biscuit. And box nine is for last words, and he only began some. When I ask, he goes a funny colour. Settle it, and I shall sign the island over.",
           choices: [
             { says: "Dead", next: 1 },
             { says: "Alive", next: 2 },
@@ -563,16 +575,17 @@ export const afterglow: SeaClaims = {
       island: "Tick",
       steps: [
         {
-          text: "It's never stopped. Not once. I got it for my birthday, and it was ticking in the box. I've moved house fourteen times. I've moved towards things, to see. Wherever I go, there's something terrible right there. You're not from here. Would you look at it for me? I daren't turn it over.",
+          text: "My danger-meter's never stopped ticking. Not once. It was ticking in the box. I've moved house fourteen times. I've moved *towards* things, to see. Wherever I go, there's something terrible *right there*. You're not from here. Look at it for me, I daren't turn it over. Then you can have the island. I don't feel safe on it.",
           choices: [
             {
               says: "Tell her it's a clock",
-              after: "So when it goes off every morning at seven... nobody was fucking dying?",
+              after:
+                "It's a *clock*? So when it goes off every morning at seven... nobody was fucking dying?",
             },
             {
               says: "Wind it",
               after:
-                "It's gone louder! What did you do? It sounds ever so sure of itself. ...I feel better, actually. I don't know why.",
+                "It's gone louder! What did you do? It sounds ever so *sure* of itself. ...I feel better, actually. I don't know why.",
             },
           ],
         },
@@ -582,7 +595,7 @@ export const afterglow: SeaClaims = {
       island: "Dud",
       steps: [
         {
-          text: "All my brothers went off first time. Big lads. You should have heard them, you could hear them from here. I got as far as the ground, and everybody was looking, and I thought, what do I do with my face? I've been lying here ever since, with a stage round me. They built it to be nice. I just want to do it once in front of people and not be sick.",
+          text: "All my brothers went off first time. Big lads. You could hear them from *here*. I got as far as the ground, and everybody was looking, and I thought, what do I do with my face? They've built me a stage, to be nice. I just want to stand up in front of people once and not be sick. Settle my nerves, and the island's yours.",
           choices: [
             { says: "Take a breath", next: 1 },
             { says: "They're waiting", next: 2 },
@@ -591,11 +604,11 @@ export const afterglow: SeaClaims = {
         },
         {
           speaker: audience,
-          text: "He's quieter.",
+          text: "He's stopped shaking, Captain. Get him on now. Any calmer and he'll nod off.",
           choices: [
             {
               says: "Close your eyes",
-              after: "(He is snoring. It is a large, metallic snore.)",
+              after: "(Norman has gone to sleep. It is a large, metallic snore.)",
               next: 0,
               unseen: true,
             },
@@ -605,13 +618,14 @@ export const afterglow: SeaClaims = {
         },
         {
           speaker: audience,
-          text: "He's ticking.",
+          text: "He's ticking, Captain. He's ready, but don't wind him up any more.",
           choices: [
             { says: "Take your time", after: nerves, who: norman },
             {
               says: "Louder",
               who: norman,
-              after: "Oh, I'm ticking. Am I ticking? Is that Ida? Tell me that's Ida.",
+              after:
+                "Oh, I'm ticking. Am I ticking? Is that Ida's meter? Tell me that's Ida's meter.",
               next: 0,
             },
             bottle,
@@ -638,15 +652,18 @@ export const afterglow: SeaClaims = {
     at: "conflict",
     result: "works",
     after: [
-      "It is the most beautiful thing that anybody here has ever seen. Then the dust settles, and it all looks exactly the same.",
+      "Norman goes off. It is the most beautiful thing that anybody here has ever seen. Then the dust settles, and it all looks exactly the same.",
       spoken(
         audience.name,
-        "Has anybody else... oh, you as well. Oh, that's not a good look on you, Captain.",
+        "Has anybody else lost their eyebrows? Oh, you as well. Oh, that's not a good look on you, Captain.",
       ),
     ].join("\n"),
   },
   perks: {
-    off: { name: "All Clear", does: "Plongar's blessing. Gardens grow where glow used to be." },
-    on: { name: "Second Wind", does: "Plongar's blessing. Each lost hand gets up once." },
+    off: {
+      name: "All Clear",
+      does: "Plongar's blessing. Gardens grow where glow used to be, and you can gather provisions there.",
+    },
+    on: { name: "Second Wind", does: "Plongar's blessing. Anybody you lose gets up again, once." },
   },
 };

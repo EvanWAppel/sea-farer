@@ -449,7 +449,7 @@ it("keeps the admiral in warlord waters and accepts a fresh round after eight pe
   };
   expect(atSea(g)).toBeNull();
   sailOut();
-  expect(read(g, atSea(g))).toContain("drop on the bar");
+  expect(read(g, atSea(g))).toContain("drop of it on the bar");
   step(g, []);
   expect(g.battle).toBeTruthy();
   expect(load(g).boats.some((b) => b.name.includes("Delphine"))).toBe(true);
@@ -468,7 +468,7 @@ it("keeps the admiral in warlord waters and accepts a fresh round after eight pe
   answer(back, /Mix/);
   Object.assign(g, load(back));
   sailOut();
-  expect(read(g, atSea(g), 1)).toContain("we're even");
+  expect(read(g, atSea(g), 1)).toContain("We're even");
   step(g, []);
   expect(atSea(load(g))).toBeNull();
   expect(g.battle).toBeNull();
@@ -639,7 +639,12 @@ it("calls Frunkle's rescue a wave for a Skeptic", () => {
     const events = frunkle(g, boat);
     if (!events) continue;
     expect(g.wrecks.some((w) => w.id === boat.id)).toBe(true);
-    expect(events).toEqual([{ type: "claim-log", text: "a wave, probably" }]);
+    expect(events).toEqual([
+      {
+        type: "claim-log",
+        text: "Something wrecked the ship that was coming for us. It was a wave, probably.",
+      },
+    ]);
     return;
   }
   throw Error("no rescue");

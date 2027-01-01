@@ -94,7 +94,7 @@ describe("a card on the page", () => {
     const told = { type: "told", id: "stew", choice: 0, other: false, came: NOTHING } as const;
     expect(afterOf(stew, told)).toContain("nods to Ada Pell");
     const other = bringAbout("namesake");
-    expect(cardOf(other, "namesake").text).toContain(`was the ${other.called} before`);
+    expect(cardOf(other, "namesake").text).toContain(`was called the ${other.called} before`);
     const letter = bringAbout("letter");
     expect(cardOf(letter, "letter").text).toContain(letter.captains[0]?.name);
   });

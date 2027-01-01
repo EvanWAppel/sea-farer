@@ -4,6 +4,9 @@
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, [Mai Tai Town](mai-tai-town.md), where
 one ending happens, and [Tena](tena.md), which teaches the player something they need here.
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Blue Murder, in reading order](../blue-murder-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Five seas widdershins of Arcadia, past The Neighbours, the torn map gives way to bare hide, painted in blue with somebody's

@@ -17,16 +17,16 @@ export const PEOPLE_WORDS = {
   rowing: "Bernard, rowing back",
   step: "Clara, on the step afterwards",
   reason: (answer: string) =>
-    `I have it here in writing. '${answer}' Your cook told Amat, and Amat told everybody. I have filed it under Reasons. It is a very small drawer.`,
-  sat: "I found their saw, those two lads. It was still in the tree. I finished the cut for them. Then I didn't know what to do, so I sat down.",
+    `I have your reason here in writing. '${answer}' Your cook told Amat, and Amat told everybody. I have filed it under Reasons. It is a very small drawer.`,
+  sat: "I found the saw that those two lads were using. It was still stuck halfway through a tree. I finished the cut for them. Then I didn't know what to do, so I sat down.",
   immer: "Immer",
 };
 
 export const INTRO = {
   scene: "The first evening out. Somebody hands you a plate.",
   lines: [
-    "There's fish. I should say, there's going to be fish for a while.",
-    "Bernard. I cook. I came with the boat. I did think you knew. You nodded at me on the Monday, and I thought, well, that's me taken on, then, and I've been ever so happy.",
+    "There's fish. I should warn you, it's going to be fish most nights.",
+    "I'm Bernard. I'm your cook. I came with the boat. I don't think anybody ever hired me. But you nodded at me on the Monday, and I thought, well, that's me taken on, then, and I've been ever so happy.",
   ],
   answers: [
     {
@@ -48,20 +48,20 @@ export const WHY = {
   burned: {
     scene: "Bernard has made a stew and hasn't served it.",
     lines: [
-      "Can I ask you something? I'm not being funny. There's forty people on that beach who were for the chop, and I've just fed them, and every one of them wanted to know why you did it. I said I'd ask. I said you'd have had a reason.",
+      "Can I ask you something? I'm not being funny. There's forty people on that beach who were going to be sacrificed, until you burned the temples down. I've just fed them, and every one of them wanted to know why you did it. I said I'd ask. I said you'd have had a reason.",
       "So what do I tell them?",
     ],
     answers: [
       {
         label: "They tried to kill me.",
         reply: [
-          "They did, yes. That was the first temple, though. You did the other eight after lunch.",
+          "They did, yes. But that was only the first temple. You burned the other eight after lunch.",
         ],
       },
       {
         label: "They were killing people.",
         reply: [
-          "That's what I said you'd say. There was one of them asked me why it took you eight islands to mind. I gave her some more stew.",
+          "That's what I said you'd say. But one of them asked me why you'd taken eight islands before you started to mind. I gave her some more stew.",
         ],
       },
       {
@@ -73,14 +73,14 @@ export const WHY = {
   kept: {
     scene: "Bernard is holding a bag of onions as if it belongs to somebody else.",
     lines: [
-      "Can I ask you something? I'm not being funny. I was buying these, and the woman said was I with you, and I said yes, and she wouldn't take the money. I thought that was nice. Then I saw she wouldn't touch my hand.",
-      "We had the doors open, didn't we? They only wanted telling. So why did we let them carry on? I'd just like to know what to say, for the onions.",
+      "Can I ask you something? I'm not being funny. I was buying these onions, and the woman asked me if I was with you. I said yes, and she wouldn't take my money. I thought that was nice. Then I saw that she wouldn't touch my hand.",
+      "The priests asked us if the sacrifices should go on. We only had to say no, and they'd have let everybody go. So why did we say yes? I'd just like to know what to tell her, next time I want onions.",
     ],
     answers: [
       {
         label: "It's their religion, not mine.",
         reply: [
-          "That's true. I don't know that it's his, mind, the fella they've got in there now. He sells brushes.",
+          "That's true. I don't know that it's his, though, the man who's up next. He sells brushes. He only came ashore to sell some brushes.",
         ],
       },
       {
@@ -97,10 +97,10 @@ export const WHY = {
 
 export const LETTER = {
   scene:
-    "The laundry boat comes alongside. There is nothing of Dakku's in it this time. There's a letter, ironed.",
+    "The laundry boat from Ur-Gamesh comes alongside. It hasn't brought any trousers this time. It's brought you a letter from Arcadia, and somebody has ironed it.",
   lines: [
-    "Dear [character name], Everybody is well. Your empire is in the barn because of the damp. We had the flag out on Sunday and a goose got it, but only the corner.",
-    "Is it true that you've been to Ur-Gamesh? I've never been past the second buoy. What's it like there? Do they have a beach? Are the people nice? I've told everybody I'm writing, so they're all waiting, and George has put a chair out. Love, Clara. P.S. I looked after your bucket.",
+    "Dear [character name], Everybody here is well. We had your flag out on Sunday, and a goose ate some of it, but only the corner. I've put the rest of your empire in the barn, because of the damp.",
+    "Is it true that you've been to Ur-Gamesh? I've never been past the second buoy. What's it like there? Do they have a beach? Are the people nice? I'm going to read your answer out to everybody, so they're all waiting, and George has put a chair out. Love, Clara. P.S. I looked after your bucket.",
   ],
   burned: [
     "They were feeding people to their gods. I burned the temples down.",
@@ -117,26 +117,26 @@ export const LETTER = {
 export const REPLIES = {
   burned: [
     [
-      "I read your letter to everybody, and nobody said anything, and then Herschel asked if there'd been a bang. I said I thought it was more of a whoosh. He'd like that in writing.",
-      "A man called Ilku came by on Thursday. He was third in the queue, he says, when you did it. He'd like to thank you, only he can't stop looking at the stove. So I've let it go out, and we're having salad. He's in the back room, and he can stay as long as he wants.",
+      "I read your letter to everybody. Nobody said anything for a bit, and then Herschel asked if the temples went up with a bang. I said I thought it would be more of a whoosh. He'd like that in writing.",
+      "Then a man called Ilku came by on Thursday, all the way from Ur-Gamesh. He says that he was third in the queue to be sacrificed when you burned it down. He'd like to thank you, only he can't stop looking at our stove. So I've let it go out, and we're having salad. He's in the back room, and he can stay as long as he wants.",
     ],
     [
       "I was so sorry to hear about the fire! I do hope it was nobody's fault. We had a collection for the temples. It came to eleven coins and a hen.",
-      "Then a man called Ilku came by on Thursday, and he was from there, so I gave it to him, for the rebuilding. He said he'd been third in the queue. He looked at the money for quite a long time. He's in the back room now. He gave me back the hen.",
+      "Then a man called Ilku came by on Thursday, from Ur-Gamesh, so I gave it all to him, for the rebuilding. He said that he'd been third in the queue to be sacrificed there. You didn't mention that part. He looked at the money for quite a long time. He's in the back room now. He gave me back the hen.",
     ],
     [
-      "Thank you for your letter! I was so glad to hear it was nice there. Now, a man called Ilku came by on Thursday, and he says somebody burned the temples down. I said that must be the other Ur-Gamesh. He said there's only the one.",
-      "He told me all of it, and he cried, but he said it was the good kind. And you never said a word! I think that's modest. I've told everybody that you're modest. He's in the back room, having a lie down.",
+      "Thank you for your letter! I was so glad to hear it was nice there. Now, a man called Ilku came by on Thursday, and he says that he was about to be sacrificed, and somebody burned the temples down. I said that must be the other Ur-Gamesh. He said there's only the one.",
+      "He told me all of it, and it was you! He cried, but he said it was the good kind. And you never said a word about it in your letter! I think that's modest. I've told everybody that you're modest. He's in the back room, having a lie-down.",
     ],
   ],
   kept: [
     [
-      "Thank you for your letter. I read it to everybody, and then I read it again by myself, in case I'd skipped a line. I expect you had a reason. That's what I told them.",
-      "Now, a lady called Temmet came by on Thursday. She's looking for her cousin, who went up to a temple. I had your letter in my apron the whole time she was here. I didn't like to be the one. I gave her some soup, and I've put her in the back room, and I've said that you'll be home soon.",
+      "Thank you for your letter. I read it to everybody, and then I read it again by myself, in case I'd skipped a line. I expect you had a reason for letting them go on. That's what I told everybody.",
+      "Now, a lady called Temmet came by on Thursday. She's looking for her cousin, who went up to a temple and hasn't come home. I had your letter in my apron the whole time, and I knew what it said, and I didn't like to be the one to tell her. I gave her some soup. She's in the back room, and I've said that you'll be home soon.",
     ],
     [
       "Thank you for your letter! It sounds lovely and cool, in a temple. Now, a lady called Temmet came by on Thursday. She builds boats. She's looking for her cousin, who went up to a temple and hasn't come home. I said, oh, they have temples, that was in the letter!",
-      "She asked what else was in it, so I read it to her. It didn't take long. She asked me to turn it over. I've put her in the back room, and I've said that you'll be home soon, and that you'll know where he is.",
+      "She asked what else was in your letter, so I read it to her. It didn't take long. She asked me to turn it over, in case there was some more on the back. I've put her in the back room, and I've said that you'll be home soon, and that you'll know where he is.",
     ],
     [
       "Thank you for your letter! I was so glad to hear it was nice there. I read it to everybody. Now, a lady called Temmet came by on Thursday. She builds boats. She's looking for her cousin, who went up to a temple and hasn't come home, and she'd got as far as us, just asking people.",
@@ -148,23 +148,23 @@ export const REPLIES = {
 export const GUEST = {
   kept: {
     scene:
-      "Temmet stands up when you come in, and sits down again. There are four soup bowls on the sill, washed.",
+      "Temmet is in Clara's back room. She stands up when you come in, and then she sits down again. There are four soup bowls on the sill, washed.",
     lines: [
-      "Oh, it's you. Good. That's good, you'll know. She's been fucking lovely, that Clara, she gives me soup and says you'll know. Nobody at home would say it. I asked the priests and they gave me a form. I asked Ilshu, and Ilshu looked in the book, and shut it, and asked after my boats.",
-      "His name's Immer. He's twenty-two. He took the small boat, the one with the patch, because I said he could have it if he ran some rope up to the temple for me. So it was me that sent him. I'd just like to know if I should stop keeping his tea.",
+      "Oh, it's you. Good. I'm looking for my cousin. He went up to a temple and he never came home, and nobody over there will say why. The priests gave me a form. Ilshu looked in the book, and shut it, and asked after my boats. Clara's been fucking lovely. She gives me soup, and she says that you'll know.",
+      "His name's Immer. He's twenty-two. I said he could have my small boat, the one with the patch on it, if he ran some rope up to the temple for me. So it was me that sent him. I still cook his tea every night. I'd just like to know if I should stop.",
     ],
     answers: [
       {
         label: "He's dead. I told them they could go on.",
         reply: [
           "Right.",
-          "Well. You said it, anyway. Nine islands and another sea, and you're the first bastard who's fucking said it. I'll go home tomorrow. Don't be on the beach.",
+          "Well. You said it, anyway. I've asked people on nine islands, and you're the first bastard who's fucking said it. I'll go home tomorrow. Don't come and wave.",
         ],
       },
       {
         label: "I don't know where he is.",
         reply: [
-          "No. Well, it's a big place. You'd have noticed the boat, though. I did that patch myself. It looks like a duck. I'll keep his tea on, then.",
+          "No. Well, it's a big place. You'd have noticed the boat, though. I did that patch myself. It looks like a duck. I'll keep cooking his tea, then.",
         ],
       },
       {
@@ -177,10 +177,11 @@ export const GUEST = {
     ],
   },
   burned: {
-    scene: "A man is sitting as far from the cold stove as the room allows.",
+    scene:
+      "Ilku is in Clara's back room. He's sitting as far away from the stove as he can get, and the stove isn't even lit.",
     lines: [
-      "She says it was you. I was third. Do you want to know what you think about, when you're third? You think, well, there's two in front. That's all. I was quite cheerful. Then there was smoke, and the doors were open, and everybody ran, and I haven't seen either of them since.",
-      "I never asked them their names. We'd been stood there since breakfast.",
+      "Clara says it was you who burned the temples. I was third in the queue. Do you want to know what you think about, when you're third? You think, well, there's two in front. That's all. I was quite cheerful. Then there was smoke, and the doors were open, and everybody ran, and I never saw the other two again.",
+      "I never asked them their names. We'd been standing there together since breakfast.",
     ],
     answers: [
       {
@@ -190,13 +191,13 @@ export const GUEST = {
       {
         label: "I didn't know you were there.",
         reply: [
-          "No. You'd had eight of the islands by then. I did wonder if anybody had mentioned it.",
+          "No. But you'd had eight of our islands for a while by then. I did think that somebody might have mentioned us.",
         ],
       },
       {
         label: "What will you do now?",
         reply: [
-          "She's got me on beans. I like a row of beans, you know where you are. I always start at the back.",
+          "Clara's got me picking beans. I like it. They grow in a nice long row, and I always start at the back.",
         ],
       },
     ],
@@ -205,88 +206,89 @@ export const GUEST = {
 
 export const ON_STEP = [
   "She asked me if you're really in charge over there. I said you're in charge here too, and look how nice it is.",
-  "I am glad you told her that. She's gone to buy him some socks.",
+  "Oh, I am glad! If you didn't see him, then he might be all right. She's gone to buy him some socks.",
   "She says thank you for having her, and she's washed all the bowls. She'd only used the one.",
 ];
 
-export const OWED = "You owe me a boat. I'm not here about the boat.";
+export const OWED = "You broke my boat, and you still owe me for it. I'm not here about the boat.";
 
 export const DUCK =
-  "We'd moved that boat ourselves, to get in at the temple steps. It had a patch on it. We'd all said it looked like a duck.";
+  "We did see Immer's boat. It was tied up at the temple steps, and we moved it so that we could get in. It had a patch on it. We'd all said it looked like a duck.";
 
 export const TEA = [
-  "What do you want? I'll sell it to you. I sell to anybody. It's a shop.",
-  "Any sign of him? No. I've done him fish, he likes fish.",
-  "I've stopped doing his tea. I still put the kettle on, mind. It's how I know it's six.",
+  "What do you want? I'll sell it to you. I'll sell to anybody, it's a shop. That's all you're getting.",
+  "Any sign of Immer? No. I've done him fish for his tea. He likes fish.",
+  "I've stopped cooking Immer's tea. I still put the kettle on, mind. It's how I know it's six.",
 ];
 
 export const TRUTH = [
-  "I know. I've known since the soup. I wanted to see how long you'd fucking let me.",
+  "I know he is. I've known since Clara's. I wanted to see how long you'd fucking let me go on cooking for him.",
   "He did like you, you know. He said you had a nice boat.",
 ];
 
 export const ASKS = {
   Hadda: [
-    "Thirty-four years I've sent people down there, and sent the bucket after them, and it's come up clean, and I took that for thanks. And this morning there's a list. Pickles, a comb, a lamp and something to read.",
-    "So now I'm lying awake. Has it had hair this whole time? Has it been sat there in the dark? Well, I'm not going down there to ask. You've got a boat. And get it a nice comb.",
+    "Our god lives down this well, or something does. Thirty-four years I've sent the sacrifices down to it, and then I've sent the bucket down, and it's always come back up polished. I took that for a thank you. Well, this morning it came back up with a list. Pickles, a comb, a lamp and something to read.",
+    "So now I'm lying awake. Has it had hair this whole time? Has it been sitting down there in the dark? I'm not going down there to ask. But you've got a boat. Do its shopping for me, and the island's yours. And get it a nice comb.",
   ],
   Temmet: [
-    "That's the best boat I've ever built, or it will be. It wants one more plank, and that's the plank. He's been stood on it since Monday. Now, it could be a heron. It looks like a heron. It shits like a heron. But my nan saw Lal-Lal once, and she said he was tall, and grey, and he looked at her as if she owed him a fish.",
-    "If it's a bird, I've lost four days to a bird. If it isn't, that's the whole street underwater. Do you want to be the one who shoos a god? Because I fucking don't.",
+    "That's going to be the best boat I've ever built. It wants one more plank, and that heron's been standing in the way since Monday. Now, it's probably a heron. It looks like a heron. It shits like a heron. But my nan met our god once, Lal-Lal, and she said he was tall, and grey, and he looked at her as if she owed him a fish.",
+    "If it's a bird, I've lost four days' work to a bird. If it's Lal-Lal and I shove him, he'll put this whole street underwater. So you do it. Get my boat finished and you can have the island. Do you want to be the one who shoos a god? Because I fucking don't.",
   ],
   "Sister Belet": [
-    "Nobody must know there's a runaway here.",
+    "Nobody must know this, but I hide people here. They run away from the altars, and I keep them under the floor until I can find them a boat. There's one down there now.",
     'From under the floor: "SHE MEANS ME!"',
-    "He got off the altar at Erubat by sneezing. They went to fetch him a cloth. He's been down there for nine days, and he has told the baker, the baker's wife, and two priests who had come about the roof. I said it was the drains. He isn't stupid. He's just so pleased.",
-    "I've had a great many people through that floor, and he's the first I've been fond of. I'd be obliged if you'd take the runaway somewhere you can't hear the runaway.",
+    "That's Pirrig. He got off the altar at Erubat by sneezing. They went to fetch him a cloth, and he ran for it. He's been here for nine days, and he's told the baker, the baker's wife, and two priests who had come about the roof. I said that it was the drains. He isn't stupid. He's just so pleased.",
+    "I've had a great many people through that floor, and he's the first I've been fond of. But the priests are going to hear him. Would you sail him right out of this sea? The Gatherers will be looking for him. Get him past them, and the island's yours. I'd suggest a barrel. With a lid.",
   ],
 } as const;
 
 export const FORCE: Record<string, string[]> = {
   Hadda: [
-    "Come in, then. I can't stop you, we've established that. Mind the rope, I had to tie it left-handed. Your big lad stood on the other one. He said sorry, which I thought was nice of him. You didn't say anything. You were looking at the view.",
-    "Thirty-four years I've kept this well. People have been brought here to die, and not one of them ever knocked me down on the way past. And all it wanted was some pickles, a comb, a lamp and something to read. You had a boat. You could have got it a comb.",
-    "It still sends the list up. Same four things, every morning. I haven't told it about you.",
+    "Come in, then. I can't stop you, we've established that. Mind the rope. I had to tie it left-handed, because your big lad stood on my other hand when you took the island. He said sorry, which I thought was nice of him. You didn't say anything. You were looking at the view.",
+    "Thirty-four years I've kept this well. People have been brought here to die, and not one of them ever knocked me down on the way past. And I only wanted some shopping done. Pickles, a comb, a lamp and something to read, for whatever's down there. You had a boat. You could have got it a comb.",
+    "It still sends the shopping list up. Same four things, every morning. I haven't told it about you.",
   ],
   Temmet: [
-    "You put your foot through it. Nineteen weeks, that boat, and you used it as a step. The heron got out of the way, you'll notice. The heron had the manners.",
+    "You put your foot through my boat. I'd spent nineteen weeks on that, and you used it as a step. The heron got out of your way, you'll notice. The heron's got manners.",
     "I'll tar your hull. I'll take your money. I'm not daft, you've got guns. But I liked you, you prick. When you came in, I thought, there's somebody who looks after a boat.",
   ],
   "Sister Belet": [
     "I've swept up, mostly. You came in here with a crew of armed men to take an empty room. I did tell you there was nobody here. I tell everybody that. You're the first who didn't care whether it was true.",
-    "There was somebody, as it happens. Pirrig was under the floor, just where you're standing, and he didn't make a sound. You've never met Pirrig. I'd like you to ask somebody what it takes to make Pirrig quiet.",
+    "There was somebody, as it happens. I hide people from the priests. Pirrig was under the floor, just where you're standing, and he didn't make a sound. You've never met Pirrig. He's the loudest man I know, and you frightened him quiet.",
   ],
-  Kubbat: ["It says no hard feelings. I'd like it known that there are some on this side."],
+  Kubbat: ["The lake says no hard feelings. I'd like it known that there are some on this side."],
   Amat: [
-    "I've nine fingers that work, and I've still washed you a cup. Don't say I never do anything for you.",
+    "Your lot broke my finger when you took the island. I've got nine that still work, and I've washed you a cup with them. Don't say I never do anything for you.",
   ],
   Ilshu: [
-    "You broke the lintel, two shelves and my wrist. I have made out the receipt left-handed. I apologise for the writing.",
+    "When you took the island you broke the door, two shelves and my wrist. I have made out the receipt left-handed. I apologise for the writing.",
   ],
   Ennan: [
     "You put my head through the worst pan in the shop. Went straight in. I've had to mark it up as a hat.",
   ],
   Dakku: [
-    "You hit me with a chair. Where I'm from it would have been antlers. I didn't mind the hitting. I minded it being furniture.",
+    "You hit me with a chair, and then you took my mountain. I've been hit before, but it was by a deer, with its own antlers, and it meant it. I didn't mind the hitting. I minded it being furniture.",
   ],
 };
 
 /** The full account is given once. Keep their own words as the greeting afterwards. */
 export const GRUDGE: Record<string, string> = {
   Hadda: "Come in, then. I can't stop you, we've established that.",
-  Temmet: "You put your foot through it. Nineteen weeks, that boat, and you used it as a step.",
+  Temmet:
+    "You put your foot through my boat. I'd spent nineteen weeks on that, and you used it as a step.",
   "Sister Belet": "You came in here with a crew of armed men to take an empty room.",
 };
 
 export const BOUGHT: Record<string, string> = {
   Hadda:
-    "So it's yours. It says here I get to keep the rope. You never asked about the list, did you? There's a list in the bucket. It's all right. I'll see to it myself.",
+    "So you've bought the island. It says here that I get to keep the rope. You never asked me if anything was the matter, did you? Whatever's down the well has sent me up a shopping list. It's all right. I'll see to it myself.",
   Temmet:
-    "You've bought the place, then. With him still on it. Have you told the heron? I'd tell the heron.",
+    "You've bought the place, then, with that heron still standing on my boat. He might be our god, you know. Have you told the heron? I'd tell the heron.",
   "Sister Belet":
-    "It's a generous price for an empty room. I did think that you might ask what you were buying. You needn't stand so still. He's under your left foot.",
-  Kubbat: "It says you paid too much. It's thrilled. It gets a third.",
-  Amat: "All that money, and you never asked if the beer was any good. It's a bit thin. I'd have told you.",
+    "It's a generous price for an empty room. I did think that you might ask what you were buying. There's a runaway hiding under the floor. You needn't stand so still. He's under your left foot.",
+  Kubbat: "The lake says that you paid too much for the island. It's thrilled. It gets a third.",
+  Amat: "All that money for an island that makes beer, and you never asked if the beer was any good. It's a bit thin. I'd have told you.",
   Ilshu:
     "Paid in full. I have been through it four times. I was hoping you'd owe us something, so that you would have to come back.",
   Ennan: "You paid what I asked. Nobody pays what I ask. I've felt sick ever since.",
@@ -295,8 +297,8 @@ export const BOUGHT: Record<string, string> = {
 
 export const ROPE = {
   lines: [
-    "Well, look at you. Pickles, comb, lamp, something to read. You did know how, then.",
-    "I can't haul it, though, can I, with this hand. Your big lad could. He's been back twice on his own, did you know that? He brought me a chair. So that's what it costs. He stays, for good, and he works the rope. And you sail one short, and think of me whenever something needs lifting.",
+    "Well, look at you. Pickles, a comb, a lamp and something to read. So you did know how to help, then.",
+    "But I can't haul the bucket, can I, with this hand. Your big lad could. He's been back twice on his own to say sorry, did you know that? He brought me a chair. So here's what it costs. He stays here for good, and he works the rope. And you sail one short, and think of me whenever something needs lifting.",
   ],
   answers: [
     {
@@ -320,35 +322,35 @@ export const HADDA = {
   burned: {
     scene: "Hadda has her good shoes on. They're too small for her.",
     lines: [
-      "It's sent a note up. It isn't a list this time. It says, 'Quiet lately.'",
-      "Thirty-four years I've stood at the top of this, and I never once shouted hello. I didn't want to hear anybody shout back. Well, there's nobody been put down there since your fire. I'm going down. I'm only going to say hello. And I want you on the rope, not one of your lads. You.",
+      "The well's sent a note up. It isn't a shopping list this time. It just says, 'Quiet lately.'",
+      "Thirty-four years I've stood at the top of this well, and I never once shouted hello. I was scared that somebody would shout back. But nobody's been put down there since your fire, and I think it's lonely. So I'm going down. I'm only going to say hello. And I want you on the rope, not one of your lads. You.",
     ],
     answers: [
       {
         label: "Hold the rope.",
         reply: [
-          'She weighs less than she should. When she comes up, somebody has combed her hair. "It\'s very clean down there," she says. She puts the kettle on. She sends the bucket back down with a cup in it.',
+          'You let the rope out for a very long time. When she comes back up, somebody has combed her hair. "It\'s very clean down there," she says. She puts the kettle on. Then she sends the bucket back down with a cup of tea in it.',
         ],
       },
       {
         label: "Stay up here.",
         reply: [
-          "All those people I told it was fine down there, and you'd have me stay up here.",
-          "No. I'll write back. I'll put a pencil in.",
+          "I told all those people that it was fine down there, and now it's my turn, you'd have me stay up here.",
+          "No, I'll write back instead. I'll put a pencil in, so that it can answer.",
         ],
       },
     ],
   },
   kept: {
-    scene: "There is a comb on the shelf, with the paper still on it.",
+    scene: "There's a new comb on Hadda's shelf, still wrapped in its paper.",
     lines: [
-      "I asked him his name, that tinker. I'd never asked any of them, and I won't do it again. Tam. He'd mended my bucket while he was waiting. He had that comb in his pocket, brand new, and he said could I see that it got to his wife. Then he said mind the step. To me. And he went down.",
-      "I can't send it after him. I've sent it a comb. It was ever so pleased. She'll be on a quay somewhere, they always are. Take it, would you? I can't have it in the house.",
+      "I asked that tinker his name. I'd never asked any of them before, and I won't do it again. He was called Tam. He'd mended my bucket while he was waiting. He had that comb in his pocket, brand new, and he asked me to see that his wife got it. Then he told me to mind the step. Me! And he went down.",
+      "I don't know where she lives. She'll be standing on a quay somewhere, waiting for him, they always are. You get about. Take it to her, would you? I can't have it in the house.",
     ],
     answers: [
       {
         label: "Take the comb.",
-        reply: ["Thank you. Wide teeth, she wanted. He told me twice."],
+        reply: ["Thank you. She wanted one with wide teeth. He told me twice."],
       },
       {
         label: "I can't take that.",
@@ -362,12 +364,12 @@ export const COMB = {
   scene:
     "A woman is sitting on a trunk at the end of the quay. She sees the comb before she sees you.",
   lines: [
-    "I told him any comb. I said it doesn't matter, Tam, get any comb. And he said no, they make the good ones over there, it's only a day.",
+    "I told him any comb would do. I said, it doesn't matter, Tam, get any comb. And he said no, they make the good ones in Ur-Gamesh, and it's only a day.",
   ],
   answers: [
     {
       label: "He asked for you to have it.",
-      reply: ["He would. I bet he said mind the step, and all."],
+      reply: ["He would. I bet he told somebody to mind the step, and all."],
     },
     {
       label: "It happened on my island.",
@@ -383,21 +385,21 @@ export const COMB = {
 };
 
 export const PICNIC = [
-  "That Clara of yours has been telling people it's nice here. I had a family turn up on Saturday. They'd brought a picnic. They asked me where was good to sit.",
-  "I told them we were shut. I stood on that quay till I couldn't see their sail. You want to be careful what you tell people who believe you.",
+  "That Clara of yours has been telling people that it's nice here. I had a whole family turn up on Saturday with a picnic. They asked me where was good to sit.",
+  "I told them we were shut, and I got them back on their boat before the priests came down. I stood on that quay till I couldn't see their sail. You want to be careful what you tell people who believe you.",
 ];
 
 export const SKIFF = [
-  "What's this? What do you want for it?",
-  "Nothing? You've sailed it here and you're just leaving it?",
+  "What's this skiff doing here? What do you want for it?",
+  "Nothing? You've sailed it all the way here and you're just giving it to me?",
   "\"It's a shit skiff. Whoever did that keel wants locking up. I'll be a month putting that right.\" She already has her hand flat on the hull.",
-  "Go on, then. We're all right. Keep your feet where I can see them.",
+  "Go on, then. We're all right, you and me. Keep your feet where I can see them.",
 ];
 
 export const TEMMET = {
   lines: [
-    "Immer's home. My cousin. He'd taken a boat up to the temple, and the day you burned it he came walking down the path with a ribbon on. I'd kept his tea. I thought, well, that's that, then.",
-    "Only he goes back. Every morning he goes and sits on the steps, what's left of them. I said, what the fuck are you doing up there? And he said it's the only time he's ever been picked for anything. I build boats. I don't know what you do with that. What do you do with that?",
+    "My cousin Immer's home. They were going to sacrifice him, and the day you burned the temple he came walking down the path, with their ribbon still on him. I'd kept his tea warm. I thought, well, that's that, then.",
+    "Only he keeps going back. Every morning he goes and sits on the temple steps, what's left of them. I said, what the fuck are you doing up there? And he said that it's the only time he's ever been picked for anything. I build boats. I don't know what you do with that. What do you do with that?",
   ],
   answers: [
     {
@@ -412,7 +414,7 @@ export const TEMMET = {
     {
       label: "Go and sit with him.",
       reply: [
-        'You sit there until dark. He shows you where he was standing. "Did he say anything? No. Well. He came home for his tea, though."',
+        'You sit with Immer on the steps until dark. He shows you where he was standing. Back at the boatyard, Temmet has his tea ready. "Did he say anything? No. Well. He came home for his tea, though."',
       ],
     },
     {
@@ -423,12 +425,12 @@ export const TEMMET = {
 };
 
 export const IMMER =
-  "Immer came aboard with a bag and his tea. Asked him what he was good at. He said nobody had ever got that far.";
+  "Temmet's cousin Immer has joined the crew. He came aboard with a bag and his tea. Asked him what he was good at. He said nobody had ever asked.";
 
 export const STORES = {
   lines: [
-    "You'd like to do something for me. People do, after. Not money, please, you've got money. I have a houseful, and I've been feeding them on beans and hymns.",
-    "I want your stores. All of them, down to the biscuit. I want you to go home hungry, once, and know whose dinner it is.",
+    "You'd like to make up for what you did. People do, after. I don't want money, please, you've got money. I have a houseful of people here, and I've been feeding them on beans and hymns.",
+    "I want your food. All of it, down to the last biscuit. I want you to sail home hungry, once, and know whose dinner it is.",
   ],
   answers: [
     {
@@ -445,13 +447,13 @@ export const STORES = {
 };
 
 export const MUSTARD =
-  "She let us keep the mustard. I've been thinking what I can do with mustard. It's mustard.";
+  "She's had all our food, but she let us keep the mustard. I've been trying to think what I can make with mustard. It's mustard.";
 
 export const BELET = {
   burned: {
     lines: [
-      "He's back. You took Pirrig out past the Gatherers in a barrel, and he came home on the first boat after the fire, standing up in it, telling the oars. He does it for us every night after supper. There are forty people in there who got a good deal nearer to the altar than he did, and they let him. They've started joining in.",
-      "I wanted to ask you something. I kept a temple where nobody ever answered, and I was used to it. It was restful. Now it's full of people thanking the god who sent you. I haven't told them that it started with your foot. Ought I to?",
+      "Pirrig's back. You took him out past the Gatherers in a barrel, and he came home on the first boat after the fire, standing up in it, telling the oarsmen all about his escape. He tells us every night after supper. There are forty people in there who got a good deal nearer to the altar than he did, and they let him. They've started joining in.",
+      "I wanted to ask you something. I kept a temple where nobody ever answered, and I was used to it. It was restful. Now it's full of people thanking the god who sent you to save them. I haven't told them that it started with you kicking over a brazier. Ought I to?",
     ],
     answers: [
       {
@@ -472,9 +474,9 @@ export const BELET = {
   },
   kept: {
     lines: [
-      "Shut the door. Now talk to me about the weather, please, and loudly, for as long as you can think of anything to say about it.",
+      "Shut the door. Now talk to me about the weather, please, loudly, and don't stop until I tell you.",
       "Under the floorboards, somebody is trying very hard to whisper.",
-      "That's Pirrig. You carried him out past the Gatherers yourself, in a barrel, and I stood on that beach and cried. He was safe. He had a job gutting fish. Then he heard that the islands had a new owner, and he heard that it was you, and he thought that meant it was over. So he came home. He walked up my path in broad daylight, singing, to tell me the good news.",
+      "That's Pirrig. You carried him out past the Gatherers yourself, in a barrel, and I stood on that beach and cried. He was safe. He had a job gutting fish. Then he heard that the islands belonged to you now, and he thought that meant the sacrifices were over. So he came home. He walked up my path in broad daylight, singing, to tell me the good news.",
       "I got him through that door a minute ahead of the priests. I have had doubts about every god I was ever introduced to, and I had none at all about you. So. There's somebody under the floor. I'm not asking you to help. I'm asking you not to look down.",
     ],
     answers: [
@@ -488,7 +490,7 @@ export const BELET = {
       {
         label: "He could come with me again.",
         reply: [
-          "I've asked him. He says that he's done escaping, and it was lovely, and he would like to live at home now. Find me somewhere that a person can shout, and I'll wrap him up myself.",
+          "I've asked him. He says that he's done with escaping. It was lovely, but he would like to live at home now. Find me somewhere that a person can shout, and I'll wrap him up myself.",
         ],
       },
       {
@@ -504,68 +506,71 @@ export const BELET = {
 
 export const NEVER_LEFT = {
   burned:
-    "He came up through the floor on the day of the fire, singing, and brought two of the boards with him. He tells the story every night after supper. There are forty people in there who got a good deal nearer to the altar than he did, and they let him.",
+    "Pirrig came up through the floor on the day of the fire, singing, and he brought two of the boards with him. He tells us about his escape every night after supper. There are forty people in there who got a good deal nearer to the altar than he did, and they let him.",
   kept: [
-    "That's Pirrig. He was under there when you came, and he was under there when they asked you, and you said that they could go on. He heard you say it. It was the first time I've known him have nothing to add.",
+    "That's Pirrig. He ran away from the altar at Erubat, and I've been hiding him ever since. He was down there when we heard that you'd told the priests to go on with the sacrifices. It was the first time I've known him have nothing to say.",
     "There's somebody under the floor. I'm not asking you to help. I'm asking you not to look down.",
   ],
   answer: {
     label: "He could come with me.",
-    reply: ["He could have, yes. Ask me when there's somewhere that a person can shout."],
+    reply: [
+      "He could have, yes. Ask me again when you've found somewhere that a person can shout.",
+    ],
   },
 };
 
 export const SECOND: Record<string, { burned: string; kept: string }> = {
   "King Shumeb": {
     burned:
-      "A doctor's been. He says all three thirds of me have got the same knee. I've started noticing stairs. Nobody tells you how many fucking stairs there are.",
-    kept: "I asked the priests for the names this week. I'd never asked. There was a baker on it, and a lad of twenty-two. Tell them to stop bringing me the names.",
+      "I've had a doctor in, to look at my thirds. He says that they've all got the same bad knees. I've started noticing stairs. Nobody tells you how many fucking stairs there are.",
+    kept: "I asked the priests who they'd sacrificed this week. I'd never asked before. They brought me the names. There was a baker, and a lad of twenty-two. Tell them to stop bringing me the names.",
   },
   Kubbat: {
     burned:
-      "It's gone quiet. One bubble, on Sunday, and I think that was only gas. I've never said that out loud before.",
-    kept: "I asked it where my assistant went. It always answers. It went flat as a plate. So now I don't believe it, and I've nineteen years of its letters in the shed.",
+      "The lake's gone quiet. There was one bubble, on Sunday, and I think that was only gas. I've never said that out loud before.",
+    kept: "I asked the lake where my assistant went. It always answers me. This time it went flat as a plate. So now I don't believe anything it ever said, and I've got nineteen years of it written down in the shed.",
   },
   Amat: {
-    burned: "I've made one with plums in. Nobody had to die of it. I keep waiting to feel proud.",
-    kept: "There was a button in the filter. I keep them in a jar. I know whose that one is. He did my roof.",
+    burned:
+      "I've made a beer with plums in. Nobody had to drown in it. I keep waiting to feel proud.",
+    kept: "I found a button in the bottom of the vat. I keep them in a jar. I know whose that one is. He did my roof.",
   },
   Ilshu: {
     burned:
-      "I have been giving people back their receipts. They don't seem to want them. One man asked me if there was one for the time in between.",
-    kept: "I write the name, and they put their thumb to it. Last week one of them corrected my spelling. I have thought about that a good deal.",
+      "I have been offering people their receipts back, to keep. They don't seem to want them. One man asked me if I had a receipt for the time he spent waiting. I had to tell him that we don't give that back.",
+    kept: "Before they go to the altar I write down their name, and they put their thumbprint to it. Last week one of them corrected my spelling. I have thought about that a good deal.",
   },
   Ennan: {
     burned:
-      "One of the eleven brought his pan back. I had the money out and everything, and he said no, could I mend it. Mend it! Thirty years, and nobody's ever fucking asked.",
-    kept: "Nobody's written on the wall for a fortnight. I used to lie awake over that wall. Turns out it was company.",
+      "You know those eleven people who got off the altar? One of them brought his pan back. I had the refund out and everything, and he said no, could I mend it. Mend it! Thirty years, and nobody's ever fucking asked.",
+    kept: "Nobody's written a complaint on my wall for a fortnight. I used to lie awake over that wall. Turns out it was company.",
   },
   Dakku: {
     burned:
-      "There's ninety of them up there now, living on nuts. They've got a committee. I ran away from a town once, and it's fucking followed me up the hill.",
-    kept: "I found their saw, those two lads. It was still in the tree. I finished the cut for them. Then I didn't know what to do, so I folded the trousers.",
+      "There's ninety of them living on my mountain now, eating nuts. They've got a committee. I only ever wanted to get away from the town, and it's fucking followed me up the hill.",
+    kept: "I found the saw that those two lads were using. It was still stuck halfway through a tree. I finished the cut for them. Then I didn't know what to do, so I folded the trousers.",
   },
 };
 
 export const MEMORIES: Record<string, string[]> = {
   Temmet: [
-    "He's here every morning for his fish now. That's you, that is. It's costing me a fucking fortune.",
-    "I sold that boat, with the hole in. She's never leaked. She won't go past a pond, though.",
+    "The heron's here every morning for his fish now. That's you, that is. You started it. It's costing me a fucking fortune.",
+    "I sold that boat we built round the heron, hole and all. She's never leaked. She won't go past a pond, though.",
   ],
   Kubbat: [
-    "It's spent your forty coins. I don't know what on. There's nothing down there.",
-    "It's been practising that word you taught it. There was a school party.",
+    "The lake's spent your forty coins. I don't know what on. There's nothing down there.",
+    "The lake's been practising that insult you taught it. We had a school party in.",
   ],
   Amat: [
-    "Your lot drank a vat meant for a funeral. It went very well. Nobody could remember whose.",
-    "He's in every Thursday. He sits beside the vat now. I call that progress.",
+    "That beer your crew drank was promised to a funeral. They had to do it sober. It was awful. Everybody could remember whose it was.",
+    "That man you fished out of my vat comes in every Thursday. He sits beside it now, with a glass. I call that progress.",
   ],
   Ilshu: [
-    "The choir has learned the name you chose. They sing it beautifully. I should hate it to be soup.",
-    "We made the soup. It was very good. Two people wept, and one heard a voice. I have left the file open.",
+    "You told me that the tablet was a name, so the choir has learned it. They sing it beautifully. I should hate it to be soup.",
+    "You told me that the tablet was a recipe, so we made the soup. It was very good. Two people wept, and one heard a voice. I have left the file open.",
   ],
   Ennan: [
-    "Mum's spent your thirty coins. On a pan. From the bloke across the road.",
-    "She's been round every day since I said sorry. Every day. I'd give you thirty coins to have it back.",
+    "Mum's spent those thirty coins you gave her. On a pan. From the bloke across the road.",
+    "Mum's been round every day since I said sorry to her. Every day. I'd give you thirty coins to take it back.",
   ],
 };

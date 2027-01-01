@@ -82,7 +82,7 @@ for (const die of [false, true])
         "src",
         /outcomes\/greenwood\/coin\.jpg$/,
       );
-      await expect(dialog).toContainText("That one didn't count. On that, we agree.");
+      await expect(dialog).toContainText("That one didn't count");
       expect((await saved(page)).losses).toBe(0);
       await dialog.getByRole("button", { name: "Go on" }).click();
       await expect.poll(async () => (await saved(page)).losses).toBe(1);
@@ -94,7 +94,7 @@ for (const die of [false, true])
     await dialog.getByRole("button", { name: "Go on" }).click();
     await expect(button).toHaveCount(0);
     await dialog.getByRole("button", { name: "Skelly first" }).click();
-    await expect(dialog).toContainText("A badge");
+    await expect(dialog).toContainText("a badge");
     await expect(dialog.locator(".islander img")).toHaveAttribute(
       "src",
       /outcomes\/greenwood\/mulch\.jpg$/,

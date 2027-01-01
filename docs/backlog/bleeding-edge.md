@@ -4,6 +4,9 @@
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, and
 [LOOSI IS A GREAT RIDE](great-ride.md), whose signs are made here. Until today this sea was The Audible Edge.
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Bleeding Edge, in reading order](../bleeding-edge-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Three seas widdershins of Arcadia, past Kopekiya, the grey form and the snow give way to neon, rain and noodle steam. It

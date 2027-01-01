@@ -7,6 +7,9 @@ conversations need [People remember](people-remember.md), and wait for it. Each 
 
 **This entry gives away the ending.**
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Fixing To, in reading order](../fixing-to-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Out in the deep the chart turns into a patchwork quilt in blue calico, at dusk, with fireflies. In the middle floats Ours, the Greatest Country on

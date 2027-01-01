@@ -194,6 +194,7 @@ it("keeps the altar, the reed and the reply on the page, with no other way past 
   page(0).press("Go on");
   expect(onClose).toHaveBeenCalledOnce();
   onClose.mockClear();
+  page().press("Go on");
   page().press("Blow bubbles through a reed");
   page().press("Ask what the debt is for");
   page().press("Blow two bubbles");
@@ -223,21 +224,23 @@ it("has Ilshu laugh about the fire on the next landing, until there is business 
   expect(page()).toMatchObject({
     face: "Ilshu",
     mood: "Neutral",
-    plain: ["Ilshu turns half a broken tablet round. It fits this way too."],
+    plain: [
+      "Ilshu has a clay tablet in two halves. Ilshu fits them together, turns one of them round, and fits them together again.",
+    ],
     speech: [
       AFTER_FIRE,
-      "I'd made out your receipt and everything. Do you know how long clay takes to dry?",
+      "I had already made out the receipt for your sacrifice. Do you know how long clay takes to dry?",
     ],
   });
   page().press("Go on");
   expect(page()).toMatchObject({
     speech: [
-      "Somebody dropped it. I have a receipt to say that it wasn't me. The pieces go together two ways, and we have been singing one of them on feast days for nine generations. It is either the name of our god or it needs more leeks. You aren't from here. You had better say.",
+      "This tablet has our god's name on it. Somebody dropped it. I have a receipt to say that it wasn't me. The halves fit both ways. One way it is a name. The other way it is a recipe for leek soup. We have sung one of them on feast days for nine generations. Tell me which, and the island is yours.",
     ],
   });
   game.claims.problems.push({ island: island.id, step: 1, since: game.tick, claimed: false });
   expect(contactOn(game, island.id)).toMatchObject({
-    line: expect.stringMatching(/^I'd made out your receipt/),
+    line: expect.stringMatching(/^I had already made out the receipt/),
     opening: undefined,
   });
   // Elsewhere the news of it comes after whatever they think of you.
@@ -254,6 +257,7 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   const { page } = landing("Abna");
   page().press("Kick over a brazier");
   page(0).press("Go on");
+  page().press("Go on");
   for (const words of ["Nobody must know", "SHE MEANS ME!", "He got off the altar"]) {
     expect(page().speech.join(" ")).toContain(words);
     page().press("Go on");
@@ -271,7 +275,9 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   expect(trousers().speech.join(" ").split(/\s+/).length).toBeLessThanOrEqual(62);
   expect(trousers().buttons).not.toContain("Take the trousers to sea");
   trousers().press("Go on");
-  expect(trousers().speech).toEqual(["Get them out past the shallows. Deep water. Please."]);
+  expect(trousers().speech).toEqual([
+    "So I want you to lose them for me. Take them right out of this sea, where nobody's kind enough to bring them back, and you can have the mountain. Deep water. Please.",
+  ]);
   trousers().press("Take the trousers to sea");
   expect(trousers()).toMatchObject({
     face: "Ship's log",
@@ -340,7 +346,7 @@ it("gives Clara her own greeting page before the single-turn surrender", () => {
   expect(page().speech).toEqual(["Oh, good, you’re home! I put your empire out of the rain."]);
   expect(page().buttons).not.toContain("Accept the surrender");
   page().press("Go on");
-  expect(page().speech).toEqual([expect.stringContaining("I've brought the good one")]);
+  expect(page().speech).toEqual([expect.stringContaining("It's the good one")]);
   expect(page().buttons).toContain("Accept the surrender");
 });
 

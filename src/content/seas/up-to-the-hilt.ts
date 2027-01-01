@@ -60,7 +60,10 @@ function mail(why: Speech, truth: string) {
   return {
     why,
     letter: { lines: [w.letter], answers: answers.map((label) => ({ label, reply: [] })) },
-    replies: answers.map((line) => ["I read it to everybody.", line]),
+    replies: answers.map((line) => [
+      "I read your letter out to everybody. They made me read this part twice.",
+      line,
+    ]),
   };
 }
 export const upToTheHilt: SeaClaims = {
@@ -108,14 +111,14 @@ export const upToTheHilt: SeaClaims = {
       island: offence.island,
       steps: [
         {
-          text: "A proper declaration of war needs eleven grievances. Lord Isobe has one.",
+          text: "A proper declaration of war needs a list of eleven grievances. Lord Isobe has written down his shadow. Under that he's put 'melon', and crossed it out. Help him finish the list, and he'll give you the island.",
           choices: [{ says: "What about the melon?", next: 1 }],
         },
         {
           text: w.isobe.melon,
           choices: [{ says: "Does he ever ask how you are?", after: w.isobe.grievance, next: 2 }],
         },
-        confidence(w.isobe.sword, "Write it down"),
+        confidence(w.isobe.sword, "Finish the list"),
       ],
     },
     {
@@ -182,17 +185,23 @@ export const upToTheHilt: SeaClaims = {
   button: { at: "conflict", says: "DRAW!", result: "refused", after: w.draw },
   memories,
   people: {
-    doors: mail(doorsWhy, "They'd all pawned their swords. I opened the doors."),
-    battle: mail(battleWhy, "They'd all pawned their swords. I held the battle."),
+    doors: mail(
+      doorsWhy,
+      "They'd all pawned their swords, and each of them thought he was the only one. I showed them.",
+    ),
+    battle: mail(
+      battleWhy,
+      "They'd all pawned their swords, and each of them thought he was the only one. I didn't tell them.",
+    ),
   },
   perks: {
     doors: {
       name: "Open Hand",
-      does: "Captains are more likely to talk first. Everybody can see exactly how strong you are.",
+      does: "Captains are more likely to talk before they fight. But everybody can see exactly how strong you are.",
     },
     battle: {
       name: "Hand on the Hilt",
-      does: "An even match may back down. If they call your bluff, your first shot is late.",
+      does: "A ship about as strong as yours may back down without a fight. If she calls your bluff, your first shot is late.",
     },
   },
   wares: {
@@ -208,7 +217,8 @@ export const upToTheHilt: SeaClaims = {
       {
         item: "sword",
         name: "A real sword",
-        about: "Out of pawn. Helps with boarding. The first two aren't for sale.",
+        about:
+          "Out of pawn, and sharp. It helps your crew with boarding. The first two swords ever pawned aren't for sale.",
         level: rules.level,
         coin: rules.sword,
         available: sim.inStock,

@@ -487,7 +487,8 @@ it("credits both old holdings without granting a perk or a second copy of Ours",
 it.each(["Ours", "Theirs"])("lets the pilot speak once, coming in to %s first", (first) => {
   const g = start();
   dock(g, first);
-  const line = "They'll tell you how I should've come in. Say thank you. It's quicker.";
+  const line =
+    "In a minute they'll tell you how I should've brought the boat in. Say thank you. It's quicker.";
   expect(talkFor(g, "ashore")?.speech.speakers?.[0]).toBe("Hod");
   expect(talkFor(g, "ashore")?.speech.lines[0]).toBe(line);
   expect(talk(g, "ashore")).toContain(line);

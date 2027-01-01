@@ -194,7 +194,7 @@ export const asylum: SeaClaims = {
           ],
         },
         {
-          text: "You win a hand. It doesn't count.",
+          text: 'You win a hand. "That one doesn\'t count," says Gus.',
           choices: [{ says: "Play on", after: [solve.aces, solve.gus].join("\n") }],
         },
       ],
@@ -226,7 +226,8 @@ export const asylum: SeaClaims = {
     Phantom: [
       {
         name: "Fit quilting",
-        about: "Stops the first three hits in a fight. A little slower.",
+        about:
+          "Padding for the hull. It stops the first three hits in any fight, and makes the ship a little slower.",
         coin: 650,
         level: 0,
         item: "quilting",
@@ -253,11 +254,11 @@ export const asylum: SeaClaims = {
   perks: {
     openHouse: {
       name: "Open House",
-      does: "Every harbour gives shelter, food and small repairs. Yours feed strangers too.",
+      does: "Every harbour gives you shelter, food and small repairs for nothing. Your own islands do the same for strangers, so they get through more food.",
     },
     visitingHours: {
       name: W.keys,
-      does: "You can lock up beaten captains. They eat from your stores. Their side is weaker and prices rise.",
+      does: "You can lock up captains that you've beaten. It weakens their side, but they eat from your stores, harbours charge you more, and every power likes you less.",
     },
   },
   rememberAt: ["The Pile"],

@@ -6,6 +6,9 @@ Teen Wibble lives. It also needs leviathans and a way into the inner seas (O4).
 
 **One name in this entry is never capitalized,** in the game or here, even at the start of a sentence. It is "shit".
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Asylum, in reading order](../asylum-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 In one of the four inner seas the chart turns into white quilted padding, buttoned down and very quiet. This is where the Attendants

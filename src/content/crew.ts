@@ -34,7 +34,7 @@ export const ROLES = {
   },
   cook: {
     name: "Cook's mate",
-    about: "Makes the provisions last. Faye: I've had worse, and I married it.",
+    about: "Makes the provisions last longer, mostly by cooking them.",
     wage: 2,
     effects: { appetite: 0.75 },
   },
@@ -52,7 +52,8 @@ export const ROLES = {
   },
   forager: {
     name: "Forager",
-    about: "The crew gathers a fifth faster, and says thank you to things.",
+    about:
+      "The crew gathers a fifth faster, and thanks the trees, so the place takes longer to notice you.",
     wage: 5,
     effects: { gather: 1.2, unease: 0.9 },
   },
@@ -70,18 +71,18 @@ export interface Trait {
 
 /** What else is true of them. Small, and not always welcome. */
 export const TRAITS = {
-  hums: { about: "who hums, and is hummed back to", effects: { unease: 1.05 } },
+  hums: { about: "who hums, and something hums back", effects: { unease: 1.05 } },
   hungry: { about: "who eats like it's a dare", effects: { appetite: 1.08 } },
   frugal: { about: "who has never been seen to eat", effects: { appetite: 0.95 } },
   sharp: { about: "who sees it first and won't shut up", effects: { sight: 1.08 } },
   heavy: { about: "who travels with an anvil", effects: { hold: -4 } },
   tidy: { about: "who folds everything, including rope", effects: { hold: 5 } },
   brave: { about: "who goes first over the rail, yelling", effects: { rail: 1.06 } },
-  noble: { about: "who used to be owed money by a king", effects: {}, wage: 1.4 },
-  cheap: { about: "who's hiding, and works cheap for it", effects: {}, wage: 0.6 },
+  noble: { about: "who once worked for a king, and charges like it", effects: {}, wage: 1.4 },
+  cheap: { about: "who's hiding from somebody, and works cheap", effects: {}, wage: 0.6 },
   swift: { about: "who's in a damn hurry to be elsewhere", effects: { speed: 1.02 } },
-  dreams: { about: "who dreams the weather, a day late", effects: { noSail: -1 } },
-  leans: { about: "who leans, so the ship does", effects: { turn: 0.97 } },
+  dreams: { about: "who dreams tomorrow's weather, a day late", effects: { noSail: -1 } },
+  leans: { about: "who leans to one side, so the ship does", effects: { turn: 0.97 } },
 } as const satisfies Record<string, Trait>;
 export type TraitId = keyof typeof TRAITS;
 export const TRAIT_IDS = Object.keys(TRAITS) as TraitId[];

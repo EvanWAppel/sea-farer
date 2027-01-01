@@ -145,7 +145,7 @@ it.each([
     "Somebody else would have done it.",
     "only us there.",
     "It's very hot.",
-    "turn it over.",
+    "turn it over,",
   ],
   ["kept", 2, "I wanted the sea.", "pay for the onions.", "It was nice.", "some soup."],
 ] as const)("carries %s answer %i by boat and by cook", (end, n, why, line, wrote, back) => {
@@ -171,12 +171,12 @@ it.each([
   expect(atLanding(g)).toBeNull();
 });
 it.each([
-  ["kept", 0, "Nine islands", "in charge here", "I sell to anybody."],
-  ["kept", 1, "patch myself", "socks.", "Any sign of him?"],
-  ["kept", 2, "done the floor", "all the bowls", "I've stopped doing his tea."],
+  ["kept", 0, "on nine islands", "in charge here", "I'll sell to anybody"],
+  ["kept", 1, "patch myself", "socks.", "Any sign of Immer?"],
+  ["kept", 2, "done the floor", "all the bowls", "I've stopped cooking Immer's tea."],
   ["burned", 0, "No. It isn't", "", ""],
-  ["burned", 1, "anybody had mentioned", "", ""],
-  ["burned", 2, "row of beans", "", ""],
+  ["burned", 1, "somebody might have mentioned", "", ""],
+  ["burned", 2, "picking beans", "", ""],
 ] as const)("back room %s %i", (end, n, line, clara, after) => {
   const g = start();
   settle(g, end, ["Qarit"]);
@@ -199,16 +199,16 @@ it.each([
   const r = read(g, "guest", n);
   expect(r.text).toContain(line);
   expect(r.text).toContain(clara);
-  expect(r.text.includes("You owe me a boat")).toBe(end === "kept");
+  expect(r.text.includes("You broke my boat")).toBe(end === "kept");
   expect(r.logs.length).toBe(Number(end === "kept" && n === 1));
   if (end === "kept") {
     const id = visit(g, "Qarit");
     expect(contactOn(g, id)).toMatchObject({ line: expect.stringContaining(after) });
     if (n === 1) {
       read(g, "force");
-      expect(read(g, "truth", 0, true).text).toContain("since the soup");
+      expect(read(g, "truth", 0, true).text).toContain("since Clara's");
       expect(contactOn(g, id)).toMatchObject({
-        line: expect.stringContaining("I sell to anybody."),
+        line: expect.stringContaining("I'll sell to anybody"),
       });
       expect(optionsHere(g)).not.toContain("truth");
     }
@@ -216,10 +216,10 @@ it.each([
 });
 it.each([
   ["Tell Ushmu", "Thirty-four years", "keep the rope", "tie it left-handed"],
-  ["Qarit", "best boat", "told the heron", "Nineteen weeks"],
+  ["Qarit", "best boat", "told the heron", "nineteen weeks"],
   ["Abna", "SHE MEANS ME!", "empty room", "swept up"],
   ["Zamug", "", "a third", "hard feelings"],
-  ["Shikkar", "", "thin", "nine fingers"],
+  ["Shikkar", "", "thin", "nine that still work"],
   ["Dubbar", "", "Paid in full", "my wrist"],
   ["Erubat", "", "felt sick", "hat."],
   ["Hursan", "", "selling", "antlers"],
@@ -240,10 +240,10 @@ it.each([
   }
 });
 it.each([
-  ["Gamesh", "same knee", "lad of twenty-two"],
+  ["Gamesh", "same bad knees", "lad of twenty-two"],
   ["Zamug", "only gas", "flat as a plate"],
   ["Shikkar", "plums", "button"],
-  ["Dubbar", "time in between", "my spelling"],
+  ["Dubbar", "the time he spent waiting", "my spelling"],
   ["Erubat", "Mend it!", "company."],
   ["Hursan", "committee", "folded the trousers"],
 ])("%s says the old words before the new", (name, burned, kept) => {
@@ -267,7 +267,7 @@ it.each([
   ["Zamug", [1], "forty coins. I don't"],
   ["Zamug", [0, 0, 0], "school party"],
   ["Shikkar", [1, 1, 0], "funeral"],
-  ["Shikkar", [1, 0], "beside the vat"],
+  ["Shikkar", [1, 0], "sits beside it now"],
   ["Dubbar", [0], "choir"],
   ["Dubbar", [1], "file open"],
   ["Erubat", [0], "bloke across"],
@@ -336,7 +336,7 @@ it("takes a moored skiff once, without buying it", () => {
 it.each([
   ["burned", "Tell Ushmu", 0, "combed her hair"],
   ["burned", "Tell Ushmu", 1, "pencil"],
-  ["kept", "Tell Ushmu", 0, "Wide teeth"],
+  ["kept", "Tell Ushmu", 0, "wide teeth"],
   ["kept", "Tell Ushmu", 1, "where I can see it"],
   ["burned", "Qarit", 0, "Don't say that I asked"],
   ["burned", "Qarit", 1, "until dark"],
@@ -358,10 +358,10 @@ it.each([
   const result = read(g, "second", n, true);
   expect(result.text).toContain(line);
   if (name === "Abna")
-    expect(result.text).toContain(end === "kept" ? "under there when" : "through the floor");
+    expect(result.text).toContain(end === "kept" ? "down there when" : "through the floor");
   const hire = name === "Qarit" && n === 0;
   expect(g.ship.hands).toBe(hands + Number(hire));
-  if (hire) expect(result.logs[0]).toContain("Immer came aboard");
+  if (hire) expect(result.logs[0]).toContain("Immer has joined the crew");
   expect(g.tick).toBe(
     ticksIn(
       end === "burned" && ((name === "Tell Ushmu" && n === 0) || (name === "Qarit" && n === 1))
@@ -408,7 +408,7 @@ it.each(["burned", "kept"] as const)("remembers the barrel and lost trousers, %s
   expect(r.text).toContain("barrel");
   if (end === "kept") {
     expect(r.buttons[1]).toBe("He could come with me again.");
-    expect(r.text).toContain("done escaping");
+    expect(r.text).toContain("done with escaping");
     visit(g, "Hursan");
     expect(read(g, "second").text).toContain("so I sat down");
   }
@@ -575,7 +575,7 @@ it.each(["kept", "burned"] as const)("sets Hadda's scene before her first new tu
   expect(conversation(save(g))?.scene).toBe(
     end === "burned"
       ? "Hadda has her good shoes on. They're too small for her."
-      : "There is a comb on the shelf, with the paper still on it.",
+      : "There's a new comb on Hadda's shelf, still wrapped in its paper.",
   );
 });
 it("an outright purchase while carrying Pirrig still opens after the crossing", () => {
@@ -918,7 +918,7 @@ it("keeps Temmet's marked break even when her first turn needs a second page", (
   const turns = claimCards(g)[0]?.card.turns;
   expect(turns).toEqual([
     expect.stringMatching(/It shits like a heron\.$/),
-    expect.stringMatching(/^But my nan saw Lal-Lal/),
+    expect.stringMatching(/^But my nan met our god once, Lal-Lal/),
     expect.stringMatching(/^If it's a bird/),
   ]);
 });
@@ -944,7 +944,7 @@ it("keeps Belet's answers after her last sentence and opens an earlier save on h
   expect(conversation(g)?.text).toContain("I'm asking you not to look down.");
   expect(obey(g, { type: "conversation", scene: "next", choice: 1 })).toEqual([]);
   const reply = conversation(g);
-  expect(reply?.text).toContain("done escaping");
+  expect(reply?.text).toContain("done with escaping");
   expect(conversation(save(g))).toEqual(reply);
   // The first reply used to follow the greeting and four authored turns.
   g.memory.active = { scene: "second", choice: 1, turn: 5 };
@@ -1043,7 +1043,7 @@ it("retires Belet's whisper under the floor when Pirrig can shout at Open House"
     if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
   answer(h, "Observation", 0);
   answer(h, "Observation", 0);
-  expect(contactOn(h, id)?.opening).toContain("Pirrig is here");
+  expect(contactOn(h, id)?.opening).toContain("Pirrig has come all the way from Abna");
   const v = save(h);
   const abna = visit(v, "Abna");
   expect(atLanding(v)).not.toBe("second");

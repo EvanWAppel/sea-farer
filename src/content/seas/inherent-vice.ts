@@ -117,11 +117,11 @@ export const inherentVice: SeaClaims = {
   perks: {
     closed: {
       name: "Case Closed",
-      does: "Once in each sea, ask for a buyer, a part or a contact's business. Nine coins, billed later.",
+      does: "Once in each sea, Lucky and Dot will find you a buyer, a part, or what a contact is after. Nine coins, billed three days later.",
     },
     open: {
       name: "Open Question",
-      does: "Dot joins the crew for three coins a day. Better terms with contacts. Lucky comes looking.",
+      does: "Dot joins the crew for three coins a day. Contacts give you better terms. Lucky comes looking for her.",
     },
   },
 };

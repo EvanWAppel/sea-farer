@@ -41,7 +41,7 @@ describe("sizing up another boat", () => {
     game.ship.gear = ["muskets"];
     const { ship } = addBoat(game, "pirate");
     expect(looksLike(game, ship)).toBe("About your size");
-    expect(looksLike(game, { ...ship, hands: 9 })).toBe("Leave them to it");
+    expect(looksLike(game, { ...ship, hands: 9 })).toBe("Would flatten you");
     expect(looksLike(game, { ...ship, hands: 1 })).toBe("Held together by optimism");
   });
 });

@@ -63,22 +63,22 @@ The picture column says what to draw. All three fires in Ur-Gamesh share `contac
 | Monument Island | Watch until morning | The Docent gets an evening off | The Docent | The statue at night | **small** |
 | Monument Island | Skip to morning | The Docent gets an evening off | The Docent | The statue at night | **small** |
 | Monument Island | Tell the truth | He needs a second register | The Docent | Statue and register | **small** |
-| Monument Island | No. | He accepts the report | The Docent | The statue in daylight | **small** |
+| Monument Island | Say that nothing happened | He accepts the report | The Docent | The statue in daylight | **small** |
 | Lesser Arcadia | Sign for seven | The brochure stands | Demeter | Brochure and signature | **small** |
 | Lesser Arcadia | Sign for six | Demeter still insists on seven | Demeter | Six piers | **small** |
 | Sabot | Open the crate and take it away | It holds a mangle | George | Handle in the open crate | **small** |
 | Island of the Old Man | Say sorry | The tree offers to stop | Lewis, the tree | Tree and saw | **small** |
-| Island of the Old Man | Stop | Lewis can give up sawing | Lewis, the tree | The standing tree at evening | **big** |
-| Island of the Old Man | Carry on | The cutting continues | Lewis, the tree | Lewis and saw | **small** |
+| Island of the Old Man | Tell it to stop | Lewis can give up sawing | Lewis, the tree | The standing tree at evening | **big** |
+| Island of the Old Man | Tell it to carry on | The cutting continues | Lewis, the tree | Lewis and saw | **small** |
 | Widow's Kettle | Take the necklace | It takes two to put on | Lisa | The heavy necklace | **small** |
 | At sea | Throw the necklace overboard | It sinks or comes back in the shallows | Crew | Necklace going over the side | **small** |
-| Monument Island | BIG CUTHBERT | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | LONG ANDERS | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | CORNELIUS PENNYFATHER | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | NOT TELLING | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | HER HUSBAND | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | THE OLD MAN | One name wins | The Docent | Chosen inscription and chisel | **big** |
-| Monument Island | BRIAN | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | BIG CUTHBERT (Herschel) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | LONG ANDERS (Beth) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | CORNELIUS PENNYFATHER (Demeter) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | NOT TELLING (George) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | HER HUSBAND (Lisa) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | THE OLD MAN (Lewis) | One name wins | The Docent | Chosen inscription and chisel | **big** |
+| Monument Island | BRIAN (Clara) | One name wins | The Docent | Chosen inscription and chisel | **big** |
 | Monument Island | Leave it blank | The Docent keeps a seat for you | The Docent | Unmarked plinth | **big** |
 | Monument Island | CARVE MY NAME ON IT | Strangers know you and charge more | The Docent | Player’s name on the plinth | **big** |
 | Widow's Kettle | Go back | You can try again | Lisa | The necklace | **small** |

@@ -1,5 +1,8 @@
 # T-N06 · Words on the new disc
 
+These are the words as first approved. Clara's cards were rewritten later (D-191) and are in
+[the tutorial's words](tutorial-words.md).
+
 The lines below are in `src/content`. Braces stand for names or advice supplied in play.
 
 ## Clara and Help

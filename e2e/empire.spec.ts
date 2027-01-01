@@ -382,7 +382,7 @@ test("a port says what each way of claiming it takes", async ({ page }) => {
   const force = page.getByTestId("claim-force");
   await expect(force).toContainText("40 goodwill at every port in the region");
   await expect(force).toContainText("makes and pays nothing until it settles");
-  await expect(force.getByTestId("bar")).toContainText("You are unarmed");
+  await expect(force.getByTestId("bar")).toContainText("You have no muskets");
   // What can't be done can't be pressed, but can be read.
   await ask.getByRole("button").click({ force: true });
   await expect(page.getByRole("dialog", { name: `Claiming ${name}` })).toBeVisible();

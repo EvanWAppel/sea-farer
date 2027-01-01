@@ -33,7 +33,7 @@ export const ACTIONS = {
     Digit2: "Twice the speed. The second choice",
     Digit3: "Four times the speed. The third choice",
     Digit4: "The fourth answer",
-    KeyL: "Put away what is being explained",
+    KeyL: "Put away the tutorial card",
     KeyJ: "Sound off, or on again",
   },
   fight: {
@@ -54,7 +54,7 @@ export const ACTIONS = {
     Digit8: "Leave a captain to it, this turn",
     Digit9: "Leave a captain to it for the whole fight",
     Digit0: "Work on the machine or stop pursuit",
-    KeyL: "Put away what is being explained",
+    KeyL: "Put away the tutorial card",
     KeyJ: "Sound off, or on again",
   },
 } as const satisfies Record<"sea" | "fight", Record<string, string>>;
@@ -68,7 +68,7 @@ export const SETTINGS = {
   close: "Done",
   lessons: {
     title: "Being told things",
-    on: "Tell me how things work as they come up",
+    on: "Show tutorial cards, which explain things as they come up",
   },
   sound: {
     title: "Sound",
@@ -103,7 +103,7 @@ export const SETTINGS = {
   keys: {
     title: "Keys",
     about:
-      "Choose what to move, then press the key you want for it. Whatever was on that key changes places with it. Escape, Enter, Space, Tab and the arrows stay as they are.",
+      "Choose what you want to move, then press the new key for it. If that key was doing something else, the two change places. Escape, Enter, Space, Tab and the arrows stay as they are.",
     sets: { sea: "At sea and ashore", fight: "In a fight" },
     /** The button for one, to somebody who hears it. */
     move: (does: string, key: string) => `${does}: ${key}`,

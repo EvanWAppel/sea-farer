@@ -30,7 +30,7 @@ export const UR_SHOP = {
     strakes: "Iron strakes. The first set adds one to crossing fitness unless the hull is tarred.",
     brig: "Take command here. Your old ship goes home.",
     frigate:
-      "That one's for the deep. I don't know why I built it. I had the wood, and it was a long fucking winter.",
+      "That one's built for the deep sea. I don't know why I made it. Nobody here goes to the deep sea. I had the wood, and it was a long fucking winter.",
     bitumen: "The priests sell it by the slab. Burns as long as coal.",
     tar: "Adds one to crossing fitness. Iron strakes give the same point.",
     steam:

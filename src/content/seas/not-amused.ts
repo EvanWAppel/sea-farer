@@ -13,7 +13,6 @@ import {
   queen,
   rules,
   SEA,
-  scenes,
   words as w,
   why,
 } from "./not-amused-words";
@@ -34,8 +33,8 @@ function second(lines: readonly [string, string], speaker: string) {
 function mail(side: 1 | 2) {
   const open = side === 1;
   const news = open
-    ? "Pip came to Arcadia on a school trip. They had to take him away from the statue."
-    : "Miss Grieve came to Arcadia alone for one afternoon. She asked me if I had a cupboard.";
+    ? "A boy called Pip came to Arcadia on a school trip. He got the giggles at the statue, and they had to take him away."
+    : "A Miss Grieve came to Arcadia, alone, for one afternoon. She asked me if I had a cupboard. I said that she could use the one with the coats in it, and she came out looking much better.";
   return {
     why: {
       speaker: w.pip,
@@ -44,19 +43,23 @@ function mail(side: 1 | 2) {
       answers: why.slice(1).map((row) => ({ label: row[0], reply: [row[side]] })),
     },
     letter: {
-      lines: ["Is it true that nobody there laughs?", letter],
+      lines: ["Is it true that there's a place where nobody's allowed to laugh?", letter],
       answers: [
         {
           label: "Tell her straight",
           reply: [
             open
-              ? "The Queen laughed. Everybody did."
-              : "I can't tell you what happened at Composure.",
+              ? "It was true. Then the Queen laughed at a funeral, and so did everybody else, and now they're allowed."
+              : "They aren't allowed to, no. Something happened at Composure, and I can't tell you what.",
           ],
         },
         {
           label: "Leave something out",
-          reply: [open ? "They laugh now." : "They don't laugh in public."],
+          reply: [
+            open
+              ? "They laugh now. They weren't allowed to before."
+              : "They don't laugh in public, no.",
+          ],
         },
         { label: "Say it was nice", reply: ["It was nice."] },
       ],
@@ -110,7 +113,8 @@ export const notAmused: SeaClaims = {
       description:
         "Septimus Flint peers out from under the camera cloth. King Wilf pulls faces in the photographs.",
       portrait: "contacts/not-amused/flint.jpg",
-      greeting: "Don't move. Don't breathe.",
+      greeting:
+        "Don't move. Don't breathe. You've walked into the middle of a photograph, and I've only counted to nine.",
     },
   ],
   memories: {
@@ -145,7 +149,7 @@ export const notAmused: SeaClaims = {
               says: "Take the sheep",
               next: 1,
               give: [w.yellow],
-              log: "Take her to any island you hold.",
+              log: "Take the yellow sheep to any island you hold. Arcadia will do.",
             },
           ],
         },
@@ -182,12 +186,12 @@ export const notAmused: SeaClaims = {
               after: grieve.laugh,
               picture: pictures.buoy,
               next: 2,
-              log: "Take Pip home to Long Face.",
+              log: "Pip laughed for an hour. Take him home to Long Face.",
             },
           ],
         },
         {
-          text: scenes["Long Face"],
+          text: grieve.back,
           choices: [
             { says: "Bring Pip home", take: [w.pip], after: grieve.home, picture: pictures.buoy },
           ],
@@ -231,11 +235,11 @@ export const notAmused: SeaClaims = {
   perks: {
     public: {
       name: "Comic Relief",
-      does: "Crews cheer up quickly. Threats and demands work less well.",
+      does: "Your crews cheer up quickly after anything bad. Threats and demands work less well, because people have heard about the dog.",
     },
     private: {
       name: "Discreet",
-      does: "A confidence in each new place. You can't say what happened at Composure.",
+      does: "Once in each new place, somebody tells you a price that they shouldn't. You can't tell anybody what happened at Composure.",
     },
   },
   wares: {
@@ -245,7 +249,7 @@ export const notAmused: SeaClaims = {
         item: "black-sails",
         coin: 250,
         level: 1,
-        about: `${enoch.sails} Slower. Patrols and toll-takers let you pass until you fire.`,
+        about: `${enoch.sails} They make the ship slower. Patrols and toll-takers let you pass until you fire.`,
         fit: (g, t) => local.fit(g, t, notAmused),
         fitted: local.owned,
       },

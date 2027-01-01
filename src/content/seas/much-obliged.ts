@@ -120,7 +120,7 @@ export const muchObliged: SeaClaims = {
         level: rules.level,
         coin: rules.lance,
         about: "Ram a ship by sailing up to it, bow first.",
-        ...lance.sale("A lance for the bowsprit."),
+        ...lance.sale("There's a lance on your bowsprit now. Mind where you point it."),
       },
     ],
   },
@@ -134,7 +134,7 @@ export const muchObliged: SeaClaims = {
       {
         as: "line",
         says: "Let the snail have him",
-        after: w.money.replaceAll(" / ", " "),
+        after: w.money.replaceAll(" / ", "\n"),
         picture: outcomes.line,
       },
       { as: "curse", says: "Take the curse off him", after: w.coat, picture: outcomes.curse },
@@ -147,10 +147,10 @@ export const muchObliged: SeaClaims = {
     after: [w.tap, w.scream, w.windAgain].join("\n"),
   },
   perks: {
-    line: { name: "Next in Line", does: "Knights come to your defence. Wages go up." },
+    line: { name: "Next in Line", does: "Knights come to help when you're attacked. Wages go up." },
     curse: {
       name: "Long Live Me",
-      does: "Get up where you fell. Collect interest from every island. Watch out for the snail.",
+      does: "If you're sunk, you get up where you fell. You collect interest from every island. Watch out for the snail.",
       active: water.cursed,
     },
   },

@@ -266,7 +266,7 @@ it("a shot that holes the ship breaks off the fight without a sinking", () => {
   expect(g.ship.hull).toBeGreaterThan(0);
   expect(g.ship.hull).toBeLessThan(HULL.holed);
   expect(g.losses).toBe(0);
-  expect(JSON.stringify(events)).toContain("still here");
+  expect(JSON.stringify(events)).toContain("still afloat");
 });
 it.each(["commandeer", "send"] as const)(
   "names a prize at home once (%s), without a level or a purchase",

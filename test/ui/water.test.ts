@@ -43,13 +43,13 @@ it("shows the crossing number without a demand when the ship is fit", () => {
   const { start, end } = crossing;
   const at = { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 };
   expect(paragraphs(g, at)).toContain(CROSSINGS.needs(1));
-  expect(paragraphs(g, at)).toContain("She is one step short. She will be battered.");
+  expect(paragraphs(g, at)).toContain("This ship is one step short. It will be battered.");
   const second = watersOf(g.world).legs[1];
   if (!second) throw Error("missing second");
   const mid = { x: (second.start.x + second.end.x) / 2, y: (second.start.y + second.end.y) / 2 };
-  expect(paragraphs(g, mid)).toContain("She is too weak. The sea will turn her back.");
+  expect(paragraphs(g, mid)).toContain("This ship is too weak. The sea will turn it back.");
   Object.assign(g.ship, { x: second.to.x, y: second.to.y });
-  expect(paragraphs(g, mid)).toContain("She will be battered.");
+  expect(paragraphs(g, mid)).toContain("This ship will be battered.");
   const onward = watersOf(g.world).legs[2];
   if (!onward) throw Error("missing second leg");
   expect(
@@ -57,9 +57,9 @@ it("shows the crossing number without a demand when the ship is fit", () => {
       x: (onward.start.x + onward.end.x) / 2,
       y: (onward.start.y + onward.end.y) / 2,
     }),
-  ).toContain("She is too weak. The sea will turn her back.");
+  ).toContain("This ship is too weak. The sea will turn it back.");
   g.ship.kind = "cutter";
-  expect(paragraphs(g, at)).toEqual(["Crossing 1.", "She is fit for this crossing."]);
+  expect(paragraphs(g, at)).toEqual(["Crossing 1.", "This ship is fit for this crossing."]);
 });
 
 it("leaves no empty paragraph for an island in reach", () => {
@@ -88,16 +88,18 @@ it("puts all six requirements beside the ship's crossing rating", () => {
   const page = ShipPage({ game: embark("rating"), order: vi.fn() });
   expect(elements(page, "dt")).toContain(CROSSINGS.name);
   expect(elements(page, "summary")).toContain(
-    "Rim crossings run from 1 beside Arcadia to 6 on the far side.",
+    "Rim crossings are rated from 1, beside Arcadia, to 6, on the far side.",
   );
-  expect(elements(page, "p")).toContain("Outward crossings. The way home is always open.");
+  expect(elements(page, "p")).toContain(
+    "These are for sailing outward. The way home is always open.",
+  );
   expect(elements(page, "li")).toEqual(
     [1, 2, 3, 4, 5, 6].map((n) => [
       CROSSINGS.needs(n),
       " ",
       n === 1
-        ? "She is one step short. She will be battered."
-        : "She is too weak. The sea will turn her back.",
+        ? "This ship is one step short. It will be battered."
+        : "This ship is too weak. The sea will turn it back.",
     ]),
   );
 });

@@ -1,17 +1,20 @@
 export const links = {
   note: "Back in five minutes.",
-  age: "The note on Moll's beach is sixty-one years old.",
+  age: "That note's sixty-one years old. I've never liked to throw it out. Whoever wrote it says they're coming back.",
   take: "Take the note",
   hand: "Tell her and hand her the note",
   deliver: "Hand her the note",
   ladder: "Tell Bodkin about the ladder",
-  torn: "Number one has gone.",
+  torn: "Lady Saelind kept a list of everybody who'd wronged her, and number one's been torn out. Ask a dwarf, an elf, an orc and a goblin how it all started. I'm *dying* to know.",
 
-  letter: "A letter comes from both of them. They would have liked to be asked.",
-  form: "A form comes instead, and the card already covers it.",
-  sleep: "Next in Line's knights turn up for the way out, a little late, and fall asleep.",
-  sand: "Next in Line's knights turn up for the fleet, a little late, and run aground.",
-  chase: "Next in Line's knights turn up for the chase, a little late.",
-  account: "Under Long Live Me the raiders don't know how to enter somebody who gets up again.",
-  quay: "With Open House the quay here has to let the player in and is delighted to be told so.",
+  letter:
+    "A letter comes from Countess Ottoline and King Hetsut. They were hoping to kill everybody who lives for ever, and they would have liked to be asked about this one.",
+  form: "A form comes from Countess Ottoline and King Hetsut, for people who live for ever. You needn't fill it in. Your membership card already covers it.",
+  sleep:
+    "The knights from Next in Line turn up to help you get away, a little late. They take one sniff of the lavender, and fall asleep.",
+  sand: "The knights from Next in Line turn up to help, a little late, and run aground.",
+  chase: "The knights from Next in Line turn up to help with the chase, a little late.",
+  account:
+    "You've got Long Live Me, so you get up again when you're sunk. The raiders don't know which column that goes in.",
+  quay: "You've declared Open House, so the quay has to let you in. It's delighted to be told so.",
 };

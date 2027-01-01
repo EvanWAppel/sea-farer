@@ -222,7 +222,7 @@ it("draws once, leaves both endings open, retries all three moments and hears Ji
   expect(talk(g, atSea(g), 2)).toContain("hand on my sword");
   expect(save(g).seas[sea]?.reason).toBe(2);
   land(g, "Breath");
-  expect(talk(g, atLanding(g))).toContain("All at *once*");
+  expect(talk(g, atLanding(g))).toContain("all at *once*");
 });
 function foe(g: Game, kind: Boat["kind"] = "pirate") {
   g.ship.anchored = false;
@@ -373,7 +373,7 @@ it("collects real money for the pot and for making amends", () => {
   expect(g.coin).toBe(495);
   expect(g.seas[sea]?.facts.pot).toBe(true);
   obey(g, { type: "assault" });
-  expect(talk(g, atLanding(g))).toContain("name on a ticket");
+  expect(talk(g, atLanding(g))).toContain("written you a ticket");
   talk(g, "amends");
   expect(g.coin).toBe(445);
 });
@@ -389,14 +389,16 @@ it("leaves the guards behind after moving to an island and slows a ship in a squ
   g.tick = 35 * 30 - 1;
   g.ship.speed = 20;
   expect(step(g, [])).toContainEqual(
-    expect.objectContaining({ text: "A squall comes straight down." }),
+    expect.objectContaining({
+      text: "A squall comes straight down and knocks the wind out of your sails.",
+    }),
   );
   expect(g.ship.speed).toBeLessThan(12);
 });
 it("keeps the reason, Clara's reply, her visitors and Oribe's lost trade after opening the doors", () => {
   const g = beach();
   answer(g);
-  expect(talk(g, atSea(g), 1)).toContain("wasn't yours to *give*");
+  expect(talk(g, atSea(g), 1)).toContain("wasn't yours to *give away*");
   expect(talk(g, atLanding(g))).toContain("bad backs");
   const home = g.world.islands.find((i) => i.id === g.home);
   if (!home) throw Error("missing home");
@@ -504,7 +506,9 @@ it("lets the player tell the Lady about ticket 1,906 without a resume", () => {
   land(h, "Forty Kings");
   talk(h, atSea(h));
   const option = card(h).card.choices.find((a) => a.says.includes("1,906"));
-  expect(option?.after).toBe("He *pawned* it? What did he get? ...That's more than I got.");
+  expect(option?.after).toBe(
+    "One of my kings *pawned* his sword? What did he get for it? ...That's more than I got.",
+  );
   if (!option) throw Error("missing ticket");
   answer(
     h,

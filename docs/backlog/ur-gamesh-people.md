@@ -44,6 +44,9 @@ built, so it is where that can be tried.
 | The next landing at Arcadia | Somebody from Ur-Gamesh is in the back room |
 | Any landing in Ur-Gamesh after that | The second conversations |
 
+**Rewritten 2027-01-01 (D-192).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+The lines below are the first draft, kept to compare.
+
 Scenes are in *italics*. A slash marks a new turn, where the player presses **Go on**.
 
 ## The cook

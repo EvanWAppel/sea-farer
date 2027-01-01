@@ -1,30 +1,31 @@
 import { readFileSync } from "node:fs";
 import { expect, it } from "vitest";
-import { SEA_CLAIMS, type Step, speechTurns } from "../../src/content/claiming";
+import { SEA_CLAIMS } from "../../src/content/claiming";
 import { AFTER_FIRE, UR_CONTACTS } from "../../src/content/ur-gamesh";
-import { ASKS, ROPE, TEMMET } from "../../src/content/ur-people";
-import { FIRE_LOG, LANDING, RITES, STORY } from "../../src/content/ur-story";
+import * as PEOPLE from "../../src/content/ur-people";
+import { PEOPLE_WORDS, ROPE, TEMMET } from "../../src/content/ur-people";
+import {
+  COURTESY,
+  FIRE_LOG,
+  LANDING,
+  RITES,
+  SEA_PERKS,
+  STORY,
+  VOICES,
+} from "../../src/content/ur-story";
 
-const entry = readFileSync("docs/backlog/saying-more.md", "utf8");
-const replacements = [...entry.matchAll(/^\| (.+?) \| "(.+?)" \| "(.+?)" \|$/gm)];
-const script = readFileSync("docs/ur-gamesh-words.md", "utf8").split("\n");
+const script = readFileSync("docs/ur-gamesh-words.md", "utf8");
 
-function spoken(card: Step): string[] {
-  return [
-    ...(card.turns ?? [card.text]),
-    ...(card.more ? [card.more] : []),
-    ...card.choices.flatMap((a) => a.after ?? []),
-    ...(card.elsewhere ?? []).flatMap(spoken),
-  ];
+/** Every sentence a player can read, without paths, labels for screen readers or item names. */
+function prose(value: unknown, key = ""): string[] {
+  if (typeof value === "string")
+    return ["portrait", "path", "description", "sea", "name"].includes(key) || !value.includes(" ")
+      ? []
+      : value.split(/\n|\t|\[character name\]/).filter((part) => part.includes(" "));
+  if (typeof value === "function") return prose(value("I wanted the sea."));
+  if (!value || typeof value !== "object") return [];
+  return Object.entries(value).flatMap(([k, v]) => prose(v, Array.isArray(value) ? key : k));
 }
-const lines = [
-  ...(STORY.conflict ? spoken(STORY.conflict) : []),
-  ...STORY.problems.flatMap((p) => p.steps.flatMap((s) => ("aboard" in s ? [] : spoken(s)))),
-];
-
-it("checks the whole replacement table", () => {
-  expect(replacements).toHaveLength(17);
-});
 
 it("keeps Evan's two lines", () => {
   expect(AFTER_FIRE).toBe(
@@ -33,31 +34,18 @@ it("keeps Evan's two lines", () => {
   expect(LANDING.altar.choices[0].says).toBe("Burn the fucker to the ground!");
 });
 
-it.each(UR_CONTACTS)("keeps $name's greetings after the fire and both endings", (person) => {
-  expect(script).toContain(`- **First fire here** · ${person.afterFire}`);
-  expect(script).toContain(`- **Burned** · ${person.burned}`);
-  expect(script).toContain(`- **Kept** · ${person.kept}`);
+it("has every line of the sea on the page for reading without playing", () => {
+  const { sat, reason, rope, stores, skiff, truth } = PEOPLE_WORDS;
+  const spoken = [LANDING, RITES, STORY, COURTESY, VOICES, SEA_PERKS, { sat, reason, rope }];
+  spoken.push({ stores, skiff, truth });
+  const { PEOPLE_TIME: _time, PEOPLE_WORDS: _words, ...people } = PEOPLE;
+  const hellos = UR_CONTACTS.map(({ greeting, wary, warm, afterFire, burned, kept }) => [
+    ...[greeting, wary, warm, afterFire, burned, kept],
+  ]);
+  const lines = prose([spoken, people, hellos]);
+  expect(lines.length).toBeGreaterThan(300);
+  expect(lines.filter((line) => !script.includes(line))).toEqual([]);
 });
-
-it.each(Object.entries(ASKS))(
-  "keeps %s's request and records each turn in the script",
-  (name, ask) => {
-    const turns = STORY.problems.map((p) => p.steps[0].turns);
-    expect(turns).toContainEqual(ask);
-    for (const line of speechTurns(ask)) expect(script).toContain(`- **${name}** · ${line}`);
-  },
-);
-
-// Some old lines survive as part of the new one. Compare whole speeches.
-it.each(replacements.map(([, who, before, after]) => ({ who, before, after })))(
-  "$who",
-  ({ before, after }) => {
-    expect(lines).toContain(after);
-    expect(lines).not.toContain(before);
-    expect(script.some((line) => line.endsWith(` · ${after}`))).toBe(true);
-    expect(script.some((line) => line.endsWith(` · ${before}`))).toBe(false);
-  },
-);
 
 it("checks every outcome picture against the public files", () => {
   const paths = new Set<string>();

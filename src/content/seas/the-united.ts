@@ -130,10 +130,16 @@ export const united: SeaClaims = {
       island: pomponia.island,
       steps: [
         { text: pomponia.ask, choices: [pass, jar] },
-        { text: "Row G. Flatt turns.", choices: [{ says: "Wait", next: 2 }, spotted, jar] },
-        { text: "Row K. His back is turned.", choices: [{ says: "Pass the word", next: 3 }, jar] },
         {
-          text: "Verse forty-one.",
+          text: "The whisper has got as far as row G. Flatt is turning round.",
+          choices: [{ says: "Wait", next: 2 }, spotted, jar],
+        },
+        {
+          text: "It has got as far as row K. Flatt has his back to you.",
+          choices: [{ says: "Pass the word", next: 3 }, jar],
+        },
+        {
+          text: "Verse forty-one. Everybody in the theatre knows the plan, and they’re all waiting for you to go first.",
           choices: [act("Play dead", [s.row, s.seats, s.corpse].join("\n")), jar],
         },
       ],

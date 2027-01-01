@@ -3,6 +3,9 @@
 **Status: Done,** built on the night of 2026-12-31 (290a6df, D-163). Evan still has it to play. Interviewed 2026-12-31 and 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it
 stands on, [claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it adds to.
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Small Hours, in reading order](../small-hours-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Five seas turnwise of Arcadia the chart turns into a paper advent calendar, dark blue and gilt, and every island is a little

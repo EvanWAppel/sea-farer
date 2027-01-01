@@ -62,7 +62,7 @@ export const LEVEL_CARD = {
   opens: "It opens",
   kinds: { recipes: "In the workshop", hulls: "Boats", drives: "Engines", home: "At home" },
   /** A level that brings nothing new to make. */
-  nothing: "Nothing new to make this time. The room is the prize.",
+  nothing: "Nothing new to make this time. The extra room on the queue is the prize.",
   close: "Carry on",
 } as const;
 
@@ -81,7 +81,8 @@ export type Category = (typeof CATEGORIES)[number];
 export const QUEUE_BARS = {
   "queue-full":
     "The queue is full. Wait for something to come off it, or take something off yourself.",
-  level: "You haven't been at this long enough to make that. The crew took a vote on it.",
+  level:
+    "You need a higher level to make that. Nobody wants to be standing next to it while you learn.",
   started: "They've started on that one. It can be abandoned, and you'd get fuck all back.",
 } as const;
 
@@ -141,7 +142,7 @@ export const QUEUE_WORDS = {
   abandon: {
     on: "Abandon",
     label: (place: number, name: string) => `Abandon item ${place}, ${name}`,
-    ask: "Nothing comes back of what it cost.",
+    ask: "You won't get back anything it cost.",
     keep: "Keep at it",
   },
   drag: {
@@ -153,7 +154,7 @@ export const QUEUE_WORDS = {
   /** Under the queue, once there is anything on it. */
   rules:
     "Drag waiting items to change their order. Drag one out of the queue to take it off and get everything back. " +
-    "Something in hand can only be abandoned, for nothing.",
+    "Once something is in hand you can only abandon it, and you get nothing back.",
   /** Said in the page's own line when the queue changes. */
   queued: (name: string, room: string) => `${name} is on the queue. ${room}.`,
   moved: (name: string, place: number, of: number) =>

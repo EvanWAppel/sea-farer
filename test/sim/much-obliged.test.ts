@@ -457,7 +457,10 @@ it("counts the snail's clue on the accident, and remembers who heard the castle 
   at(g, "Swoon");
   at(g, "Lists");
   at(g, "Margin");
-  expect(answer(g)).toContainEqual({ type: "claim-log", text: "A remarkable family for chins." });
+  expect(answer(g)).toContainEqual({
+    type: "claim-log",
+    text: "The High Lords are a remarkable family for chins.",
+  });
   const m = g.seas[name];
   if (!m) throw Error(name);
   m.arrived = true;
@@ -551,7 +554,10 @@ it("charges by Ur-Gamesh's ending, drops the chain for papers and sends another 
     g.ship.x += rules.chainRadius[0];
   }
   g.seas.Kopekiya = { ...blankSea(), facts: { organized: true } };
-  expect(sail(g)).toContainEqual({ type: "claim-log", text: "The chain drops." });
+  expect(sail(g)).toContainEqual({
+    type: "claim-log",
+    text: "They know who you are. The chain drops.",
+  });
   expect(passage(g)).toBeUndefined();
   const ships = fleet(g);
   g.seas.Tena = { ...blankSea(), facts: { ending: "mandate" } };
@@ -682,7 +688,10 @@ it("lets a funeral through the toll chain", () => {
   const sea = g.world.regions[g.region];
   if (!sea) throw Error(name);
   Object.assign(g.ship, { anchored: false, x: sea.x + rules.chainRadius[0], y: sea.y, sail: 1 });
-  expect.soft(sail(g)).toContainEqual({ type: "claim-log", text: "They take their hats off." });
+  expect.soft(sail(g)).toContainEqual({
+    type: "claim-log",
+    text: "They see your black sails, and take their hats off.",
+  });
   expect(passage(g)).toBeUndefined();
 });
 
@@ -706,7 +715,9 @@ it.each([0, 1])("puts the chin on Lucky's wall after castle choice %i", (choice)
   answer(g, choice);
   const h = load(g);
   at(h, "Alibi");
-  expect(wall(h)).toContain("LORD'S CHIN IN QUESTION · It always comes back to the chin.");
+  expect(wall(h)).toContain(
+    "LORD'S CHIN IN QUESTION · You take any crime you like, Dock, and you follow it up, and up. Sooner or later you come to a chin.",
+  );
 });
 
 function chooseLine(g: Game, label: string) {
@@ -767,7 +778,7 @@ it("leaves the raiders puzzled about their accounts under Long Live Me", () => {
   const g = load(start);
   surround(g, "Going Concern");
   chooseLine(g, "Run");
-  expect(card(g).card.text).toContain("somebody who gets up again");
+  expect(card(g).card.text).toContain("you get up again when you're sunk");
 });
 it("loses even the cursed flagship when the Ride goes over the edge", () => {
   const start = win();

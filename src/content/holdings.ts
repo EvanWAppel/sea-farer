@@ -165,20 +165,20 @@ export const OFFICE = {
 export const BUILDINGS = {
   storehouse: {
     name: "Storehouse",
-    about: "Room for three times as much. The rats got a room of their own. It's the nice one.",
+    about: "Holds three times as much. The rats got a room of their own. It's the nice one.",
     needs: { planks: 8, metal: 1 },
     days: 1,
   },
   fort: {
     name: "Fort",
     about:
-      "Every hand stationed here is worth two. The walls face out. That took a vote, for fuck's sake.",
+      "Every hand stationed here counts as two. We had to take a vote on which way the walls should face, for fuck's sake.",
     needs: { planks: 10, metal: 5 },
     days: 2,
   },
   workshop: {
     name: "Workshop",
-    about: "Makes what the one at home makes, with more goddamn opinions.",
+    about: "Makes everything the workshop at home does, with more goddamn opinions.",
     needs: { planks: 8, metal: 4 },
     days: 1.5,
   },
@@ -198,7 +198,7 @@ export const BUILDINGS = {
   hall: {
     name: "Meeting hall",
     about:
-      "Your portrait hangs in it. They read reports to the portrait, poor bastards. It counts as a visit.",
+      "Your portrait hangs in it, and some poor bastard has to read it the reports. That counts as a visit from you.",
     needs: { planks: 10, canvas: 6, salvage: 2 },
     days: 2,
   },
@@ -206,8 +206,8 @@ export const BUILDINGS = {
     name: "Regional office",
     about:
       "The islands you hold in the region feed each other, and somebody goes round them in your hat, " +
-      `which counts as a visit. Each that is working sends ${OFFICE.dues} coin a day. The office costs ` +
-      `${OFFICE.coin} while it is open. They still need hands and walls.`,
+      `which counts as a visit. Each island that is working sends ${OFFICE.dues} coin a day. The office costs ` +
+      `${OFFICE.coin} a day while it is open. The islands still need hands and walls.`,
     needs: { planks: 20, canvas: 8, metal: 10, salvage: 2 },
     days: 3,
   },

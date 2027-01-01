@@ -31,199 +31,211 @@ export const hosts = [
     scene:
       "A tower that climbs into the clouds. Nobody has ever been to the top floor. It just keeps going.",
     name: "Odarka",
-    wary: "Please wait outside.",
-    warm: "Please come straight in.",
+    wary: "Please wait outside. There is a form for coming in.",
+    warm: "Please come straight in. I have cleared the files off a chair.",
     portrait: "contacts/kopekiya/odarka.jpg",
     description: "Odarka clutches a bundle of files below a tower that disappears into cloud.",
-    greeting: "The top floor will see you when it is found.",
+    greeting:
+      "I am Odarka. I run this department. The top floor will see you as soon as anybody finds it.",
     after:
-      "Shoes are reinstated, as of nine o'clock. Anybody who was wearing them before nine should come forward. The department thanks you, and has opened a file on you. It is a slim one. They always are, at first.",
+      "Shoes are reinstated, as of nine o'clock. Anybody who was wearing them before nine should come forward. The department thanks you for the folder, and has opened a file on you. It is a slim one. They always are, at first.",
     organized:
-      "Everything is where it should be. I asked for a pencil this morning, and there was a pencil. I had to sit down. I am still cold, but I am cold alphabetically.",
+      "Everything is where it should be. I asked for a pencil this morning, and there was a pencil. I had to sit down. The heating is approved for spring, so I am still cold, but I am cold alphabetically.",
     forged:
-      "The order appears to be in order. It has three signatures, and one of them is mine, and I do not remember it. I signed for my own filing cabinet. We had been together for twenty-six years. It was very warm.",
+      "Your order appears to be in order. It has three signatures, and one of them is mine, and I do not remember it. I have burned my own filing cabinet. We had been together for twenty-six years. It was very warm.",
   },
   {
     island: "Nakhod",
     former: "The Smiling Choir",
-    scene: "The lost property office, which is itself hard to find",
+    scene:
+      "The lost property office. There used to be a sign to it, but somebody handed the sign in.",
     name: "Fenya",
-    wary: "Leave it on the desk.",
-    warm: "I'll keep it in my hand.",
+    wary: "If you have found something, please leave it on the desk.",
+    warm: "If you have found something, give it to me. I shall use both hands this time.",
     portrait: "contacts/kopekiya/fenya.jpg",
     description: "Fenya shows her empty hands in the lost property office.",
-    greeting: "I had it in my hand. Then I had only my hand.",
+    greeting:
+      "I had the folder in my hand, and then I had only my hand. If you find one marked SHOES, please bring it here.",
     after:
-      "I had looked everywhere except the sea. I had filled in a form to say that I had looked in the sea. I should like that form back, if you come across it.",
+      "I had looked everywhere for that folder except the sea. I had filled in a form to say that I had looked in the sea. I should like that form back, if you come across it.",
     organized:
       "There is nothing left to lose. I come in every day and check. Yesterday I put my gloves down somewhere on purpose, and by lunch they had been returned to me, with a number.",
     forged:
-      "I was about to report them all missing. I had the form, and no desk to fill it in on, because we had burned the desk. Then somebody gave me soup, and it was hot. I had forgotten that about soup.",
+      "I was going to report all those files missing. I had the form, and no desk to fill it in on, because we had burned the desk. Then somebody gave me soup, and it was hot. I had forgotten that about soup.",
   },
   {
     island: "Sapog",
     former: "The Breathing Hill",
-    scene: "A boot factory with nothing to make",
+    scene: "A boot factory with nothing to make.",
     name: "Tolko",
-    wary: "Mind the splinters.",
-    warm: "Come and see the factory.",
+    wary: "Mind the floor. It's all splinters, and I've found every bastard one of them.",
+    warm: "Come in, I'll show you round the factory. Don't touch the big hammer. Oh, go on, then.",
     portrait: "contacts/kopekiya/tolko.jpg",
     description: "Tolko scowls with one bare foot up on a crate in the boot factory.",
     greeting:
-      "Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter.",
+      "This place used to make forty thousand boots a year. Now I make forty thousand of fuck all, and I've got a splinter.",
     after:
-      "Look at them! Come here, look at them! Left one, right one, left one, right one, the whole bastard concept! I walked to the end of the yard and back and I didn't say 'ow' once.",
+      "Look at them! Come here, look at my feet! Left shoe, right shoe, left shoe, right shoe, the whole bastard concept! I walked to the end of the yard and back, and I didn't say 'ow' once.",
     organized:
-      "Every boot's got a number now. I've got a boot for every man on this island, and he can have it in spring, when it's been counted. My toes are blue, but they've got numbers as well.",
+      "Every boot's got a number now. I've got a pair for everybody on this island, and they can have them in spring, when they've all been counted. My toes have gone blue, but they've got numbers as well.",
     forged:
-      "First time in my life I've taken my boots off because I fucking wanted to. I sat there by the boiler and I looked at my own feet. They're not bad feet. Nobody's ever said.",
+      "I took my boots off last night, and it was because I fucking wanted to. I put my feet up by the stove and had a good look at them. They're not bad feet. Nobody's ever said.",
   },
   {
     island: "Pechat",
     former: "The Awake Hand",
-    scene: "The stamp works",
+    scene: "The stamp works. Every form in this sea comes here to be approved.",
     name: "Grisha",
-    wary: "Keep your hands clear.",
-    warm: "Go on. Have a stamp.",
+    wary: "Keep your hands off the desk. If it's on the desk, I stamp it.",
+    warm: "Oh, it's you. Put your hand out. You can have a stamp.",
     portrait: "contacts/kopekiya/grisha.jpg",
     description: "Grisha rests his hand on the approval stamp between piles of forms.",
     greeting: "Approved. Next. Was that your hand? Approved.",
     after: "Shoes? Didn't read it. Approved.",
     organized:
-      "It comes in the right order now. I used to get a divorce and then a goat and then a bridge. It gave the day a shape. Approved. Approved. Great Brian. Approved.",
+      "The forms come in the right order now. I used to get a divorce, and then a goat, and then a bridge, and it gave the day a shape. Today's all divorces. Approved. Approved. Great Brian. Approved.",
     forged:
-      "Did I approve that? Somebody said it was me. I approve fucking everything. I've approved floods. Is that why it's warm? I did a warm one?",
+      "Burning all the files? Did I approve that? Somebody said it was me. I approve fucking everything. I've approved floods. Is that why it's warm? I did a warm one?",
   },
   {
     island: "Ochered",
     former: "The Inverted Relative",
-    scene: "One queue, round the whole island",
+    scene: "One queue, all the way round the island. Nobody can see the front.",
     name: "Lyuda",
-    wary: "The back's that way.",
-    warm: "Stand here by me.",
+    wary: "The back of the queue's that way.",
+    warm: "Come and stand by me. I'll say you only popped out.",
     portrait: "contacts/kopekiya/lyuda.jpg",
     description: "Lyuda in a yellow scarf with a queue winding round the island behind her.",
     greeting: "Maybe we're waiting for shoes.",
     after: "I know it's important.",
     organized:
-      "It moved! I'd got my foot up and everything. Forty years, and I thought, here we go, Lyuda, this is it. No. No, somebody sat down.",
+      "The queue moved! I'd got my foot up and everything. Forty years, and I thought, here we go, Lyuda, this is it. No. No, somebody had sat down.",
     forged:
-      "They've put a stove in the queue. He's behind me. He's very quiet, he's very good company, and he lets people warm their hands. I've not lost my place.",
+      "Somebody's put a stove in the queue, right behind me. He's very quiet, he's good company, and he lets people warm their hands. He hasn't tried to push in once. I've still got my place.",
   },
   {
     island: "Kopirka",
     former: "The Inverted Tooth",
-    scene: "Three identical towns",
+    scene: "Three identical towns. Each of them has a sign up to say that it's the original.",
     name: "Osip, Osip and Osip",
     wary: "No. No. Certainly not.",
     warm: "Come in. Come in. Come in.",
     portrait: "contacts/kopekiya/osips.jpg",
     description: "Osip, Osip and Osip in matching scarves in front of three identical towns.",
-    greeting: "Welcome. Welcome. Welcome. Sign all three of us.",
+    greeting:
+      "Welcome. Welcome. Welcome. Sign the visitors' book. Sign the copy. Sign the other copy.",
     after: "Two shoes. Two shoes. Two shoes. We checked each other.",
-    organized: "We have been consolidated. We have been consolidated. Nobody's told me.",
+    organized:
+      "We have been consolidated into one Osip. We have been consolidated into one Osip. Nobody's told me.",
     forged: "Warm. Warm. Fucking roasting, actually.",
   },
   {
     island: "Kotel",
     former: "The Other Relative",
-    scene: "A vast boiler, never lit",
+    scene: "A vast boiler, beside thirty years' worth of coal.",
     name: "Marfa",
-    wary: "Leave the shovel.",
-    warm: "Here. Have the shovel.",
+    wary: "Leave the shovel alone. It's for people I like.",
+    warm: "There you are! Here, have a go of the shovel.",
     portrait: "contacts/kopekiya/marfa.jpg",
     description: "Marfa holds a spotless shovel beside an unlit boiler.",
     greeting:
-      "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel.",
+      "I've been a stoker for thirty years, and nobody's ever let me light the boiler. Go on, hold the shovel. Everyone likes the shovel.",
     after:
       "Shoes are good. I'm not saying a word against shoes. I've got them both on. You know what else is good? Fire. So I've heard.",
     organized:
-      "Approved for spring, it says. Stamped and everything. I've read it to the boiler. Thirty winters, and they've given me a day when the birds are out. What the fuck do I want with a boiler in spring?",
+      "They've found the heating form. Approved for spring, it says. I've read it to the boiler. Thirty winters, and they've given me a day when the birds are out. What the fuck do I want with a boiler in spring?",
     forged:
-      "Listen to her go! She coughed, and she spat a bird out, and then she *went!* My mum was a stoker, and she never lit it, and her mum was, and she never. Thirty years I've waited to get this fucking filthy!",
+      "Listen to her go! She coughed, and she spat a bird out, and then she *went!* My mum was the stoker here, and she never got to light her, and nor did her mum. Thirty years I've waited to get this fucking filthy!",
   },
   {
     island: "Slukh",
     former: "The Unfinished Witness",
-    scene: "Everyone is listening",
+    scene: "Everyone is listening. There's somebody at every window with a pencil.",
     name: "Yegor",
-    wary: "I'm writing this down.",
+    wary: "I'm writing this down, and I'm spelling your name wrong.",
     warm: "Speak up. I've got a fresh page.",
     portrait: "contacts/kopekiya/yegor.jpg",
     description: "Yegor listens with a pencil behind his ear. People lean out of windows to hear.",
-    greeting: "You said 'It's cold.' You said it twice. I've put you down as a complainer.",
+    greeting:
+      "When you got off your boat you said 'It's cold.' You said it twice. I've put you down as a complainer.",
     after:
-      "When your shoes came back you said a word. I had to look it up. Then I had to ask my sister, and now she isn't speaking to me. It's the best thing I've written down since autumn.",
+      "When you got your shoes back you said a word. I had to look it up. Then I had to ask my sister what it meant, and now she isn't speaking to me. It's the best thing I've written down since autumn.",
     organized:
-      "We've got an index now. I can find anything anybody ever said about a cabbage. You're under B, for boring. I did try you under other letters.",
+      "My notes have got an index now. I can find anything that anybody ever said about a cabbage. You're under B, for boring. I did try you under the other letters.",
     forged:
-      "They burned my notes. Eleven years of other people's conversations. I knew what everybody had for supper, and I never once got asked. So how are you? No, really, I've no fucking idea.",
+      "They burned my notes. Eleven years of other people's conversations. I knew what everybody on this island had for supper, and not one of them ever asked me what I had. So how are you? No, really, I've no fucking idea.",
   },
   {
     island: "Nul",
     former: "The Unfinished Hand",
-    scene: "Abolished by decree, still there",
+    scene: "This island was abolished by decree. It's still here.",
     name: "Zoya",
-    wary: "The dead are out.",
+    wary: "There's nobody in. I'm dead. It's on the door.",
     warm: "I've put the kettle on.",
     portrait: "contacts/kopekiya/zoya.jpg",
     description: "Zoya smiles over her glasses at a desk set with pens, sealing wax and tea.",
-    greeting: "I died in spring, it's in the file. Best thing that ever happened to me. Tea?",
+    greeting:
+      "I'm Zoya. I've been dead for eleven years, it's in my file, and nobody can arrest me. Best thing that ever happened to me. Tea?",
     after:
-      "The dead don't get shoes. It's in the definition now, they've put it in, it was that bitch in Annexes. I had to forge the left one. It's very good. It squeaks and everything.",
+      "The dead don't get shoes. They've put it in the definition now. It was that bitch in Annexes. I've had to forge mine. The left one's very good. It squeaks and everything.",
     organized:
-      "You found my file while you were tidying. Lovely job. Straight edges. I'm alive again, you tit. I owe eleven years' tax, and there's a man I married in my second year of being dead, and he's going to be fucking furious.",
+      "You found my file while you were tidying, and now I'm officially alive, you tit. Lovely job, mind. Straight edges. I owe eleven years' tax. And there's a man I married in my second year of being dead, who only said 'till death' because he thought we were past it. He's going to be fucking furious.",
     forged:
-      "They burned my death certificate with the rest. I stood and watched, I held my hands out to it. Best work I ever did, that. I went up a treat.",
+      "They burned my death certificate with the rest. I'd forged it myself, best work I ever did. I stood there and held my hands out to it. I went up a treat.",
   },
 ];
 export const words = {
   boots:
-    "Forty thousand left boots. Here's the order. Stamped. So I made them, I'm a professional. And I thought, well, the right ones'll be on the next sheet, and there wasn't a next sheet. I walked to Blankograd, hopping, and I asked. They said there was no call for them. No fucking *call* for them! Get me a correction, and get it past Grisha, and I'll give you the whole fucking factory.",
+    "Forty thousand left boots. That was the order. It was stamped, so I made them, I'm a professional. I thought, well, the right ones'll be on the next sheet, and there wasn't a next sheet. I hopped all the way to Blankograd to ask. They said there was no call for right boots. No fucking *call* for them! So fill in a correction for me, one right boot for every left. Then get it past Grisha at Pechat. He'll stamp anything. Do that, and I'll give you the whole fucking factory.",
   arrest:
-    "I'm under arrest. It was in the pile. There was a name on it, and I thought, poor bastard, and then I'd stamped it. Two men came round. I approved them as well. I can't stop you, I can't stop me. Somebody would have to write one that says to let me go, and I can't say anything about that, because I haven't read it. Next.",
+    "I'm under arrest. It was in the pile. There was a name on it, and I thought, poor bastard, and then I'd stamped it, and it was mine. Two men came round. I approved them as well. This stamp only says APPROVED, so I can't undo it. Write an order that says to let me go, and I'll approve that. You can put yourself down for the island. I won't read it. Next.",
   queue:
-    "Stand here. Don't move. If it moves, you move. That one'll tell you he's only asking a question, and he isn't. That one's got a cousin. I've not sat down since I was nineteen, and I only want ten minutes, I want to go and look round the corner. If anybody asks, you're me.",
-  osips: "There are four of us. There are three of us. One of us is lying. It's him.",
+    "I've been in this queue for forty years, and I've not sat down since I was nineteen. I only want ten minutes off, to go and look round the corner. Hold my place, and you can have the island. Stand here. Don't move. If the queue moves, you move. That one'll tell you he's only asking a question, and he isn't. That one'll say he's your cousin. If anybody asks, you're me.",
+  osips:
+    "There should be three of us. This morning there were four. One of us is the spare. It's him. It's him. It's him. It's him. Choose the spare and take him away in your crew. The other three will give you the island.",
   light:
-    "Coal, I've got. Look at it. Boiler, I've got. Shovel, name on the handle. And every time I get a match anywhere near her, out it goes. I've tried it with my back to her. I've tried it pretending I wasn't going to. All I want is a fucking light.",
+    "Coal, I've got. Boiler, I've got. Shovel, name on the handle. I can't stoke her till they approve the heating form, but I'm allowed a pilot light. Every time I get a match near her, out it goes. I've tried it with my back to her. I've tried pretending I wasn't going to. Get that lit, and the island's yours. All I want is a fucking light.",
   notes:
-    "It's all weather and knees. That's what nobody tells you, when you go in for listening. You think it'll be plots. Eleven years of weather and knees. There's a man on the corner says 'mustn't grumble', and then he grumbles, and I have to write down both. Say something filthy, I'm begging you.",
+    "I listen to everybody on this island and I write it all down. You think it'll be plots. It's weather and knees. Eleven years of weather and knees! There's a man on the corner who says 'mustn't grumble', and then he grumbles, and I have to write down both. Say something filthy, I'm begging you, and you can have the island.",
   funeral:
-    "It's only a small funeral. There's an inspection on, and it says here that nobody came to the first one, and they think that's suspicious. I've got a box, and some onions for the crying. You'll say a few words. You never met me, so keep it nice.",
-  out: "That's never the draught. I know that draught, I've known it thirty years. Draughts don't fucking giggle.",
-  gone: "It took a suitcase. Did you see? It had a suitcase packed. It was all ready by the door. So that's what *it's* been lying there thinking about, all this time. Well, now I feel bad.",
+    "I need a funeral. There's an inspection on, and it says here that nobody came to my first one, and they think that's suspicious. I've got a box, and some onions for the crying. I want you for a witness, and you'll say a few words. You never met me, so keep it nice. Do that, and you can have the island. It was abolished years ago.",
+  out: "That's never the draught. I've known that draught for thirty years, and draughts don't fucking giggle. There's something under that boiler.",
+  gone: "It's gone! Did you see? It had a suitcase packed, all ready by the door, in case of the secret police. So that's what *it's* been lying there thinking about, all this time. Well, now I feel bad. Still, the pilot's lit. The island's yours.",
   heckle: "Louder! They can't hear you at the back, and I'm at the front, and I'm fucking dead!",
   offer:
-    "You've got the look of somebody who's going to be asked for paperwork. By somebody with a big chair. Sit down. What have you done? Not what you'll *say* you've done. I get enough of that from me.",
+    "You've got the look of somebody who's going to be asked for paperwork, by somebody with a big chair. I'll write you a resume. Sit down. What have you done? Not what you'll *say* you've done. I get enough of that from me.",
   writing:
-    "And this is all *true?* All of it? You did that, and then you did *that?* And you're not going to change the dates? I've never done a real one. I feel fucking *dirty*.",
-  hand: "There. It's got your name on it, and it's the right name. I checked it twice and I hated every minute. I've a reputation. Don't tell anybody I did this.",
+    "And this is all *true?* All of it? You did that, and then you did *that?* And you don't want me to change the dates? I've never written a real one before. I feel fucking *dirty*.",
+  hand: "There, that's your resume. It's got your name on it, and it's the right name. I checked it twice and I hated every minute. I'm a forger, I've a reputation. Don't tell anybody I did this.",
   first:
-    "Please do not be alarmed. The document that defines shoes has been lost. I had it on Monday. Until it is found there are no shoes, and there is some doubt about Monday. Kindly look at your feet.",
+    "Please do not be alarmed. The document that defines shoes has been lost, and until it is found there are no shoes. I had it on Monday. There is now some doubt about Monday. It is in a folder marked SHOES. If you find it, I am at Nakhod. Kindly look at your feet.",
   conflict:
-    "There are more files than there is building. Yesterday I opened a drawer and there was a corridor in it. I went along it for some time. There was a desk, and a woman at it, and she asked me whether I had come about the heating. Please help me.",
+    "There are more files than there is building. Yesterday I opened a drawer, and there was a corridor in it. I went along it for some time. There was a desk, and a woman at it, and she asked me whether I had come about the heating. Nobody has any heating. The form for it is lost in there. You hold the other eight islands. Do something about the files, and you may have this one. You could put them in order, or you could bring me a document that says they are something else. Please help me.",
   order:
     "By order of the relevant authority, all files are reclassified as heating fuel, effective immediately, including this one.",
   papers: "Papers. Not those papers.",
   neither:
-    "The form has two boxes. You are in neither. Therefore I have not stopped you. Good day.",
+    "The form has two boxes, one for men and one for women. You are in neither. Therefore I have not stopped you. Good day.",
   blank:
-    "Approved. What is it? It's blank. Is it? Well, it's approved. Whatever you write on that has already been allowed. Don't tell me what you put. I'd only have to approve it.",
+    "Approved. What is it? Is it blank? Well, it's approved. Whatever you write on that has already been allowed. Don't tell me what you put. I'd only have to approve it.",
 };
 export const notices = {
-  found: "A folder in the net. SHOES. Take it to Fenya at Nakhod.",
-  bare: "Bare feet, all hands.",
-  back: "Shoes are back on every foot.",
-  stamp: "Grisha stamps your hand. APPROVED.",
-  pilot: "The pilot light stays lit. The boiler stays cold.",
+  found:
+    "Pulled up a folder in the net. It says SHOES, and it's bone dry. Take it to Fenya at Nakhod. My feet are fucking freezing.",
+  bare: "Your shoes have vanished. So have everybody else's. A barefoot clerk comes towards you through the snow.",
+  back: "There are shoes on every foot in Kopekiya. Mine are somebody else's, but I'm not saying a fucking word.",
+  stamp: "Went to shake hands with Grisha, and he stamped us. APPROVED. It won't bloody wash off.",
+  pilot:
+    "The pilot light at Kotel is staying lit. The boiler's still stone cold, until somebody approves the heating.",
   osip: "Osip",
-  spare: "Osip joins the crew.",
-  papers: "Take the order to the Osips at Kopirka.",
-  forge: "Go to Zoya at Nul.",
-  copies: "Take the three copies to Grisha at Pechat.",
+  spare: "Took an Osip aboard as crew. He says that we've got the wrong one.",
+  papers: "It has to be in triplicate. Take the order to the Osips at Kopirka.",
+  forge: "For a forged document, see Zoya at Nul. Officially, she's dead.",
+  copies: "Three copies, and they all match. Take them to Grisha at Pechat.",
   file: (names: string[]) =>
-    names.length ? `Missing files at ${names.join(", ")}.` : "Take the files to Blankograd.",
+    names.length
+      ? `There are files missing from Blankograd. Fetch them from ${names.join(", ")}.`
+      : "That's the last of the missing files. Take them to Blankograd.",
   resume: (name: string, claims: string[], losses: number) =>
     [name, "Islands claimed", claims.join(", ") || "None", "Ships lost", losses].join(" · "),
   approved: "APPROVED",
@@ -231,15 +243,15 @@ export const notices = {
   explain: "Talk your way out",
   fine: (n: number) => `Fine of ${n} coin.`,
   dismissed: "Good day.",
-  wrong: "The resume isn't those papers either.",
+  wrong: "That is a resume. It is not those papers either.",
   short: "Busy.",
-  ice: "Ice against the hull.",
+  ice: "Ice, scraping along the hull. Steer clear of it.",
 };
 
 export const files = ["Nakhod", "Ochered", "Slukh"];
 export const fileStep = (island: string, left: string[]): Step => ({
   where: { island },
-  text: "A missing file.",
+  text: "This is one of Blankograd's missing files. Nobody here had the form for sending it back.",
   choices: [
     {
       says: "Take the file",
@@ -250,12 +262,14 @@ export const fileStep = (island: string, left: string[]): Step => ({
 });
 export const filed: Step = {
   where: { island: "Blankograd" },
-  text: "The heating form turns up.",
+  text: "That is the last of them. The lost heating form has turned up, and it is approved, for spring. File it with the rest, and Blankograd is yours.",
   choices: [
     {
       says: "File the papers",
+      after:
+        "Thank you. The boiler will be lit in spring. Until then, the department recommends a second coat.",
       as: "organized",
-      log: "Heating approved for spring.",
+      log: "Every file's in its place, and the heating's approved for spring. It's still snowing, and everybody here is fucking freezing.",
       picture: {
         path: "outcomes/kopekiya/spring.jpg",
         description: "Odarka holds up the approved heating form beside a frozen radiator.",
@@ -266,7 +280,7 @@ export const filed: Step = {
 export const forge: Step[] = [
   {
     where: { island: "Nul" },
-    text: words.order,
+    text: "You want to burn the files? All of them? Oh, lovely. It's only one order. It says they aren't files any more, they're fuel.",
     choices: [
       {
         says: "Write the order",
@@ -277,7 +291,7 @@ export const forge: Step[] = [
   },
   {
     where: { island: "Kopirka" },
-    text: words.order,
+    text: "An order, in triplicate? An order, in triplicate? An order, in triplicate? That's one each.",
     choices: [
       {
         says: "Make three copies",
@@ -292,7 +306,7 @@ export const forge: Step[] = [
     choices: [
       {
         says: "Approve the order",
-        after: "Approved.",
+        after: "Approved. Approved. Approved. That's all three. Why, what were they?",
         as: "forged",
         log: words.order,
         picture: {
@@ -324,7 +338,7 @@ export const coal: Answer = {
   says: "Buy coal",
   load: { good: "coal", amount: RULES.coal, coin: RULES.price },
 };
-export const coalPrice = `${RULES.coal} coal for ${RULES.price} coin. Thirty years' worth.`;
+export const coalPrice = `${RULES.coal} coal for ${RULES.price} coin. Take all you like, there's thirty years' worth.`;
 const correction = "Correction to the boot order";
 function speaker(name: string) {
   const person = hosts.find((host) => host.name === name);
@@ -334,6 +348,7 @@ function speaker(name: string) {
 const osip = (n: number): Answer => ({
   says: `Osip ${n}`,
   bar: checkBerth,
+  after: "That's him. That's him. That's him. It fucking isn't, but I'll get my coat.",
   log: notices.spare,
   picture: {
     path: "outcomes/kopekiya/berth.jpg",
@@ -399,10 +414,12 @@ export const kopekiya: SeaClaims = {
       keepAsking: true,
       steps: [
         {
-          text: "SHOES",
+          text: "That is the folder. May I have it back, please? Whoever finds it is to have the island. I have a form that says so.",
           choices: [
             {
               says: "Hand back SHOES",
+              after:
+                "Thank you. Kindly look at your feet again. I am going to put this somewhere very safe, and I am going to write down where.",
               log: notices.back,
               picture: {
                 path: "outcomes/kopekiya/shoes.jpg",
@@ -425,14 +442,20 @@ export const kopekiya: SeaClaims = {
               says: "Fill in a correction",
               give: [correction],
               next: 1,
-              log: "Take the correction to Grisha at Pechat.",
+              log: "One right boot for every left. Take the correction to Grisha at Pechat.",
             },
           ],
         },
         {
           where: { island: "Pechat" },
-          text: correction,
-          choices: [{ says: "Approve the correction", take: [correction], after: "Approved." }],
+          text: "What's this? Right boots, for Tolko? Don't tell me any more, I might start reading them.",
+          choices: [
+            {
+              says: "Approve the correction",
+              take: [correction],
+              after: "Approved. Next. Tell him he can have both feet now.",
+            },
+          ],
         },
       ],
     },
@@ -443,7 +466,12 @@ export const kopekiya: SeaClaims = {
         {
           speaker: speaker("Grisha"),
           text: words.arrest,
-          choices: [{ says: "Cancel the arrest", after: "Approved." }],
+          choices: [
+            {
+              says: "Cancel the arrest",
+              after: "Approved. Am I let go, then? And it's your island? Next.",
+            },
+          ],
         },
       ],
     },
@@ -457,8 +485,15 @@ export const kopekiya: SeaClaims = {
           choices: [{ says: "Hold her place", next: 1 }],
         },
         {
-          text: "One question. One cousin. Both pushing in.",
-          choices: [{ says: "Back of the queue", log: "Ten minutes. Lyuda gets her place back." }],
+          text: "Lyuda has gone round the corner. One man says he only wants to ask a question. Another says he's your cousin. They're both pushing in.",
+          choices: [
+            {
+              says: "Back of the queue",
+              after:
+                "Ten minutes! There's more queue round there. It was lovely. Did we move? No? Good. The island's yours, then, but this bit's mine.",
+              log: "Held Lyuda's place for ten minutes and sent two men to the back. One of them cried.",
+            },
+          ],
         },
       ],
     },
@@ -489,7 +524,7 @@ export const kopekiya: SeaClaims = {
           choices: [{ says: "Light the pilot", after: words.out, next: 1 }],
         },
         {
-          text: "The match goes out.",
+          text: "Try another match, if you like. Call the stoker, but that's me. What it wants is a good fright.",
           more: coalPrice,
           choices: [
             retry("Try another match"),
@@ -526,7 +561,7 @@ export const kopekiya: SeaClaims = {
     island: "Blankograd",
     prepare: conflictHere,
     hurt: "contacts/kopekiya/odarka-hurt.jpg",
-    scene: "Filed for the relevant authority.",
+    scene: "Odarka comes down to the harbour to find you, with her arms full of files.",
     text: words.conflict,
     choices: [
       {
@@ -546,11 +581,11 @@ export const kopekiya: SeaClaims = {
   perks: {
     organized: {
       name: "Bureaucrat",
-      does: "Patrols wave you through. Treaties come more easily. Strangers lose interest. The Unmoored don't file.",
+      does: "Patrols wave you through, and treaties come more easily. You're also boring now, so strangers lose interest. The Unmoored don't file, so they don't care.",
     },
     forged: {
       name: "Firebrand",
-      does: "Hands join more cheaply. Officials trust you less. Patrols hesitate.",
+      does: "Hands join more cheaply, because you keep people warm. Officials trust you less. Patrols hesitate to start on you.",
     },
   },
 };

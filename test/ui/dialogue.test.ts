@@ -36,3 +36,9 @@ it("keeps the three unnamed voices on Thrice apart", () => {
 it("keeps a guest's accusation distinct from a ledger entry", () => {
   expect(labels.guest("Orla", labels.bought)).toBe(spoken("Orla", "You bought my island."));
 });
+
+it("leans on a starred word and never prints the stars", () => {
+  const [before, word, after] = toChildArray(narration("No fucking *call* for them!"));
+  expect([before, after]).toEqual(["No fucking ", " for them!"]);
+  expect(word).toMatchObject({ type: "em", props: { children: "call" } });
+});

@@ -219,7 +219,7 @@ it("allows a change of mind and counts a fatal check just once before confirmati
   expect(g.ship.kind).toBe("skiff");
   visit(g, "The Light");
   expect(visitTalk(copy(g))?.speech.lines).toContain(
-    "They *checked*. I said that I couldn't, and they checked.",
+    "They *checked*. I said at dinner that I couldn't die, and they checked.",
   );
   visit(g, "Glare");
   expect(dinner(copy(g))?.button).toBeUndefined();
@@ -786,7 +786,7 @@ it("shows the members at home, keeps the work and prevents the first exposure wa
   }
   visit(h, "Uulen");
   const tuya = contactOn(h, land(h, "Uulen").id);
-  expect(tuya?.line).not.toContain("not one can find");
+  expect(tuya?.line).not.toContain("can find his own slippers");
   expect(tuya?.opening).not.toContain(tuya?.line || "missing");
 
   h.ship.drive = "nuclear";

@@ -45,7 +45,7 @@ export const STORY_PLACES = [
     nick: "Old What’s-His-Name",
     note: "in everlasting memory",
     title: MONUMENT,
-    text: "A colossal stone statue stands with folded arms on the summit. The docents polish every step up the mountain and stand guard over the island in shifts. Nobody remembers who he was. Nobody dares leave him alone.",
+    text: "A colossal stone statue stands with folded arms on the summit. The docents polish every step up the mountain, and one of them always stays to guard him. Nobody remembers who he was.",
     choices: [
       {
         says: "Polish the inscription",

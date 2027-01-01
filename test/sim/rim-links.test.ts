@@ -80,7 +80,7 @@ it("a Skeptic labels the dead, the beetle, Peg and Mittens and still hears them"
   expect(h.seas["The Small Hours"]).toBeUndefined();
   expect(offer(h, "Brake").more).toContain("steam, probably");
   expect(offer(h, "Alibi").turns?.join(" ")).toContain(
-    "Everybody in this town is lying, probably.",
+    "You're a Skeptic now, so you can tell that everybody in this town is lying. Probably.",
   );
 });
 
@@ -119,12 +119,14 @@ it("passes Loosi's letter to Plongar and news from Plongar to Magda, in order", 
       .join(" ");
   };
   expect(answer(h, "Well Away", 1)).toContain(
-    "Loosi wrote to say I'd like you. She said that about the sauce.",
+    "Loosi wrote to say I'd like you. She says that about her sauce.",
   );
   const k = load(h);
   invite(k, "Between");
   answer(k, "Between", 0);
-  expect(answer(k, "Between", 0)).toContain("Magda Mostly has heard from Plongar.");
+  expect(answer(k, "Between", 0)).toContain(
+    "There's been a letter about you, from Plongar to Magda Mostly.",
+  );
 });
 
 function papers(forge: boolean) {
@@ -142,11 +144,13 @@ it("brings the Firebrand to the motel, Corm, the Bureau and Lucky", () => {
   const motel = meet(g, "Twisted Pines Inn")?.opening;
   expect(motel).toContain("Matches, in the tray. Now the other matches.");
   expect(motel).toContain("I'd like to shake your hand.");
-  expect(meet(g, "Wicker")?.opening).toContain("Smoke outside.");
+  expect(meet(g, "Wicker")?.opening).toContain("Corm asks you to smoke outside.");
   visitIsland(g, "Datum");
   expect(obey(g, { type: "conversation", scene: "ashore" })).toEqual([]);
   expect(obey(g, { type: "conversation", scene: "next", choice: 0 })).toEqual([]);
-  expect(conversation(g)?.text).toContain("They clap a little longer.");
+  expect(conversation(g)?.text).toContain(
+    "They’ve heard about you. They clap a little longer, out of nerves.",
+  );
   expect(wall(g).join(" ")).toContain("SHOES DEFINED");
 });
 
@@ -176,7 +180,7 @@ it.each(["hunt", "bureaucrat"] as const)("carries %s through the warlords' terms
   for (let i = 0; i < 3; i++) respondAt(h, "Flue", 2);
   expect(offer(h, "Flue").choices[2]?.says).toBe("Grug do it again if chimney nice.");
   visitIsland(h, "Bated");
-  expect(visitTalk(h)?.speech.lines.join(" ")).toContain("Another ship. A longer tow.");
+  expect(visitTalk(h)?.speech.lines.join(" ")).toContain("Another ship will join me if we fight");
 });
 
 it.each(["Handrail", "Bureaucrat"])(
@@ -202,7 +206,7 @@ it("lets a Skeptic pick out Frank at Blink", () => {
   invite(g, "Twisted Pines Inn");
   respondAt(g, "Twisted Pines Inn", 0);
   const h = load(g);
-  expect(meet(h, "Blink")?.opening).toMatch(/(Left|Right): Frank\./);
+  expect(meet(h, "Blink")?.opening).toMatch(/The one on the (left|right) is Frank,/);
   expect(offer(h, "Blink").choices.map((a) => a.says)).toContain("Have Frank sign");
 });
 
@@ -271,7 +275,10 @@ function challenged(g: Game, seed: number) {
 it("drops the chains for a Bureaucrat and makes the knights hesitate over a Firebrand", () => {
   const official = papers(false);
   enterCourt(official, court.chainRadius[0]);
-  expect(sail(official)).toContainEqual({ type: "claim-log", text: "The chain drops." });
+  expect(sail(official)).toContainEqual({
+    type: "claim-log",
+    text: "They know who you are. The chain drops.",
+  });
   // The same patrol roll falls between the two challenge rates.
   expect(challenged(embark("papers"), 0)).toBe(true);
   expect(challenged(papers(true), 0)).toBe(false);
@@ -283,8 +290,11 @@ it.each([0, 1] as const)("brings the outcome of the Ride to Agnes (%i)", (choice
   const h = load(g);
   visitIsland(h, "Bated");
   const lines = visitTalk(h)?.speech.lines;
-  expect(lines).toContain(choice === 1 ? "hm" : "Another ship. A longer tow.");
-  expect(lines).not.toContain(choice === 1 ? "Another ship. A longer tow." : "hm");
+  const hm = "It says here that you go racing along the edge of the disc. Hm.";
+  const hard =
+    "People have written to me about you. Another ship will join me if we fight. If we don't, it will be a longer tow.";
+  expect(lines).toContain(choice === 1 ? hm : hard);
+  expect(lines).not.toContain(choice === 1 ? hard : hm);
 });
 
 it("finds Ogdo's unopened declaration after the mandate and the capture of Datum", () => {
@@ -314,7 +324,7 @@ it("finds Ogdo's unopened declaration after the mandate and the capture of Datum
   expect(offer(h, "Datum").choices[0].says).toBe("Go to the office");
   respondAt(h, "Datum");
   expect(visitTalk(load(h))?.speech.lines.join(" ")).toContain(
-    "Ogdo’s declaration of war. Unopened.",
+    "Ogdo’s declaration of war is in Drab’s tray. Nobody has opened it.",
   );
 });
 
@@ -328,6 +338,6 @@ it("puts a visit to Room 6 on the roll at the lighthouse", () => {
   const h = load(g);
   visitIsland(h, "The Light");
   expect(visitTalk(h)?.speech.lines.join(" ")).toContain(
-    "The bed. I don't want to talk about it. It was *lovely*, and I don't want to talk about it.",
+    "The bed, in Greenwood. I don't want to talk about it. It was *lovely*, and I don't want to talk about it.",
   );
 });

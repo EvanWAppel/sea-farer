@@ -57,7 +57,7 @@ test("make a friend of the follower", async ({ page }) => {
   addBeast(game, "follower", FOLLOWER.keeps);
   await open(page, game);
   const card = page.getByRole("region", { name: "The follower" });
-  await expect(card).toContainText("It would like 4 provisions.");
+  await expect(card).toContainText("It would like 4 more provisions.");
   await card.getByRole("button", { name: "Throw it 4 provisions (B)" }).click();
   await expect(page.getByTestId("edge-now")).toHaveText(EDGE_CARD.fond);
   await expect(card.getByRole("button")).toHaveCount(0);

@@ -4,6 +4,9 @@
 [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its letter and second conversations wait for
 [People remember](people-remember.md).
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Up to the Hilt, in reading order](../up-to-the-hilt-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Between The Neighbours and Blue Murder the chart turns into a woodblock print. The colour is flat, the rain comes down in straight lines, and on every jetty

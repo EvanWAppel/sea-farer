@@ -2761,3 +2761,35 @@ Evan agreed to [questions 2 and 21–25](docs/QUESTIONS.md) on 2027-01-01.
 - Compare next turn’s moves with and without the sail repair, using the same
   wind, hands and damage elsewhere. Say when rounding leaves no extra move.
   Leave hull and engine orders alone.
+
+## D-191 · 2027-01-01 · Every other sea in plainer words *(Evan asked for it, wording drafted)*
+
+Evan said to rewrite everything else the same way, the text shared by every sea and Clara's tutorial cards included. Extra
+length in conversations is welcome, because it “helps with clarity and world-building”. Boats, captains and event
+cards stay short.
+
+Keep Evan's own lines as they were, and list the ones that could use an edit for Evan to decide. Give each sea a page in
+reading order in `docs/`, and a commit of its own with the tokens it took.
+
+## D-192 · 2027-01-01 · Ur-Gamesh in plainer words *(Evan asked for it, wording drafted)*
+
+Do for Ur-Gamesh what D-193 did for The Reasonable Sea, which Evan called “much improved”. Each request now says
+what is wrong, what the player should do and that the island is the reward. This makes the sea about a fifth
+longer, so a hello and a request more often take a page each.
+
+Replace the old [words page](docs/ur-gamesh-words.md) with one in reading order, and drop the test that held the
+lines to the table in [Saying more](docs/backlog/saying-more.md). A test now fails when a line in the game isn't
+on the page.
+
+## D-193 · 2027-01-01 · The Reasonable Sea in plainer words *(Evan asked for the polish, wording drafted)*
+
+Evan found the writing “a little muddy and nonsensical” and asked for the dialogue and text to be polished
+with the plot left alone. Have each speaker say who or what they mean, what they want and what the player gets
+for it, then make one joke about that. This costs some of the sideways humour of the first draft.
+
+Keep Evan's own lines as they were. Read the whole sea in [one page](docs/reasonable-sea-words.md).
+The game still reads `src/content/seas/reasonable.ts`. The page is a copy and can fall behind.
+
+Give the Docent's offer a turn of its own, so the names fit under a short question. Put the speaker of each
+story beside its name on the button and only the name on the stone. Say why the necklace comes back before the
+player drops it too close. Have the Docent answer the choice before the page names the perk.

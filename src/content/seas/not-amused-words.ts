@@ -24,115 +24,116 @@ export const pictures = {
 
 export const queen = {
   first:
-    "You may sit. Not there, that is the dog's. My husband has been dead for forty years, and I'm told that on Thursday you said 'Amen' to a marrow. That was kind. Most people look at the floor. I always know, you see, because their hats shake.",
+    "You may sit. Not there, that is the dog's chair. My husband has been dead for forty years, and I'm told that on Thursday you stood at his funeral and said 'Amen' to a marrow. That was kind. Most people look at the floor, to hide their faces. I always know, you see, because their hats shake.",
   greeting:
     "You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog.",
-  law: "It isn't a cruel law. Nobody is *hurt*. They are asked to leave, and they go, and one hears them from the jetty.",
-  king: "He was not a serious man. I was brought up to marry a serious man. There were several. I can't now remember one thing that any of them said.",
+  law: "It isn't a cruel law. Nobody is *hurt*. If they laugh they are asked to leave, and they go, and one hears them all the way down the jetty.",
+  king: "The King was not a serious man. I was brought up to marry a serious one, and there were several. I can't now remember one thing that any of them said.",
   photo:
-    "Where did you get this? He isn't doing anything. He's only... Who is he looking at? I was there that day, I was standing just beside the... Oh. Would you mind waiting outside? No. Stay. But don't say anything.",
+    "Where did you get this photograph? He isn't pulling a face. He's only... Who is he looking at? I was there that day, I was standing just beside the... Oh. Would you mind waiting outside? No. Stay. But don't say anything.",
   confession:
-    "It was in front of everybody. The choir had stopped. It was so *quiet*, and then that noise came out of him, and I thought, quite clearly, in that voice, the thing that the dog would say. And I laughed. At my own husband's funeral. They all agreed to call it a sob. They've been so good about it, and I've never been able to look at a single one of them since.",
+    "It was at the first funeral, in front of everybody. The choir had stopped. It was so *quiet*, and then that noise came out of his coffin. Wilf always blamed the dog, you see, and then he did a voice for it. I heard that voice in my head, quite clearly, and I laughed. At my own husband's funeral. They all agreed to call it a sob. They've been so good about it, and I've never been able to look at a single one of them since. So the next morning I made laughing against the law. I haven't heard the dog for forty years.",
   wrong:
     "No. That isn't him. That's a man doing a dog. He was a *dog*, you see, doing a man. It was good of you to try, and I'd rather you tried again than stopped.",
   right:
     "Oh, you *fucker*. Oh, you absolute... I wore *black* for you! I gave up jam! Forty *years*, Wilf, and you've been lying there the whole time, waiting for me to get it!",
   public:
-    "I've ordered a yellow hat. It has a bird on it, and the bird looks surprised. I wore it to the council, and eleven grown men had to talk to me about drains. Lord Crake got as far as 'sewage'. He's seventy. I thought that we should lose him.",
+    "I've ordered a yellow hat. It has a bird on it, and the bird looks surprised. I wore it to the council, and eleven grown men had to talk to me about drains without laughing. Lord Crake got as far as 'sewage', and then he slid off his chair. He's seventy. I thought that we should lose him.",
   private:
-    "I am in perfect health, thank you. I can't imagine what people mean. I've had the organ looked at, and I've told them on no account to remove the duck. Will you come on Thursday? Sit where I can see you. Not *too* near.",
+    "I am in perfect health, thank you. I can't imagine what people mean when they say that I look better. I've had the organ looked at, and I've told them on no account to remove the duck. Will you come to the funeral on Thursday? Sit where I can see you. Not *too* near.",
 };
 export const enoch = {
   first:
-    "Good afternoon, and I'm sorry for your loss. You'll have one. Everybody has, and if they haven't we can backdate it. I do crape, bombazine, gloves, blinds, plumes for the horse, and a very nice black egg. What I can't do is *her*. Don't look. She's behind the shed. If you look you'll go.",
+    "Good afternoon, and I'm sorry for your loss. You'll have one. Everybody has, and if you haven't we can backdate it. I do everything in black. Crape, bombazine, gloves, blinds, plumes for the horse, and a very nice egg. What I can't do is that *sheep*. She's behind the shed. Don't look. If you look, you'll laugh.",
   sheep:
-    "Eleven times. I've boiled the dye, I've sung to it, I had her in overnight. She goes in like a wet coal and she comes out like a fucking *custard*. And then she looks at you. I'm sixty-four. I've a heart.",
-  gone: "It's quiet without her. I go and look behind the shed of a morning, and there's just the shed. Did she settle? Does anybody there... when she comes round a corner, do they laugh? Out loud, like? Good. I had her eleven times in that vat, and I never once told her that she looked nice.",
-  king: "He did the dog for me once, when I was fitting him. Low, and rather hurt. Like a bishop who's been sat on. I put a pin right through the both of us.",
+    "I've got a sheep who won't take the dye. Eleven times. I've boiled it, I've sung to it, I had her in overnight. She goes in like a wet coal and she comes out like a fucking *custard*. And then she looks at you, and you have to go and bite a glove. I'm sixty-four. I've a heart. Take her somewhere she's allowed to be yellow. Any island of yours will do, and then Crape's yours as well.",
+  gone: "It's quiet without that sheep. I go and look behind the shed of a morning, and there's just the shed. Has she settled? When she comes round a corner, do people laugh? Out loud, like? Good. I had her eleven times in that vat, and I never once told her that she looked nice.",
+  king: "The King did a voice for his dog, Gravy. He did it for me once, when I was fitting him for a coat. Low, and rather hurt. Like a bishop who's been sat on. I laughed so much that I put a pin through the both of us.",
   sails:
-    "Nobody stops a funeral. They'll take their hats off, and you nod, and you don't wave. It's the waving that gives people away.",
+    "Nobody stops a funeral. Put these up, and they'll take their hats off to you. You nod, and you don't wave. It's the waving that gives people away.",
 };
 export const grieve = {
   first:
-    "Chins down, girls, we have a visitor. We supply mourners to eleven houses and the crown. A plain walk is a shilling, weeping is two, and for five I can give you a faint that they will talk about for years. That noise is nothing. It's the pipes. It isn't the pipes, it's Pip, and if you go in there and come out smiling I shall have to report you and then I shall have to report *me*.",
-  pip: "He's nine. He could make a stone cry. On Tuesday somebody's hat fell in the font, and it got him, and it hasn't let go. He can't eat. He's so *ashamed*. I've nineteen children in there biting their own sleeves. He only needs somewhere to put it.",
+    "Chins down, girls, we have a visitor. We supply mourners to eleven houses and the crown. A plain walk is a shilling, weeping is two, and for five I can give you a faint that they will talk about for years. That noise is nothing. It's the pipes. It isn't the pipes, it's a boy called Pip, and he's got the giggles. If you go in there and come out smiling I shall have to report you, and then I shall have to report *me*.",
+  pip: "Pip's nine, and he's the best pupil we've ever had. He could make a stone cry. On Tuesday somebody's hat fell in the font, and he got the giggles, and he can't stop. He can't eat. He's so *ashamed*. I've nineteen more children in there biting their own sleeves, because it's catching. He only needs somewhere to let it out. The law stops at the last buoy. Take him past it, let him laugh until he's finished, and bring him home. Do that, and Long Face is yours.",
   laugh:
-    "Is it here? Is it allowed from *here*? ...It *floated*. It floated, miss, and he went to get it, and his went in *too*...",
-  home: "He slept for eleven hours. He's asked if there's anything else funny, and I said certainly not. Was there? Tell me quickly, and then we'll say no more about it.",
-  king: "He came to give the prizes, and the dog came too, or so he said. It gave a speech. It called Her Majesty 'the tall one'. I had to go and stand in a cupboard.",
+    "Is it here? Is it allowed from here? ...The hat *floated*. It fell in the font and it floated, and the chaplain went to get it out, and then his fell in as well...",
+  home: "He's eaten two dinners and slept for eleven hours. I can't thank you enough, so you had better have the island. He's asked me if there's anything else funny, and I said certainly not. Is there? Tell me quickly, and then we'll say no more about it.",
+  back: "Is that my Pip? He looks different. I think he looks nine. Has it all come out?",
+  king: "The King came to give out the school prizes, and he said that his dog would like to make a speech. Then he did the dog's voice for ten minutes. It called Her Majesty 'the tall one'. I had to go and stand in a cupboard.",
 };
 export const flint = {
   first:
-    "Don't move. Don't breathe. No, don't *speak*, you'll have two mouths. Nine, ten, eleven, and there. That's you for ever. You look frightened. Everybody does, it's the clamp. It reads as grief, and I've won awards.",
-  task: "Sixty-one sittings. I'd count to eleven with my head under the cloth, and I'd hear the boys start to go, and I'd come out and there he'd be, like butter wouldn't melt. Then I'd do the plate. *Look* at them. That one's his ears. I don't know how he's done that one. And the palace wants dignified by Thursday.",
+    "Don't move. Don't breathe. No, don't *speak*, you'll come out with two mouths. Nine, ten, eleven, and there. That's you for ever. You look frightened. Everybody does, it's the clamp. It looks like grief, and I've won awards.",
+  task: "The palace wants a dignified photograph of King Wilf by Thursday. He sat for me sixty-one times. I'd count to eleven with my head under the cloth, and I'd hear the boys start to go, and I'd come out and there he'd be, like butter wouldn't melt. Then I'd do the plate, and he'd pulled a face. *Look* at them. That one's his ears. I don't know how he's done that one. If you can find me one where he isn't arsing about, you can have the island.",
   wrong:
-    "I did wonder about that one. Lovely light on the medals. I had it in the frame, I had it *wrapped*, and then my wife asked me what he was doing with the spoon.",
+    "I did wonder about the one with the medals. Lovely light on them. I had it in the frame, I had it *wrapped*, and then my wife asked me what he was doing with the spoon. Have another look.",
   found:
-    "I never saw that one. I must have put it by as spoiled. He's moved, look, he's turned his head, right at the end, about nine. Sixty-one sittings and I never got him to stop arsing about for the length of a breath. What's he seen? Who was *standing* there?",
-  king: "Something would go off. It was always him. And he'd look down at the dog, ever so hurt, and this voice would come out of the side of his face. 'It wasn't me.' Forty times if he did it once. It never got any better, and I'd give this whole shop to hear it.",
-  key: "That came with the plates. It's got a label on. 'In case they miss the first one.' I've never liked to ask.",
+    "That's it! He isn't pulling a face. I must have put it by as spoiled, because he's moved. He's turned his head, right at the end. Sixty-one sittings, and that's the only time he ever forgot the camera. What's he seen? Who was *standing* there? Take the island, you've earned it.",
+  king: "There'd be a noise, and then there'd be a smell. It was always the King. And he'd look down at his dog, ever so hurt, and the dog's voice would come out of the side of his face. 'It wasn't me.' Forty times if he did it once. It never got any better, and I'd give this whole shop to hear it.",
+  key: "That key came with the King's photographs. It's got a label on. 'In case they miss the first one.' The first what? I've never liked to ask.",
 };
 export const notices = {
   quay: "LAUGHTER IS PROHIBITED. Smiling is at the discretion of the harbour master. The harbour master is not smiling.",
-  gate: "THE THURSDAY FUNERAL WILL TAKE PLACE ON THURSDAY. Number 2,081. Please do not bring the marrow.",
+  gate: "THE THURSDAY FUNERAL WILL TAKE PLACE ON THURSDAY. This will be number 2,081. Her Majesty receives visitors after they have attended. Please do not bring the marrow.",
   vault: "The family thanks you for your sympathy, and asks that you FREE FRUNKLE.",
-  buoy: "THE LAW ENDS HERE. Please wait until you are past it.",
+  buoy: "THE LAW AGAINST LAUGHTER ENDS HERE. Please wait until you are past the buoy.",
 };
 export const hurts = {
   "Enoch Sallow": {
     force:
-      "I've dyed a bandage to match. I said that I'd fallen, and they said was I sad about it, and I said yes, as it happens.",
-    won: "You brought her wool back. You carried it up from the jetty, in front of everybody, *yellow*. All right. I'll serve you. I shan't say sorry for your loss.",
+      "I've dyed my bandage black, to match. I told everybody that I'd fallen. They asked me was I sad about it, and I said yes, as it happens.",
+    won: "You've brought my sheep's wool back. You carried it up from the jetty, in front of everybody, and it's *yellow*. All right. I'll serve you. But I shan't say sorry for your loss.",
   },
   "Miss Grieve": {
     force:
-      "The children saw that. Nineteen of them, in their good collars. They cried, and I have taught crying for thirty years, and I didn't have to correct a single one.",
-    won: "Pip has asked whether you're a bad person. I've told him that you came back. That's as far as I'm prepared to go.",
+      "The children watched you take this island. There were nineteen of them, in their good collars, and they all cried. I have taught crying for thirty years, and I didn't have to correct a single one.",
+    won: "Pip has asked me whether you're a bad person. I've told him that you came back to say sorry. That's as far as I'm prepared to go.",
   },
   "Septimus Flint": {
     force:
-      "Look at the plate. That's you, with your fist up. You didn't move at all. It's the sharpest I have ever taken.",
-    won: "You came and sat through the whole eleven seconds and let me say what I thought of you. All right. You can have the plate. I've kept the print, and it's in the window.",
+      "Look at this photograph. That's you, taking my island, with your fist up. You didn't move at all. It's the sharpest I have ever taken.",
+    won: "You came and sat in the clamp for the whole eleven seconds, and let me say what I thought of you. All right. You can have the photograph. I've kept a print, and it's in the window.",
   },
 };
 export const why = [
   [
     "Pip",
-    "Why did you do it in front of everybody? She went all red. She looked like me.",
-    "She's different. I can tell. You know something, don't you? Why won't you *say?*",
+    "Why did you make the Queen laugh in front of everybody? She went all red. She looked like me.",
+    "The Queen's different. I can tell. You know something, don't you? Why won't you *say?*",
   ],
   [
     "You lot needed it.",
-    "I suppose. I'd have hated it, though. When it was me I wanted everybody to go away, except one.",
-    "Then why didn't *we* get any? I had to go all the way out to the buoy. I was sick on a fish.",
+    "I suppose so. I'd have hated it, though. When I had the giggles I wanted everybody to go away, except one.",
+    "Then why didn't *we* get any? If I want to laugh I have to go all the way out to the buoy. I was sick on a fish.",
   ],
   [
     "It was funny.",
-    "It *was*. Is that enough?",
+    "It *was* funny. Is that enough?",
     "Then it isn't fair. You can't say that a thing was funny and then not say what. That's the worst thing that anybody's ever done to me.",
   ],
   [
     "I don't know.",
-    "Miss says that too. She says it when she does.",
-    "You do. Your hat's shaking.",
+    "Miss Grieve says that too. She says it when she does know.",
+    "You do know. Your hat's shaking.",
   ],
 ] as const;
 export const later = {
   queen: [
-    "I've had eleven proposals. One of them was a serious man. I asked him what he thought the dog was thinking, and he said that it was *dead*.",
-    "I do the voice myself, now, when they've gone. I'm not as good. He'd say that I make it sound educated.",
+    "I've had eleven proposals of marriage. One of them was from a serious man. I pointed at Gravy, and asked him what he thought the dog was thinking. He said that it was *dead*.",
+    "I do Gravy's voice myself now, when they've all gone home. I'm not as good as Wilf. He'd say that I make the dog sound educated.",
   ],
   pip: [
     "I'm going to be funny when I grow up. I've started. Ask me something. No, wait, ask me *slower*.",
-    "I'm head boy. I've got a badge. I go out to the buoy on Sundays. There's quite a few of us.",
+    "I'm head boy. I've got a badge. On Sundays I go out past the buoy and have a laugh. There's quite a few of us now.",
   ],
   flint: [
-    "They all come in and *grin* at me. Eleven seconds! You try holding it. They look insane. I've never been so happy in my work.",
-    "She came in and sat for me. Plain black, same as ever. But I've got the plate here, and she moved.",
+    "Everybody wants to *grin* in their photograph now. Eleven seconds! You try holding a grin for eleven seconds. They look insane. I've never been so happy in my work.",
+    "The Queen came in and sat for me. Plain black, same as ever. But I've got the photograph here, and it's blurred. She moved.",
   ],
 } as const;
 export const letter =
-  "It sounds very restful. Is it? Lewis says that he couldn't, and then he didn't for nearly a whole lunch.";
+  "It sounds very restful. Is it? Lewis says that he could never do it. Then he tried, and he didn't laugh for nearly a whole lunch.";
 
 export const rules = {
   palaceId: 200,
@@ -168,92 +169,115 @@ export const names = {
 };
 export const scenes = {
   Composure:
-    "A palace with the blinds down, and a very good carpet of black straw so that nobody hears the wheels",
-  Crape: "A dye works. The sheep are black, the grass is black, and so is the milk.",
-  "Long Face": "A school for professional mourners, all practising in rows",
-  "Hold Still": "A photographer's studio with one chair, and a clamp for the head",
+    "A palace with the blinds down, and a very good carpet of black straw outside so that nobody hears the wheels. Queen Honoria sits in black, beside a stuffed dog in a black bow.",
+  Crape:
+    "A dye works. The sheep are black, the grass is black, and so is the milk. So are the dyer's hands.",
+  "Long Face":
+    "A school for professional mourners. The children are practising in rows, and not one of them may smile.",
+  "Hold Still":
+    "A photographer's studio. There's one chair, with a clamp on it to keep your head still, and a man talking from under a black cloth.",
 };
 export const funeral = [
   {
-    text: "The six bearers go from very tall to very short, and the coffin slides slowly to the short end. He has his arms round it.",
+    text: "Six bearers bring in the coffin. They go from very tall to very short, and it slides slowly down to the short end. The smallest has his arms round it. The lady next to you looks up, to see how you're taking it.",
     answers: ["Is *he* all right under there?", "He bears it well.", "Swap him round!"],
     straight: 1,
   },
   {
-    text: "The organ quacks. The organist plays the note again, to be sure.",
+    text: "The organ strikes up, and it quacks. The organist plays the note again, to be sure. It quacks again. Everybody waits for you to say something.",
     answers: ["A moving piece.", "That's a duck.", "Play it again."],
     straight: 0,
   },
   {
-    text: 'The chaplain has picked up the wrong book. He reads out how to stuff a marrow, slowly, with his hand on his heart, as far as "season to taste".',
+    text: 'The chaplain has picked up the wrong book. He reads out how to stuff a marrow, slowly, with his hand on his heart, as far as "season to taste". Then he waits for the answer.',
     answers: ["How long in the oven?", "Say nothing, and shake", "Amen."],
     straight: 2,
   },
 ];
 export const parts = [
-  { question: "How did Gravy sound?", right: "Low, and rather hurt.", wrong: "High and cross" },
-  { question: "What did he call her?", right: "the tall one", wrong: "Your Majesty" },
-  { question: "What did he say?", right: "It wasn't me.", wrong: "It was the King." },
+  {
+    question: "Did anybody tell you how Gravy sounded, when Wilf did his voice?",
+    right: "Low, and rather hurt.",
+    wrong: "High and cross",
+  },
+  {
+    question: "Yes. He sounded just like that. And what did Gravy call me?",
+    right: "the tall one",
+    wrong: "Your Majesty",
+  },
+  {
+    question:
+      "He did. Nobody else has ever dared. And when there was a noise, what did Gravy always say?",
+    right: "It wasn't me.",
+    wrong: "It was the King.",
+  },
 ];
 export const words = {
   nick: "The Good Carpet",
   pip: "Pip",
   quay: "The quay",
   title: "King Wilf's funeral",
-  tea: "Tea with Queen Honoria",
+  tea: "Queen Honoria asks you to come to tea at Composure.",
   welcome:
-    "They have held the funeral again every Thursday for forty years. One of these days it will go right.",
-  crack: "Two men in tall hats walk you back to the ship. Both are having trouble.",
+    "This is the state funeral of King Wilf, who died forty years ago. Something always goes wrong, so they hold it again every Thursday, until they get one that goes right. Laughing is against the law here. Keep a straight face, whatever happens.",
+  crack:
+    "That wasn't a straight face. Two men in tall hats walk you back to your ship, and both are having trouble with their own faces. You can come straight back. It's always Thursday here.",
   onions:
-    "Bernard has come straight from the market and is holding a bag of cut onions. He is the finest mourner that anybody has ever seen. They offer him a post.",
-  distant: "In the distance the bearers change places. The organ quacks.",
+    "You got through the whole funeral without laughing. Bernard has come straight from the market, and he's holding a bag of cut onions. He is the finest mourner that anybody has ever seen, and they offer him a post.",
+  distant:
+    "In the distance, King Wilf's funeral has started again. The bearers change places. The organ quacks.",
   key: "About the key",
   king: "About the King",
   law: "About the law",
   ask: "Ask a question",
   leave: "Leave",
   widow:
-    "We've asked the Weeping Widow of Widow's Kettle to come and speak. We admire her greatly.",
+    "We've asked the Weeping Widow of Widow's Kettle to come and speak to the children. We admire her crying greatly.",
   quill:
-    "Mr. Quill hired two of our mourners. He corrected their posture, and he was the one in the coffin.",
-  lenny: "Lenny was asked to leave in nine minutes. It's still the record.",
-  sheep: "The yellow sheep lives here now.",
+    "Mr. Quill, in The Afterglow, hired two of our mourners for his funeral. He corrected their posture, and he was the one in the coffin.",
+  lenny:
+    "Lenny came over from Mai Tai Town. He laughed, and he was asked to leave in nine minutes. It's still the record.",
+  sheep: "The yellow sheep from Crape lives here now.",
   yellow: "Yellow sheep",
-  bow: "I put a bow on your yellow sheep.",
+  bow: "Clara has put a bow on your yellow sheep.",
   sheepHere: "Leave the sheep here",
-  ashore: "She can be yellow here.",
-  hat: "Bernard holds his hat. It takes an hour.",
-  voice: "Do the voice",
+  ashore: "This looks like a good place for the sheep. She can be as yellow as she likes here.",
+  hat: "Bernard's going to hold my hat. He says that I can take as long as I like. I don't think it'll be very long. I've only been saving it up since Tuesday.",
+  voice:
+    "Yes. That's Gravy. Now do it properly, all at once, the way that Wilf did. But choose where. If I laugh at the service, in front of everybody, I can't very well keep the law. If I laugh in here, nobody need ever know why I made it.",
   coffin:
-    "King Wilf had a fart built into the coffin. He always blamed Gravy. The Queen made the law the next morning.",
+    "King Wilf was the funniest man alive, and he planned his own funeral. He had a fart built into the coffin, to go off halfway through. In life he always blamed his dog, Gravy.",
   vault:
-    "King Wilf had two built, in case the first one was missed. The second is still in the vault. Septimus Flint has the key.",
-  retry: `"No. That isn't him," says the Queen.`,
+    "King Wilf had two farts built, in case everybody missed the first one. The second is still in the vault, and Septimus Flint has the key.",
+  retry: `"No. That isn't him," says the Queen. She'd like you to try again.`,
   service: "At the anniversary service",
   door: "Behind a closed door",
   laugh:
-    "Halfway through, in the silence, you do the voice. She laughs. It is a horrible laugh, like a gate, and nobody has heard it for forty years. Then everybody laughs, all at once, and goes on for two days. The law ends.",
-  burial: "They bury him, at last, and it goes wrong, and it's perfect.",
-  spare: "They open the vault at the burial. Everybody cries with laughing.",
+    "Halfway through the service, in the silence, you do Gravy's voice. The Queen laughs. It is a horrible laugh, like a gate, and nobody has heard it for forty years. Then everybody laughs, all at once, and goes on for two days. The law ends.",
+  burial:
+    "King Wilf doesn't need another Thursday. They bury him, at last, and it goes wrong, and it's perfect.",
+  spare:
+    "They open the vault at the burial, and the spare one goes off. Everybody cries with laughing.",
   private:
-    "She sends everybody out first. The guards hear a noise through the door, and write down that Her Majesty wept. The law stays.",
-  blinds: "Blinds up. People laugh at things that aren't funny, because they're out of practice.",
+    "The Queen sends everybody else out first. The guards hear a noise through the door, and write down that Her Majesty wept. The law stays.",
+  blinds:
+    "The palace has its blinds up. People laugh at things that aren't funny, because they're out of practice.",
   light:
-    "On Thursdays there is a light on in the palace, and a noise. She never misses a funeral now.",
+    "On Thursday nights there's a light on in the palace, and a noise. The Queen never misses a funeral now.",
   school: "Pip is no longer the best mourner in the school, and doesn't care.",
-  badge: "Pip is made head boy. He holds his breath a good deal.",
+  badge: "Pip has been made head boy. He holds his breath a good deal.",
   anthem:
-    "It has had forty years to settle. It lasts for eleven seconds and has a sort of tune. Nobody laughs. Everybody stands up, because they take it for the organ. It is so sad, and so dignified, that it becomes the national anthem. The Queen leaves the room very quickly.",
+    "The second one has had forty years to settle. It lasts for eleven seconds and has a sort of tune. Nobody laughs. Everybody stands up, because they take it for the organ. It is so sad, and so dignified, that it becomes the national anthem. The Queen leaves the room very quickly.",
   sails: "Black sails",
   raised: "The black sails are up.",
   lowered: "The black sails are down.",
   raise: "Raise black sails",
   lower: "Lower black sails",
-  hats: "They take their hats off.",
-  fog: "Black fog from the dye works.",
-  hearse: "A hearse has right of way.",
+  hats: "They see your black sails, and take their hats off.",
+  fog: "Black fog from the dye works. You can't see very far.",
+  hearse: "A hearse has right of way over everything. You have to stop.",
   buoy: "Last buoy",
   quote: (port: string, good: string, coin: number) =>
-    `Keep it to yourself. ${port}. ${good}, ${coin} coin.`,
+    `Somebody takes you aside and tells you a price. ${good} at ${port}, ${coin} coin. Keep it to yourself.`,
   switch: (reason: string) => `Mr. Switch reads out your answer to Pip. “${reason}”`,
 };

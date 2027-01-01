@@ -11,11 +11,12 @@ export const RECORD = {
   /** On the HUD, on the card about a new level, and over the choices themselves. */
   waiting: (n: number) => `${n} ${n === 1 ? "choice" : "choices"} waiting`,
   /** On the card about a new level. */
-  brings: "It brings a choice between two things as well. It can wait for as long as you like.",
+  brings:
+    "You can also choose one of two things to keep. The choice can wait for as long as you like.",
   open: "See your record",
   level: (level: number) => `Level ${level}`,
   /** Beside every pair, before anything is pressed. */
-  forGood: "Either one is for good, and gives up the other.",
+  forGood: "Whichever you choose is for good, and you give up the other.",
   choose: "Choose",
   /** On the same button, once it has been pressed. */
   sure: "Choose for good",

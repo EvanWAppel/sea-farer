@@ -1,9 +1,9 @@
 export const LINES = {
   under:
-    "Who did this? No, it's good. It's very good. I'm just asking who did it. You had a perfectly nice boat off me, she floated, she had a smell. And now you've got *corners*. No, go on. I'm happy for you.",
+    "Who built this? No, it's good. It's very good. I'm just asking who built it. You had a perfectly nice boat off me. She floated, she had a smell. And now you've gone and bought one with *corners*. No, go on. I'm happy for you.",
   Temmet:
-    "That's never going to float. I've said that about every ship I ever built, mind, it's only manners. I came eleven days to say it. Look at the size of her. When I met you, you were sat in a fucking *skiff*.",
-  Batu: "Where do the horses go? There's a deck there as long as a field, and you're telling me that nobody's thought of the horses. I'm not being difficult. I've brought one. He's had a long trip and he'd like to see round.",
+    "That's never going to float. I say that about every ship, mind, even the ones I build. It's only manners. I came eleven days to say it. Look at the size of her. When I met you, you were sat in a fucking *skiff*.",
+  Batu: "Where do the horses go? I sold you horses to push a boat with. There's a deck there as long as a field, and nobody's thought of the horses. I'm not being difficult. I've brought one. He's had a long trip, and he'd like to see round.",
   argument: [
     "You can't put a horse on a boat.",
     "You can't put a boat on a horse, either, and nobody's asking you to.",
@@ -11,28 +11,28 @@ export const LINES = {
     "He knows what it means.",
   ],
   Ennan:
-    "That's my copper on her bottom. Four hundred sheets. I gave them a price, and they paid it, and I had to go and sit down. If any of it comes off, it was the other bloke's. If it all comes off, I was never fucking here.",
+    "That's my copper on her bottom. Four hundred sheets. I told the shipyard a price, and they paid it, and I had to go and sit down. If any of it comes off, it was the other bloke's. If it all comes off, I was never fucking here.",
   mother:
-    "Is this what he's been doing? I've got a pan at home that I can see the floor through. Four hundred sheets for a *boat*, and his own mother's boiling an egg in a hat. You tell your captain I want to speak to them. You *are* the captain? Well. Stand up straight.",
-  Bev: "I made a cake. It's in the shape of her. I did the guns in cherries. Nobody's got to eat it, I just thought somebody should have made a cake.",
+    "Is this what my son's been doing? Four hundred sheets of copper for a *boat*, and I've got a pan at home that I can see the floor through. His own mother's boiling an egg in a hat. You tell your captain I want to speak to them. You *are* the captain? Well. Stand up straight.",
+  Bev: "I made a cake. It's in the shape of your ship. I did the guns in cherries. Nobody's got to eat it. I just thought that somebody should have made a cake.",
   Dunmore:
-    "I've done soup for two hundred. It was going to be champagne, for the smashing, but I've only got soup. It makes less of a bang. She's got some on her now. It'll keep the weather off.",
+    "I've done soup for two hundred. You're meant to smash champagne on a new ship, but I've only got soup, so I smashed that. It makes less of a bang. She's got some on her now. It'll keep the weather off.",
   absent:
-    "I asked if he was coming. He held up his hand, the one you did, and he said, tell them I couldn't clap.",
+    "Not everybody's come. You took an island off one of us, and hurt their hand doing it. I asked if they were coming today. They held the hand up, and they said, tell them I couldn't clap.",
   bureau:
     "There is no blockade. These vessels are resting. You are not approaching. Kindly stop not approaching.",
   salvage:
-    "This way in is unattended. It has been claimed. It has been claimed by all of these boats. Anything that comes through it will be deemed to have been left.",
+    "This way in is unattended. It has been claimed by all of these boats. Anything that comes through it will be deemed to have been lost, and we shall be the ones who found it.",
   attendants:
-    "Good evening. It is rather late for visitors. We have a bed made up, if you would care to turn off your engines and come quietly.",
+    "Good evening. It is rather late for visitors. We have a bed made up for you, if you would care to turn off your engines and come quietly.",
   nobles:
-    "Halt! None may pass, save he be announced! Have you a card? Have you a *trumpet?* Good God. They've just come.",
+    "Halt! None may pass, save he be announced! Have you a card? Have you a *trumpet?* Good God. They've just come straight up to us.",
   small:
-    "The line closes up in front of you. Nobody fires. Somebody waves you off, quite kindly, the way that you would a dog.",
+    "The ships close up in front of you. Nobody fires. Somebody waves you off, quite kindly, the way that you would a dog.",
   ahead: "We're not slowing down! Are we slowing down? Tell me we're fucking slowing down!",
   through:
-    "Did you feel that? That was *them*. That was all of them. We went through them like Sunday through a hangover.",
-  back: "She's holed, and she's sulking, and she's still here. Give it a few days and some planks. They'll still be there. They've got nowhere fucking else to be.",
+    "Did you feel that? That was *them*. That was all of them. We went through them like a hangover through a Sunday.",
+  back: "They've driven us back. She's holed, and she's sulking, but she's still afloat. Give her a few days and some planks, and we'll have another go. They'll still be there. They've got nowhere fucking else to be.",
 } as const;
 
 export const SELLERS = {

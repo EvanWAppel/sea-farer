@@ -255,7 +255,7 @@ it("keeps both conflicts, perks and trader remarks in one voyage", () => {
       .sort(),
   ).toEqual(["Bureaucrat", "Skeptic"]);
   meet(both, addBoat(both, {}, "trader"));
-  expect(openingLine(both)).toMatch(/^Busy\. Rigged prices\./);
+  expect(openingLine(both)).toMatch(/^Busy\. You can see that the prices are rigged\./);
 });
 it.each(["force", "agreement"] as const)("organizes in any collection order after %s", (how) => {
   const g = eight(how);

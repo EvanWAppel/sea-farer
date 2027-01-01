@@ -61,15 +61,15 @@ export const EMPIRE = {
   title: "Your islands",
   close: "Back to sea",
   count: (n: number) => `${start(islands(n))} held, besides home.`,
-  waits: "Worst first. They've been told it isn't a competition. They don't buy it.",
-  none: "You hold nothing but home. Home has never bitched about it, which is why nobody brings it up.",
+  waits: "Worst first. We've told them it isn't a competition. They want to know who's winning.",
+  none: "You hold nothing but home. Home says that's fine. Home says it in a bit of a fucking tone.",
   first: [
     `Anchor beside an island with no harbour, carrying ${CLAIM.outpost.planks} planks, ` +
       `${CLAIM.outpost.canvas} canvas, ${CLAIM.outpost.provisions} provisions and somebody you can spare. ` +
       "In the Reasonable Sea, home supplies what the hold lacks. Each island sends a boat to trade.",
     `An island with a harbour can be talked round. Buy what it makes and bring what it doesn't until its goodwill reaches ${CLAIM.goodwill}, ` +
       "then bring coin.",
-    "With muskets, it can also be argued round.",
+    "With muskets aboard, you can take it by force instead, and every port in the region will think less of you.",
   ],
   /** How many the player can keep an eye on. Those with an office to see to them aren't counted. */
   comfort: (held: number, most: number) => `${held} of ${most} islands held comfortably.`,
@@ -136,7 +136,7 @@ const regions = (n: number) => (n === 1 ? "one region" : `${n} regions`);
 export const OFFICES = {
   /** Over the list of regions, until the hub is open, and after. */
   toWin: (n: number) =>
-    `You control ${n} of the ${WIN.regions} regions it takes. Something in the middle of the planet is counting too.`,
+    `You control ${n} of the ${WIN.regions} regions it takes to open the door in the middle of the planet. Something behind the door is counting too.`,
   control: (n: number) => `You control ${regions(n)}.`,
   /** With how long there is coin for it, if that isn't for ever. */
   bill: (open: number, sent: number, coin: number, lasts: number) =>
@@ -188,7 +188,7 @@ export const WORST = {
 export const ISLAND_CARD = {
   free: "Nobody holds this. It's been left out in the rain like a bad dog.",
   ready: "Nobody holds this, and you could.",
-  anchor: "Nobody holds this. Anchor beside it, and somebody might.",
+  anchor: "Nobody holds this. Anchor beside it to see what it would take to claim it.",
   claim: "Claim it",
   nothing: "There is nothing here to claim. Anchor beside an island that isn't yours.",
 } as const;
@@ -196,7 +196,7 @@ export const ISLAND_CARD = {
 export const CLAIMING = {
   showOfForce: `A show of arms, and ${Math.abs(CLAIM.force)} goodwill at every port in the region`,
   title: (island: string) => `Claiming ${island}`,
-  about: "The world waits while you decide. The island was going to anyway.",
+  about: "The world waits while you decide. The island wasn't going anywhere.",
   leave: "Not now",
   costs: "Costs",
   gives: "Gives",
@@ -251,7 +251,7 @@ export const CLAIMING = {
       "They haven't forgotten last time, and somebody is still watching for you. Give it a few days.",
     pact: () => "You have a pact with whoever holds it. Declare war first, if you must.",
     unarmed: () =>
-      "You are unarmed. The workshop at home makes muskets. A shitty tone of voice won't do it.",
+      "You have no muskets, and the workshop at home makes them. You can't take an island with a shitty tone of voice. We've tried.",
   },
 } as const;
 

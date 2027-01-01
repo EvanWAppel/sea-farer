@@ -281,7 +281,10 @@ it("waves a Bureaucrat past and spends most of a day turning after anybody else"
   const lead = required(parade(g, sea)[0]);
   Object.assign(g.ship, lead);
   g.claims.conflicts.push({ island: land(g, "Blankograd").id, result: "organized" });
-  expect(passClaims(g)).toContainEqual({ type: "claim-log", text: "Waved through." });
+  expect(passClaims(g)).toContainEqual({
+    type: "claim-log",
+    text: "The Bureau's parade waves you through.",
+  });
   expect(g.seas[name]?.facts.turn).toBeUndefined();
   g.claims.conflicts = [];
   passClaims(g);

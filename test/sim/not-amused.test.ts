@@ -250,14 +250,16 @@ it("reduces sight by the dye works and gives hearses right of way", () => {
   g.ship.anchored = false;
   const sight = effectsOf(g).sight;
   expect(step(g, [])).toContainEqual(
-    expect.objectContaining({ text: "Black fog from the dye works." }),
+    expect.objectContaining({ text: "Black fog from the dye works. You can't see very far." }),
   );
   const centre = g.world.regions[g.region];
   if (!centre) throw Error(sea);
   Object.assign(g.ship, hearses(g, centre)[0], { speed: 10 });
   expect(effectsOf(g).sight).toBeGreaterThan(sight);
   expect(step(g, [])).toContainEqual(
-    expect.objectContaining({ text: "A hearse has right of way." }),
+    expect.objectContaining({
+      text: "A hearse has right of way over everything. You have to stop.",
+    }),
   );
   expect(g.ship.speed).toBe(0);
 });
@@ -292,7 +294,10 @@ it("sells black sails without a funeral, slows the ship and remembers witnesses 
   g.ship.anchored = false;
   const patrol = addBoat(g, { x: g.ship.x + 20 }, "patrol");
   const pirate = addBoat(g, { x: g.ship.x + 40 });
-  expect(passClaims(g)).toContainEqual({ type: "claim-log", text: "They take their hats off." });
+  expect(passClaims(g)).toContainEqual({
+    type: "claim-log",
+    text: "They see your black sails, and take their hats off.",
+  });
   expect(passClaims(g)).toEqual([]);
   expect(isHunter(g, pirate)).toBe(false);
   for (const b of [patrol, pirate])

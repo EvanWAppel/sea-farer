@@ -45,7 +45,7 @@ test("sit down on Theirs, then resume Emmett's story at 200%", async ({ page }) 
   await goToTest(page, { game: () => g, keys: ["KeyC"] });
   const pilot = page.getByRole("dialog", { name: "Hod" });
   await expect(pilot).toContainText(
-    "They'll tell you how I should've come in. Say thank you. It's quicker.",
+    "In a minute they'll tell you how I should've brought the boat in. Say thank you. It's quicker.",
   );
   await pilot.getByRole("button", { name: "Go on" }).click();
   const panel = page.getByRole("dialog", { name: "Purl Tansy" });

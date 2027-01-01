@@ -82,7 +82,7 @@ export const smallHours: SeaClaims = {
           ],
         },
         {
-          text: "Leave the coat inside Mittens.",
+          text: "Have you found him? Send him out. And if you wanted to leave that old coat in there, I wouldn't say a word.",
           choices: [{ says: "Fetch the tailor out", after: W.coat, picture: W.pictures.tailor }],
         },
       ],
@@ -137,8 +137,9 @@ export const smallHours: SeaClaims = {
         { text: asks["Mrs. Tidy"], choices: [{ says: "Stand for inspection", next: 1 }] },
         {
           text: W.straw,
-          scene: "Mrs. Tidy opens the messiest hand. Straw.",
-          choices: [{ says: "Look inside", after: W.float, who: voice("A hand") }],
+          scene:
+            "Mrs. Tidy picks the messiest of your crew and opens them up with the good scissors. They're full of straw.",
+          choices: [{ says: "Look inside", after: W.float, who: voice("One of the crew") }],
         },
       ],
     },
@@ -184,11 +185,11 @@ export const smallHours: SeaClaims = {
   perks: {
     handed: {
       name: L.reward,
-      does: "The monsters visit your enemies and sometimes your crew.",
+      does: "The monsters punish your enemies, and sometimes your crew.",
     },
     forgiven: {
       name: "Let Off",
-      does: "Once in each sea you’re let off. Beaten enemies keep some cargo.",
+      does: "Once in each sea, you’re let off a fine or a search. Beaten enemies keep some cargo.",
     },
   },
 };

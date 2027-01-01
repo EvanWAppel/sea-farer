@@ -588,7 +588,7 @@ test("each way out of a fight says what it was, and not being saved is said thro
   await start({}, { at: { q: 8, r: -3 }, facing: 0, began: 3 }, { hands: 1 }, "they-fled");
   await end.click();
   await expect(turn(page)).not.toContainText("It is over");
-  await expect(page.locator(".over")).toContainText("They've gone", { timeout: 10_000 });
+  await expect(page.locator(".over")).toContainText("They've got away", { timeout: 10_000 });
   await expect(page.getByTestId("them")).toHaveCount(0);
   await page.waitForTimeout(450);
   await page.getByRole("button", { name: "Back to sea" }).click();
@@ -600,7 +600,7 @@ test("each way out of a fight says what it was, and not being saved is said thro
   await end.click();
   await expect(turn(page)).toContainText("Their turn");
   await expect(turn(page)).not.toContainText("It is over");
-  await expect(page.locator(".over")).toContainText("That was the ship", { timeout: 10_000 });
+  await expect(page.locator(".over")).toContainText("They've taken the ship", { timeout: 10_000 });
   await page.waitForTimeout(450);
   await page.keyboard.press("Escape");
   await expect(notices).toContainText("You wash up");

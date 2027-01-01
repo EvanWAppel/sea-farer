@@ -220,7 +220,7 @@ it("shows the coin and the existing line before losing the ship exactly once", (
   expect(g.losses).toBe(0);
   const back = reload(g);
   expect(back.claims.reply).toEqual({ island, step, choice });
-  const line = "That one didn't count. On that, we agree.";
+  const line = `"That one didn't count," says Mulch. "On that," says Skelly, "we agree."`;
   expect(card(back, inn).button).toMatchObject({
     picture: { path: "outcomes/greenwood/coin.jpg" },
     after: line,

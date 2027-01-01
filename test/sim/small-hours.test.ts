@@ -566,15 +566,16 @@ it("reads out the drink instead of the biscuit and offers only true confessions"
   pourOut(g);
   land(g, "Coalhole");
   const offered = () => cardAt(reload(g), "Coalhole").card.choices.map((c) => c.after);
-  const drink = "She'd waited all her life for that drink. You *shit*.";
+  const drink =
+    "You poured Admiral Delphine's drink away, in front of her. She'd waited all her life for that drink. You *shit*.";
   expect.soft(offered()).toEqual([drink]);
   respondAt(g, "Holdfast", 1);
   respondAt(g, "Brake", 1);
   land(g, "Coalhole");
   expect(offered()).toEqual([
     drink,
-    "They had names. They'd only just picked them.",
-    "A plant. You made a *plant* cry.",
+    "You ate those noodles in The Bleeding Edge. They were *talking*. They had names. They'd only just picked them.",
+    "You broke up with some kelp, and you were cruel about it. That's a plant. You made a *plant* cry.",
   ]);
 });
 
@@ -586,10 +587,11 @@ it("lists the forged order and the bed, including on the first quay", () => {
   invite(g, "Twisted Pines Inn");
   respondAt(g, "Twisted Pines Inn", 1);
   land(g, "Coalhole");
-  const forged = "'Reclassified as heating fuel.' I've gone all shivery.";
+  const forged =
+    "You forged an order in Kopekiya. 'All files are reclassified as heating fuel.' Oh, I've gone all shivery.";
   expect(cardAt(reload(g), "Coalhole").card.choices.map((c) => c.after)).toEqual([
     forged,
-    "You knew. Did you know? Don't tell me. Do tell me.",
+    "That bed in Greenwood kills whoever goes first. And you said who went first. You knew. Did you know? Don't tell me. Do tell me.",
   ]);
   obey(g, { type: "conversation", scene: "ashore" });
   const lines = [];
