@@ -113,7 +113,7 @@ test("after departure the long table stops without the carpenter", async ({ page
   const button = (name: string) => panel.getByRole("button", { name, exact: true });
   await button("The long table").click();
   await button("Go on").click();
-  await expect(panel).toContainText("Brother Stump. Eleven");
+  await expect(panel).toContainText("I saw these chairs short");
   await expect(panel.getByRole("img", { name: /Brother Stump/ })).toHaveAttribute(
     "src",
     /\/pleasure\/stump\.jpg$/,

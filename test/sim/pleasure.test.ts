@@ -397,7 +397,7 @@ it("keeps the speakers straight through the ending on the stairs", () => {
     obey(g, { type: "conversation", scene: "next", ...(p.answers.length ? { choice: 0 } : {}) });
   }
   expect(speakers.get(story.told[1] as string)).toBe("Dame Agony");
-  expect(speakers.get("I've done eleven.")).toBe("The carpenter");
+  expect(speakers.get("She can have one of mine. I've done eleven.")).toBe("The carpenter");
 });
 it("damages once on contact, tires only in earshot, and keeps clear of the anchorage", () => {
   const g = start(),

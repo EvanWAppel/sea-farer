@@ -46,16 +46,20 @@ export const pleasure: SeaClaims = {
   perks: {
     stopped: {
       name: labels.perk,
-      does: "Thank an attacker once in each sea. They drift for a minute.",
+      does: "Once in each sea, thank a ship that's attacking you. It stops firing, and drifts for a minute.",
     },
-    told: { name: "Sincerely", does: "Apologize once to each person you hurt. It takes a day." },
+    told: {
+      name: "Sincerely",
+      does: "Apologize to people whose islands you took by force, once each. It takes a day, and you can win them round again.",
+    },
   },
   people,
   wares: {
     Tender: [
       {
         name: "Brother Stump's chair",
-        about: "The lookout sees trouble sooner. The crew is a little crosser.",
+        about:
+          "A chair for the helm, with one short leg. Nobody can fall asleep in it, so the lookout sees trouble sooner. The crew is a little crosser.",
         coin: 180,
         level: 7,
         item: "stump-chair",

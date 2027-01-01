@@ -6,6 +6,9 @@ second conversations need [People remember](people-remember.md), and wait for it
 
 **This entry gives away what stops the Order.**
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Pleasure, in reading order](../pleasure-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 There is a pickle jar aboard that nobody can open. Each end says OPEN OTHER END. The player opens it. A bell tolls, and there are tall, solemn people
