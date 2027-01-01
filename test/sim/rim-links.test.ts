@@ -202,7 +202,7 @@ it("lets a Skeptic pick out Frank at Blink", () => {
   invite(g, "Twisted Pines Inn");
   respondAt(g, "Twisted Pines Inn", 0);
   const h = load(g);
-  expect(meet(h, "Blink")?.opening).toMatch(/(Left|Right): Frank\./);
+  expect(meet(h, "Blink")?.opening).toMatch(/The one on the (left|right) is Frank,/);
   expect(offer(h, "Blink").choices.map((a) => a.says)).toContain("Have Frank sign");
 });
 

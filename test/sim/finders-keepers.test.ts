@@ -150,7 +150,7 @@ it("holds the door, races, corks, lands under way, delivers the cloud and takes 
   visit(g, "Ow");
   answer(g, "Cork the spikes");
   visit(g, "No Parking");
-  answer(g, "Offer the deck");
+  answer(g, "Offer her the deck, while you're moving");
   expect(claimCards(g).flatMap((c) => c.card.choices.map((a) => a.says))).not.toContain(
     "Land on deck",
   );
@@ -459,7 +459,9 @@ it("offers Maud's chair to a new captain on the first visit and points out Lot 1
   answer(g, "Go to the auction");
   visit(g, "Going Going");
   takeIsland(g, land(g, "Going Going").id, "agreement");
-  expect(contactOn(g, land(g, "Going Going").id)?.opening).toContain("Mr. Bidwell points.");
+  expect(contactOn(g, land(g, "Going Going").id)?.opening).toContain(
+    "so he points at whoever has won.",
+  );
   answer(g, "Bid for Lot 12");
 });
 it("shows depreciation, itemizes the raid and fits new spikes at the festival", () => {
@@ -473,7 +475,10 @@ it("shows depreciation, itemizes the raid and fits new spikes at the festival", 
   expect(tally()).toContain("Hands: 1");
   expect(tally()).toContain("Shots: 1");
   g.tick = ticksIn(365);
-  expect(passClaims(g)).toContainEqual({ type: "claim-log", text: "New spikes festival." });
+  expect(passClaims(g)).toContainEqual({
+    type: "claim-log",
+    text: "It's the end of the raiders' financial year. They hold a festival, and fit new spikes.",
+  });
   expect(tally()).toContain("Spikes: 100%");
 });
 function ending(g: Game, found: boolean) {

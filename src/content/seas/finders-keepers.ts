@@ -134,7 +134,7 @@ export const findersKeepers: SeaClaims = {
     {
       island: PAD,
       steps: [
-        { text: L.maud, choices: [{ says: "Offer the deck", next: 1 }] },
+        { text: L.maud, choices: [{ says: "Offer her the deck, while you're moving", next: 1 }] },
         { where: { sea: SEA }, text: L.rail, choices: [{ says: "Land on deck", after: L.legs }] },
       ],
     },

@@ -4,6 +4,9 @@
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, and [the player's gender](player-gender.md),
 which one line follows. It also needs leviathans and a way into the inner seas (O4).
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Finders Keepers, in reading order](../finders-keepers-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 In one of the four inner seas the chart turns into rusty sheet metal, with the islands welded on and a price on everything. Anything
