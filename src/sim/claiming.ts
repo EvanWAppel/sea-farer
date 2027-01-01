@@ -149,7 +149,12 @@ export function claimCards(game: Game): ClaimCard[] {
         : island;
     cards.push({ island, host: host ?? island, step, card });
   }
-  return cards;
+  // What isn't tied to an island waits until whoever is here has been heard.
+  const last = ({ card: { where }, step }: ClaimCard) =>
+    Number(
+      typeof step === "number" && !!where && !(typeof where === "object" && "island" in where),
+    );
+  return cards.sort((a, b) => last(a) - last(b));
 }
 
 export function barToAnswer(game: Game, island: number, answer: Answer) {

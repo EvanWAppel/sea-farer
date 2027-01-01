@@ -299,3 +299,11 @@ it("lets a test game buy all eight without settling a problem or skipping the ki
   choose(resumed, "Gamesh", 1);
   expect(save(resumed).claims.burned).toHaveLength(9);
 });
+
+it("hears the contact ashore before the trousers in the hold", () => {
+  const g = begun();
+  visit(g, "Hursan");
+  choose(g, "Hursan");
+  const abna = visit(g, "Abna");
+  expect(claimCards(g).map((c) => c.island)).toEqual([abna, land(g, "Hursan").id]);
+});
