@@ -60,7 +60,7 @@ it("opens site-based collectors and rejects forged facilities", () => {
   obey(game, { type: "collector", site: seam.id });
   const save = JSON.parse(writeSave(game));
   expect(parseSave(JSON.stringify(save)).industry).toEqual(game.industry);
-  expect(JSON.parse(writeSave(game)).version).toBe(24);
+  expect(JSON.parse(writeSave(game)).version).toBe(25);
   const c = save.game.industry[0].collectors;
   for (const good of ["glow", "oil", "canvas", "planks"]) {
     c.push({ good, next: 1 });

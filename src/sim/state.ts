@@ -30,6 +30,14 @@ export type Collector = Source & { next: number };
 export interface Game {
   flotilla?: Flotilla;
   claimedSkiffs?: number[];
+  claims: {
+    /** Null step means settled. A purchase or assault can claim the island without settling it. */
+    problems: { island: number; step: number | null; since: number; claimed: boolean }[];
+    things: string[];
+    forced: number[];
+    /** Null while open, true for an unnamed outcome. */
+    conflicts: { island: number; result: null | true | string }[];
+  };
   /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
   visitedMarkets: number[];
   seed: string;
@@ -627,6 +635,7 @@ export type Command =
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
+  | { type: "respond"; island: number; step: number | "conflict"; choice: number }
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }

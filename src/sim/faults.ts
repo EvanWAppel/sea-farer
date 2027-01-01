@@ -62,11 +62,13 @@ import {
 } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
+import { storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
@@ -174,6 +176,7 @@ export function findFault(game: unknown): Fault {
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
     faultInHoldings(game) ??
+    faultInClaims(game) ??
     faultInOffices(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
@@ -183,8 +186,8 @@ export function findFault(game: unknown): Fault {
     faultInBoats(game) ??
     faultInMeeting(game) ??
     faultInBattle(game) ??
-    faultInStake(game) ??
     faultInPowers(game) ??
+    faultInStake(game) ??
     faultInCaptains(game) ??
     faultInHub(game) ??
     faultInBeasts(game) ??
@@ -273,6 +276,81 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   return null;
 }
 
+/** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
+function faultInClaims(game: Rec): Fault {
+  const { claims } = game;
+  if (!isRecord(claims) || Object.keys(claims).length !== 4) return "claims";
+  const { problems, things, forced, conflicts } = claims;
+  const { world, home, tick, holdings } = game as unknown as Game;
+  const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
+  const ids = world.islands
+    .filter((i) => stories.get(i.id) && world.regions[i.region]?.ring !== "hub")
+    .map((i) => i.id);
+  const entries = (value: unknown, fields: number): value is Rec[] =>
+    list(value, ids.length) &&
+    value.every((p) => Object.keys(p).length === fields) &&
+    distinct(
+      value.map((p) => p.island),
+      ids,
+    );
+  if (!entries(problems, 4)) return "problems";
+  const names: string[] = [];
+  for (const { island, step, since, claimed } of problems) {
+    const story = stories.get(island as number);
+    if (
+      !story ||
+      !("steps" in story) ||
+      !count(since, tick) ||
+      !flag(claimed) ||
+      (island === home && claimed) ||
+      (step !== null && !count(step, story.steps.length - 1)) ||
+      (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
+    )
+      return "problem";
+    for (const card of story.steps) for (const a of card.choices) names.push(...(a.give ?? []));
+  }
+  if (!distinct(things, names)) return "things";
+  if (!entries(conflicts, 2)) return "conflicts";
+  for (const { island, result } of conflicts) {
+    const story = stories.get(island as number);
+    if (
+      !story ||
+      "steps" in story ||
+      island === home ||
+      (result === null
+        ? holdings.some((h) => h.island === island)
+        : !story.choices.some((a) => (a.as ?? true) === result))
+    )
+      return "conflict";
+  }
+  const taken = [
+    ...problems.filter((p) => p.claimed),
+    ...conflicts.filter((c) => c.result !== null),
+  ].map((p) => p.island);
+  for (const ruler of world.islands) {
+    const story = stories.get(ruler.id);
+    if (!story || "steps" in story) continue;
+    const others = world.islands.filter(
+      (i) => i.region === ruler.region && i !== ruler && i.id !== home,
+    );
+    const opened = conflicts.some((c) => c.island === ruler.id);
+    // Every written island keeps its claim history even if it has since been lost.
+    if (opened && others.some((i) => stories.get(i.id) && !taken.includes(i.id)))
+      return "early conflict";
+    if (!opened && others.length && others.every((i) => holdings.some((h) => h.island === i.id)))
+      return "missing conflict";
+  }
+  if (!distinct(forced, taken) || forced.includes(home)) return "force";
+  for (const h of holdings) {
+    if (
+      stories.get(h.island) &&
+      (!taken.includes(h.island) || (h.how === "force" && !forced.includes(h.island)))
+    )
+      return "claim";
+  }
+  return null;
+}
+
 /** At most one to a region, home's among them, and none open in the hub. */
 function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
   if (!isRecord(offices)) return "offices";
@@ -323,8 +401,9 @@ function faultInHolding(holding: Rec, now: number): Fault {
   return raid === null || okRaid(raid) ? null : "raid";
 }
 
-/** What the present fight is about: a held island being raided, or a port or a power's island under attack. */
-function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): Fault {
+/** What the present fight is about: a held island being raided, or a claim by force. */
+function faultInStake(game: Rec): Fault {
+  const { stake, battle, boats, holdings, world } = game;
   // Whoever is sent to fight over an island is only about for as long as that fight.
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
@@ -340,7 +419,11 @@ function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): 
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
-    (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
+    (stake.what === "assault" &&
+      !held &&
+      stake.island !== game.home &&
+      islandIds(world as Rec).includes(stake.island) &&
+      waysOnto(game as unknown as Game, stake.island as number).includes("force"));
   const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }

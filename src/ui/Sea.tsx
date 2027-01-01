@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
+import { askAshore } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
@@ -29,6 +30,7 @@ import {
   type View,
   zoomBy,
 } from "../render/view";
+import { claimCards } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
@@ -175,7 +177,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     save();
-    setScreen(next);
+    setScreen(next === "port" && askAshore(game) ? "claim" : next);
   };
   const order = (command: Command) => {
     session.order(command);
@@ -293,7 +295,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         refresh(undefined);
       },
       KeyF: () => {
-        if (canLand(session.game)) show("port");
+        if (canLand(session.game) || askAshore(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
       },
       KeyQ: () => order({ type: "stow" }),
@@ -314,7 +316,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         else session.reply(says);
       },
       KeyC: () => {
-        if (offersHere(session.game).length > 0) show("claim");
+        if (offersHere(session.game).length > 0 || claimCards(session.game).length) show("claim");
         else session.reply(ISLAND_CARD.nothing);
       },
       KeyT: () => show("empire"),
@@ -555,7 +557,12 @@ export function Sea({ game, keeper, onLeave }: Props) {
           )}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
-            <Claim session={session} order={order} onClose={() => show(null)} />
+            <Claim
+              session={session}
+              order={order}
+              onClose={() => show(null)}
+              onLand={() => setScreen("port")}
+            />
           )}
           {screen === "empire" && (
             <Empire game={game} onShow={pointOut} onClose={() => show(null)} />

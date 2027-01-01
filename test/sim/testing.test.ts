@@ -461,6 +461,7 @@ describe("the mark", () => {
       battle: { type: "battle", act: { do: "end" } },
       spoils: { type: "spoils", choose: "sink", take: {} },
       claim: { type: "claim", how: "outpost" },
+      respond: { type: "respond", island, step: 0, choice: 0 },
       assault: { type: "assault" },
       station: { type: "station", hands: 1 },
       build: { type: "build", building: "fort" },

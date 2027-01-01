@@ -347,8 +347,12 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
 
 ## 8. Territory
 
-- **Today** you claim islands one at a time, by agreement, by building an outpost on an empty
-  one, or by force. Hold three islands in one sea to control it and earn a bonus. Arcadia
+- **Claims** (H4, H6, D-140). Settle the contact’s problem, buy the island for more or take
+  it by force. The contact bears the marks and the island stays harder to please. Where no
+  problem is written yet, the old agreements, outposts and assaults stand.
+- **Finishing a sea** (O1a). Hold every island but the ruler’s to open the conflict. The
+  choice can wait, even through a loss. Deciding it wins the ruler’s island.
+- Hold three islands in one sea to control it and earn a bonus. Arcadia
   counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
 - Every holding has **stability** from 0 to 100. It falls when the place is unsupplied, unvisited
   or undefended, and rises when it is looked after.

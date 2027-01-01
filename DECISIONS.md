@@ -923,3 +923,19 @@ Evan put it three seas widdershins, past Kopekiya, which leaves the third
 turnwise for Greenwood (P6). The planet is frozen again from the same seed.
 Six of the rim's names change place. No shore, island or wind does, so
 the crossing times stand.
+
+## D-140 · 2026-12-31 · What an island remembers *(draft for Evan)*
+
+Keep the contact’s business apart from the holding. A revolt can cost you
+the island. It can’t undo a favour, heal a bruise or withdraw the ruler’s
+invitation. Format 25 saves the step, when it began, things in hand and
+the sea’s decision. That costs a little space and keeps errands out of
+the hold, where a wreck could make one impossible to finish.
+
+Use the same handover for a favour, a purchase and the ruler’s decision.
+That keeps the boat and crew to one per island where they’re due. Buying
+needs no goodwill. Start at three times the sum of the dearest answers
+at each step, counting goods at ordinary value, with a floor of 1,000
+coin. That can overprice a short route. It keeps the errand worth doing.
+On a written island the usual two points a day lost to resentment
+last even after a change of hands.

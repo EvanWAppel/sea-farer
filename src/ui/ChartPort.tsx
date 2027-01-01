@@ -38,7 +38,10 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
   const port = portOn(game, id);
   const home = id === game.home;
   const here = depotHere(game)?.island === id || openPortHere(game)?.island === id;
-  const person = depot || here || game.visitedMarkets.includes(id) ? contactOn(game, id) : null;
+  const person =
+    depot || here || game.visitedMarkets.includes(id) || game.claims.forced.includes(id)
+      ? contactOn(game, id)
+      : null;
   const claimable = !depot && offersHere(game).some((o) => o.island === id);
   const sites = [
     ...new Set(

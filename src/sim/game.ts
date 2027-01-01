@@ -21,6 +21,7 @@ import {
   promote,
 } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
+import { respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -139,6 +140,7 @@ function begin(
     battle: null,
     stake: null,
     holdings: [],
+    claims: { problems: [], things: [], forced: [], conflicts: [] },
     offices: { home: null, open: [] },
     wary: [],
     called: christen(seed),
@@ -328,6 +330,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return settled(game, takeSpoils(game, command.choose, command.take));
     case "claim":
       return claim(game, command.how);
+    case "respond":
+      return respond(game, command);
     case "assault":
       return assault(game);
     case "station":

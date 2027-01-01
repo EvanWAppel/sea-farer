@@ -149,7 +149,10 @@ describe("replay and saves", () => {
           : orders(i),
       );
     expect(game.tick).toBe(ticks);
-    expect(createHash("sha256").update(JSON.stringify(game)).digest("hex")).toBe(expected);
+    // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
+    const { claims, ...before } = game;
+    expect(claims).toEqual({ problems: [], things: [], forced: [], conflicts: [] });
+    expect(createHash("sha256").update(JSON.stringify(before)).digest("hex")).toBe(expected);
   });
 
   it("the same seed and orders give exactly the same game", () => {
