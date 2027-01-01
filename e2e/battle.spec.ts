@@ -35,8 +35,9 @@ test("both warnings count the guns the smaller crew can fire", async ({ page }) 
   const guns = Array<"guns">(5).fill("guns");
   Object.assign(game.ship, { kind: "leviathan", hands: 80, gear: guns });
   meet(game, addBoat(game, "pirate", { kind: "leviathan", hands: 42, gear: ["muskets", ...guns] }));
-  await open(page, game, "looks");
-  await expect(page.getByTestId("looks")).toHaveText("About your size");
+  await open(page, game);
+  const them = page.getByRole("region", { name: "Them" });
+  await expect(them.getByTestId("looks")).toHaveText("About your size");
   await page.getByRole("button", { name: /^Attack/ }).click();
   await expect(page.getByTestId("round-balance")).toHaveText("Round 1. Even");
 });

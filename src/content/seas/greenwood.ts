@@ -537,6 +537,7 @@ export const greenwood = {
     says: "I'M GOING FIRST!",
     result: "kills",
     log: agents.discount,
+    after: agents.discount,
     picture: {
       path: "outcomes/greenwood/coin.jpg",
       description:

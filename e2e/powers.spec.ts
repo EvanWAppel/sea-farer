@@ -586,5 +586,7 @@ test("a trader with news of a port names it", async ({ page }) => {
   await expect(page.getByTestId("said")).toContainText(
     `They were at ${PLACE.charted(land.nick, land.name)} lately.`,
   );
-  await expect(page.getByTestId("said")).toContainText("metal there: it is cheap");
+  await expect(page.getByTestId("said")).toContainText(
+    "made metal cheap there, so it's a good place to buy",
+  );
 });

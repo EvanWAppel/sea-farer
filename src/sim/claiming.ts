@@ -5,6 +5,7 @@ import {
   type Problem,
   PURCHASE,
   SEA_CLAIMS,
+  type Speech,
   type Step,
   speechTurns,
 } from "../content/claiming";
@@ -461,6 +462,11 @@ function solved(game: Game, entry: Game["claims"]["problems"][number], answer?: 
   for (const observer of SEA_CLAIMS) observer.onSolved?.(game, island, seaTools(), answer);
 }
 
+/** A picture gets a turn of its own even when nobody speaks. */
+export function hasReply(answer: Answer | NonNullable<Speech["answers"]>[number]) {
+  return !!answer.picture || ("label" in answer ? answer.reply.length > 0 : !!answer.after);
+}
+
 /** The first press holds a reply. Only repeating that exact choice on Go on commits it. */
 export function respond(game: Game, { island, step, choice }: Response): GameEvent[] {
   const here = claimCards(game).find((c) => c.island === island && c.step === step);
@@ -485,7 +491,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
     if (reply.island !== island || reply.step !== step || reply.choice !== choice)
       return refuse("engaged");
     claims.reply = null;
-  } else if (answer.after) {
+  } else if (hasReply(answer)) {
     claims.reply = { island, step, choice };
     return [];
   }

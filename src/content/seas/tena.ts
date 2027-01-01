@@ -236,7 +236,6 @@ export const T = {
   deputyBirthday:
     "It isn't a revolt. The men are baking a birthday cake for Oyuna. It's a surprise, and they'd like it to stay one.",
   hire: "Take Sarnai on",
-  // Hiring has no reply page yet. Oyuna's next greeting keeps her own portrait.
   sarnaiAboard: {
     path: "outcomes/tena/sarnai.jpg",
     description: "Sarnai stands at the bow of her horse boat as Oyuna watches from the pier.",

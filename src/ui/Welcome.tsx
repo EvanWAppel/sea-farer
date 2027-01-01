@@ -9,9 +9,11 @@ import { treeStopped } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { islandById } from "../sim/world";
 import { narration } from "./inherent-vice";
+import { Modal } from "./Modal";
 import { plateFor } from "./plate";
 import { portraitUrl } from "./portrait";
 import { useScrolls } from "./scrolls";
+import { ignoreRepeats } from "./settle";
 import "./welcome.css";
 
 type Face = {
@@ -114,6 +116,31 @@ export function Turn({
       )}
       {children}
     </section>
+  );
+}
+
+export function PictureReply({
+  label,
+  picture,
+  go,
+  ignoreSoon,
+}: {
+  label: string;
+  picture: OutcomePicture;
+  go: () => void;
+  ignoreSoon?: (event: Event) => void;
+}) {
+  return (
+    <Modal class="claim" label={label} describedBy="outcome" locked onClose={() => {}}>
+      <section class="exchange" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
+        <img id="outcome" src={portraitUrl({ portrait: picture.path })} alt={picture.description} />
+        <div class="responses">
+          <button type="button" class="primary" data-first onClick={go}>
+            {CLAIM_WORDS.continue}
+          </button>
+        </div>
+      </section>
+    </Modal>
   );
 }
 

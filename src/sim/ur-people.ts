@@ -27,7 +27,7 @@ import {
 } from "../content/ur-people";
 import { SHOPPING } from "../content/ur-story";
 import { weightOf } from "./cargo";
-import { claimCards, readRequest } from "./claiming";
+import { claimCards, hasReply, readRequest } from "./claiming";
 import { passageSpeech } from "./deep-passage";
 import { isWithin, watersOf } from "./depths";
 import { mostHands } from "./fittings";
@@ -322,8 +322,11 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
       question = lines.length - 1;
       answers = s.answers;
       const reply = choice === null ? undefined : answers[choice];
-      for (const text of speechTurns(reply?.reply ?? []))
-        lines.push({ ...voice(), text, ...(reply?.picture && { picture: reply.picture }) });
+      if (reply && hasReply(reply)) {
+        const turns = reply.reply.length ? speechTurns(reply.reply) : [""];
+        for (const text of turns)
+          lines.push({ ...voice(), text, ...(reply.picture && { picture: reply.picture }) });
+      }
     }
   }
   function recall(id: number) {

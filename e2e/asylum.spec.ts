@@ -5,6 +5,7 @@ import { thePlanet } from "../src/sim/frozen";
 import { embarkInSea } from "../src/sim/game";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
+import { respondAt } from "../test/helpers/warlords";
 import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "The Asylum";
@@ -93,4 +94,33 @@ test("Open House shows Lull at the harbour", async ({ page }) => {
   const panel = page.getByRole("dialog");
   await panel.getByRole("button", { name: "Open House" }).click();
   await expect(panel.getByRole("img")).toHaveAttribute("src", /outcomes\/asylum\/open-house\.jpg$/);
+});
+
+test("the keys show the captain behind bars and walking away", async ({ page }) => {
+  const game = begin({ clear: true, read: true });
+  const host = claimAround(game, "Observation");
+  respondAt(game, host.name, 1);
+  const m = game.seas[name];
+  if (!m?.facts.keys) throw Error("Visiting Hours");
+  Object.assign(m.facts, { "offer:1": "One", "offer:2": "Two" });
+  game.ship.anchored = false;
+  await choose(page, { motion: "less" });
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  for (const [label, file] of [
+    ["Lock up the captain of One", "locked"],
+    ["Let the captain of Two go", "free"],
+    ["Release the captain of One", "free"],
+  ] as const) {
+    await dialog.getByRole("button", { name: label }).click();
+    await expect(dialog.getByRole("img", { name: /The captain/ })).toHaveAttribute(
+      "src",
+      new RegExp(`outcomes/asylum/captain-${file}\\.jpg$`),
+    );
+    await expect(dialog).toHaveAccessibleDescription(/The captain/);
+    const go = dialog.getByRole("button", { name: "Go on" });
+    await expect(go).toBeFocused();
+    await go.click();
+  }
+  await expect(dialog).toHaveCount(0);
 });

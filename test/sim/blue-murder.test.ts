@@ -24,7 +24,7 @@ import { link, tradeBoat } from "../../src/sim/network";
 import { passQueues } from "../../src/sim/queue";
 import { sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { blankSea, perksOf } from "../../src/sim/sea-memory";
+import { perksOf } from "../../src/sim/sea-memory";
 import { aboard } from "../../src/sim/sea-talk";
 import { seaTools } from "../../src/sim/sea-tools";
 import { coracles, diaries, rocks, tide } from "../../src/sim/seas/blue-murder";
@@ -492,10 +492,12 @@ it("uses a low-water path to meet the druid from Highwater and keeps the ship in
 });
 
 it("keeps Day Off off other voyages and eases the loss of a captain's loyalty", () => {
-  const g = start();
-  const m = blankSea();
-  g.seas[sea] = m;
-  m.facts.end = "holiday";
+  const g = open(0);
+  answer(g, host, "Explain a holiday");
+  answer(g, host, "Take her aboard");
+  land(g, "Last Call");
+  obey(g, { type: "anchor", down: true });
+  talk(g, atSea(g));
   g.ship.gear = [];
   const original = { ...NO_EFFECTS };
   expect(effectsOf(g).repair).toBeGreaterThan(1);

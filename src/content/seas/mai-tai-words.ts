@@ -1,4 +1,5 @@
 export const TOWN = "Mai Tai Town";
+const admiralDescription = "Admiral Delphine watches from the deck in a coat with coral braid.";
 export const outcomes = {
   free: {
     path: "outcomes/mai-tai-town/frunkle.jpg",
@@ -15,6 +16,10 @@ export const outcomes = {
   shaker: {
     path: "outcomes/mai-tai-town/shaker.jpg",
     description: "Delphine peers over the bar past an overturned glass and the silver shaker.",
+  },
+  fight: {
+    path: "outcomes/mai-tai-town/fight.jpg",
+    description: admiralDescription,
   },
   even: {
     path: "outcomes/mai-tai-town/even.jpg",
@@ -256,5 +261,5 @@ export const W = {
 export const admiral = {
   name: W.admiral,
   portrait: "contacts/mai-tai-town/admiral.jpg",
-  description: "Admiral Delphine watches from the deck in a coat with coral braid.",
+  description: admiralDescription,
 };

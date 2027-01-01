@@ -673,6 +673,43 @@ it("lets patients admit to seeing Loosi while the staff write it down", () => {
   expect(contactOn(g, visit(g, "Welcome"))?.opening).toContain("There is no sign");
   expect(contactOn(g, visit(g, "Observation"))?.opening).toContain("written that down");
 });
+it.each([
+  ["Lock up the captain of One", "offer:1", "locked"],
+  ["Let the captain of One go", "offer:1", "free"],
+  ["Release the captain of One", "captive:1", "free"],
+])("waits for Go on before acting on %s", (says, key, picture) => {
+  const g = admitted();
+  const f = record(g).facts;
+  Object.assign(f, { keys: true, [key]: "One", "side:1": "bureau" });
+  const c = claimCards(g).find((c) => c.island === land(g, "Observation").id);
+  if (!c) throw Error(says);
+  const choice = c.card.choices.findIndex((a) => a.says === says);
+  const cmd = { type: "respond", island: c.island, step: c.step, choice } as const;
+  expect(obey(g, cmd)).toEqual([]);
+  expect(f[key]).toBe("One");
+  expect(g.claims.reply).toEqual({ island: c.island, step: c.step, choice });
+  expect(c.card.choices[choice]?.after).toBeUndefined();
+  expect(c.card.choices[choice]?.picture).toEqual({
+    path: `outcomes/asylum/captain-${picture}.jpg`,
+    description: expect.stringMatching(/\S/),
+  });
+  expect(obey(g, cmd)).toEqual([]);
+  expect(f["offer:1"]).toBeUndefined();
+  expect(f["captive:1"]).toBe(picture === "locked" ? "One" : undefined);
+  expect(f["side:1"]).toBe(picture === "locked" ? "bureau" : undefined);
+});
+
+it("refuses a captain who is gone before Go on", () => {
+  const g = admitted();
+  const f = record(g).facts;
+  Object.assign(f, { keys: true, "offer:1": "One" });
+  const cmd = { type: "respond", island: land(g, "Observation").id, step: -1, choice: 0 } as const;
+  expect(obey(g, cmd)).toEqual([]);
+  delete f["offer:1"];
+  expect(obey(g, cmd)).toMatchObject([{ type: "refused", why: "not-now" }]);
+  expect(f["captive:1"]).toBeUndefined();
+});
+
 it("gives every beaten captain a distinct release or refusal", () => {
   const g = admitted();
   Object.assign(record(g).facts, { keys: true, "offer:1": "One", "offer:2": "Two" });

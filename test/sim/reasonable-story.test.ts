@@ -152,7 +152,7 @@ it.each([
   expect(game.stores.provisions - a.meal).toBeCloseTo(before - elapsed * (perDay - grows));
 });
 it.each([
-  ["Stop", "evening"],
+  ["Tell it to stop", "evening"],
   ["BIG CUTHBERT", "carved"],
   ["LONG ANDERS", "carved"],
   ["CORNELIUS PENNYFATHER", "carved"],
@@ -164,13 +164,17 @@ it.each([
   ["CARVE MY NAME ON IT", "carved"],
 ])("shows the result of %s on the reply page", (says, picture) => {
   const g = start();
-  if (says === "Stop") {
+  if (says === "Tell it to stop") {
     visit(g, tree);
     answer(g, tree);
   } else holdAll(g);
-  const card = claimCards(g).find((c) => c.card.choices.some((a) => a.says === says));
+  const card = claimCards(g).find((c) =>
+    c.card.choices.some((a) => a.says === says || a.says.startsWith(`${says} (`)),
+  );
   if (!card) throw Error(says);
-  const choice = card.card.choices.findIndex((a) => a.says === says);
+  const choice = card.card.choices.findIndex(
+    (a) => a.says === says || a.says.startsWith(`${says} (`),
+  );
   const { island, step } = card;
   obey(g, { type: "respond", island, step, choice });
   expect(g.claims.reply).toMatchObject({ island, step, choice });
