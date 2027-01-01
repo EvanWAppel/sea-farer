@@ -32,6 +32,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   home is upstream. The wind blows any way it likes. *(Evan, 2026-12-30)*
 - **G2a. One sea has a tide.** Blue Murder's comes in and goes out twice a day. No other sea has one, and nobody explains it.
   *(Evan agreed, 2027-01-01)*
+- **G2b. The sea is going down,** very slowly, all over the disc. Nobody knows why, and the Bureau of Levels insists that it isn't.
+  *(Evan agreed for now, 2027-01-01)*
 - **G3. Depth.** Seas are shallow at the rim, deepen toward the middle of the disc, and grow shallow
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
 - **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
@@ -40,6 +42,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   island has a character and a contact, written one sea at a time. *(Evan, 2026-12-30)*
 - **G3c. Three to five minutes from one sea to the next,** at normal speed. Coming home upstream takes
   longer. *(Evan agreed, 2026-12-30)*
+- **G3d. Stopovers.** Small clusters of three or four islands stand in some of the gaps on the rim and in the
+  inner circle. Each has a culture, a look and a conflict of its own. They don't count toward the twelve seas, the
+  blessings, the deep seas or the factions, and a player can sail past. There are none beside Arcadia and none in
+  the deep. *(Evan agreed, 2026-12-31)*
 - **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
   by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
   *(Evan, 2026-12-30)*
@@ -50,7 +56,12 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
   and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
-  whatever the player then does with Ribbersheath. *(Evan, 2026-12-30. The sea, and what defeats them: Evan agreed, 2027-01-01.)*
+  whatever the player then does with Ribbersheath. The Company's sea is Finders Keepers. Its home port, Going Concern, never stops moving,
+  and making it stop and labelling it unattended defeats them, whatever the player then tells the Receiver.
+  The Attendants' sea is The Asylum. Getting every patient out and taking Observation, their home port, defeats them, whatever the player
+  then does with the buildings. The Bureau's sea is The United. Running its fleet aground and taking Datum, its home port, defeats it, whatever
+  the player then does with the gauge. *(Evan, 2026-12-30. The first three seas, and what defeats each: Evan agreed, 2027-01-01. The United: Evan
+  named it, and agreed the rest for now, 2027-01-01.)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -67,12 +78,17 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   *(Evan, 2026-12-30)*
 - **O2a. Hulls and seas.** A skiff to a brig cover the rim, with engines and fittings filling the gaps
   between them. The deep needs a frigate. The inner seas are where a leviathan earns its keep.
-  *(Evan agreed, 2026-12-30)*
+  She is built from eight parts, one from each deep sea. *(Evan agreed, 2026-12-30. The eight parts: 2027-01-01.)*
 - **O2b. Crossings.** Each crossing on the rim has a roughness from 1, next to Arcadia, to 6, on the far
   side. A ship needs to match it: a skiff counts 0, a cutter 1, a sloop 2 and a brig 3, with 1 more for
-  steam or solar, 2 for diesel and 1 for a strengthened hull. A ship that falls short can try, and is
-  battered for it. A claimed island's boat on its trade route is exempt: its crew are locals who know the
-  water. *(Evan agreed, 2026-12-30. The numbers are start values. The exemption: 2026-12-31.)*
+  steam or solar, 2 for diesel and 1 for a strengthened hull. A ship one step short can try, and is
+  battered for it. A ship two or more steps short is put back where she started. The way home, toward Arcadia,
+  is never refused, and the battering on it can't sink her. A claimed island's boat on its trade route is
+  exempt: its crew are locals who know the water. *(Evan agreed, 2026-12-30. The numbers are start values. The
+  exemption: 2026-12-31. Put back: 2027-01-01. The way home is Claude's, so that nobody is stranded, for Evan to
+  confirm.)*
+- **O2c. Levels at sea.** Everything sold at sea needs a level. The nuclear engine is the one exception. A
+  ship won in a fight needs none. *(Evan agreed, 2027-01-01)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
@@ -98,6 +114,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   to build collectors and improvements there and use what they make. Neglect can lose it, but nobody
   attacks it. A colony also brings taxes and a capital. Rivals can attack it, so the player defends it.
   *(Evan agreed, 2026-12-30. Output and buildings moved from colonies to claims: 2026-12-31.)*
+- **H1a. One exception, for a person.** If the player gives somebody's name to the Callers, from the deep sea Over My Dead Body, the
+  Callers can come for that person on a claimed island. The claim, the island, its ship and its trade stay the player's.
+  *(Evan agreed for now, 2027-01-01)*
 - **H2. Colonising waits for a victory.** It becomes possible once a faction has been defeated.
   *(Evan, 2026-12-30)*
 - **H3. A capital owns a sea.** It stands on one of the sea's islands. The player owns the sea and
@@ -119,8 +138,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   beyond petty, silly things. No pirates, storms or hostile ships. A player can still run aground, or
   insist on sailing off the edge. *(Evan, 2026-12-30)*
 - **P3. The wind in the Reasonable Sea is always behind a sailboat,** as if by magic. Everyone starts
-  there under sail. Sailing gets harder away from Arcadia. Steam goes on sale on leaving the Reasonable
-  Sea, and solar a sea or two later. *(Evan, 2026-12-30)*
+  there under sail, and sails are all Arcadia sells to drive a ship. Sailing gets harder away from Arcadia.
+  Steam goes on sale one sea out, and solar a sea or two later. *(Evan, 2026-12-30. Only sails at Arcadia:
+  2027-01-01.)*
 - **P4. The next sea makes steam tempting.** For a similar price a bigger sailboat has to tack through
   unfriendlier water, and carries more. *(Evan, 2026-12-30)*
 - **P5. The Unmoored are the Rim Warlords.** They live on the rim, not near the hub, and are the first
@@ -137,6 +157,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 - **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
   shock. *(Evan, 2026-12-31)*
+- **P9. There are televisions on the disc.** They are mundane in some places and mysterious in others. *(Evan, 2027-01-01)*
+- **P10. People remember what the player did,** and news of it travels by people. Somebody knows only what a boat, a
+  letter or a traveller could have brought them, and sometimes they have it wrong. What they remember changes what they
+  say and do. It never takes an island away or withholds a warlord's blessing. *(Evan agreed, 2027-01-01)*
 
 ## Length
 
@@ -158,5 +182,12 @@ Ask Evan. Don't build past these.
   [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md); The Neighbours, the fourth widdershins, in
   [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
-  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). One inner sea is written too: Much Obliged, the
-  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md).
+  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). All four inner seas are written too: Much Obliged, the
+  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md); Finders Keepers, the Company's, in
+  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); The Asylum, the Attendants', in
+  [`docs/backlog/asylum.md`](../backlog/asylum.md); and The United, the Bureau's, in
+  [`docs/backlog/the-united.md`](../backlog/the-united.md). Four deep
+  seas are written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md); Over My Dead Body, a
+  working name, in [`docs/backlog/over-my-dead-body.md`](../backlog/over-my-dead-body.md); Pleasure, in
+  [`docs/backlog/pleasure.md`](../backlog/pleasure.md); and Fixing To, in
+  [`docs/backlog/fixing-to.md`](../backlog/fixing-to.md).

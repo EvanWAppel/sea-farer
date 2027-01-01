@@ -64,6 +64,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Selling voyages load from the shared stock.
 - The Reasonable Sea's five industries (PRD §8) stay as they are, and their output joins the stock.
 - An island that is lost and claimed again gets the same boat back.
+- Until this is built, islands claimed outside the Reasonable Sea come without a boat and crew (D-145, which Evan
+  accepted for now). When it is built, every island already claimed gets its boat and is asked for a link.
 - Trade boats can't be attacked, in keeping with H1.
 - Limits, prices and how much an island eats are start values, in `src/content`.
 
@@ -82,6 +84,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - A collector on any connected island fills the shared stock, stops at the limit, and starts again when a
   warehouse is bought on a different island.
 - A connected island that is never visited stays content while there is food, and grumbles when there is none.
+- In a game saved before this was built, every island already claimed outside the Reasonable Sea gets its boat and asks
+  for a link, once.
 - Losing the middle island cuts off the last one, which works from its own shelves until it is linked again.
 - A trade boat makes a crossing between seas without damage, and can't be added to the flotilla.
 - The old hauling orders are gone, and patrols, escorts, raids and selling voyages still work.

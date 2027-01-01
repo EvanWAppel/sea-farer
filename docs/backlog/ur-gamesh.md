@@ -1,6 +1,6 @@
 # Ur-Gamesh
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
+**Status: Done,** built 2026-12-31 (T-U01 to T-U04). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
 it stands on, and [claiming an island](claiming.md).
 
 ## What the player sees
@@ -176,6 +176,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Slacks is in Greenwood whether or not the trousers have been lost. Nobody explains that either.
 - The ordinary buttons for the choice say "Keep the sacrifices" and "Burn every temple".
 - In the kept ending the first temple stays burned, so no smoke rises there.
+- What people say later, and the longer lines for asking for help, are in [Ur-Gamesh, again](ur-gamesh-people.md).
 - Ennan's engine is an ordinary steam engine and fits any hull. The noise is only noise.
 - Prices, the size of each perk's effect and how many Gatherers there are are start values, in `src/content`.
 

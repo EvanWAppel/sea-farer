@@ -1,6 +1,6 @@
 # Claiming an island
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md) and before the seas, which
+**Status: Done,** built 2026-12-31 (T-C01), but for the boat and the link (D-145). Interviewed 2026-12-31. Build it after [the new disc](new-disc.md) and before the seas, which
 all use it.
 
 ## What the player sees

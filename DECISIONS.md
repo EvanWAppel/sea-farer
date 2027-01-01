@@ -924,7 +924,7 @@ turnwise for Greenwood (P6). The planet is frozen again from the same seed.
 Six of the rim's names change place. No shore, island or wind does, so
 the crossing times stand.
 
-## D-140 · 2026-12-31 · What an island remembers *(draft for Evan)*
+## D-140 · 2026-12-31 · What an island remembers *(Evan, 2026-12-31: okay for now)*
 
 Keep the contact’s business apart from the holding. A revolt can cost you
 the island. It can’t undo a favour, heal a bruise or withdraw the ruler’s
@@ -940,13 +940,13 @@ coin. That can overprice a short route. It keeps the errand worth doing.
 On a written island the usual two points a day lost to resentment
 last even after a change of hands.
 
-## D-141 · 2026-12-31 · Starting a sea again in a test game *(for review)*
+## D-141 · 2026-12-31 · Starting a sea again in a test game *(Evan, 2026-12-31: okay for now)*
 
 Start fresh in the sea the ship is in, even if she sailed there from another.
 Draw new luck for the weather and boats. That gives up an exact replay, but
 lets the writer try the same first landing under different conditions.
 
-## D-142 · 2026-12-31 · Ur-Gamesh on the frozen chart *(for review)*
+## D-142 · 2026-12-31 · Ur-Gamesh on the frozen chart *(Evan, 2026-12-31: okay for now)*
 
 Rename the nine islands when opening the frozen planet for a new game. Give Gamesh the
 largest port and Erubat the one selling ore. Qarit keeps a timber shore so no market moves.
@@ -955,14 +955,14 @@ the cached chart layers inside the sea's own border. This keeps the generator an
 intact. Comparing the same start before and after changed only the name of region 14 and
 the names and nicknames of islands 58 through 66.
 
-## D-143 · 2026-12-31 · The price of a reply *(draft for Evan)*
+## D-143 · 2026-12-31 · The price of a reply *(Evan, 2026-12-31: okay for now)*
 
 Save the choice while its speaker answers. Hold time and settle the bill on **Go on**.
 That costs another saved field but lets the player return mid-sentence without paying
 twice. Derive the perk from the sea’s decision. It shifts both present opinion and the
 point it drifts back to, so the choice still matters at a first meeting far round the rim.
 
-## D-144 · 2026-12-31 · What the priests sell and whom they catch *(for review)*
+## D-144 · 2026-12-31 · What the priests sell and whom they catch *(Evan, 2026-12-31: okay for now)*
 
 Keep bitumen off the markets. A shore sale works on all nine islands at one price,
 at the cost of automated trade. A burned temple opens an ordinary pit. Tar stays
@@ -971,7 +971,7 @@ Scraping starts at anchor so it costs time without another order. Gatherers use
 the ordinary toll and battle rules with a fixed skiff crew so the first fight
 stays within a cutter’s reach.
 
-## D-145 · 2026-12-31 · What the reviews of Ur-Gamesh changed *(draft for Evan)*
+## D-145 · 2026-12-31 · What the reviews of Ur-Gamesh changed *(Evan, 2026-12-31: okay for now)*
 
 After the first fire the player goes back aboard, and the contact laughs about it on the
 next landing. The entry keeps those lines for later visits, and the first version said them
@@ -986,4 +986,7 @@ catch a boat that would be gone a second later.
 
 An island's boat and crew still come only with claims in the home sea. H1 promises them
 everywhere, but captains can't trade outside the home sea until the trade network is built,
-so eight of them would draw wages and wait. **Evan to rule.**
+so eight of them would draw wages and wait. Evan accepted that for now, in the test game
+(2026-12-31). H1 stands, so this is a gap to close: when the trade network is built, every
+island already claimed gets its boat. That condition is Claude's; Evan was shown it and
+didn't object.

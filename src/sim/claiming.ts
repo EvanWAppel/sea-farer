@@ -168,6 +168,10 @@ export function claimCards(game: Game): ClaimCard[] {
   return cards.sort((a, b) => last(a) - last(b));
 }
 
+/** What an answer asks for that the player hasn't got. A test game has it all from the start. */
+export const stillNeeds = (game: Game, { take = [] }: Answer) =>
+  game.testing ? [] : take.filter((t) => !game.claims.things.includes(t));
+
 /** What the ruler decides hands the island over, and so does taking a passenger off it in the end. */
 export function barToAnswer(
   game: Game,
@@ -177,7 +181,7 @@ export function barToAnswer(
 ) {
   if (compulsory(step)) return null;
   if (typeof step !== "number") return barToTaking(game, island);
-  if (answer.take?.some((t) => !game.claims.things.includes(t))) return "short";
+  if (stillNeeds(game, answer).length) return "short";
   const story = storyOn(game.world, island);
   const next =
     story && "steps" in story && answer.next !== undefined ? story.steps[answer.next] : undefined;

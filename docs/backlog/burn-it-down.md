@@ -45,6 +45,13 @@ plain.
 | [The Place It Breathes Out](breathes-out.md) | BOO | The thing in the water has hiccups, for good. It settles nothing. |
 | [Blue Murder](blue-murder.md) | YOU AND WHOSE ARMY? | The tide comes back with one. It is crabs. It settles nothing. |
 | [Much Obliged](much-obliged.md) | THROW THE SNAIL | The castle is a giant, and terrified of it. It runs to the other end of the island. It settles nothing. |
+| [Inherent Vice](inherent-vice.md) | I DID IT | The player is arrested for everything and locked in a cell with no back wall. It settles nothing. |
+| [Finders Keepers](finders-keepers.md) | WHAT'S THAT BEHIND YOU? | Everybody looks, and everybody robs everybody else. It settles nothing. |
+| [The Asylum](asylum.md) | KILL shit | She dies, and says thank you. The player doesn't feel any better. It claims her island and settles nothing else. |
+| [The United](the-united.md) | THERE'S ONLY ONE CHAIR | Eight fallen dictators play musical chairs. Nobody dares to stop the music. It settles nothing. |
+| [Over My Dead Body](over-my-dead-body.md) | I CAN'T DIE EITHER | They check. The player dies and washes up on shore. It settles nothing. |
+| [Pleasure](pleasure.md) | SCRUM MEETING | It lasts six hours. The Order are mortified that they never thought of it. It settles nothing. |
+| [Fixing To](fixing-to.md) | HOLD MY DRINK | The player drills a second hole to let the water out. It gets a standing ovation. It settles nothing, and a man turns up in later seas still holding the drink. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

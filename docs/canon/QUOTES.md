@@ -13,7 +13,8 @@ How to read it:
 - **Nobody here is from our world**, and nothing is quoted from it.
 - **Winks at real literature are a theme.** A line may nod at a real book, as Abai's mariner with a
   bird round his neck does. It never names the book or its writer, and never quotes it word for word.
-  Evan has made one exception, for the words "some watery bint" in Much Obliged (2027-01-01).
+  Evan has made two exceptions: the words "some watery bint" in Much Obliged, and the name of the sea Inherent Vice (both
+  2027-01-01).
 - A line goes in only after Evan has reviewed it.
 
 ## Bo Falswand
@@ -196,6 +197,9 @@ How to read it:
 - **Bio:** A tinkerer from a rim island, considered the greatest on the rim. Deeply sad.
   Occasionally forgetful. *(Written by: Evan)*
 - **Home:** the Pile, in The Afterglow, looking after the old machine there. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
+- **She** is a woman. She is never truly happy, only satisfied if shit is dead. *(Evan, 2027-01-01)*
+- **Before that** a friend asked her to stay for as long as she needed, kept asking for more, and threw her out when she questioned it. The
+  friend is shit, in The Asylum, whose real name is forgotten and who is never capitalized. *(Evan, 2027-01-01)*
 - **Works:** none known. Wibble is quoted, not read.
 
 ### Lines
@@ -257,7 +261,7 @@ its source goes; the rest is open.
 | Warlord Grug | A pirate captain, insane and bloodthirsty, after plunder only. Has a sensitive side for poetry. Holds The Small Hours. | Grug's bio and seat |
 | High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. Secretly immortal, and his own heir. Holds Much Obliged. | Ribbersheath's bio, seat and secret |
 | Nobles and money | The disc has nobles, inherited wealth and interest payments. By one noble's account, that is how you get ahead. | Ribbersheath, spoken |
-| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. Lives on the Pile, in The Afterglow. | Wibble's bio, home and line |
+| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. Lives on the Pile, in The Afterglow. | Wibble's bio, home and line; Evan, 2027-01-01 |
 | The scrap-sickness | Something Wibble is afraid of catching. Real since 2027-01-01 (Evan): it makes people glow and feel awful until they rest, and never kills. | Wibble, spoken |
 | Suing | People on the disc can be sued, or threatened with it. | Wibble, spoken |
 | Plongar the Relentless | Maybe the most cowardly of cowards on the rim. Last heard mid-sentence, getting the gaff. Dead, up again, and holds The Afterglow. | Plongar's bio, seat and line |

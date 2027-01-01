@@ -794,4 +794,6 @@ T-U03.
   behind.
 - [x] **T-U03 The goods and the dangers.** Bitumen, tar, the engine and the boat for sale, dust storms and
   Gatherers.
-- [ ] **T-U04 Check it.** Two reviews, the full suite once, and the merge. Then Evan plays it.
+- [x] **T-U04 Check it.** Two reviews, the full suite once, and the merge. Then Evan plays it.
+- [x] **T-U05 Put what the quests need to hand in a test game.** Whatever a story asks for counts as fetched, in every
+  sea, and each errand still has its scene. Evan asked for it on 2026-12-31.

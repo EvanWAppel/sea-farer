@@ -473,7 +473,9 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   remaining island. It falls when it loses its last one.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
   farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
-  Ribbersheath take the fourth inner sea, Much Obliged. The four inner factions contend for the hub.
+  Ribbersheath take the fourth inner sea, Much Obliged. The Company's is Finders Keepers,
+  the Attendants' is The Asylum and the Bureau's is The United. The four inner factions
+  contend for the hub.
   Wear a faction down and take its home port to defeat it. Beating a warlord does not count.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its
   border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
@@ -606,7 +608,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; nothing that asks a
-  price in goods takes any; and the crew doesn't eat. Everything else goes by the rules: the days a
+  price in goods takes any; the crew doesn't eat; and whatever a story sends the player to fetch counts
+  as fetched, though each errand can still be run to see its scene. Everything else goes by the rules: the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
   game has one more button, which raises the player a level at a time, so the queue and recipes of
@@ -688,7 +691,7 @@ separate simulation keeps the first of these possible, and nothing else is being
 | Damage | Described in words, plus a small bar | Words only; numbers |
 | Running aground | Damage by speed, can sink | Never sinks; one hit sinks |
 | Commandeering | Anything you can beat | Same size or one up; same size only |
-| Crew | A headcount until M5 | Named from the start; one named mate |
+| Crew | A headcount until M5. Evan reopened it on 2027-01-01: one named character, the cook, from the start ([People remember](docs/backlog/people-remember.md)) | Named from the start; one named mate |
 
 ## 16. Interview log, 2026-12-27 (all chosen by Evan)
 
