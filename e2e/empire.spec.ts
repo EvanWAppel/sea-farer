@@ -361,6 +361,17 @@ function atPort(): { game: Game; name: string; take: () => void } {
   return { game, name: officialName(game, port.island), take };
 }
 
+test("a show of arms claims an empty shore without a fight", async ({ page }) => {
+  const { game } = readyToClaim();
+  game.ship.gear = ["muskets"];
+  await open(page, game);
+  await page.keyboard.press("KeyC");
+  const force = page.getByTestId("claim-force");
+  await expect(force).toContainText("A show of arms");
+  await expect(force.getByTestId("defenders")).toHaveCount(0);
+  await force.getByRole("button").click();
+  await expect(page.getByTestId("empire")).toContainText("1 island");
+});
 test("a port says what each way of claiming it takes", async ({ page }) => {
   const { game, name } = atPort();
   await open(page, game);

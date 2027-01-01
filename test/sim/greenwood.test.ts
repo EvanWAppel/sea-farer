@@ -129,6 +129,32 @@ function hold(g: Game) {
   for (const name of names.slice(1)) takeIsland(g, land(g, name), "agreement");
   land(g, inn);
 }
+it("shows the letter, the meeting and the surviving agent on the matching replies", () => {
+  function reply(g: Game, name: string, says: string, file: string) {
+    const { island, step, card: page } = card(g, name);
+    const choice = page.choices.findIndex((a) => a.says === says);
+    expect(obey(g, { type: "respond", island, step, choice })).toEqual([]);
+    expect(g.claims.reply).toEqual({ island, step, choice });
+    expect(card(g, name).card.choices[choice]).toMatchObject({
+      says,
+      picture: { path: `outcomes/greenwood/${file}.jpg` },
+    });
+    answer(g, name, choice);
+  }
+  const g = start();
+  land(g, "Lovelorn");
+  answer(g, "Lovelorn");
+  land(g, "Slice");
+  reply(g, "Lovelorn", "Deliver the letter", "letter");
+  answer(g, "Slice");
+  land(g, "Lovelorn");
+  reply(g, "Slice", "Carry him to Clement", "bucket");
+
+  const motel = start();
+  hold(motel);
+  reply(reload(motel), inn, "Mulch first", "skelly");
+  reply(motel, inn, "Skelly first", "mulch");
+});
 it.each([inn, "Porchlight", "Slice", "Cardigan", "Stumpage"])(
   "can find only the clue at %s and warn both without deciding",
   (name) => {
@@ -160,6 +186,7 @@ it.each([false, true])(
     const active = reload(g);
     const offered = card(active, inn);
     expect(offered.button?.says).toBe("I'M GOING FIRST!");
+    expect(offered.button?.picture?.path).toBe("outcomes/greenwood/coin.jpg");
     if (pressed) answer(active, inn, offered.card.choices.length - 1);
     else obey(active, { type: "conversation", scene: "close" });
     const back = reload(active);

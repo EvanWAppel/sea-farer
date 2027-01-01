@@ -93,4 +93,8 @@ test("Magda waits for a signature after Loosi gets her rail", async ({ page }) =
   await expect(dialog.getByRole("button", { name: "Make them share" })).toBeVisible();
   await dialog.getByRole("button", { name: "Sign for the job" }).click();
   await expect(dialog).toContainText("Here's your blessing");
+  await expect(dialog.getByRole("img")).toHaveAttribute(
+    "src",
+    /\/outcomes\/neighbours\/bell\.jpg$/,
+  );
 });

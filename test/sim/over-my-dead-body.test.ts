@@ -104,6 +104,29 @@ function invite(g: Game) {
   visit(g, "Glare");
   answer(g, "Sit down");
 }
+it.each([
+  ["Send the list", "list"],
+  ["A nip", "nip"],
+  ["A wrap", "wrap"],
+])("shows the picture for %s on the dinner reply", (says, file) => {
+  const g = start();
+  invite(g);
+  answer(g, "Finish the list");
+  answer(g, file === "list" ? "Give them the list" : "Make everybody a member");
+  const card = dinner(g);
+  if (!card) throw Error(says);
+  const { island, step } = card;
+  const choice = card.card.choices.findIndex((a) => a.says === says);
+  obey(g, { type: "respond", island, step, choice });
+  expect(g.claims.reply).toMatchObject({ island, step, choice });
+  expect(dinner(g)?.card.choices[choice]).toMatchObject({
+    after: expect.stringMatching(/\S/),
+    picture: {
+      path: `outcomes/over-my-dead-body/${file}.jpg`,
+      description: expect.stringMatching(/\S/),
+    },
+  });
+});
 it("starts in the deep in a frigate, with two shores and a permanent change of light", () => {
   const g = start();
   const r = g.world.regions[g.region];

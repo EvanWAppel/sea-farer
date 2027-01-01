@@ -3,7 +3,7 @@ import * as sim from "../../sim/seas/neighbours";
 import type { Answer, SeaClaims, Step } from "../claiming";
 import { spoken } from "../dialogue";
 import { SEA_LEVELS } from "../levels";
-import { asks, locals, words as w } from "./neighbours-words";
+import { asks, locals, pictures, words as w } from "./neighbours-words";
 import { links } from "./sea-links";
 
 export const SEA = "The Neighbours";
@@ -337,7 +337,7 @@ export const neighbours: SeaClaims = {
     turns: [w.eight, w.offer],
     scene: labels.wall,
     choices: [
-      { says: "Take Magda's job", as: "job", after: w.take },
+      { says: "Take Magda's job", as: "job", after: w.take, picture: pictures.bell },
       { says: "Make them share", as: "share", after: w.fight, defer: "challenge" },
     ],
   },
@@ -346,6 +346,7 @@ export const neighbours: SeaClaims = {
     says: "YOU'RE ALL THE SAME",
     result: "works",
     after: w.brawl,
+    picture: pictures.brawl,
     log: w.morning,
   },
   perks: {

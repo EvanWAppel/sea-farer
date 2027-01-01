@@ -55,6 +55,10 @@ export const RITES: Record<"offer" | "victims", Step> = {
       {
         ...fire,
         says: "Burn every temple",
+        picture: {
+          path: "outcomes/ur-gamesh/open-doors.jpg",
+          description: "People stream through the open temple doors as the roof burns.",
+        },
         as: "burned",
         after: [
           spoken(
@@ -72,11 +76,20 @@ export const RITES: Record<"offer" | "victims", Step> = {
     choices: [
       {
         says: "Travellers",
+        picture: {
+          path: "outcomes/ur-gamesh/travellers.jpg",
+          description: "Two priests stand in the surf to welcome travellers to an empty beach.",
+        },
         as: "kept",
         after: "Very good. We shall put the welcome party back on the beach, to meet them.",
       },
       {
         says: "My prisoners from fights",
+        picture: {
+          path: "outcomes/ur-gamesh/prisoners.jpg",
+          description:
+            "Two priests escort the grubby prisoners along the quay, one priest holding his nose.",
+        },
         as: "kept",
         after: "We shall collect them from you after each fight. There is no need to wash them.",
       },
@@ -314,6 +327,11 @@ export const STORY: SeaClaims = {
           choices: [
             {
               says: "Pass round cups for the last of it",
+              picture: {
+                path: "outcomes/ur-gamesh/shoe.jpg",
+                description:
+                  "Amat and the crew find a single worn shoe at the bottom of the dry vat.",
+              },
               after:
                 "Dry as a bone. I've never seen the bottom of it before. There's a shoe. He's climbed out, and he's shaken everybody's hand, and he wants to know what time we open. Well, I can't drown him in that, can I? The island's yours.",
             },
@@ -330,6 +348,11 @@ export const STORY: SeaClaims = {
           choices: [
             {
               says: "Offer him a pint and haul him up",
+              picture: {
+                path: "outcomes/ur-gamesh/pint.jpg",
+                description:
+                  "Amat looks away as the man on the steps wrings his shirt into his pint.",
+              },
               after:
                 "Got him! He's sitting on the steps with his pint, wringing his shirt out into it. He says that he's never been made so welcome. I was trying to drown him. I didn't know where to fucking look. Go on, take the island.",
             },
@@ -422,6 +445,11 @@ export const STORY: SeaClaims = {
           choices: [
             {
               says: "Take Pirrig aboard and sail out past the Gatherers",
+              picture: {
+                path: "outcomes/ur-gamesh/barrel.jpg",
+                description:
+                  "Pirrig shouts from a barrel on deck while Sister Belet tries to hush him from the beach.",
+              },
               next: 1,
               who: PIRRIG,
               after: "I'M ESCAPING! I'M FUCKING ESCAPING! Sorry. Is this your boat?",

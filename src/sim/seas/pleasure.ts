@@ -2,6 +2,7 @@ import type {
   Answer,
   BattleOutcome,
   Conflict,
+  OutcomePicture,
   Speech,
   Step,
   TalkKind,
@@ -12,6 +13,7 @@ import {
   hobdayFace,
   labels as l,
   people,
+  pictures,
   pleasureFace,
   rules as r,
   rooms,
@@ -135,17 +137,25 @@ function page(
   ...choices: [Answer, ...Answer[]]
 ): Step {
   const f = facts(g);
-  const together = !!(f?.carpenter || (f?.justStopped && f.soup));
-  const speaker =
-    name === TENDER
+  // The rooms and the letter go straight to the next speaker, without an "after" turn.
+  const stopped = f?.justStopped && keys.find((key) => key === f.room);
+  const picture = stopped
+    ? pictures[stopped]
+    : name === l.twinge && f?.reply === "written"
+      ? pictures.letter
+      : undefined;
+  const speaker = picture
+    ? { name, portrait: picture.path, description: picture.description }
+    : name === TENDER
       ? { name, portrait: "", description: name }
-      : pleasureFace(name, !!f?.hurt, together);
+      : pleasureFace(name, !!f?.hurt, !!f?.carpenter);
   if (!speaker) throw Error(`Missing portrait for ${name}`);
   return { speaker, text: lines[0] ?? name, turns: lines, choices, hideButton: true };
 }
-function action(says: string, run: (g: Game) => void): Answer {
+function action(says: string, run: (g: Game) => void, picture?: OutcomePicture): Answer {
   return {
     says,
+    ...(picture && { picture }),
     act(g) {
       run(g);
       return [];
@@ -162,16 +172,20 @@ function go(says: string, room: string, reply?: string): Answer {
 }
 const hall = () => go(l.hall, "hall");
 function stop(key: Room, says: string) {
-  return action(says, (g) => {
-    const f = memory(g).facts;
-    f[key] = true;
-    f.thanking = false;
-    f.justStopped = true;
-    if (key === "table") {
-      f.soup = !!f.carpenter;
-      f.carpenter = false;
-    }
-  });
+  return action(
+    says,
+    (g) => {
+      const f = memory(g).facts;
+      f[key] = true;
+      f.thanking = false;
+      f.justStopped = true;
+      if (key === "table") {
+        f.soup = !!f.carpenter;
+        f.carpenter = false;
+      }
+    },
+    pictures[key],
+  );
 }
 function torment(g: Game, key: Room, perks: readonly string[]) {
   const f = memory(g).facts;
@@ -244,27 +258,31 @@ function arm(g: Game) {
   const m = memory(g);
   return m.facts.hurt && !m.won.length;
 }
-function write(g: Game) {
+function write(g: Game, picture?: OutcomePicture) {
   return page(
     g,
     l.twinge,
     [s.write],
-    action(l.sign, (g) => {
-      const m = memory(g),
-        id = tender(g)?.id;
-      if (id === undefined) throw Error(TENDER);
-      if (!m.heard.includes(id)) m.heard.push(id);
-      m.won.push(id);
-      m.facts.post = g.tick + ticksIn(r.postDays);
-      m.facts.room = "stairs";
-      m.facts.reply = "written";
-    }),
+    action(
+      l.sign,
+      (g) => {
+        const m = memory(g),
+          id = tender(g)?.id;
+        if (id === undefined) throw Error(TENDER);
+        if (!m.heard.includes(id)) m.heard.push(id);
+        m.won.push(id);
+        m.facts.post = g.tick + ticksIn(r.postDays);
+        m.facts.room = "stairs";
+        m.facts.reply = "written";
+      },
+      picture,
+    ),
     go(l.refuse, "stairs", "refused"),
   );
 }
 function stairs(g: Game) {
   const f = memory(g).facts;
-  if (f.room === "arm") return write(g);
+  if (f.room === "arm") return write(g, pictures.letter);
   if (f.room === "letter") {
     return page(
       g,

@@ -38,6 +38,7 @@ import {
   missingForOutpost,
   premium,
   roomAt,
+  showOfArms,
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
@@ -47,7 +48,7 @@ import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
 import { bonusOf, controls, countsAsSea, holdsRegion, outerBand, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
-import { written } from "../sim/sea-memory";
+
 import {
   appetiteOf,
   daysLeft,
@@ -450,7 +451,7 @@ function costOf(game: Game, { how, island }: Claim): string {
   const { ways } = CLAIMING;
   if (how === "outpost") return ways.outpost.costs(listGoods(CLAIM.outpost));
   if (how === "force") {
-    const costs = written(game.world, regionOf(game, island))?.peaceful
+    const costs = showOfArms(game, island)
       ? [CLAIMING.showOfForce]
       : [ways.force.costs, ...grudges(game, island)];
     if (storyOn(game.world, island)) costs.push(CLAIM_WORDS.force);
@@ -539,7 +540,7 @@ export function offersHere(game: Game): Offer[] {
   return claims
     .filter((c, i) => claims.findIndex((o) => o.how === c.how) === i)
     .map((c) => {
-      const battle = c.how === "force" && !written(game.world, regionOf(game, c.island))?.peaceful;
+      const battle = c.how === "force" && !showOfArms(game, c.island);
       return {
         how: c.how,
         island: c.island,

@@ -10,7 +10,7 @@ import { type Hex, hexPoint } from "../src/sim/hex";
 import type { Ship } from "../src/sim/sailing";
 import type { Fighter, GameEvent } from "../src/sim/state";
 import { goAbroad } from "../test/helpers/deeps";
-import { addBoat, joinBattle } from "../test/helpers/fight";
+import { addBoat, joinBattle, meet } from "../test/helpers/fight";
 import { hurry, open, sure } from "./open";
 
 let errors: string[] = [];
@@ -30,6 +30,26 @@ const armed = (): Game => {
 const turn = (page: Page) => page.getByTestId("turn");
 const orders = (page: Page) => page.getByRole("region", { name: "Orders" });
 
+test("both warnings count the guns the smaller crew can fire", async ({ page }) => {
+  const game = armed();
+  const guns = Array<"guns">(5).fill("guns");
+  Object.assign(game.ship, { kind: "leviathan", hands: 80, gear: guns });
+  meet(game, addBoat(game, "pirate", { kind: "leviathan", hands: 42, gear: ["muskets", ...guns] }));
+  await open(page, game, "looks");
+  await expect(page.getByTestId("looks")).toHaveText("About your size");
+  await page.getByRole("button", { name: /^Attack/ }).click();
+  await expect(page.getByTestId("round-balance")).toHaveText("Round 1. Even");
+});
+
+test("mending shows the gain in moves, including none", async ({ page }) => {
+  const game = armed();
+  game.ship.rig = 49;
+  joinBattle(game, addBoat(game, "pirate"));
+  await open(page, game, "turn");
+  await expect(orders(page).getByRole("button", { name: /^Mend the sails/ })).toContainText(
+    "No extra moves next turn if wind and crew hold",
+  );
+});
 test("sail, fire and end the turn by keyboard alone", async ({ page }) => {
   const game = armed();
   joinBattle(game, addBoat(game, "pirate"));

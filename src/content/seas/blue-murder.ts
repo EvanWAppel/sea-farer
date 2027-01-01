@@ -11,6 +11,7 @@ import {
   locals,
   nap,
   oswin,
+  pictures,
   pilgrim,
   rules as r,
   SEA,
@@ -120,7 +121,12 @@ export const blueMurder: SeaClaims = {
       island: "Wicker",
       steps: [
         { text: asks.Wicker, choices: [{ says: w.picnic, next: 1 }] },
-        { text: w.lid, choices: [{ says: "Cut a lid and have lunch", after: w.mustard }] },
+        {
+          text: w.lid,
+          choices: [
+            { says: "Cut a lid and have lunch", after: w.mustard, picture: pictures.picnic },
+          ],
+        },
       ],
     },
     {
@@ -149,6 +155,7 @@ export const blueMurder: SeaClaims = {
     says: "YOU AND WHOSE ARMY?",
     unseen: true,
     after: [w.out, w.crabs].join("\n"),
+    picture: pictures.crabs,
     log: w.crabs,
     result: "works",
   },

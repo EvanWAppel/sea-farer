@@ -11,6 +11,7 @@ import {
   join,
   king,
   painter,
+  pictures,
   rules as r,
   reasons,
   SEA,
@@ -144,9 +145,9 @@ export const overMyDeadBody: SeaClaims = {
     text: w.table,
     prepare: story.dinner,
     choices: [
-      { as: "list", says: w.confirm },
-      { as: "nip", says: w.nip },
-      { as: "wrap", says: w.wrap },
+      { as: "list", says: w.confirm, picture: pictures.list },
+      { as: "nip", says: w.nip, picture: pictures.nip },
+      { as: "wrap", says: w.wrap, picture: pictures.wrap },
     ],
   },
   button: {

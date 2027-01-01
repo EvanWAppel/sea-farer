@@ -1,4 +1,27 @@
 export const SEA = "Not Amused";
+export const pictures = {
+  sheep: {
+    path: "outcomes/not-amused/sheep.jpg",
+    description: "The yellow sheep wears a blue bow and chews grass by the sea.",
+  },
+  buoy: {
+    path: "outcomes/not-amused/buoy.jpg",
+    description: "Pip grins up at Miss Grieve as the last buoy falls behind them.",
+  },
+  service: {
+    path: "outcomes/not-amused/service.jpg",
+    description: "Queen Honoria and the mourners laugh beside the King's coffin at the vault.",
+  },
+  door: {
+    path: "outcomes/not-amused/door.jpg",
+    description: "Behind the closed door, Queen Honoria laughs while Gravy stares straight ahead.",
+  },
+  anthem: {
+    path: "outcomes/not-amused/anthem.jpg",
+    description: "The courtiers stand at attention as Queen Honoria hurries out.",
+  },
+} as const;
+
 export const queen = {
   first:
     "You may sit. Not there, that is the dog's chair. My husband has been dead for forty years, and I'm told that on Thursday you stood at his funeral and said 'Amen' to a marrow. That was kind. Most people look at the floor, to hide their faces. I always know, you see, because their hats shake.",

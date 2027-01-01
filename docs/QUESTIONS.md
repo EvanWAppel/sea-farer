@@ -18,6 +18,8 @@ H4 allows force everywhere. [Claiming](backlog/claiming.md) keeps the old rules 
 
 **Recommended:** Allow a show of arms at the usual cost of force on all such shores. Change the offer and the order together. Leave the shore without a militia.
 
+**Answered 2027-01-01:** Evan agreed.
+
 ### 3. Should the Callers attack in the Reasonable Sea?
 
 [Over My Dead Body](backlog/over-my-dead-body.md) says every sea. P2 keeps home safe. The Callers visit once per other sea and skip stopovers. Under H1a they can come for a named person without touching the claim, ship or trade.
@@ -134,11 +136,15 @@ A gift returns the core to the player, just as a sale does.
 
 **Recommended:** Allow the same number keys as cards, including 4 when there are four answers.
 
+**Answered 2027-01-01:** Evan agreed.
+
 ### 22. What should the warning show during a fight at the machine?
 
 It gives the ordinary verdict. Of 270 decisive fights that opened with “You're ahead”, the player won 140.
 
 **Recommended:** Show and announce the work left and the next push in place of the verdict.
+
+**Answered 2027-01-01:** Evan agreed.
 
 ### 23. How should the two fight warnings value guns on a short-handed ship with muskets?
 
@@ -146,17 +152,23 @@ A leviathan rated 72 against 47.6 won only 120 of 256 fights.
 
 **Recommended:** Give guns with enough hands to fire more weight in both warnings. Keep damage unchanged.
 
+**Answered 2027-01-01:** Evan agreed.
+
 ### 24. Should the player be able to stop pursuit when the pirate leader falls?
 
 Of 262 chases, 174 took at least three more flagship turns. The player took a ship in 129 and lost the fight in 28.
 
 **Recommended:** Offer to stop and keep prizes already taken. Leave the choice to chase.
 
+**Answered 2027-01-01:** Evan agreed.
+
 ### 25. Should mending sails show how many moves it buys next turn?
 
 The order gives no forecast. Bots chose it twice in 841 chances. Only 89 repairs would have added a move.
 
 **Recommended:** Show the extra moves assuming wind and crew hold.
+
+**Answered 2027-01-01:** Evan agreed.
 
 ## Words to write
 
@@ -165,6 +177,8 @@ The order gives no forecast. Bots chose it twice in 841 chances. Only 89 repairs
 [People remember](backlog/people-remember.md) sets the pattern. Ur-Gamesh has the full exchange. The seas below have some of it. Each row still needs the question, three reasons, Clara’s letter and the replies for each ending.
 
 **Recommended:** Keep the supplied reactions. Have Bernard ask at settlement and Clara write on departure. Write the endings together. Let the player tell her straight, leave something out or say it was nice. Give news a named carrier, a boat or a letter. Give everyone a return visit after another sea is settled, with three longer stories per sea. Supply the words after purchase and force, each grudge, and a cost and reply for making amends where missing. Make peace before the second visit. Keep claims and blessings safe.
+
+**Answered 2027-01-01:** Evan agreed. The words are still to be written with Evan.
 
 | Sea | Already in the game | Still needed, including suggested speakers |
 | --- | --- | --- |

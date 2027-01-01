@@ -207,6 +207,18 @@ export const locals = [
   },
 ] as const;
 
+export const outcomes = {
+  line: {
+    path: "outcomes/much-obliged/snail.jpg",
+    description: "Ribbersheath stares in horror as the smiling snail touches the toe of his shoe.",
+  },
+  curse: {
+    path: "outcomes/much-obliged/coat.jpg",
+    description:
+      "Grey-haired Ribbersheath grins as the snail follows you and your coat full of gold.",
+  },
+} as const;
+
 export const portraits = {
   osbert: {
     portrait: "contacts/much-obliged/osbert.jpg",

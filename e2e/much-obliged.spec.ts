@@ -3,6 +3,7 @@ import { testSeas } from "../src/app/testing";
 import { TEST_WORDS } from "../src/content/test-games";
 import { HUD } from "../src/content/text";
 import { embarkInSea, obey } from "../src/sim/game";
+import { takeIsland } from "../src/sim/holdings";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
 import { choose, claimAround, goToTest } from "./test-game";
@@ -82,6 +83,25 @@ test("throwing the snail leaves three passes open at 200% without motion", async
   await dialog.getByRole("button", { name: "Pass 2 of 3" }).click();
   await next.click();
   await expect(dialog).toContainText("All ships, if you please.");
+});
+
+test("taking the curse shows the coat at High Dudgeon", async ({ page }) => {
+  const g = start();
+  const castle = claimAround(g, "High Dudgeon");
+  anchorBy(g, castle);
+  const sea = g.seas[name];
+  if (!sea) throw Error(name);
+  delete sea.facts.scene;
+  sea.facts.defeated = true;
+  takeIsland(g, castle.id, "agreement");
+  await choose(page);
+  await goToTest(page, { game: () => g, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  const next = dialog.getByRole("button", { name: "Go on", exact: true });
+  await next.click();
+  await next.click();
+  await dialog.getByRole("button", { name: "Take the curse off him" }).click();
+  await expect(dialog.locator(".islander img")).toHaveAttribute("src", /much-obliged\/coat\.jpg$/);
 });
 
 test("a saved wall has words for Fig's jousting snail at double type", async ({ page }) => {

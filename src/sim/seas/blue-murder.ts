@@ -1,4 +1,4 @@
-import type { Answer, SeaClaims, Speech, Step } from "../../content/claiming";
+import type { Answer, OutcomePicture, SeaClaims, Speech, Step } from "../../content/claiming";
 import { spoken } from "../../content/dialogue";
 import type { perks } from "../../content/seas/blue-murder";
 import {
@@ -10,6 +10,7 @@ import {
   letters,
   locals,
   passage,
+  pictures,
   rules as r,
   SEA,
   words as w,
@@ -260,6 +261,7 @@ export const prepare: NonNullable<NonNullable<SeaClaims["conflict"]>["prepare"]>
           {
             says: l.aboard,
             after: [w.packed, sarnai(g) && l.agreement].filter(Boolean).join("\n"),
+            picture: pictures.packed,
             act(g) {
               const f = memory(g).facts;
               delete f.explaining;
@@ -327,6 +329,11 @@ export const onTick: NonNullable<SeaClaims["onTick"]> = (g, tools) => {
   return [];
 };
 
+// The battle and ferry resolve in messages, which carry their illustration as a face.
+function messageFace({ path, description }: OutcomePicture) {
+  return { portrait: path, description };
+}
+
 function notice(g: Game): (Speech & { key: string }) | undefined {
   const m = g.seas[SEA],
     f = m?.facts;
@@ -338,6 +345,7 @@ function notice(g: Game): (Speech & { key: string }) | undefined {
     return {
       key: "victory",
       speaker,
+      face: messageFace(pictures.asleep),
       lines: [w.beaten, spoken(l.watch, w.crew), l.after, w.victory],
     };
   if (f.landed)
@@ -355,7 +363,13 @@ function notice(g: Game): (Speech & { key: string }) | undefined {
         town(g)?.ending === "served" ? l.quiet : l.party,
       ],
     };
-  if (f.post) return { key: "post", speaker, lines: [l.post, w.blessing] };
+  if (f.post)
+    return {
+      key: "post",
+      speaker,
+      face: messageFace(pictures.packed),
+      lines: [l.post, w.blessing],
+    };
   const here = g.world.regions[g.region]?.name;
   if (f.guest === g.losses && here && passage[here] && !f[here])
     return { key: here, speaker, lines: [passage[here]] };

@@ -4,6 +4,7 @@ import { VIEW } from "../../content/powers";
 import {
   A,
   afterglow,
+  afterNorman,
   HOST,
   lines,
   locals,
@@ -102,19 +103,25 @@ export function atSwitch(
 ): Step | undefined {
   const m = g.seas[SEA];
   if (!m || m.facts.x !== undefined) return;
+  const choices: [Answer, ...Answer[]] = [...initial.choices];
+  if (m.pressed) {
+    choices[0] = { ...choices[0], picture: afterNorman.off };
+    if (choices[1]?.who)
+      choices[1] = { ...choices[1], who: withoutBrows(choices[1].who), picture: afterNorman.on };
+  }
   if (m.facts.off) {
     // Preview the same route without starting the chase until Go on.
     const after = tools && startChase(g, {}, tools);
+    const picture = choices[0].picture;
     return {
       text: lines.escaped,
-      choices: [{ says: lines.again, defer: true, ...(after && { after }) }],
+      choices: [
+        { says: lines.again, defer: true, ...(after && { after }), ...(picture && { picture }) },
+      ],
     };
   }
   const coat = m.answers[findId(g, PILE)] === undefined ? [lines.coat] : [];
   const turns = [...coat, lines.switch, lines.warn, lines.plea];
-  const choices: [Answer, ...Answer[]] = [...initial.choices];
-  if (m.pressed && choices[1]?.who)
-    choices[1] = { ...choices[1], who: withoutBrows(choices[1].who) };
   const sign = !perks.includes("Iconoclast") && warlordWariness(g, perks, true) > 0;
   const promise = m.facts.signed
     ? { ...choices[1], says: lines.twice }

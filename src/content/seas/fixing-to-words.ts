@@ -39,6 +39,16 @@ export const standingPurl = {
   portrait: "contacts/fixing-to/purl-hurt.jpg",
   description: "Purl Tansy stands beside the broken chair with a splinter in her bandaged hand.",
 };
+export const minePicture = {
+  path: "outcomes/fixing-to/mine.jpg",
+  description:
+    "Purl gives you a sideways look as Harlan and the Presidents belt out the anthem above the nine steps.",
+};
+export const nobodyPicture = {
+  path: "outcomes/fixing-to/nobody.jpg",
+  description:
+    "Purl smiles as Harlan leans back in his rocker and the Presidents hum under their quilts.",
+};
 export function porchFace(name: string) {
   const person = porchFaces.find((face) => face.name === name);
   if (!person) throw Error(`Missing porch portrait for ${name}`);

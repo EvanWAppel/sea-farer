@@ -401,6 +401,20 @@ export const join = {
   portrait: "contacts/over-my-dead-body/join.jpg",
   description: "Crimp and Meret share a pudding between Ottoline at midnight and Hetsut at noon.",
 };
+export const pictures = {
+  list: {
+    path: "outcomes/over-my-dead-body/list.jpg",
+    description: "Meret checks the list as Crimp looks worried and both hosts look delighted.",
+  },
+  nip: {
+    path: "outcomes/over-my-dead-body/nip.jpg",
+    description: "Ottoline shows her fangs as she offers you an honorary card on a silver tray.",
+  },
+  wrap: {
+    path: "outcomes/over-my-dead-body/wrap.jpg",
+    description: "Hetsut offers you an honorary card with a bandage wrapped round it.",
+  },
+};
 
 export const features = [
   [

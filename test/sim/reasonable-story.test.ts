@@ -151,6 +151,35 @@ it.each([
   expect(game.tick).toBe(ticksIn(1));
   expect(game.stores.provisions - a.meal).toBeCloseTo(before - elapsed * (perDay - grows));
 });
+it.each([
+  ["Stop", "evening"],
+  ["BIG CUTHBERT", "carved"],
+  ["LONG ANDERS", "carved"],
+  ["CORNELIUS PENNYFATHER", "carved"],
+  ["NOT TELLING", "carved"],
+  ["HER HUSBAND", "carved"],
+  ["THE OLD MAN", "carved"],
+  ["BRIAN", "carved"],
+  ["Leave it blank", "blank"],
+  ["CARVE MY NAME ON IT", "carved"],
+])("shows the result of %s on the reply page", (says, picture) => {
+  const g = start();
+  if (says === "Stop") {
+    visit(g, tree);
+    answer(g, tree);
+  } else holdAll(g);
+  const card = claimCards(g).find((c) => c.card.choices.some((a) => a.says === says));
+  if (!card) throw Error(says);
+  const choice = card.card.choices.findIndex((a) => a.says === says);
+  const { island, step } = card;
+  obey(g, { type: "respond", island, step, choice });
+  expect(g.claims.reply).toMatchObject({ island, step, choice });
+  const reply = claimCards(g).find((c) => c.island === island && c.step === step);
+  expect(reply?.card.choices[choice]).toMatchObject({
+    after: expect.any(String),
+    picture: { path: `outcomes/reasonable-sea/${picture}.jpg` },
+  });
+});
 it.each([0, 1])("the tree after a purchase, answer %i", (choice) => {
   const g = start();
   const id = visit(g, tree);

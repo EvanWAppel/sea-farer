@@ -763,6 +763,37 @@ it.each(["blockade", "deep"])("keeps the gyrocopter outside the %s line", (line)
   }
 });
 
+it("shows the label on Going Concern, then the reunion or the books", () => {
+  const g = start();
+  around(g);
+  g.claims.things.push("Back in five minutes.");
+  for (const action of ["Run", "Outrun the escort", "Pull alongside", "Ram Going Concern"])
+    answer(g, action);
+  const picture = (name: string) => ({
+    path: `outcomes/finders-keepers/${name}.jpg`,
+    description: expect.stringMatching(/\S/),
+  });
+  const conflict = () => required(claimCards(g).find((c) => c.step === "conflict")).card;
+  expect(conflict().choices[0]).toMatchObject({ says: "Unattended", picture: picture("label") });
+  answer(g, "Unattended");
+  const labelled = conflict();
+  expect(labelled.speaker).toMatchObject({
+    name: "The Receiver",
+    portrait: picture("label").path,
+    description: picture("label").description,
+  });
+  for (const [says, scene] of [
+    ["Tell her", "bun"],
+    ["Tell her and hand her the note", "bun"],
+    ["Say nothing, and keep the Company", "books"],
+  ] as const) {
+    expect(labelled.choices.find((a) => a.says === says)).toMatchObject({
+      after: expect.stringMatching(/\S/),
+      picture: picture(scene),
+    });
+  }
+});
+
 it("carries Moll's note to the Receiver without replacing the mitten", () => {
   const g = start();
   g.region = land(g, "Tideline").region;

@@ -74,9 +74,18 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 2. Press **M** and follow the two 2s southeast toward Mai Tai Town.
 3. At The Hollow Hill, use **Esc → Go straight to an island → The Awake Ear**, **E** to anchor and **F** to trade or mend.
 4. Anchor off an island without a port and press **C**.
-5. Only an outpost is offered, as on other empty shores.
+5. Check for an outpost and a show of arms. Take the island by force. It should be yours without a fight.
 6. In a fresh test start at Greenwood and sail south past The Forgiving Engine toward The Afterglow.
 7. Check that an older save still has open water there.
+
+### Try the six changes (D-190)
+
+1. **An empty shore.** Follow [the route to The Hollow Hill](#sail-past-one-stop-and-mend-at-another-d-154-h4) above. Press **C** off a shore without a port. Check the cost in goodwill, take it by force and check the garrison with **T**.
+2. **Number keys.** Choose **Begin a test game**, then **C** at Arcadia. Press **Enter** for the next page, then **1** to accept Clara’s surrender. At Gamesh, when the king asks which third, try **4** to leave.
+3. **The machine.** With twelve regions under your control, anchor at the centre and press **U → Go down**. Get past the fleets and go down again. Read the work left above the map. Listen for the next push each round with a screen reader.
+4. **The two warnings.** Choose **Begin in another sea → The United**. Keep the guns and muskets on the leviathan. After a fight costs you hands, hail a lone ship with **H**. Compare the warning with the one above the map when you choose **Attack**.
+5. **Stop pursuit.** Take a captain on **Escort** into hard waters such as Blue Murder. Fight a pirate with company. Board the first pirate while another is still afloat, then press **0**. Check the prize. Next time, keep chasing.
+6. **Mend the sails.** Sail a cutter with muskets from Arcadia to Ur-Gamesh. Fight a pirate. Once the sails fall below half, read the forecast on **Mend the sails** before pressing **5**. Compare next turn’s moves if the wind and crew hold.
 
 ### Try the paper and plates (D-155)
 

@@ -22,6 +22,7 @@ const TELLING = Object.entries(STRENGTH.effects) as [keyof typeof STRENGTH.effec
 export function strengthOf(
   ship: Pick<Ship, "kind" | "hands" | "hull" | "rig"> & { gear: readonly Gear[]; xp?: number },
   effects: Effects = effectsAboard(ship),
+  purpose: "simulation" | "warning" = "simulation",
 ): number {
   const { hands, gear } = ship;
   const { tough, maxHands } = HULLS[ship.kind];
@@ -29,7 +30,9 @@ export function strengthOf(
   const muskets = gear.includes("muskets");
   const served = gunsServed(ship, "guns") + gunsServed(ship, "chaser") * chaser;
   const extra = Math.max(0, Math.min(1, (hands / maxHands - guns.short) / (1 - guns.short)));
-  const mixed = guns.withMuskets + extra * (guns.full - guns.withMuskets);
+  // In the two warnings a served gun counts for as much at half crew even with muskets.
+  const short = purpose === "warning" ? guns.without : guns.withMuskets;
+  const mixed = short + extra * (guns.full - short);
   const each = (muskets ? mixed : guns.without) * (maxHands / tough);
   const condition = wreck + (1 - wreck) * ((ship.hull / HULL.max + ship.rig / RIG.max) / 2);
   const fitted = TELLING.reduce((by, [key, power]) => by * effects[key] ** power, 1);

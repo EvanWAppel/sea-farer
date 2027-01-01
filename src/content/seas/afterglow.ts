@@ -273,6 +273,10 @@ const appeal =
   "You're taking *his* side? I demand an appeal! Read them again! You see? He's always been like this. I was there.";
 const wrong =
   "That's not the all-clear! That's just what they'd *want* me to come out for! Try another one!";
+const shut = {
+  path: "outcomes/afterglow/shut.jpg",
+  description: "Rain splashes on Doreen's tightly shut hatch beside a single daisy.",
+};
 const audience = {
   name: "The crew",
   description: "Two of the crew whisper in the audience at Dud.",
@@ -303,8 +307,23 @@ const dash =
   "A dash, for the last words. Of course. It doesn't say that he's finished, and it doesn't say that he hasn't. It's so *respectful*. I shall be using it for everybody.";
 const glow = A.glow;
 
+export const afterNorman = {
+  off: {
+    path: "outcomes/afterglow/off-bare.jpg",
+    description:
+      "Wibble watches Plongar speed away from the lowered switch, both without eyebrows.",
+  },
+  on: {
+    path: "outcomes/afterglow/on-bare.jpg",
+    description: "Wibble stares at the raised switch and Plongar beams, both without eyebrows.",
+  },
+};
 const switchOff = {
   says: "Switch it off",
+  picture: {
+    path: "outcomes/afterglow/off.jpg",
+    description: "Beside the lowered switch, Wibble watches Plongar speed away in his boat.",
+  },
   as: "off",
   defer: true,
   after:
@@ -313,6 +332,11 @@ const switchOff = {
 };
 const leaveOn = {
   says: "Leave it on",
+  picture: {
+    path: "outcomes/afterglow/on.jpg",
+    description:
+      "Wibble stares at the raised switch while Plongar beams and hugs himself above the gaff.",
+  },
   who: {
     name: "Plongar the Relentless",
     description:
@@ -515,10 +539,14 @@ export const afterglow: SeaClaims = {
         {
           text: "They said, go down, shut the lid, and wait for the all-clear tune! That was thirty years ago! I've got tins till Thursday, and I've read the book, and it was the vicar! How does it go? How should *I* know how it fucking goes? You've got a mouth! Try some! Get me out and have the island! I've hardly used it!",
           choices: [
-            { says: "Try a hymn", after: wrong, next: 0 },
-            { says: "Try a march", after: wrong, next: 0 },
+            { says: "Try a hymn", after: wrong, picture: shut, next: 0 },
+            { says: "Try a march", after: wrong, picture: shut, next: 0 },
             {
               says: "The barmaid's face isn't as rosy as her ass",
+              picture: {
+                path: "outcomes/afterglow/all-clear.jpg",
+                description: "Doreen pops up through the open hatch, grinning out at the rain.",
+              },
               after:
                 "This was always my favorite drinking song as a kid! I'm coming out! Oh. Well, this is shit. It was all lawn, this. Who's that? Is he dead? He's *waving*. And who's had my shed?",
             },
@@ -615,6 +643,11 @@ export const afterglow: SeaClaims = {
   },
   button: {
     says: "YOU CAN DO IT, NORMAN",
+    picture: {
+      path: "outcomes/afterglow/norman.jpg",
+      description:
+        "Norman grins in his bigger crater while Plongar stares up at his missing eyebrows.",
+    },
     unseen: true,
     at: "conflict",
     result: "works",

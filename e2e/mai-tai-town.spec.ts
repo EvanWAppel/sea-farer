@@ -103,6 +103,7 @@ test("freeing Frunkle updates the wet brick at Tell Ushmu", async ({ page }) => 
   await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Free Frunkle" }).click();
   await expect(dialog).toContainText("Tastes like a boot.");
+  await expect(dialog.locator(".islander img")).toHaveAttribute("src", /frunkle\.jpg$/);
   await dialog.getByRole("button", { name: "Go on" }).click();
   const saved = parseSave(await page.evaluate((k) => localStorage.getItem(k) ?? "", TEST), true);
   const brick = saved.world.islands.find((i) => i.name === "Tell Ushmu");

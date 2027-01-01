@@ -2723,15 +2723,35 @@ Give the Docent's offer a turn of its own, so the names fit under a short questi
 story beside its name on the button and only the name on the stone. Say why the necklace comes back before the
 player drops it too close. Have the Docent answer the choice before the page names the perk.
 
-## D-190 · 2027-01-01 · Ur-Gamesh in plainer words *(Evan asked for it, wording drafted)*
+## D-190 · 2027-01-01 · Empty shores, numbered answers and four changes in a fight *(draft for Evan)*
 
-Do for Ur-Gamesh what D-189 did for The Reasonable Sea, which Evan called “much improved”. Each request now says
-what is wrong, what the player should do and that the island is the reward. This makes the sea about a fifth
-longer, so a hello and a request more often take a page each.
+Evan agreed to [questions 2 and 21–25](docs/QUESTIONS.md) on 2027-01-01.
 
-Replace the old [words page](docs/ur-gamesh-words.md) with one in reading order, and drop the test that held the
-lines to the table in [Saying more](docs/backlog/saying-more.md). A test now fails when a line in the game isn't
-on the page.
+- On the empty shores that offered only an outpost, offer a show of arms as well.
+  Require arms, charge the usual 40 goodwill at each local port and use the usual
+  stability for force. Send no militia and leave no hands behind. Keep contacts,
+  ports, garrisons and local rules, including the peace of the Reasonable Sea.
+- Number the answers in reading order, including **Not now**. The tenth at the
+  plinth gets **0**. Accept the top row and keypad, respecting moved keys and
+  disabled answers. Leave **Go on** on Enter and the separate purchase and force
+  buttons out of the count. Ignore held keys and presses in typing fields.
+- At the machine count each remaining action as one job. Show the work left and
+  when the next push comes. Read that line once a round like the old verdict.
+- For the two warnings only, at half crew or less a served gun with muskets
+  counts as much as one without them (0.30 instead of 0.05). Taper to the old
+  0.10 at full crew. Changing the rating everywhere would also change who fights
+  and who runs. Keep damage, opponents, rewards and the computer’s decisions.
+  On planet `D-190`, run `duel` with seeds `D-190-0` through `D-190-255`, the
+  opponent first on even seeds. Two leviathans had five gun fittings each,
+  80 hands against 42 with muskets. Before, 72 against 47.6 gave “Weaker than
+  you” and “You're ahead”. After, 72 against 72.9 gave “About your size” and
+  “Even”. The first ship won 118 and lost 138 both times (3.15 and 3.69 seconds).
+- Once the first pirate sinks or strikes, offer **Stop pursuit** on **0**, the key
+  the machine uses in its own fight. Allow it even after spending the action. Let the others flee
+  and use the usual victory and prize rules. Carry on as before to chase.
+- Compare next turn’s moves with and without the sail repair, using the same
+  wind, hands and damage elsewhere. Say when rounding leaves no extra move.
+  Leave hull and engine orders alone.
 
 ## D-191 · 2027-01-01 · Every other sea in plainer words *(Evan asked for it, wording drafted)*
 
@@ -2741,3 +2761,13 @@ cards stay short.
 
 Keep Evan's own lines as they were, and list the ones that could use an edit for Evan to decide. Give each sea a page in
 reading order in `docs/`, and a commit of its own with the tokens it took.
+
+## D-192 · 2027-01-01 · Ur-Gamesh in plainer words *(Evan asked for it, wording drafted)*
+
+Do for Ur-Gamesh what D-189 did for The Reasonable Sea, which Evan called “much improved”. Each request now says
+what is wrong, what the player should do and that the island is the reward. This makes the sea about a fifth
+longer, so a hello and a request more often take a page each.
+
+Replace the old [words page](docs/ur-gamesh-words.md) with one in reading order, and drop the test that held the
+lines to the table in [Saying more](docs/backlog/saying-more.md). A test now fails when a line in the game isn't
+on the page.

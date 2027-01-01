@@ -134,6 +134,34 @@ it("shows the Order, the carpenter and the people in each room", () => {
     pick(g, "The front hall");
   }
 });
+it.each([
+  ["For the good water.", "coat", ["The sock room", "The barrels", "Thank you."]],
+  ["For testing the water.", "bath", ["The bath", "The elbow", "Thank you."]],
+  ["For the paper.", "table", ["The long table", "The paper", "Thank you."]],
+  ["For moving up.", "table", ["The long table", "The table", "Thank you."]],
+  ["Write to Clara", "letter", ["The back stairs", "About your arm"]],
+  ["Thank Dame Agony", "quiet", []],
+  ["Tell her", "call", []],
+] as const)("shows the outcome of %s", (button, file, route) => {
+  const g = start();
+  const island = arrive(g);
+  if (button === "Write to Clara") {
+    takeIsland(g, island, "force");
+    say(g, atSea(g));
+  }
+  if (!route.length) solve(g);
+  for (const label of route) pick(g, label);
+  const answer = card(g).card.choices.find((a) => a.says === button);
+  const path = `outcomes/pleasure/${file}.jpg`;
+  expect(answer?.picture).toEqual({ path, description: expect.any(String) });
+  pick(g, button);
+  if (route.length) {
+    expect(card(copy(g)).card.speaker).toMatchObject({
+      portrait: path,
+      description: answer?.picture?.description,
+    });
+  } else expect(answer?.after).toBeTruthy();
+});
 it("keeps thank-yous behind observations, repeats the torment, and lets the bath drain", () => {
   const g = start();
   arrive(g);

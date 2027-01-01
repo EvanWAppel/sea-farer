@@ -335,12 +335,21 @@ const nobody = {
   name: "Nobody in Particular",
   does: "Everybody still likes you. The Docent keeps a chair for you.",
 };
-const carved = (said: string, perk: { name: string; does: string }) =>
+const spoken = (said: string, perk: { name: string; does: string }) =>
   `${said} ${lines["The Docent, on Frunkle"]}\n${perk.name}. ${perk.does}`;
+const carved = {
+  path: "outcomes/reasonable-sea/carved.jpg",
+  description: "The Docent looks up at the new name above a chisel and fresh chips of stone.",
+};
+const blank = {
+  path: "outcomes/reasonable-sea/blank.jpg",
+  description: "The Docent keeps an empty chair for you facing the blank plinth.",
+};
 const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({
   as,
   says: `${says} (${as === ARCADIA ? CLARA.name : HOME_CONTACTS.find((c) => c.island === as)?.name})`,
-  after: carved(lines["The Docent, once a name is carved"], localColour),
+  after: spoken(lines["The Docent, once a name is carved"], localColour),
+  picture: carved,
 })) as [Answer, ...Answer[]];
 
 export const reasonable: SeaClaims = {
@@ -450,6 +459,10 @@ export const reasonable: SeaClaims = {
             {
               says: "Tell it to stop",
               after: lines["The tree, told to stop"],
+              picture: {
+                path: "outcomes/reasonable-sea/evening.jpg",
+                description: "Lewis rests beside his saw as the tree sees its first evening.",
+              },
               log: lines["Lewis, if it stops"],
             },
             {
@@ -515,7 +528,8 @@ export const reasonable: SeaClaims = {
       {
         says: "Leave it blank",
         as: "blank",
-        after: carved(lines["The Docent, once it is blank"], nobody),
+        after: spoken(lines["The Docent, once it is blank"], nobody),
+        picture: blank,
       },
     ],
   },
@@ -524,7 +538,8 @@ export const reasonable: SeaClaims = {
     says: "CARVE MY NAME ON IT",
     result: "works",
     as: "mine",
-    after: carved(lines["The Docent, once it is your name"], household),
+    after: spoken(lines["The Docent, once it is your name"], household),
+    picture: carved,
   },
   perks: {
     ...Object.fromEntries(Object.keys(EDEN.names).map((as) => [as, localColour])),

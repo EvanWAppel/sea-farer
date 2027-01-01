@@ -5,7 +5,7 @@ import { askAshore, welcomeBeforeClaim } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
-import { standsFor, zoomKey } from "../app/keys";
+import { answerIndex, standsFor, zoomKey } from "../app/keys";
 import { choicesWaiting } from "../app/levels";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
@@ -421,6 +421,23 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
           (e.code === "Space" || e.code === "Enter"))
       )
         return;
+      if (
+        e.target instanceof HTMLElement &&
+        (game.memory.active || screen === "claim" || session.card)
+      ) {
+        if (e.target.matches("input, textarea") || e.target.isContentEditable) return;
+        if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+          const answers = e.target
+            .closest("dialog")
+            ?.querySelectorAll<HTMLButtonElement>("button[data-answer]");
+          const answer = answers?.[answerIndex(meant(e).code, answers.length)];
+          if (answer) {
+            e.preventDefault();
+            if (!e.repeat) answer.click();
+            return;
+          }
+        }
+      }
       if (game.memory.active) {
         if (e.code === "Escape") e.preventDefault();
         return;

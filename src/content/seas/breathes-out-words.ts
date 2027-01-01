@@ -1,3 +1,19 @@
+export const outcomes = {
+  fight: {
+    path: "outcomes/breathes-out/fight.jpg",
+    description: "Agnes smiles over her tea as a ship turns in front of her cannon.",
+  },
+  cork: {
+    path: "outcomes/breathes-out/cork.jpg",
+    description:
+      "Agnes looks down at the lighthouse beam shining underwater with a bare rock in the distance.",
+  },
+  hello: {
+    path: "outcomes/breathes-out/hello.jpg",
+    description: "Agnes leans over the rail as a ripple of starlight curves into a smile.",
+  },
+};
+
 export const locals = [
   {
     island: "Bated",

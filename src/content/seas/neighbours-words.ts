@@ -147,6 +147,23 @@ export const locals = [
   },
 ] as const;
 
+export const pictures = {
+  bell: {
+    path: "outcomes/neighbours/bell.jpg",
+    description: "Magda grins and holds out a brass bell in her kitchen with four doors.",
+  },
+  kitchen: {
+    path: "outcomes/neighbours/kitchen.jpg",
+    description:
+      "Magda sinks into a chair as the four dripping rivals crowd round her kitchen table.",
+  },
+  brawl: {
+    path: "outcomes/neighbours/brawl.jpg",
+    description:
+      "Magda gasps as Nib swings, Uzgash puts down his tea and Orla and Thistledown square up.",
+  },
+} as const;
+
 export const words = {
   dwarf:
     "The ladder? We lent it to the elves. Nice ladder. Nine rungs. Did it come back? Did it *fuck*.",

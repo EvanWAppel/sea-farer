@@ -42,11 +42,17 @@ const fits = (page: Page) =>
 test("the machine is worked on by keyboard, and it moves everybody along", async ({ page }) => {
   await open(page, beside(0, 2), "turn");
   await expect(page.locator(".aim")).toHaveCount(0);
+  const balance = page.getByTestId("balance").locator("strong");
+  const spoken = page.getByTestId("round-balance");
+  await expect(balance).toHaveText("6 jobs left. Push this round.");
+  await expect(spoken).toHaveText("Round 2. 6 jobs left. Push this round.");
   await expect(state(page)).toContainText("0 of 6 done");
   await expect(state(page)).toContainText("as this round ends");
   await expect(page.locator("[data-push]")).toHaveCount(2);
   await page.keyboard.press("Digit0");
   await expect(state(page)).toContainText("1 of 6 done");
+  await expect(balance).toHaveText("5 jobs left. Push this round.");
+  await expect(spoken).toHaveText("Round 2. 6 jobs left. Push this round.");
   await expect(page.locator('.part[data-done="true"]')).toHaveCount(1);
   await expect(page.getByRole("log")).toContainText("You work on the machine: 1 of 6.");
   await expect(work(page)).toHaveAttribute("aria-disabled", "true");

@@ -303,6 +303,10 @@ export const ROPE = {
   answers: [
     {
       label: "He stays.",
+      picture: {
+        path: "outcomes/ur-gamesh/rope.jpg",
+        description: "Hadda smiles from her chair as the big lad hauls the rope up the well.",
+      },
       reply: [
         "Good. You can come and look at the well again, if you like. I'll count the rope when you've gone. I'd be a fool not to.",
       ],
@@ -400,6 +404,11 @@ export const TEMMET = {
   answers: [
     {
       label: "I'll pick him. There's a berth.",
+      picture: {
+        path: "outcomes/ur-gamesh/immer.jpg",
+        description:
+          "Temmet watches from the quay as Immer comes aboard with his bag and a cup of tea.",
+      },
       reply: ["Would you? Say it to him like that, then. Don't say that I asked."],
     },
     {

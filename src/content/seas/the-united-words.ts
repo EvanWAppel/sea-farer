@@ -289,6 +289,16 @@ export const fleet = {
   names:
     "Hatches open all along the quay. The people who vanished are coming up. Somebody puts out a hand and feels the sun on it. There is a great deal of shouting, all of it names.",
 } as const;
+export const pictures = {
+  plain: {
+    path: "outcomes/the-united/plain-soundings.jpg",
+    description: "Drab smiles above a chart showing the true depths and a wreck left on the sand.",
+  },
+  better: {
+    path: "outcomes/the-united/never-better.jpg",
+    description: "Drab holds up a report and every bar on the chart smiles back at him.",
+  },
+} as const;
 export const reports = {
   well: "All well.",
   fire: "All well. Very warm.",

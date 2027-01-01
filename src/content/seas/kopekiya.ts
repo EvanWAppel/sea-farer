@@ -270,6 +270,10 @@ export const filed: Step = {
         "Thank you. The boiler will be lit in spring. Until then, the department recommends a second coat.",
       as: "organized",
       log: "Every file's in its place, and the heating's approved for spring. It's still snowing, and everybody here is fucking freezing.",
+      picture: {
+        path: "outcomes/kopekiya/spring.jpg",
+        description: "Odarka holds up the approved heating form beside a frozen radiator.",
+      },
     },
   ],
 };
@@ -305,6 +309,11 @@ export const forge: Step[] = [
         after: "Approved. Approved. Approved. That's all three. Why, what were they?",
         as: "forged",
         log: words.order,
+        picture: {
+          path: "outcomes/kopekiya/fuel.jpg",
+          description:
+            "Grisha looks past the stamped order at a bundle of files burning in the stove.",
+        },
       },
     ],
   },
@@ -341,6 +350,10 @@ const osip = (n: number): Answer => ({
   bar: checkBerth,
   after: "That's him. That's him. That's him. It fucking isn't, but I'll get my coat.",
   log: notices.spare,
+  picture: {
+    path: "outcomes/kopekiya/berth.jpg",
+    description: "One Osip sits on his new bunk while the other three peer in at him.",
+  },
 });
 const retry = (says: string): Answer => ({ says, next: 1, after: words.out });
 
@@ -408,6 +421,10 @@ export const kopekiya: SeaClaims = {
               after:
                 "Thank you. Kindly look at your feet again. I am going to put this somewhere very safe, and I am going to write down where.",
               log: notices.back,
+              picture: {
+                path: "outcomes/kopekiya/shoes.jpg",
+                description: "Fenya hugs the dripping folder and stares down at her shoes.",
+              },
             },
           ],
         },

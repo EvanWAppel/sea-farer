@@ -92,6 +92,7 @@ export function Conversation({ game, order }: Props) {
               page.answers.map(({ label, bar }, i) => (
                 <Choice
                   key={label}
+                  answer={i}
                   first={i === 0}
                   name={label}
                   says={bar ? REFUSED[bar] : ""}

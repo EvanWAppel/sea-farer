@@ -312,6 +312,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
                 answersFor(game, current).map(({ command, ...props }, i) => (
                   <Choice
                     key={props.name}
+                    answer={i}
                     {...props}
                     {...((!command || current.card.choices[i]?.quiet) && {
                       kind: "quiet" as const,

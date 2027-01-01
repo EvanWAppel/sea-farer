@@ -6,6 +6,7 @@ import {
   fleet as f,
   locals,
   nadia,
+  pictures,
   print,
   rules,
   scenes as s,
@@ -188,8 +189,12 @@ export const united: SeaClaims = {
     occupied: (g, island) => sim.occupied(g) && g.claims.conflicts.some((c) => c.island === island),
     text: f.girl,
     choices: [
-      { ...act(w.plain, [f.yes, f.said, f.names].join("\n")), as: "plain" },
-      { ...act(w.better, [f.no, f.names].join("\n")), as: "better" },
+      {
+        ...act(w.plain, [f.yes, f.said, f.names].join("\n")),
+        as: "plain",
+        picture: pictures.plain,
+      },
+      { ...act(w.better, [f.no, f.names].join("\n")), as: "better", picture: pictures.better },
     ],
   },
   perks: { plain: { name: w.plain, does: w.paper }, better: { name: w.better, does: w.usual } },

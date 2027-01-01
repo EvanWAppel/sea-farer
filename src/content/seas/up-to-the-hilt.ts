@@ -13,6 +13,7 @@ import {
   moments,
   noOffence,
   offence,
+  pictures,
   print,
   rules,
   shop,
@@ -41,7 +42,15 @@ export const contest: Step[] = moments.map(({ text, right, wrong, after }, index
     b = miss(wrong[1]);
   return {
     text,
-    speaker: lords,
+    // Hold the battle goes straight to the first umpire page without a reply.
+    speaker:
+      index === 0
+        ? {
+            name: lords.name,
+            portrait: pictures.battle.path,
+            description: pictures.battle.description,
+          }
+        : lords,
     hideButton: true,
     choices: index === 0 ? [a, hit, b] : index === 1 ? [a, b, hit] : [hit, a, b],
   };
@@ -163,8 +172,14 @@ export const upToTheHilt: SeaClaims = {
       w.beach,
     ],
     choices: [
-      { says: "Open the doors", as: "doors", after: w.oribe.key, log: w.doors },
-      { says: "Hold the battle", as: "battle", defer: true },
+      {
+        says: "Open the doors",
+        as: "doors",
+        after: w.oribe.key,
+        log: w.doors,
+        picture: pictures.doors,
+      },
+      { says: "Hold the battle", as: "battle", defer: true, picture: pictures.battle },
     ],
   },
   button: { at: "conflict", says: "DRAW!", result: "refused", after: w.draw },

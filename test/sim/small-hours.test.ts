@@ -163,6 +163,42 @@ it("keeps berries before feeding, cycles six memories anywhere, refills without 
   choose(g, "Log");
   expect(g.coin).toBe(after);
 });
+it("shows the tailor, sack, poem and burning goat on their replies", () => {
+  function reply(g: Game, name: string, says: string, file: string) {
+    const { island, step, card } = cardAt(g, name);
+    const choice = card.choices.findIndex((answer) => answer.says === says);
+    const cmd = { type: "respond", island, step, choice } as const;
+    expect(obey(g, cmd)).toEqual([]);
+    expect(g.claims.reply).toEqual({ island, step, choice });
+    expect(cardAt(g, name).card.choices[choice]).toMatchObject({
+      says,
+      picture: {
+        path: `outcomes/small-hours/${file}.jpg`,
+        description: expect.stringMatching(/\S/),
+      },
+    });
+    expect(obey(g, cmd).some((event) => event.type === "refused")).toBe(false);
+  }
+  const darn = begin();
+  land(darn, "Darn");
+  for (const says of ["Put on the old coat and go in", "Fetch the tailor out"])
+    reply(darn, "Darn", says, "tailor");
+  const g = begin();
+  winRide(g, 0);
+  land(g, "Flue");
+  ready(g);
+  reply(reload(g), "Flue", "BURN THE GOAT", "goat");
+  reply(reload(g), "Flue", "Hand him over", "sack");
+  choose(g, "Flue", 1);
+  reply(reload(g), "Flue", "Hand him over", "sack");
+  for (const says of [
+    "Grug took.",
+    "Grug sorry.",
+    "Grug still got some of it.",
+    "Grug do it again if chimney nice.",
+  ])
+    reply(g, "Flue", says, "poem");
+});
 it("defers the choice, heckles both wrong lines and gives Let Off only after three honest ones", () => {
   let g = begin();
   ready(g);

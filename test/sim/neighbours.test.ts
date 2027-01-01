@@ -268,7 +268,7 @@ it("meets the official on dropping anchor and hears the crew at the third port",
   }
   expect(talk(g, atSea(g))).toContain("I've started");
 });
-function win() {
+function winBattle() {
   const g = open();
   answer(g, "Between", 1);
   expect(obey(g, { type: "battle", act: { do: "end" } })[0]?.type).toBe("refused");
@@ -289,10 +289,40 @@ function win() {
   });
   expect(atSea(g)).toBeNull();
   obey(g, { type: "spoils", choose: "release", take: {} });
+  return g;
+}
+function win() {
+  const g = winBattle();
   expect(talk(g, atSea(g))).toContain("floated");
   expect(perksOf(copy(g)).map((p) => p.name)).toEqual(["Good Neighbour"]);
   return g;
 }
+it("shows the bell for either job, the brawl at once and the shared kitchen only after victory", () => {
+  const g = open();
+  const choices = claimCards(g)[0]?.card.choices;
+  const bell = { path: "outcomes/neighbours/bell.jpg" };
+  expect(choices?.[0]).toMatchObject({ says: "Take Magda's job", picture: bell });
+  expect(choices?.[2]).toMatchObject({
+    says: "YOU'RE ALL THE SAME",
+    picture: { path: "outcomes/neighbours/brawl.jpg" },
+  });
+  winRide(g, 0);
+  visitIsland(g, "Between");
+  answer(g, "Between");
+  expect(claimCards(g)[0]?.card.choices[0]).toMatchObject({
+    says: "Sign for the job",
+    picture: bell,
+  });
+
+  expect(choices?.[1]?.says).toBe("Make them share");
+  expect(choices?.[1]?.picture).toBeUndefined();
+  const won = winBattle();
+  expect(obey(won, { type: "conversation", scene: "message" })).toEqual([]);
+  expect(conversation(won)).toMatchObject({
+    text: expect.stringContaining("floated"),
+    face: { portrait: "outcomes/neighbours/kitchen.jpg", description: expect.any(String) },
+  });
+});
 it("gives only the winner mixed recruits and letters, including a deferred reply", () => {
   const g = win();
   land(g, "Arcadia");

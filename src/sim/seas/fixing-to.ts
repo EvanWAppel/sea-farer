@@ -384,10 +384,6 @@ export function meeting(g: Game, conflict: Conflict): Step | undefined {
       speaker: speaker(g, odalee),
       hideButton: true,
       turns: [graffiti(g, W.lift).join(" "), spoken(purl, W.under), W.nineSteps, W.looks, W.whose],
-      choices: [
-        { ...conflict.choices[0], after: W.rhyme },
-        { says: W.nobodyLabel, as: "corrected", after: W.six },
-      ],
     };
   if (typeof f.angle === "number") return;
   if (!f.read) return presidents(g, true);

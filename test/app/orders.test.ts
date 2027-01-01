@@ -132,7 +132,10 @@ describe("what can be done this turn", () => {
       says: "3 shots at 48%: ~10% torn",
     });
     expect(of("board")).toMatchObject({ can: true, says: "62% to take the ship" });
-    expect(of("mend-rig")).toMatchObject({ can: true, says: BATTLE.mends(3 * MEND.perHand.rig) });
+    expect(of("mend-rig")).toMatchObject({
+      can: true,
+      says: `${BATTLE.mends(3 * MEND.perHand.rig)}. 1 extra move next turn if wind and crew hold`,
+    });
   });
 
   it("says why not", () => {
@@ -168,7 +171,11 @@ describe("what can be done this turn", () => {
     const says = (id: string) => ordersFor(game, scene).find((o) => o.id === id)?.says;
     const by = mendable(game, 0, "rig");
     expect(by % 1).toBeGreaterThan(0); // or there is nothing to round
-    expect(says("mend-rig")).toBe(`${Math.floor(by)}% better`);
+    expect(says("mend-rig")).toBe(
+      `${Math.floor(by)}% better. 1 extra move next turn if wind and crew hold`,
+    );
+    game.ship.rig = 49;
+    expect(says("mend-rig")).toBe("1% better. No extra moves next turn if wind and crew hold");
     expect(says("mend-hull")).toBe("hardly any better. Muskets can't hurt it");
     game.ship.hull = 100;
     expect(says("mend-hull")).toContain("Muskets can't hurt it");

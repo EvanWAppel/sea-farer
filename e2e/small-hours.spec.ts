@@ -73,6 +73,7 @@ for (const burn of [true, false])
     if (burn) {
       await button.click();
       await expect(dialog).toContainText("one breath");
+      await expect(dialog.locator(".islander img")).toHaveAttribute("src", /goat\.jpg$/);
       await dialog.getByRole("button", { name: "Go on" }).click();
       await expect
         .poll(

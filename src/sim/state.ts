@@ -620,6 +620,8 @@ export type BattleAct =
   | { do: "board"; at: number }
   /** Work on the machine, from beside it. */
   | { do: "tend" }
+  /** Let the rest of a beaten pirate pack go. */
+  | { do: "stop" }
   /** Leave over the edge of the map. */
   | { do: "flee" }
   /** Let a captain do as they think best with what is left of this turn, or of the whole fight. */

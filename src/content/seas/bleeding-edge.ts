@@ -337,8 +337,23 @@ const ending: Step = {
   text: EDGE.blessing,
   hideButton: true,
   choices: [
-    { says: "Put up a rail", as: "rail" },
-    { says: "Keep the Ride", as: "ride" },
+    {
+      says: "Put up a rail",
+      as: "rail",
+      picture: {
+        path: "outcomes/bleeding-edge/rail.jpg",
+        description: "Loosi grins as a ship sails safely inside the new rail along the edge.",
+      },
+    },
+    {
+      says: "Keep the Ride",
+      as: "ride",
+      picture: {
+        path: "outcomes/bleeding-edge/ride.jpg",
+        description:
+          "Loosi laughs as a boat races along the edge with no rail to stop it going over.",
+      },
+    },
   ],
 };
 export const bleedingEdge: SeaClaims = {
@@ -497,8 +512,26 @@ export const bleedingEdge: SeaClaims = {
               return { ...this, more: `(${EDGE.skeptic}) ${EDGE.bowl}` };
           },
           choices: [
-            { says: "Put the noodles back in the sea", after: EDGE.freed, unseen: true },
-            { says: "Eat them", after: EDGE.eaten, unseen: true, log: EDGE.chair },
+            {
+              says: "Put the noodles back in the sea",
+              after: EDGE.freed,
+              unseen: true,
+              picture: {
+                path: "outcomes/bleeding-edge/freed.jpg",
+                description: "Dunmore watches the noodles swim away from the tipped bowl.",
+              },
+            },
+            {
+              says: "Eat them",
+              after: EDGE.eaten,
+              unseen: true,
+              log: EDGE.chair,
+              picture: {
+                path: "outcomes/bleeding-edge/eaten.jpg",
+                description:
+                  "Dunmore looks away from the last of the soup and your empty chair facing the wall.",
+              },
+            },
           ],
         },
       ],

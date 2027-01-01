@@ -74,6 +74,10 @@ for (const open of [true, false])
     if (open) {
       await button.click();
       await expect(panel).toContainText("eleven seconds");
+      await expect(panel.getByRole("img")).toHaveAttribute(
+        "src",
+        /\/outcomes\/not-amused\/anthem\.jpg$/,
+      );
       await press("Go on");
     } else {
       await page.keyboard.press("Escape");

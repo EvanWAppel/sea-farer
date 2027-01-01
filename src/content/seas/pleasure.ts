@@ -1,6 +1,6 @@
 import * as house from "../../sim/seas/pleasure";
 import type { SeaClaims } from "../claiming";
-import { dameFace, labels, people, SEA, story as s, TENDER } from "./pleasure-words";
+import { dameFace, labels, people, pictures, SEA, story as s, TENDER } from "./pleasure-words";
 
 export { labels, rules, SEA, sources, TENDER } from "./pleasure-words";
 
@@ -37,8 +37,8 @@ export const pleasure: SeaClaims = {
     text: s.quiet,
     prepare: house.prepare,
     choices: [
-      { says: "Thank Dame Agony", as: "stopped" },
-      { says: "Tell her", as: "told" },
+      { says: "Thank Dame Agony", as: "stopped", picture: pictures.stopped },
+      { says: "Tell her", as: "told", picture: pictures.told },
     ],
     force: { name: labels.order, log: s.fire },
   },

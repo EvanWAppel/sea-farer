@@ -343,7 +343,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   island go above the words. The buttons follow the last line.
   Each speaker starts a line with their name in bold. Signs and stage directions
   have lines of their own. A story decision with a result to report waits on
-  **Go on**. Resume brings back the reply. The result goes into **What has happened**
+  **Go on**. Enter turns the page. Number keys on the top row or keypad choose
+  the answers shown in conversations and claims, as on event cards. Typing in a field
+  takes precedence. Resume brings back the reply. The result goes into **What has happened**
   once, without repeating the same line over the chart. A picture of the outcome
   takes the portrait's place. The first fire and the burning of all the temples
   show the burning temple while the crew tells what happened. Purchase and force run across the page below. A harbour
@@ -672,7 +674,13 @@ or claim an island.
 - The button to end the turn shows the same odds and expected damage as firing early, or why it
   won't fire. Both sides show their remaining strength and latest losses side by side. The words
   above the map use the same reckoning as the warning at sea and are read aloud once a round.
+  Both warnings give more weight to guns with hands to fire them when a ship with muskets
+  is short of crew. At the machine the player sees and hears the work left and the next
+  push instead. **Mend the sails** shows the extra moves next turn if wind and crew hold,
+  including when there are none.
 - Fights start one against one and grow to about three a side with captains.
+  Once the lead pirate sinks or surrenders, keep chasing or **Stop pursuit** to win
+  and settle the prizes already taken.
 
 ### Afterwards
 - **Sink** it for salvage, **loot** it and let it go, or **commandeer** it for yourself or, later, a
@@ -685,7 +693,9 @@ or claim an island.
 
 - **Claims** (H4, H6, D-140). Settle the contact’s problem, buy the island for more or take
   it by force. The contact bears the marks and the island stays harder to please. Where no
-  problem is written yet, the old agreements, outposts and assaults stand.
+  problem is written yet, the old agreements and outposts stand. An empty shore with
+  no contact also accepts a show of arms in every sea. It costs the usual goodwill and
+  starts the claim at the usual stability for force, with no militia or garrison.
 - **Finishing a sea** (O1a). Hold every island but the ruler’s to open the conflict. The
   choice can wait, even through a loss. Deciding it wins the ruler’s island. Where nobody
   rules, hold every island to open the choice. Arcadia counts from the start.
@@ -887,11 +897,9 @@ Pratchett's terms (G1).
   the player builds, so a new windmill appears before they leave. The island survey shows local
   sites, shelf levels and which goods are being collected or waiting. Respect reduced motion
   and keep the whole-disc chart clear (D-108).
-- Island contacts have illustrated cartoon portraits where available. Greenwood has neutral portraits,
-  including the agents together and each alone (D-187). Tena, Mai Tai Town, Kopekiya,
-  The Bleeding Edge, The Small Hours, The Afterglow, The Neighbours, The Place It
-  Breathes Out, Blue Murder, Inherent Vice, Over My Dead Body, Pleasure, Fixing To, Much Obliged,
-  Finders Keepers, The Asylum, The United, Not Amused and Up to the Hilt use the words-only page.
+- Island contacts have illustrated cartoon portraits. The people of Greenwood and the other nineteen seas
+  and stopovers have neutral ones (D-187, D-188), with a second where the story changes somebody.
+- A big decision ends on a page with a picture of what came of it (T-P02 to T-P23).
   See the [missing portraits and backdrops](docs/PORTRAITS.md). The rest of the art is drawn in code.
 - **Hills, not rings.** Contour lines follow a shape of the island's own: one or more peaks, ridges and
   a valley or two, close together where it is steep and wide apart where it is flat. Every fifth line

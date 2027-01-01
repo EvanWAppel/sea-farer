@@ -1,7 +1,7 @@
 import type { Answer, Conflict, Step } from "../../content/claiming";
 import { VIEW } from "../../content/powers";
 import { A, asylum } from "../../content/seas/asylum";
-import { HOST, SEA, W, wards, way } from "../../content/seas/asylum-words";
+import { HOST, pictures, SEA, W, wards, way } from "../../content/seas/asylum-words";
 import { labels as peat } from "../../content/seas/blue-murder-words";
 import { links } from "../../content/seas/sea-links";
 import { things } from "../../content/seas/things";
@@ -57,7 +57,10 @@ export function wayOut(
       if (!g.seas[SEA]?.pressed || !keys) return initial;
       return {
         ...initial,
-        choices: [open, { ...keys, after: [W.pocket, W.turned(g.player)].join(" ") }],
+        choices: [
+          open,
+          { ...keys, after: [W.pocket, W.turned(g.player)].join(" "), picture: pictures.turned },
+        ],
       };
     }
     return {

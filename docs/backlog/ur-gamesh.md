@@ -101,7 +101,7 @@ Settling one claims its island. Shumeb's question opens the last scene instead.
 
 ### Drafted lines, for Evan's edit
 
-**Rewritten 2027-01-01 (D-190).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+**Rewritten 2027-01-01 (D-192).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
 The lines below are the first draft, kept to compare.
 
 The greeting is for an ordinary visit. The second line is for later visits to the island where the player was

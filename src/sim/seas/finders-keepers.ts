@@ -5,6 +5,7 @@ import {
   BACK,
   BLINK,
   lines as L,
+  outcomes,
   PAD,
   PORT,
   people,
@@ -298,6 +299,7 @@ export function chase(
         choices: [
           {
             says: W.label,
+            picture: outcomes.label,
             act(game, _i, t) {
               memory(game).facts.phase = "label";
               return [...t.defeat(game, "salvage"), ...claimPrize(game, t)];
@@ -309,6 +311,8 @@ export function chase(
       const tell = { ...c.choices[0], after: [L.read, L.baby, L.years, L.queue, L.bun].join("\n") };
       return {
         text: L.lot,
+        // Unattended goes straight to the mitten, with no separate reply.
+        speaker: W.labelled,
         turns: [L.lot, L.number],
         hideButton,
         choices: [

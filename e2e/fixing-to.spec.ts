@@ -120,7 +120,7 @@ function answer(g: Game, says: string) {
   expect(obey(g, cmd)[0]?.type).not.toBe("refused");
   if (g.claims.reply) expect(obey(g, cmd)[0]?.type).not.toBe("refused");
 }
-function reward(ending: string) {
+function whoseIdea() {
   const g = start();
   claimAround(g, "Ours");
   dock(g, "Ours");
@@ -131,9 +131,27 @@ function reward(ending: string) {
     [tiny]: true,
     [odalee]: true,
   });
+  return g;
+}
+function reward(ending: string) {
+  const g = whoseIdea();
   answer(g, ending);
   return g;
 }
+
+test("Nobody's shows the shorter anthem with Odalee's reply", async ({ page }) => {
+  const g = whoseIdea();
+  remember(g, { sea: name }).facts.Ours = true;
+  await choose(page, { motion: "less" });
+  await goToTest(page, { game: () => g, keys: ["KeyC"] });
+  const panel = page.getByRole("dialog");
+  for (let n = 0; n < 4; n++) await panel.getByRole("button", { name: "Go on" }).click();
+  await panel.getByRole("button", { name: "Nobody's.", exact: true }).click();
+  await expect(panel.getByRole("img", { name: /Harlan/ })).toHaveAttribute(
+    "src",
+    /outcomes\/fixing-to\/nobody\.jpg$/,
+  );
+});
 
 test("a saved correction spends the stamped form only on Go on", async ({ page }) => {
   const g = reward("Nobody's.");

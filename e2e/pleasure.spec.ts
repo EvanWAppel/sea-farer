@@ -76,6 +76,7 @@ test("the chair stays level and SCRUM MEETING stays still at double text size", 
   await button("The paper").click();
   await button("Thank you.").click();
   await button("For the paper.").click();
+  await expect(panel.locator('img[src$="/outcomes/pleasure/table.jpg"]')).toBeVisible();
   for (let i = 1; i < speechTurns(rooms.table.stopped).length; i++) await next.click();
   await button("The front hall").click();
   await expect(scrum).toHaveCSS("animation-name", "none");

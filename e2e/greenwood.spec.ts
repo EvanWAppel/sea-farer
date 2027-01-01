@@ -88,6 +88,10 @@ for (const die of [false, true])
     await expect(button).toHaveCount(0);
     await dialog.getByRole("button", { name: "Skelly first" }).click();
     await expect(dialog).toContainText("a badge");
+    await expect(dialog.locator(".islander img")).toHaveAttribute(
+      "src",
+      /outcomes\/greenwood\/mulch\.jpg$/,
+    );
     await dialog.getByRole("button", { name: "Go on" }).click();
     await expect.poll(async () => (await saved(page)).seas.Greenwood?.facts.blessing).toBe(true);
   });

@@ -107,6 +107,10 @@ for (const press of [true, false])
     await button("Go on").click();
     await button("On the landing").click();
     await button(press ? "Tell him" : "Keep her secret").click();
+    await expect(dialog.getByRole("img", { name: /Dot/ })).toHaveAttribute(
+      "src",
+      press ? /outcomes\/inherent-vice\/partners\.jpg$/ : /outcomes\/inherent-vice\/coat\.jpg$/,
+    );
     await button("Go on").click();
     await expect
       .poll(async () => {

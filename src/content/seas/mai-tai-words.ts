@@ -1,4 +1,26 @@
 export const TOWN = "Mai Tai Town";
+export const outcomes = {
+  free: {
+    path: "outcomes/mai-tai-town/frunkle.jpg",
+    description: "Marguerite peers into the open vat as the tip of a tentacle slips out to sea.",
+  },
+  served: {
+    path: "outcomes/mai-tai-town/served.jpg",
+    description: "Delphine smiles at her glass as the guests carry their cases to the jetty.",
+  },
+  poured: {
+    path: "outcomes/mai-tai-town/poured.jpg",
+    description: "Delphine watches the drink go down the sink while the guests dance.",
+  },
+  shaker: {
+    path: "outcomes/mai-tai-town/shaker.jpg",
+    description: "Delphine peers over the bar past an overturned glass and the silver shaker.",
+  },
+  even: {
+    path: "outcomes/mai-tai-town/even.jpg",
+    description: "Admiral Delphine raises her drink as the two ships draw alongside.",
+  },
+};
 export const guests = [
   {
     island: "Last Call",

@@ -101,6 +101,10 @@ for (const press of [true, false])
     if (press) {
       await button.click();
       await expect(panel).toContainText("clicking");
+      await expect(panel.getByRole("img", { name: /crabs/ })).toHaveAttribute(
+        "src",
+        /\/outcomes\/blue-murder\/crabs\.jpg$/,
+      );
       await next.click();
     } else {
       await page.keyboard.press("Escape");

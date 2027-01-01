@@ -32,7 +32,7 @@ No rule changes. The lines follow the writing guide in [People remember](people-
 
 In `src/content/ur-story.ts`. Anything not listed stays as it is.
 
-**Rewritten 2027-01-01 (D-190).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+**Rewritten 2027-01-01 (D-192).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
 The table below is the draft before that, kept to compare.
 
 | Who, and when | Now | New |

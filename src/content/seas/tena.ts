@@ -236,6 +236,11 @@ export const T = {
   deputyBirthday:
     "It isn't a revolt. The men are baking a birthday cake for Oyuna. It's a surprise, and they'd like it to stay one.",
   hire: "Take Sarnai on",
+  // Hiring has no reply page yet. Oyuna's next greeting keeps her own portrait.
+  sarnaiAboard: {
+    path: "outcomes/tena/sarnai.jpg",
+    description: "Sarnai stands at the bow of her horse boat as Oyuna watches from the pier.",
+  },
   learn: "Learn throat singing",
   try: "Gargle",
   again: "Try again",
@@ -493,8 +498,23 @@ export const tena: SeaClaims = {
     island: "Ordan",
     text: "You've got all nine islands now, and every one of them says it's the true heir of Tengis. Settle it. You can tell us we're conquered, and we'll do as we're told, and we won't like it. Or you can be the heir yourself, and take his mandate from God, and go and conquer the whole disc.",
     choices: [
-      { says: "Declare them conquered", as: "conquered" },
-      { says: "Inherit the mandate of God", as: "mandate" },
+      {
+        says: "Declare them conquered",
+        as: "conquered",
+        picture: {
+          path: "outcomes/tena/conquered.jpg",
+          description:
+            "Below the leaning war tent, Ogdo points at a blank page as the clerk glares at him.",
+        },
+      },
+      {
+        says: "Inherit the mandate of God",
+        as: "mandate",
+        picture: {
+          path: "outcomes/tena/mandate.jpg",
+          description: "Two laughing riders board the flagship as Ogdo scowls from the quay.",
+        },
+      },
     ],
   },
   perks: {

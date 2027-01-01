@@ -183,6 +183,48 @@ function eight(how: "force" | "agreement") {
   expect(claimCards(g)[0]?.step).toBe("conflict");
   return save(g);
 }
+it("shows the consequence of each big decision on its reply", () => {
+  function check(g: Game, says: string, file: string) {
+    const card = find(g, says);
+    if (!card) throw Error(says);
+    const { island, step } = card;
+    const choice = card.card.choices.findIndex((a) => a.says === says);
+    obey(g, { type: "respond", island, step, choice });
+    expect(g.claims.reply).toMatchObject({ island, step, choice });
+    expect.soft(find(g, says)?.card.choices[choice], says).toMatchObject({
+      after: expect.stringMatching(/\S/),
+      picture: { path: `outcomes/kopekiya/${file}.jpg`, description: expect.stringMatching(/\S/) },
+    });
+  }
+
+  const shoes = arrive("Nakhod");
+  for (let n = 0; n < 3; n++) fish(shoes);
+  land(shoes, "Nakhod");
+  check(shoes, "Hand back SHOES", "shoes");
+  for (const n of [1, 2, 3, 4]) {
+    const crew = arrive("Kopirka");
+    crew.ship.hands--;
+    check(crew, `Osip ${n}`, "berth");
+  }
+
+  const files = eight("agreement");
+  answer(files, "Organize it");
+  for (const name of ["Nakhod", "Ochered", "Slukh"]) {
+    land(files, name);
+    answer(files, "Take the file");
+  }
+  land(files, "Blankograd");
+  check(files, "File the papers", "spring");
+
+  const order = eight("agreement");
+  answer(order, "Forge the document");
+  land(order, "Nul");
+  answer(order, "Write the order");
+  land(order, "Kopirka");
+  answer(order, "Make three copies");
+  land(order, "Pechat");
+  check(order, "Approve the order", "fuel");
+});
 it("keeps both conflicts, perks and trader remarks in one voyage", () => {
   const g = eight("agreement");
   answer(g, "Organize it");

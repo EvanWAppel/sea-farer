@@ -797,3 +797,41 @@ T-U03.
 - [x] **T-U04 Check it.** Two reviews, the full suite once, and the merge. Then Evan plays it.
 - [x] **T-U05 Put what the quests need to hand in a test game.** Whatever a story asks for counts as fetched, in every
   sea, and each errand still has its scene. Evan asked for it on 2026-12-31.
+
+## P · Pictures of what comes of each decision
+
+Evan asked on 2027-01-01 for everybody's portrait, then a picture for each of the 113 big decisions in
+[the list](docs/PORTRAITS.md#what-comes-of-each-decision). One commit for each sea, with its Codex tokens in
+the message. Stop if Codex reaches its limit and ask Evan. Decisions that end the same way can share a picture.
+
+- [x] **T-P01 The people.** Greenwood and the other nineteen seas and stopovers (D-187, D-188).
+- [ ] **T-P02 The Reasonable Sea.** 10 decisions.
+- [ ] **T-P03 Ur-Gamesh.** 10 decisions.
+- [ ] **T-P04 Greenwood.** 5 decisions.
+- [ ] **T-P05 Mai Tai Town.** 6 decisions.
+- [ ] **T-P06 The Afterglow.** 9 decisions.
+- [ ] **T-P07 The Small Hours.** 8 decisions.
+- [ ] **T-P08 The Place It Breathes Out.** 4 decisions.
+- [ ] **T-P09 Blue Murder.** 6 decisions.
+- [ ] **T-P10 The Neighbours.** 4 decisions.
+- [ ] **T-P11 The Bleeding Edge.** 4 decisions.
+- [ ] **T-P12 Kopekiya.** 7 decisions.
+- [ ] **T-P13 Tena.** 3 decisions.
+- [ ] **T-P14 Not Amused.** 7 decisions.
+- [ ] **T-P15 Up to the Hilt.** 2 decisions.
+- [ ] **T-P16 Inherent Vice.** 3 decisions.
+- [ ] **T-P17 Over My Dead Body.** 3 decisions.
+- [ ] **T-P18 Pleasure.** 7 decisions.
+- [ ] **T-P19 Fixing To.** 2 decisions.
+- [ ] **T-P20 Much Obliged.** 2 decisions.
+- [ ] **T-P21 Finders Keepers.** 4 decisions.
+- [ ] **T-P22 The Asylum.** 5 decisions.
+- [ ] **T-P23 The United.** 2 decisions.
+
+## Q · Answers to the questions of 2027-01-01
+
+Evan agreed to the recommendations in [the questions](docs/QUESTIONS.md) on 2027-01-01.
+
+- [ ] **T-Q01 Force and fights.** A show of arms on an empty shore, number keys for answers, the work left at the
+  machine, guns and hands in the warnings, letting pirates go, and what mending sails buys (questions 2 and 21 to 25).
+- [ ] **T-Q02 The endings.** Write who asks why after each ending, with Evan (question 26).

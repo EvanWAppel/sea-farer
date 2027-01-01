@@ -75,6 +75,7 @@ export const smallHours: SeaClaims = {
             {
               says: "Put on the old coat and go in",
               after: W.tailor,
+              picture: W.pictures.tailor,
               who: voice("The tailor"),
               next: 1,
             },
@@ -82,7 +83,7 @@ export const smallHours: SeaClaims = {
         },
         {
           text: "Have you found him? Send him out. And if you wanted to leave that old coat in there, I wouldn't say a word.",
-          choices: [{ says: "Fetch the tailor out", after: W.coat }],
+          choices: [{ says: "Fetch the tailor out", after: W.coat, picture: W.pictures.tailor }],
         },
       ],
     },
@@ -162,11 +163,25 @@ export const smallHours: SeaClaims = {
     turns: [spoken(L.switch, W.eight), spoken(L.grug, W.chimney)],
     prepare: (game, conflict, perks) => poem(game, perks) ?? conflict,
     choices: [
-      { says: L.hand, as: "handed", after: W.bag, who: W.people[0], act: handOver },
+      {
+        says: L.hand,
+        as: "handed",
+        after: W.bag,
+        picture: W.pictures.sack,
+        who: W.people[0],
+        act: handOver,
+      },
       { says: L.write, as: "forgiven", act: startPoem },
     ],
   },
-  button: { at: "conflict", says: "BURN THE GOAT", result: "works", as: "goat", after: W.burn },
+  button: {
+    at: "conflict",
+    says: "BURN THE GOAT",
+    result: "works",
+    as: "goat",
+    after: W.burn,
+    picture: W.pictures.goat,
+  },
   perks: {
     handed: {
       name: L.reward,

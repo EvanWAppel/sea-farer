@@ -11,6 +11,7 @@ import { holdingOn, takeIsland, waysOnto } from "../../src/sim/holdings";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { blankSea, perksOf } from "../../src/sim/sea-memory";
 import { frunkle } from "../../src/sim/seas/admiral";
+import { encounter } from "../../src/sim/seas/mai-tai-town";
 import { plinth } from "../../src/sim/seas/reasonable";
 import { weatherAt } from "../../src/sim/sky";
 import { ticksIn } from "../../src/sim/state";
@@ -87,6 +88,39 @@ function end(g: Game, serve: boolean) {
   answer(g, /Mix/);
   answer(g, serve ? /Serve/ : /Pour/);
 }
+it("shows the open vat, each fate of the drink and the admiral's reply", () => {
+  const g = start();
+  const picture = (name: string) =>
+    expect.objectContaining({
+      path: `outcomes/mai-tai-town/${name}.jpg`,
+      description: expect.stringMatching(/\S/),
+    });
+  function check(label: string, name: string) {
+    const choices = claimCards(g).flatMap((c) => c.card.choices);
+    expect(choices.find((a) => a.says === label)).toMatchObject({
+      after: expect.stringMatching(/\S/),
+      picture: picture(name),
+    });
+  }
+  shore(g, "Proof");
+  check("Free Frunkle", "frunkle");
+  collect(g);
+  shore(g, "Last Call");
+  answer(g, /Mix/);
+  check("Serve it", "served");
+  check("Pour it out and say it needs something", "poured");
+  check("DRINK IT MYSELF", "shaker");
+  answer(g, /Pour/);
+  const town = g.seas[sea];
+  if (!town) throw Error("missing resort");
+  town.left = true;
+  town.facts.secondDrink = true;
+  g.region = region + 1;
+  expect(encounter(g)?.answers).toMatchObject([
+    { label: "Fight", reply: [] },
+    { label: "Give her the drink", picture: picture("even") },
+  ]);
+});
 it("keeps both seas' landmarks, choices and perks in one voyage", () => {
   const g = start();
   const uulen = shore(g, "Uulen");

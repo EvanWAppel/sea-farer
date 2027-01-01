@@ -6,6 +6,7 @@ import { thePlanet } from "../src/sim/frozen";
 import { embarkInSea, obey } from "../src/sim/game";
 import { blankSea } from "../src/sim/sea-memory";
 import { anchorBy } from "../test/helpers/game";
+import { waitAtDatum } from "../test/helpers/the-united";
 import { choose, claimAround, goToTest } from "./test-game";
 
 const name = "The United";
@@ -69,6 +70,15 @@ test("the chairs keep going through the vote at 200%", async ({ page }) => {
   await vote.click();
   await expect(dialog).toContainText("FREE FRUNKLE");
   expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+});
+test("Plain Soundings shows Drab and the new chart at Datum", async ({ page }) => {
+  const game = ashore("Datum");
+  waitAtDatum(game, claimAround(game, "Datum").id);
+  await choose(page);
+  await goToTest(page, { game: () => game, keys: ["KeyC"] });
+  const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Plain Soundings" }).click();
+  await expect(dialog.getByRole("img")).toHaveAttribute("src", /the-united\/plain-soundings\.jpg$/);
 });
 test("a dive from the flagship and back", async ({ page }) => {
   const game = ashore("Overtime");

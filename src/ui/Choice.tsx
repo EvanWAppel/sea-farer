@@ -1,3 +1,4 @@
+import { ANSWER_KEYS } from "../content/settings-words";
 import { useKeys } from "./keys";
 
 interface Props {
@@ -6,6 +7,8 @@ interface Props {
   says?: string;
   /** The key that does the same, by its usual name. */
   hotkey?: string;
+  /** Position among this page's answers, starting at zero. */
+  answer?: number;
   can?: boolean;
   kind?: "harm" | "quiet";
   primary?: boolean;
@@ -21,12 +24,14 @@ interface Props {
  * keyboard can reach it, because the reason is worth reading.
  */
 export function Choice(props: Props) {
-  const { name, says, hotkey, can = true, primary = false, first = false } = props;
+  const { name, says, answer, can = true, primary = false, first = false } = props;
+  const hotkey = answer === undefined ? props.hotkey : ANSWER_KEYS[answer];
   const { pressed, onChoose } = props;
   const { shown, aria } = useKeys();
   return (
     <button
       type="button"
+      data-answer={answer}
       data-kind={props.kind}
       class={`choice${primary ? " primary" : ""}`}
       aria-disabled={!can}
@@ -40,7 +45,7 @@ export function Choice(props: Props) {
     >
       <span>
         {name}
-        {hotkey && <kbd>{shown(hotkey)}</kbd>}
+        {hotkey && <kbd aria-hidden={answer === undefined ? undefined : true}>{shown(hotkey)}</kbd>}
       </span>
       {says && <small>{says}</small>}
     </button>
