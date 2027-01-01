@@ -26,6 +26,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 | Step | Build | Branch | Needs | Stop short of |
 |---|---|---|---|---|
 | 1 | [Ur-Gamesh, again](ur-gamesh-people.md), with the parts of [People remember](people-remember.md) it uses | `night/1-people` | Nothing | Every other sea. Clara is the only person outside Ur-Gamesh who changes. |
+| 1b | [Saying more](saying-more.md), the longer lines for Ur-Gamesh | `night/1b-words` | Step 1. If you first read this after step 2 or later, do it next. | Other seas' lines. They are built with their seas. |
 | 2 | [Bigger pictures](big-pictures.md) | `night/2-pictures` | Step 1, which changes the same pages | If nothing here can draw, build the layout, leave the faces and say so. |
 | 3 | [The player's gender](player-gender.md) | `night/3-gender` | Nothing | Sarnai, who comes with Tena |
 | 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. Put the list in `BLOCKED.md` and build none of it. |
@@ -80,8 +81,9 @@ first, and how to get to it; each question that waits for Evan, with the recomme
   3. [Mai Tai Town](mai-tai-town.md), then [Free Frunkle](free-frunkle.md).
   4. [Kopekiya](kopekiya.md), which needs step 3.
   5. [Greenwood](greenwood.md), and then the warlords' seas. [Blue Murder](blue-murder.md) needs Tena and Mai Tai Town.
-- **The deep and the inner seas.** Their entries wait until those waters can be reached the way canon says (O3, O4). No
-  entry covers that yet.
+- **The deep and the inner seas.** Their entries wait until those waters can be reached the way canon says (O3, O4). The
+  entry for that, [the way into the deep](reaching-the-deep.md), is still a Draft.
+- **[Things that matter in another sea](things-between-seas.md)** go in with whichever of their two seas is built second.
 - **The rest of how the player progresses round the map.** Step 5 is the only part that is settled. Evan is still being
   interviewed about prices, who sells what, things and people that travel between seas, and the hub.
 - **[A leviathan in eight parts](leviathan-parts.md)** is a Draft. Leviathans are built as they are today.
