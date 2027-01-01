@@ -1,8 +1,7 @@
 # Inherent Vice
 
 **Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which opens the deep to a frigate,
-[claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it adds to. One wording waits for Evan, under
-[the legs](#the-legs). Build it with the bent words until Evan says otherwise.
+[claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it adds to.
 
 **This entry gives away the solution to a mystery.**
 
@@ -155,28 +154,28 @@ Dot have a minute to themselves on the landing. That is when the player chooses.
 
 ### The legs
 
-Lucky describes the dame. Evan wrote this on 2027-01-01. In his version three of Lucky's lines sit close to a real song, and one names a real
-drink. `QUOTES.md` doesn't allow either, so Evan has been asked whether to bend those three or to make an exception.
-
-| Who | Built until Evan rules | Evan's original |
-|---|---|---|
-| Lucky | "She had legs that went all the way down..." | The same |
-| The player | "What does that mean?" | The same |
-| Lucky | "You know, she had that hoodoo kneecap." | "You know, she had that ju-ju eyeball" |
-| The player | "What?" | The same |
-| Lucky | "She was oozing in sideways?" | "She was grooving up slowly?" |
-| The player | "I'm still not getting it." | The same |
-| Lucky | "She shoots sarsaparilla!" | "She shoots coca cola!" |
-| The player | "What is that?" | The same |
-
-It goes on for as long as the player keeps asking. Claude's additions:
+Lucky describes the dame. The idea, the first line and the player's first four replies are Evan's, word for word. The rest of Lucky's lines keep the rhythm
+of a real song without quoting it. They are vaguely lascivious in an old-fashioned, naive way: he means every one as a compliment, and it
+comes out slightly gross (Evan, 2027-01-01).
 
 | Who | Line |
 |---|---|
-| Lucky | "She had a walk like a Tuesday!" |
-| The player | "Which *part* of a Tuesday?" |
-| Lucky | "She had elbows in all the right places!" |
-| The player | "That's just where they go." |
+| Lucky | "She had legs that went all the way down..." |
+| The player | "What does that mean?" |
+| Lucky | "You know, she had them buttered kneecaps." |
+| The player | "What?" |
+| Lucky | "She came in slow, like warm gravy?" |
+| The player | "I'm still not getting it." |
+| Lucky | "She licks butterscotch!" |
+| The player | "What is that?" |
+
+It goes on for as long as the player keeps asking:
+
+| Who | Line |
+|---|---|
+| Lucky | "She had a walk like two hams in a hammock! I mean that nicely, Dock. They were *good* hams." |
+| The player | "Did you tell her that?" |
+| Lucky | "I said she had elbows in all the right places. She wrote it down." |
 | Dot, from the next desk | "Brown hair, Dock. She had brown hair." |
 | Lucky | "Who said that?" |
 
@@ -300,7 +299,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Everybody who speaks to the player here calls them Dock. That includes Lucky and Dot when they turn up in other seas.
 - Everybody narrates but Dot, and no line points that out as a clue.
 - Every clue can be found, in any order, or missed. No line says what one means, or that the dame is Dot, before the player names her.
-- The legs exchange plays in the office, with the words in the left-hand column unless Evan has ruled otherwise.
+- The legs exchange plays in the office, with Evan's lines word for word.
 - The wall shows only what has happened in this game, and never says that it was the player.
 - Motive's problem can be settled by finding Walt and building his room, and settling it claims the island.
 - The room comes when the player holds Motive, and not before. It can be put off, and any number of wrong names can be tried. Each has its confession.
