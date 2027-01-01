@@ -53,6 +53,7 @@ rules.
 | 43 | [Saying more at sea](saying-more-at-sea.md), longer lines for boats, captains, envoys and event cards, at any time | Ready |
 | 50 | [Pass It On](pass-it-on.md), the Inca stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 | 51 | [Untouched](untouched.md), the Amazonian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
+| 52 | [Mind the Step](mind-the-step.md), the Nubian deep sea, after claiming an island and BURN IT DOWN, and once the deep can be reached. Its letter and second conversations wait for People remember | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
