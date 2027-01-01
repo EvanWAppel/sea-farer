@@ -8,7 +8,14 @@ import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
 import { AFTER_FIRE, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { COURTESY } from "../content/ur-story";
-import { barToAnswer, type ClaimCard, claimCards, compulsory, storyOn } from "../sim/claiming";
+import {
+  barToAnswer,
+  type ClaimCard,
+  claimCards,
+  compulsory,
+  stillNeeds,
+  storyOn,
+} from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
 import type { Game } from "../sim/state";
 import { ending } from "../sim/temples";
@@ -80,11 +87,11 @@ export const askAshore = (game: Game) =>
 
 export function answersFor(game: Game, { card, island, step }: ClaimCard) {
   const answers = card.choices.map((answer: Answer, choice) => {
-    const { costs, take, says } = answer;
-    const missing = take?.filter((t) => !game.claims.things.includes(t));
+    const { costs, says } = answer;
+    const missing = stillNeeds(game, answer);
     const bar = barToAnswer(game, island, answer, step);
     const price = costs ? TALE_WORDS.costs(purse(costs.goods, costs.coin)) : "";
-    const why = missing?.length ? CLAIM_WORDS.needs(listed(missing)) : bar ? REFUSED[bar] : "";
+    const why = missing.length ? CLAIM_WORDS.needs(listed(missing)) : bar ? REFUSED[bar] : "";
     return {
       name: says,
       says: [price, why].filter(Boolean).join(" "),

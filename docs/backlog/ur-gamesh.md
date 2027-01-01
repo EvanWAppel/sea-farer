@@ -1,6 +1,6 @@
 # Ur-Gamesh
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
+**Status: Done,** built 2026-12-31 (T-U01 to T-U04). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map
 it stands on, and [claiming an island](claiming.md).
 
 ## What the player sees

@@ -8,8 +8,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 |---|---|---|
 | 1 | T-R78 in `TASKS.md`: make the tests cheaper | Done, b1f9916 |
 | 2 | [The new disc](new-disc.md) | Done, T-N01 to T-N07 in `TASKS.md` |
-| 3 | [Claiming an island](claiming.md), after the new disc | Building, T-C01 in `TASKS.md` |
-| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Building, T-U01 to T-U04 in `TASKS.md` |
+| 3 | [Claiming an island](claiming.md), after the new disc | Done, 9227ac1, but for the boats (D-145) |
+| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Done, 9227ac1 |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |
 | 6 | [The player's gender](player-gender.md) | Ready |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
@@ -28,6 +28,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
 | 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
 | 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
+| 23 | [Bigger pictures](big-pictures.md), before the next sea | Ready |
+| 24 | [Battles that do what you meant](battles.md), at any time | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
