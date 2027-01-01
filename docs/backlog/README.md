@@ -33,6 +33,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow, and once the inner seas can be reached | Ready |
 | 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN, and once the inner seas can be reached | Ready |
 | 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN, and once the deep can be reached | Ready |
+| 30 | [People remember](people-remember.md), the rules and the writing guide for every sea | Ready, as far as the test in 31 |
+| 31 | [Ur-Gamesh, again](ur-gamesh-people.md), after Ur-Gamesh and before the next sea | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

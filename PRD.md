@@ -690,7 +690,7 @@ separate simulation keeps the first of these possible, and nothing else is being
 | Damage | Described in words, plus a small bar | Words only; numbers |
 | Running aground | Damage by speed, can sink | Never sinks; one hit sinks |
 | Commandeering | Anything you can beat | Same size or one up; same size only |
-| Crew | A headcount until M5 | Named from the start; one named mate |
+| Crew | A headcount until M5. Evan reopened it on 2027-01-01: one named character, the cook, from the start ([People remember](docs/backlog/people-remember.md)) | Named from the start; one named mate |
 
 ## 16. Interview log, 2026-12-27 (all chosen by Evan)
 

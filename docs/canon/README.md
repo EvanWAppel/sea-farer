@@ -148,6 +148,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
   shock. *(Evan, 2026-12-31)*
 - **P9. There are televisions on the disc.** They are mundane in some places and mysterious in others. *(Evan, 2027-01-01)*
+- **P10. People remember what the player did,** and news of it travels by people. Somebody knows only what a boat, a
+  letter or a traveller could have brought them, and sometimes they have it wrong. What they remember changes what they
+  say and do. It never takes an island away or withholds a warlord's blessing. *(Evan agreed, 2027-01-01)*
 
 ## Length
 
