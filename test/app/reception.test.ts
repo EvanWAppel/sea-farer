@@ -102,9 +102,9 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     It's for the lonely hearts column. 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'. | It's for the lonely hearts column. 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'. | One step closer, at the sight of you.
     It's for the lonely hearts column. 'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'.
     Constable Wren | State your business through the letterbox. Quickly. It has seen you. It has seen your *ankles*. | State your business through the letterbox. Quickly. It has seen you. It has seen your *ankles*. | State your business through the letterbox. Quickly. It has seen you. It has seen your *ankles*. | State your business through the letterbox. Quickly. It has seen you. It has seen your *ankles*.
-    Corm | Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it. | A step back.
-    Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it. | Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it. | A step closer.
-    Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it.
+    Corm | Hello! I'm up here, in the head. No, I'm fine. I live in here. I like it. What's the weather like? I can only see a bit of it. | A step back.
+    Hello! I'm up here, in the head. No, I'm fine. I live in here. I like it. What's the weather like? I can only see a bit of it. | Hello! I'm up here, in the head. No, I'm fine. I live in here. I like it. What's the weather like? I can only see a bit of it. | A step closer.
+    Hello! I'm up here, in the head. No, I'm fine. I live in here. I like it. What's the weather like? I can only see a bit of it.
     Countess Ottoline | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely. | You again. Good. Wipe your feet, and stand by the fire, and let me listen to that. Seventy-two a minute. Lovely.
     Cuthwin | I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...'
     (He is asleep.) | A step back.
@@ -124,14 +124,14 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Dr. Fennimore and Dr. Fennimore | I'm Dr. Fennimore. Welcome to my laboratory. No, I'm Dr. Fennimore, and it's my laboratory. He's a growth. A growth? I had this body first, you prick. | Don't cross the line on the floor. Do cross it, he hates that. | I'm Dr. Fennimore. Welcome to my laboratory. No, I'm Dr. Fennimore, and it's my laboratory. He's a growth. A growth? I had this body first, you prick. | Come in! Stand on my side. No, come and stand on my side. My side's got a chair.
     Drab | Do sit. Not that chair. The sea is at its usual level. I mention it because people will keep not asking. | Do sit. Not that chair. The sea is at its usual level. I mention it because people will keep not asking. | Do sit. Not that chair. The sea is at its usual level. I mention it because people will keep not asking. | Do sit. Not that chair. The sea is at its usual level. I mention it because people will keep not asking.
     Duke Wahoo | This one's called 'Another One'. It's the only one I know. | This one's called 'Another One'. It's the only one I know. | This one's called 'Another One'. It's the only one I know. | This one's called 'Another One'. It's the only one I know.
-    Dulcie | He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | A step back.
-    He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | A step closer.
-    He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain.
+    Dulcie | That's my giant, up on the hill. He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | A step back.
+    That's my giant, up on the hill. He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | That's my giant, up on the hill. He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain. | A step closer.
+    That's my giant, up on the hill. He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain.
     Dunmore | Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully. | Keels on the left, soup on the right. | Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully. | (A wave.)
     Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully.
-    Edda | Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!* | A step back.
-    Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!* | Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!* | A step closer.
-    Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!*
+    Edda | Mind the hole in the wall. That's my lad going out. The other hole's him coming back in. *OSWIN! WIPE YOUR FEET!* | A step back.
+    Mind the hole in the wall. That's my lad going out. The other hole's him coming back in. *OSWIN! WIPE YOUR FEET!* | Mind the hole in the wall. That's my lad going out. The other hole's him coming back in. *OSWIN! WIPE YOUR FEET!* | A step closer.
+    Mind the hole in the wall. That's my lad going out. The other hole's him coming back in. *OSWIN! WIPE YOUR FEET!*
     Enkhe | This is our map of the hub, the very middle of the disc. That creature there has teeth on the inside and the outside. We conquered it. You can tell by the arrow. | This is our map of the hub, the very middle of the disc. That creature there has teeth on the inside and the outside. We conquered it. You can tell by the arrow. | This is our map of the hub, the very middle of the disc. That creature there has teeth on the inside and the outside. We conquered it. You can tell by the arrow. | This is our map of the hub, the very middle of the disc. That creature there has teeth on the inside and the outside. We conquered it. You can tell by the arrow.
     Ennan | Finest copper on the disc! Don't read the wall. That's just customers. | Is that a pan under your coat? If it's about a refund, I'm my brother. | Finest copper on the disc! Don't read the wall. That's just customers. | For you, two pans for the price of one. Put the second one underneath, to catch the drips.
     Enoch Sallow | Good afternoon, and I'm sorry for your loss. | Good afternoon, and I'm sorry for your loss. | Good afternoon, and I'm sorry for your loss. | Good afternoon, and I'm sorry for your loss.
@@ -156,17 +156,17 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     "Sit down. Not *there*. Jesus. That's Colin."
     Hadda | Mind the well, it's a long way down. If you fall in, I'm not wasting the bucket. | Take your hand off that rope. I've sent bigger people than you down this well, and I didn't need any help. | Mind the well, it's a long way down. If you fall in, I'm not wasting the bucket. | Here, give me a hand with this rope. Christ, it's nice to have somebody up at this end to talk to.
     Harlan Boon | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it. | There they are! Sit down. Whatever it is, I've fixed it.
-    Hepzie, Maudlin and Griss | “Who's that?”
+    Hepzie, Maudlin and Griss | “There's somebody at the door.”
     “Is it the eighteenth already?”
-    “It's not *for* you, Griss. Nothing's for you.” | A step back.
-    “Who's that?”
+    “It's not *for* you, Griss. Nobody ever comes for you.” | A step back.
+    “There's somebody at the door.”
     “Is it the eighteenth already?”
-    “It's not *for* you, Griss. Nothing's for you.” | “Who's that?”
+    “It's not *for* you, Griss. Nobody ever comes for you.” | “There's somebody at the door.”
     “Is it the eighteenth already?”
-    “It's not *for* you, Griss. Nothing's for you.” | A step closer.
-    “Who's that?”
+    “It's not *for* you, Griss. Nobody ever comes for you.” | A step closer.
+    “There's somebody at the door.”
     “Is it the eighteenth already?”
-    “It's not *for* you, Griss. Nothing's for you.”
+    “It's not *for* you, Griss. Nobody ever comes for you.”
     Herschel | Don't you dare light a match around here. The coal dust will go up, and we'll all be blown to hell. Now, what is it that you want here? | Wipe your boots on the way in. We’ve got quite enough of your muck here already. | Mind that bucket. We’re using it to hold the roof up. | I’ve saved you a seat by the stove. We never light it, obviously.
     Hester | Does that look like rain to you? No. That's a gull. I got all excited about a fucking gull. | Does that look like rain to you? No. That's a gull. I got all excited about a fucking gull. | Does that look like rain to you? No. That's a gull. I got all excited about a fucking gull. | Does that look like rain to you? No. That's a gull. I got all excited about a fucking gull.
     High Lord Ribbersheath | Kneel. No? Then stoop. No? Then at least look up, I am told that is how one sees the chin at its best. | Kneel. No? Then stoop. No? Then at least look up, I am told that is how one sees the chin at its best. | Kneel. No? Then stoop. No? Then at least look up, I am told that is how one sees the chin at its best. | Kneel. No? Then stoop. No? Then at least look up, I am told that is how one sees the chin at its best.
@@ -235,9 +235,9 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Ossel | Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass. | A step back.
     Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass. | Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass. | A step closer.
     Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass.
-    Peat | Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in? | A step back.
-    Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in? | Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in? | A step closer.
-    Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in?
+    Peat | Is it morning? Don't tell me. Which century is it? Don't tell me that either. Could you push a bit more of the warm mud this way? | A step back.
+    Is it morning? Don't tell me. Which century is it? Don't tell me that either. Could you push a bit more of the warm mud this way? | Is it morning? Don't tell me. Which century is it? Don't tell me that either. Could you push a bit more of the warm mud this way? | A step closer.
+    Is it morning? Don't tell me. Which century is it? Don't tell me that either. Could you push a bit more of the warm mud this way?
     Peg | I'm supposed to rhyme my way indoors. I had *nine* verses ready for this place. They said 'come in, love' before I'd started, and offered to hang up my fucking sheet. | I'm supposed to rhyme my way indoors. I had *nine* verses ready for this place. They said 'come in, love' before I'd started, and offered to hang up my fucking sheet. | I'm supposed to rhyme my way indoors. I had *nine* verses ready for this place. They said 'come in, love' before I'd started, and offered to hang up my fucking sheet. | I'm supposed to rhyme my way indoors. I had *nine* verses ready for this place. They said 'come in, love' before I'd started, and offered to hang up my fucking sheet.
     Pim | Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain. | (A long look.)
     Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain. | Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain. | (A wave.)
@@ -248,9 +248,9 @@ it("keeps Clara's beach reply and every greeting word for word", () => {
     Posy | Mind the little umbrellas, they're still drying. And mind that one especially. There's a man under it, and he bites. | Mind the little umbrellas, they're still drying. And mind that one especially. There's a man under it, and he bites. | Mind the little umbrellas, they're still drying. And mind that one especially. There's a man under it, and he bites. | Mind the little umbrellas, they're still drying. And mind that one especially. There's a man under it, and he bites.
     Purl Tansy | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back? | Evening. It's always evening. Is that an oil can behind your back?
     Queen Honoria | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog. | You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog.
-    Queen Skathe | You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something. | A step back.
-    You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something. | You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something. | A step closer.
-    You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something.
+    Queen Skathe | You're dry. Why are you dry? There's a *war* on. I've got a curse behind the eyes, and the sea's attacking at six, so talk while I sharpen something. | A step back.
+    You're dry. Why are you dry? There's a *war* on. I've got a curse behind the eyes, and the sea's attacking at six, so talk while I sharpen something. | You're dry. Why are you dry? There's a *war* on. I've got a curse behind the eyes, and the sea's attacking at six, so talk while I sharpen something. | A step closer.
+    You're dry. Why are you dry? There's a *war* on. I've got a curse behind the eyes, and the sea's attacking at six, so talk while I sharpen something.
     Ramón | I don't touch the goats any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | One step back, at the sight of you.
     I don't touch the goats any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | I don't touch the goats any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look. | One step closer, at the sight of you.
     I don't touch the goats any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look.

@@ -142,7 +142,7 @@ it("brings the Firebrand to the motel, Corm, the Bureau and Lucky", () => {
   const motel = meet(g, "Twisted Pines Inn")?.opening;
   expect(motel).toContain("Matches, in the tray. Now the other matches.");
   expect(motel).toContain("I'd like to shake your hand.");
-  expect(meet(g, "Wicker")?.opening).toContain("Smoke outside.");
+  expect(meet(g, "Wicker")?.opening).toContain("Corm asks you to smoke outside.");
   visitIsland(g, "Datum");
   expect(obey(g, { type: "conversation", scene: "ashore" })).toEqual([]);
   expect(obey(g, { type: "conversation", scene: "next", choice: 0 })).toEqual([]);
