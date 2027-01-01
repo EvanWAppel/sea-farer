@@ -27,6 +27,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 |---|---|---|---|---|
 | 1 | [Ur-Gamesh, again](ur-gamesh-people.md), with the parts of [People remember](people-remember.md) it uses | `night/1-people` | Nothing | Every other sea. Clara is the only person outside Ur-Gamesh who changes. |
 | 1b | [Saying more](saying-more.md), the longer lines for Ur-Gamesh | `night/1b-words` | Step 1. If you first read this after step 2 or later, do it next. | Other seas' lines. They are built with their seas. |
+| 1c | [Saying more at sea](saying-more-at-sea.md), the longer lines for boats, captains, envoys and event cards | `night/1c-sea-words` | Nothing. If you first read this after step 2 or later, do it next. | Any line the entry doesn't list |
 | 2 | [Bigger pictures](big-pictures.md) | `night/2-pictures` | Step 1, which changes the same pages | If nothing here can draw, build the layout, leave the faces and say so. |
 | 3 | [The player's gender](player-gender.md) | `night/3-gender` | Nothing | Sarnai, who comes with Tena |
 | 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. Put the list in `BLOCKED.md` and build none of it. |

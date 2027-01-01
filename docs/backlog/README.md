@@ -50,6 +50,7 @@ rules.
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 | 41 | [The way into the inner seas](breaking-in.md), after the way into the deep and the deep seas that are written | Ready |
 | 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Ready |
+| 43 | [Saying more at sea](saying-more-at-sea.md), longer lines for boats, captains, envoys and event cards, at any time | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
