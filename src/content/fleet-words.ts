@@ -105,7 +105,7 @@ export const YARD = {
   /** The line about it, in the table of the two. */
   crew: "What the crew counts as",
   changeShort: (has: number, needs: number) =>
-    `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
+    `You need ${needs} hands to sail it worth a damn, and it would have ${has}.`,
   sell: "Sell it",
   sellAbout: (n: number) => `They will give you ${coin(n)}`,
   sellSure: (n: number) => `Sell it for ${coin(n)}`,

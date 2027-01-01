@@ -268,7 +268,7 @@ describe("changing ship", () => {
     game.ship.xp = 20;
     expect(changing(game, 0).says).toContain("as green in this one, and as seasoned in that one.");
     // Ninety-nine and none are both green.
-    expect(changing(game, 1).says).toMatch(/stays here\.( It wants .*)?$/);
+    expect(changing(game, 1).says).toMatch(/stays here\.( You need .*)?$/);
   });
 
   it("has a line on it in the table, for a ship that has been sailed and not for a new hull", () => {
@@ -305,7 +305,7 @@ describe("changing ship", () => {
     Object.assign(game.ship, { hands: 3 });
     layUp(game, "cutter");
     expect(changing(game, 0).says).toMatch(
-      /stays here\. It wants 4 hands to sail worth a damn, and would have 3\.$/,
+      /stays here\. You need 4 hands to sail it worth a damn, and it would have 3\.$/,
     );
     game.people = [ada()];
     expect(changing(game, 0).says).toMatch(/stays here\.$/);

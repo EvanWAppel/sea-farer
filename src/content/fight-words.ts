@@ -201,7 +201,7 @@ export const BATTLE = {
     ["5 / 6", "Mend the sails or engine, or the hull"],
     ["7", "Run for it"],
     ["Space", "Fire if ready and end the turn"],
-    ["L", "Put away what you have just been told"],
+    ["L", "Put away the tutorial card"],
     ["Esc", "Never mind, or this menu"],
   ],
 

@@ -22,7 +22,7 @@ or say in chat what to change.
 
 *Out at sea your pilot has a line too. It belongs to the deep's own words, and hasn't changed.*
 
-**Hod:** I'd leave that alone. I can't say why. I knew a man who opened one, and he said it was very well run.
+**Hod:** I'd leave that jar alone. I can't say why. I knew a man who got one open, and he said it was very well run in there.
 
 > **[ Open the jar ]**
 

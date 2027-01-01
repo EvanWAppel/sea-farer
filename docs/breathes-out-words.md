@@ -114,7 +114,7 @@ The next eight islands can be done in any order. Settling the problem wins the i
 
 > **[ Take the note ]**
 
-**Moll:** The note on Moll's beach is sixty-one years old.
+**Moll:** That note's sixty-one years old. I've never liked to throw it out. Whoever wrote it says they're coming back.
 
 **Moll:** Back in five minutes.
 

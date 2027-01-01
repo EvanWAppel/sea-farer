@@ -313,7 +313,7 @@ So mark up this page, or say in chat what to change.
 - Mend the sails or engine, or the hull
 - Run for it
 - Fire if ready and end the turn
-- Put away what you have just been told
+- Put away the tutorial card
 - Never mind, or this menu
 
 ### The log of the fight
@@ -847,7 +847,7 @@ So mark up this page, or say in chat what to change.
 | | [stays] would stay here, in the [called]. |
 | Change crew | Your crew counts as [was] in this one, and as [is] in that one. |
 | Crew | What the crew counts as |
-| Change short | It wants [needs] hands to sail worth a damn, and would have [has]. |
+| Change short | You need [needs] hands to sail it worth a damn, and it would have [has]. |
 | Sell | Sell it |
 | Sell about | They will give you [n] |
 | Sell sure | Sell it for [n] |
