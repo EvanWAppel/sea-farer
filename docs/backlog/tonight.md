@@ -9,7 +9,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 
 > Work through docs/backlog/tonight.md on the latest main, from the first step that isn't done, and follow its rules. I'm
 > asleep, so don't wait for an answer. You may push the branches it names and open their pull requests. Don't merge or
-> deploy anything. Stop at the end of the list and leave me the morning note.
+> deploy anything. After each step, fetch main, merge it in and read the file again in case it has grown. Stop at the end of the list and leave me the morning note.
 
 ## Before the first step
 
@@ -17,6 +17,9 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
    missing, a pull request wasn't merged. Skip the steps that need it and say so in the morning note.
 2. A step is done if its entry says **Done** on `main`, or if its branch has an open pull request. Don't build it twice.
    If the earlier steps are still waiting to be merged, carry on from the last of their branches.
+
+3. After each step, fetch `main` again, merge it into your branch and read this file afresh. Evan may have merged more steps
+   since you began.
 
 ## The steps
 
