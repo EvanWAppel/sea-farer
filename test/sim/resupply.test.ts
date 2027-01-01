@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
+import { LOCAL } from "../../src/content/reasonable";
 import {
   addedWeight,
   bunker,
@@ -87,4 +88,14 @@ it("keeps timber in the bunker if both shelves are full and exchanging it for fr
   expect(cargoWeight(g.ship)).toBe(capacity(g));
   expect(bunker(g.ship)).toEqual({ timber: 8, coal: 0, bitumen: 0 });
   expect(g.ship.hold.provisions).toBe(18);
+});
+
+it("trims bitumen to the timber that can move from bunker to freight", () => {
+  const g = embark("tar", "steam");
+  const depot = depotHere(g);
+  if (!depot) throw Error("missing home");
+  g.stores = noGoods({ timber: depot.room, bitumen: LOCAL.fuel });
+  g.ship.hold = noGoods({ timber: LOCAL.fuel + capacity(g) / GOODS.timber.weight - 1 });
+  expect(obey(g, { type: "stow" })).toMatchObject([{ type: "stowed", loaded: { bitumen: 1 } }]);
+  expect(cargoWeight(g.ship)).toBe(capacity(g));
 });

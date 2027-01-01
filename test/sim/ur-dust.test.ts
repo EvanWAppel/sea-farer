@@ -1,12 +1,15 @@
 import { expect, it } from "vitest";
 import { skyLine } from "../../src/app/sky-news";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
-import { UR_GAMESH } from "../../src/content/ur-gamesh";
+import { DUST } from "../../src/content/ur-dangers";
+import { FORMER_SEA, UR_GAMESH } from "../../src/content/ur-gamesh";
+import { STORM } from "../../src/content/weather";
 import { embark, handlingOf } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
-import { weatherAt } from "../../src/sim/sky";
-import { passStorms, watchSky } from "../../src/sim/storm";
+import { clearSky, fillSky, passSky, weatherAt } from "../../src/sim/sky";
+import { comesIn, isUnder, passStorms, watchSky, wearBoats } from "../../src/sim/storm";
 import { regionAt } from "../../src/sim/world";
+import { alongside, command } from "../helpers/captains";
 import { addWeather } from "../helpers/weather";
 
 function sailing() {
@@ -92,4 +95,56 @@ it("replaces some of the opening storms only here", () => {
   }
   expect(dust).toBeGreaterThan(0);
   expect(ordinary).toBeGreaterThan(0);
+});
+
+it("carries clay and its removal from the visible boat to its captain's ship", () => {
+  const g = sailing();
+  const captain = command(g);
+  const boat = alongside(g, captain);
+  Object.assign(boat.ship, { sail: 2, anchored: false });
+  addWeather(g, { dust: true });
+  wearBoats(g, 1);
+  expect(captain.ship.clay).toBe(DUST.scrape);
+  boat.ship.anchored = true;
+  wearBoats(g, DUST.scrape / TICKS_PER_SECOND);
+  expect(captain.ship.clay).toBeUndefined();
+});
+
+it("turns dust into harmless cloud beyond the next border", () => {
+  const g = sailing();
+  const next = g.world.regions[g.region + 1];
+  if (!next) throw Error("no next sea");
+  const front = addWeather(g, { dust: true, told: true, reach: 1e6 });
+  // The ship crosses first, still inside the storm's reach.
+  Object.assign(g.ship, { x: next.x, y: next.y });
+  expect(isUnder(g, front)).toBe(false);
+  expect(comesIn(g, front, STORM.warning)).toBeNull();
+  watchSky(g);
+  expect(front.told).toBe(false);
+  Object.assign(front, { x: next.x, y: next.y });
+  passSky(g);
+  expect(front).toMatchObject({ kind: "cloud", told: false });
+  expect(front.dust).toBeUndefined();
+});
+
+it("rolls for dust without advancing the sky's generator", () => {
+  const g = embark("dust0");
+  const { sky } = g;
+  expect(sky.systems.some((s) => s.dust)).toBe(true);
+  const sea = g.world.regions.find((r) => r.name === UR_GAMESH);
+  if (!sea) throw Error("no Ur-Gamesh");
+  sea.name = FORMER_SEA;
+  g.sky = clearSky(g.seed);
+  fillSky(g);
+  expect(g.sky.rng).toEqual(sky.rng);
+});
+
+it("awards neither experience nor crew standing for riding out dust", () => {
+  const g = sailing();
+  const front = addWeather(g, { dust: true });
+  const before = [g.xp, g.ship.xp];
+  for (let i = 0; i < STORM.teaches * TICKS_PER_SECOND; i++) passStorms(g);
+  front.x += front.reach;
+  passStorms(g);
+  expect([g.xp, g.ship.xp]).toEqual(before);
 });

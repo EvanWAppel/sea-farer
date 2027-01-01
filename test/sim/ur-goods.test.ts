@@ -2,12 +2,13 @@ import { expect, it } from "vitest";
 import { fleetLine } from "../../src/app/fleet-news";
 import { fleetOf, ownFigures } from "../../src/app/ships";
 import { copyOf } from "../../src/app/trial";
-import { HULL_IDS } from "../../src/content/hulls";
+import { HULL_IDS, HULLS } from "../../src/content/hulls";
 import { LOCAL } from "../../src/content/reasonable";
+import { FLEET } from "../../src/content/tuning";
 import { UR_GAMESH } from "../../src/content/ur-gamesh";
-import { UR_PRICES } from "../../src/content/ur-goods";
+import { TAR, UR_PRICES } from "../../src/content/ur-goods";
 import { moor } from "../../src/sim/berth";
-import { addedWeight, bunker, cargoWeight, freight, noGoods } from "../../src/sim/cargo";
+import { addedWeight, bunker, capacity, cargoWeight, freight, noGoods } from "../../src/sim/cargo";
 import { passDrive, secondsLeft } from "../../src/sim/drives";
 import { embark, type Game, obey } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
@@ -16,6 +17,8 @@ import { burnTemple } from "../../src/sim/temples";
 import { offersOn } from "../../src/sim/ur-goods";
 import { fitness } from "../../src/sim/waterway";
 import { alongside, command } from "../helpers/captains";
+import { layUp } from "../helpers/fleet";
+import { expectRefusal } from "../helpers/harbour";
 import { hold } from "../helpers/upkeep";
 
 function land(g: Game, name: string) {
@@ -140,6 +143,7 @@ it("provides the test game's tar without requiring a load", () => {
 
 it("migrates old inventories empty and checks the new values in format 25", () => {
   const g = embark("old");
+  layUp(g, "cutter");
   const c = command(g);
   alongside(g, c);
   // Nobody has written anything about this one, so holding it says nothing of a story.
@@ -196,4 +200,65 @@ it.each(HULL_IDS)("Ennan fits %s, charges once and takes no level", (kind) => {
   buy();
   expect(g.ship.drive).toBe("steam");
   expect(g.coin).toBe(0);
+});
+
+it.each([
+  ["bitumen", "hold-full"],
+  ["steam", "too-heavy"],
+] as const)("refuses %s when it would overfill the hold", (what, why) => {
+  const g = embark("laden");
+  visit(g, "Erubat");
+  g.coin = UR_PRICES[what];
+  // The oil fits only while the diesel engine has its own fuel hold.
+  g.ship.drive = "diesel";
+  g.ship.hold = noGoods({ fibre: capacity(g), oil: 1 });
+  expectRefusal(g, { type: "ur-buy", what }, why);
+});
+
+it.each(["no-room", "crew-full"] as const)("refuses the sloop for lack of berths (%s)", (why) => {
+  const g = embark("berths");
+  visit(g, "Qarit");
+  g.coin = UR_PRICES.sloop;
+  if (why === "no-room") {
+    for (let i = 0; i < FLEET.home; i++) layUp(g, "cutter");
+  } else {
+    // More specialists than there are roles today, to exercise the named-crew limit.
+    g.ship.kind = "brig";
+    g.ship.hands = HULLS.sloop.maxHands + 1;
+    g.people = Array.from({ length: g.ship.hands }, (_, i) => ({
+      name: `Ada ${i}`,
+      role: "pilot",
+      trait: "hums",
+      owed: 0,
+    }));
+  }
+  expectRefusal(g, { type: "ur-buy", what: "sloop" }, why);
+});
+
+it.each(["bitumen", "tar", "sloop", "steam"] as const)("won't sell %s under way", (what) => {
+  const g = embark("passing");
+  visit(g, what === "steam" ? "Erubat" : "Qarit");
+  g.coin = UR_PRICES[what];
+  g.ship.hold.bitumen = TAR.bitumen;
+  obey(g, { type: "anchor", down: false });
+  expectRefusal(g, { type: "ur-buy", what }, "not-now");
+});
+
+it("clears the old course on buying a sloop", () => {
+  const g = embark("course");
+  visit(g, "Qarit");
+  g.coin = UR_PRICES.sloop;
+  g.course = { x: 0, y: 0, speed: 2 };
+  expect(obey(g, { type: "ur-buy", what: "sloop" })[0]?.type).toBe("launched");
+  expect(g.course).toBeUndefined();
+});
+
+it("removes clay when Ennan fits the engine", () => {
+  const g = embark("clay");
+  visit(g, "Erubat");
+  g.coin = UR_PRICES.steam;
+  g.ship.clay = 1;
+  obey(g, { type: "ur-buy", what: "steam" });
+  expect(g.ship.drive).toBe("steam");
+  expect(g.ship.clay).toBeUndefined();
 });

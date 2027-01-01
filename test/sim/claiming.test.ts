@@ -2,8 +2,9 @@ import { isValidElement } from "preact";
 import { expect, it, vi } from "vitest";
 import { answersFor, askAshore, contactOn, moodOn } from "../../src/app/contact";
 import { offersHere } from "../../src/app/empire";
-import type { SeaClaims } from "../../src/content/claiming";
+import { PURCHASE, type SeaClaims } from "../../src/content/claiming";
 import { BIRCH, LIGNITE, MONUMENT } from "../../src/content/contacts";
+import { GOODS } from "../../src/content/goods";
 import { claimCards, purchasePrice } from "../../src/sim/claiming";
 import { watersOf } from "../../src/sim/depths";
 import { embark, type Game, obey } from "../../src/sim/game";
@@ -40,7 +41,11 @@ vi.mock("../../src/content/claiming", async (original) => ({
               text: "Hand it over",
               where: { island: "Birch Landing" },
               days: 1,
-              choices: [{ says: "Deliver", take: ["parcel"], next: 2 }],
+              choices: [
+                { says: "Deliver", take: ["parcel"], next: 2 },
+                { says: "Leave it", costs: { coin: 10 } },
+                { says: "Wrap it", costs: { coin: 1, goods: { canvas: 3 } } },
+              ],
             },
             {
               text: "Go sailing",
@@ -81,6 +86,13 @@ const answer = (game: Game, island: number, step: number | "conflict", choice = 
   obey(game, { type: "respond", island, step, choice });
 const buy = (game: Game) => obey(game, { type: "claim", how: "agreement" });
 const save = (game: Game) => parseSave(writeSave(game));
+
+it("charges for the dearest answer at each step, valuing goods as well as coin", () => {
+  const { game } = visit();
+  game.coin = PURCHASE.timesCost * (500 + 1 + 3 * GOODS.canvas.value);
+  expect(buy(game)[0]?.type).toBe("claimed");
+  expect(game.coin).toBe(0);
+});
 
 it("offers the ask ashore with its costs and a way out that spends nothing", () => {
   const { game } = visit();
