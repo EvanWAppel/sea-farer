@@ -107,6 +107,7 @@ test("the keys show the captain behind bars and walking away", async ({ page }) 
   await choose(page, { motion: "less" });
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Go on" }).click();
   for (const [label, file] of [
     ["Lock up the captain of One", "locked"],
     ["Let the captain of Two go", "free"],
