@@ -45,6 +45,7 @@ plain.
 | [The Place It Breathes Out](breathes-out.md) | BOO | The thing in the water has hiccups, for good. It settles nothing. |
 | [Blue Murder](blue-murder.md) | YOU AND WHOSE ARMY? | The tide comes back with one. It is crabs. It settles nothing. |
 | [Much Obliged](much-obliged.md) | THROW THE SNAIL | The castle is a giant, and terrified of it. It runs to the other end of the island. It settles nothing. |
+| [Inherent Vice](inherent-vice.md) | I DID IT | The player is arrested for everything and locked in a cell with no back wall. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

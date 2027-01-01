@@ -13,7 +13,8 @@ How to read it:
 - **Nobody here is from our world**, and nothing is quoted from it.
 - **Winks at real literature are a theme.** A line may nod at a real book, as Abai's mariner with a
   bird round his neck does. It never names the book or its writer, and never quotes it word for word.
-  Evan has made one exception, for the words "some watery bint" in Much Obliged (2027-01-01).
+  Evan has made two exceptions: the words "some watery bint" in Much Obliged, and the name of the sea Inherent Vice (both
+  2027-01-01).
 - A line goes in only after Evan has reviewed it.
 
 ## Bo Falswand

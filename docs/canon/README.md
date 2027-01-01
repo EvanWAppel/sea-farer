@@ -159,4 +159,5 @@ Ask Evan. Don't build past these.
   [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
   Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). One inner sea is written too: Much Obliged, the
-  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md).
+  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md). So is one deep sea: Inherent Vice, in
+  [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md).
