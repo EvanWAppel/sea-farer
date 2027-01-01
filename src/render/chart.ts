@@ -21,6 +21,7 @@ import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
+import { ending, isBurned } from "../sim/temples";
 import { accessOf, fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
@@ -36,7 +37,7 @@ import {
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
-import { carving, clayName, clayOf, drawCarving, drawClay } from "./clay";
+import { carving, clayName, clayOf, drawCarving, drawClay, drawTemple } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
@@ -288,7 +289,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
   const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
-  art.land.draw(ctx, [key, ...drawn].join(), camera, dpr, (to, cam) => {
+  art.land.draw(ctx, [key, ...game.claims.burned, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
     drawLand(to, inside(cam), game, cam.zoom);
   });
@@ -299,6 +300,11 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
+  if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
+    const result = ending(game);
+    for (const { carving, island } of inside(camera))
+      if (carving) drawTemple(ctx, island, carving, isBurned(game, island.id), result, show, px);
+  }
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands) drawWeather(ctx, scene, inside(camera), time, px, "detail");
@@ -624,7 +630,9 @@ function drawLand(
     ctx.fillStyle = art.carving ? CLAY.land : land;
     ctx.fill(shore);
     if (art.carving) {
-      if (zoom >= VIEW.zoom.regions) drawCarving(ctx, art.carving, px);
+      const replaces = art.carving.view === "ziggurat" || art.carving.view === "shrine";
+      if (zoom >= VIEW.zoom.regions && !(replaces && isBurned(game, island.id)))
+        drawCarving(ctx, art.carving, px);
     } else if (!isFar && showsHills(island, zoom)) {
       art.hills ??= hillsOf(groundOf(island, themeOf(game.world, island)));
       if (needsRoom(zoom)) keepClear(art.hills, clearingsOn(game, island));

@@ -954,3 +954,10 @@ Allow visits on the seven shores without markets, with no harbour services. Pain
 the cached chart layers inside the sea's own border. This keeps the generator and old saves
 intact. Comparing the same start before and after changed only the name of region 14 and
 the names and nicknames of islands 58 through 66.
+
+## D-143 · 2026-12-31 · The price of a reply *(draft for Evan)*
+
+Save the choice while its speaker answers. Hold time and settle the bill on **Go on**.
+That costs another saved field but lets the player return mid-sentence without paying
+twice. Derive the perk from the sea’s decision. It shifts both present opinion and the
+point it drifts back to, so the choice still matters at a first meeting far round the rim.

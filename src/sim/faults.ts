@@ -62,7 +62,7 @@ import {
 } from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
-import { storyOn } from "./claiming";
+import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { wayTo } from "./fleets";
@@ -195,7 +195,8 @@ export function findFault(game: unknown): Fault {
     faultInTale(game) ??
     faultInEvents(game) ??
     faultInSky(game) ??
-    faultInLocal(game)
+    faultInLocal(game) ??
+    faultInReply(game as unknown as Game)
   );
 }
 
@@ -277,11 +278,34 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   return null;
 }
 
+function faultInReply(game: Game): Fault {
+  const { reply } = game.claims;
+  if (game.claims.altar !== null && game.hub.stage === "asking") return "altar";
+  if (reply === null) return null;
+  if (
+    !isRecord(reply) ||
+    Object.keys(reply).length !== 3 ||
+    !count(reply.choice) ||
+    game.battle ||
+    game.tale ||
+    game.meeting ||
+    game.hub.stage === "asking"
+  )
+    return "reply";
+  const { island, step, choice } = reply;
+  const answer = claimCards(game).find((c) => c.island === island && c.step === step)?.card.choices[
+    choice
+  ];
+  return answer?.after && !(typeof step === "number" && barToAnswer(game, island, answer))
+    ? null
+    : "reply";
+}
+
 /** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
 function faultInClaims(game: Rec): Fault {
   const { claims } = game;
-  if (!isRecord(claims) || Object.keys(claims).length !== 5) return "claims";
-  const { problems, things, forced, conflicts, burned } = claims;
+  if (!isRecord(claims) || Object.keys(claims).length !== 8) return "claims";
+  const { problems, things, forced, conflicts, burned, altar, rites } = claims;
   const { world, home, tick, holdings } = game as unknown as Game;
   const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
   const ids = world.islands
@@ -296,6 +320,15 @@ function faultInClaims(game: Rec): Fault {
     );
   const temples = world.islands.filter((i) => hasTemple(world, i.id)).map((i) => i.id);
   if (!distinct(burned, temples)) return "burned";
+  if (
+    altar !== null &&
+    (!oneOf(altar, temples) ||
+      firstLanding(game as unknown as Game)?.id !== altar ||
+      game.meeting ||
+      game.battle ||
+      game.tale)
+  )
+    return "altar";
   if (!entries(problems, 4)) return "problems";
   const names: string[] = [];
   for (const { island, step, since, claimed } of problems) {
@@ -310,10 +343,28 @@ function faultInClaims(game: Rec): Fault {
       (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
     )
       return "problem";
-    for (const card of story.steps) for (const a of card.choices) names.push(...(a.give ?? []));
+    if (temples.includes(island as number) && !burned.length) return "before the fire";
+    for (const card of story.steps) {
+      if ("aboard" in card) continue;
+      for (const a of card.choices) names.push(...(a.give ?? []));
+      if (story.steps[step as number] === card)
+        for (const other of card.elsewhere ?? [])
+          for (const a of other.choices) names.push(...(a.give ?? []));
+    }
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
+  const king = conflicts.find((c) => temples.includes(c.island as number));
+  if (burned.length > 1 && king?.result !== "burned") return "temples";
+  if (king?.result === "kept") {
+    if (burned.length !== 1 || !oneOf(rites, ["travellers", "prisoners"])) return "sacrifices";
+  } else if (king?.result === null) {
+    if (burned.length !== 1 || !oneOf(rites, [null, "offer", "victims"])) return "offer";
+  } else if (
+    rites !== null ||
+    (king && (king.result !== "burned" || burned.length !== temples.length))
+  )
+    return "temples";
   for (const { island, result } of conflicts) {
     const story = stories.get(island as number);
     if (
@@ -322,7 +373,7 @@ function faultInClaims(game: Rec): Fault {
       island === home ||
       (result === null
         ? holdings.some((h) => h.island === island)
-        : !story.choices.some((a) => (a.as ?? true) === result))
+        : king?.island !== island && !story.choices.some((a) => (a.as ?? true) === result))
     )
       return "conflict";
   }

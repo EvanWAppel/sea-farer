@@ -6,10 +6,12 @@ import { CLAIM, STABILITY } from "../content/holdings";
 import type { Welcome } from "../content/reception";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
-import { UR_GAMESH } from "../content/ur-gamesh";
-import { barToAnswer, type ClaimCard, claimCards, storyOn } from "../sim/claiming";
+import { UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
+import { COURTESY } from "../content/ur-story";
+import { barToAnswer, type ClaimCard, claimCards, compulsory, storyOn } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
 import type { Game } from "../sim/state";
+import { ending } from "../sim/temples";
 import { atCoast, islandById } from "../sim/world";
 import { purse } from "./tales";
 import { listed } from "./words";
@@ -28,7 +30,19 @@ export function visitHere(game: Game) {
 export function contactOn(game: Game, island: number) {
   const { name } = islandById(game.world, island);
   if (island === game.home && name === ARCADIA) return CLARA;
-  const person = CONTACTS.find((c) => c.island === name);
+  const contact = CONTACTS.find((c) => c.island === name);
+  const local = UR_CONTACTS.find((c) => c.island === name);
+  const result = local && ending(game);
+  const line =
+    local &&
+    (result
+      ? local[result]
+      : game.claims.burned.includes(island)
+        ? local.afterFire
+        : game.claims.burned.length && COURTESY[name]
+          ? [local.greeting, COURTESY[name]].join(" ")
+          : undefined);
+  const person = contact && line ? { ...contact, greeting: line, line } : contact;
   if (person && game.claims.forced.includes(island))
     return { ...person, hurt: storyOn(game.world, island)?.hurt ?? (true as const) };
   return person ?? null;
@@ -53,7 +67,7 @@ export const askAshore = (game: Game) =>
   game.ship.anchored &&
   claimCards(game).some(
     (c) =>
-      c.step !== "conflict" &&
+      (typeof c.step === "number" || compulsory(c.step)) &&
       (atCoast(islandById(game.world, c.island), game.ship) ||
         (typeof c.card.where === "object" && "island" in c.card.where)),
   );
@@ -62,7 +76,7 @@ export function answersFor(game: Game, { card, island, step }: ClaimCard) {
   const answers = card.choices.map((answer: Answer, choice) => {
     const { costs, take, says } = answer;
     const missing = take?.filter((t) => !game.claims.things.includes(t));
-    const bar = step === "conflict" ? null : barToAnswer(game, island, answer);
+    const bar = typeof step !== "number" ? null : barToAnswer(game, island, answer);
     const price = costs ? TALE_WORDS.costs(purse(costs.goods, costs.coin)) : "";
     const why = missing?.length ? CLAIM_WORDS.needs(listed(missing)) : bar ? REFUSED[bar] : "";
     return {
@@ -72,5 +86,6 @@ export function answersFor(game: Game, { card, island, step }: ClaimCard) {
       command: { type: "respond" as const, island, step, choice },
     };
   });
+  if (compulsory(step)) return answers;
   return [...answers, { name: CLAIMING.leave, says: "", can: true, command: null }];
 }

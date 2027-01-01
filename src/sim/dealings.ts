@@ -33,6 +33,7 @@ import {
   ticksIn,
 } from "./state";
 import { strengthNow } from "./strength";
+import { seaPerk } from "./temples";
 import type { Island } from "./world";
 
 /** What there is between the player and the other powers, on paper and otherwise (T-603). */
@@ -78,9 +79,12 @@ export function dismay(game: Game, by: number): void {
 
 /** Back toward where it started, and down for a player who has more of the planet than is polite. */
 function drift(game: Game, days: number): void {
-  for (const power of game.powers)
-    if (power.terms.kind !== "unaware")
-      power.view += (VIEW.starts[power.id] - power.view) * OPINION.fades * days;
+  const perk = seaPerk(game);
+  for (const power of game.powers) {
+    if (power.terms.kind === "unaware") continue;
+    const usual = VIEW.starts[power.id] + (perk?.view[power.id] ?? 0);
+    power.view += (usual - power.view) * OPINION.fades * days;
+  }
   if (game.holdings.length === 0) return;
   const { free, each } = OPINION.crowd;
   const regions = controlled(game).filter(Boolean).length;

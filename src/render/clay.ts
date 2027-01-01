@@ -2,7 +2,7 @@ import { DISC } from "../content/tuning";
 import { CLAY as C, UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import { VIEW } from "../content/view";
 import { dist, polar, TAU, type Vec } from "../sim/geometry";
-import type { Island, World } from "../sim/world";
+import { coastRadius, type Island, type World } from "../sim/world";
 import { type Camera, inView } from "./camera";
 import { cutToDisc } from "./cells";
 import { siteSpot } from "./illustrations";
@@ -232,4 +232,66 @@ export function clayName(ctx: Pen, text: string, x: number, y: number) {
   ctx.translate(x, y + 5);
   ctx.fill(new Path2D("M-15 -2L-1 0L-15 2L-13 0Z M15 -2L1 0L15 2L13 0Z"));
   ctx.restore();
+}
+
+/** Paint over the cached clay so the smoke can move and the first ruin survives either ending. */
+export function drawTemple(
+  ctx: Pen,
+  island: Island,
+  mark: Carving,
+  ruin: boolean,
+  result: "burned" | "kept" | null,
+  time: number,
+  px: number,
+) {
+  if (!ruin && !result) return;
+  const main = mark.view === "ziggurat" || mark.view === "shrine";
+  const size = Math.max(C.temple.minPixels * px, mark.size * (main ? 1 : C.temple.share));
+  ctx.save();
+  ctx.translate(mark.x, mark.y + (main ? 0 : mark.size * C.temple.offset));
+  ctx.scale(size / 54, size / 54);
+  ctx.lineJoin = "round";
+  ctx.lineWidth = 2;
+  ctx.strokeStyle = C.light;
+  const path = new Path2D(
+    ruin
+      ? "M-45 24V9H-33V-7H-24V-31L-13 -25L-9 -30V-10L0 -4L9 -17V-36L19 -26L24 -29V-6H34V10H45V24ZM-6 24V10Q0 2 6 10V24Z"
+      : "M-45 24V8H-32V-9H-18V-30H18V-9H32V8H45V24Z",
+  );
+  if (ruin || !main || 1 / px < VIEW.zoom.regions) {
+    ctx.fillStyle = ruin ? C.temple.shell : C.lapis;
+    ctx.fill(path, "evenodd");
+    ctx.stroke(path);
+  }
+  if (!ruin) {
+    ctx.translate(0, mark.view === "ziggurat" ? -40 : mark.view === "shrine" ? -23 : -30);
+    ctx.fillStyle = C.temple.smoke;
+    for (let i = 0; i < C.temple.puffs; i++) {
+      const age = (i + time * C.temple.speed) % C.temple.puffs;
+      ctx.globalAlpha = 1 - age / C.temple.puffs;
+      ctx.beginPath();
+      ctx.arc(Math.sin(age) * 6 + age * 2, -age * 12, 7 + age * 2, 0, TAU);
+      ctx.fill();
+    }
+  }
+  ctx.restore();
+  if (result !== "burned") return;
+  for (const angle of C.temple.crowd) {
+    const at = polar(angle, coastRadius(island, angle));
+    ctx.save();
+    ctx.translate(island.x + at.x, island.y + at.y);
+    const unit = Math.max(px, C.temple.figure);
+    ctx.scale(unit, unit);
+    ctx.strokeStyle = C.tar;
+    ctx.lineWidth = 1.4;
+    ctx.fillStyle = C.temple.people;
+    const robe = new Path2D("M-4 0L-2 -9Q0 -11 2 -9L4 0ZM-2 0V3M2 0V3M-2 -8L-6 -12M2 -8L6 -12");
+    ctx.fill(robe);
+    ctx.stroke(robe);
+    ctx.beginPath();
+    ctx.arc(0, -13, 3, 0, TAU);
+    ctx.fill();
+    ctx.stroke();
+    ctx.restore();
+  }
 }

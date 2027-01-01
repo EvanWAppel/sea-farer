@@ -364,3 +364,13 @@
     font-weight: bold;
   }
 }
+
+:root:not([data-motion="less"]) .claim [data-pulse] .choice {
+  animation: brazier 2.4s ease-in-out infinite;
+}
+@keyframes brazier {
+  50% {
+    box-shadow: 0 0 0.9rem 0.2rem var(--glow);
+    filter: brightness(1.16);
+  }
+}

@@ -30,7 +30,7 @@ import {
   type View,
   zoomBy,
 } from "../render/view";
-import { claimCards } from "../sim/claiming";
+import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
@@ -139,7 +139,13 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   } | null>(null);
   const selected = selection?.id;
   const onSelect = (id: number | null) => select({ id });
-  const [screen, setScreen] = useState<Screen>(null);
+  const [screen, setScreen] = useState<Screen>(
+    game.claims.reply || game.claims.altar !== null ? "claim" : null,
+  );
+  useLayoutEffect(() => {
+    if (screen === "claim") session.held = true;
+  }, [screen, session]);
+  const invited = useRef(game.claims.conflicts.length);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
   const view = useRef<View>(newView());
@@ -181,10 +187,27 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     save();
     setScreen(next === "port" && askAshore(game) ? "claim" : next);
   };
+  // The last island may have come by battle or while sailing. Wait for any open page.
+  useLayoutEffect(() => {
+    if (
+      invited.current === game.claims.conflicts.length ||
+      session.scene ||
+      game.meeting ||
+      session.card ||
+      session.page
+    )
+      return;
+    if (screen !== null && screen !== "claim") return;
+    invited.current = game.claims.conflicts.length;
+    if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
+  });
   const order = (command: Command) => {
     session.order(command);
     // No time passes in a meeting or a fight, so the autosave below won't come round.
-    if (session.scene || ["part", "spoils", "choose", "answer-machine"].includes(command.type))
+    if (
+      session.scene ||
+      ["part", "spoils", "choose", "answer-machine", "respond"].includes(command.type)
+    )
       save();
     refresh(undefined);
   };
@@ -351,6 +374,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       const { code } = meant(e);
       if (code !== "KeyX") session.stopWaiting();
       if (teaching.current.take(meant(e)) || (screen === null && ownKeys.current?.(meant(e)))) {
+        e.preventDefault();
+        return;
+      }
+      if (
+        screen === "claim" &&
+        (game.claims.reply || firstLanding(game)) &&
+        (code === "Escape" || code === CLOSES.claim)
+      ) {
         e.preventDefault();
         return;
       }

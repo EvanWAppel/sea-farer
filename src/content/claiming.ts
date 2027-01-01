@@ -1,12 +1,24 @@
 import { STABILITY } from "./holdings";
 import type { Tale, TaleChoice } from "./talk";
+import { STORY } from "./ur-story";
 
-/** Every card also has "Not now". Leaving is never a change to the game. */
+export interface Speaker {
+  name: string;
+  portrait: string;
+  description: string;
+}
 interface Card<T> extends Pick<Tale, "text"> {
+  scene?: string;
+  speaker?: Speaker;
+  more?: string;
   choices: readonly [T] | readonly [T, T] | readonly [T, T, T];
 }
 
 export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
+  after?: string;
+  who?: Speaker;
+  log?: string;
+  as?: string;
   give?: readonly string[];
   take?: readonly string[];
   /** Zero-based. Without a next step this settles the problem. */
@@ -14,6 +26,8 @@ export interface Answer extends Pick<TaleChoice, "says" | "costs"> {
 }
 
 export interface Step extends Card<Answer> {
+  /** Alternatives at other places while this step stays open. */
+  elsewhere?: readonly Step[];
   /** Default to anchoring at the contact's own island. */
   where?: { island: string } | { sea: string } | "deep" | "anywhere";
   /** Game days from reaching this step. Add a race or other skill test as another gate here. */
@@ -26,12 +40,18 @@ interface Contact {
   hurt?: string;
 }
 
+/** A passenger's step ends automatically when the ship leaves this sea's shelf. */
+interface Passage {
+  aboard: readonly string[];
+  shoutDays: number;
+  away: string;
+}
 export interface Problem extends Contact {
-  steps: readonly [Step, ...Step[]];
+  steps: readonly [Step, ...(Step | Passage)[]];
   keepAsking?: boolean;
 }
 
-export interface Conflict extends Contact, Card<Pick<TaleChoice, "says" | "as">> {}
+export interface Conflict extends Contact, Card<Answer> {}
 
 export interface SeaClaims {
   sea: string;
@@ -39,10 +59,12 @@ export interface SeaClaims {
   conflict?: Conflict;
 }
 
-export const SEA_CLAIMS: readonly SeaClaims[] = [];
+export const SEA_CLAIMS: readonly SeaClaims[] = [STORY];
 
 export const PURCHASE = { least: 1000, timesCost: 3 };
 export const CLAIM_WORDS = {
+  other: (island: string) => `About ${island}`,
+  continue: "Go on",
   buy: (name: string) => `Buy ${name} outright`,
   purchase: "Outright purchase",
   hurt: (name: string) => `${name} · Bruised and bandaged`,

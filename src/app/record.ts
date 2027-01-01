@@ -6,6 +6,7 @@ import { RECORD } from "../content/record-words";
 import { levelOf, TOP_LEVEL } from "../sim/experience";
 import { choicesFor, pickedOf } from "../sim/perks";
 import type { Game } from "../sim/state";
+import { seaPerk } from "../sim/temples";
 import { type LevelOnHud, levelOnHud, type Opened, opensAt } from "./levels";
 
 /** The page about the player's level (T-1206): what it takes to go up, what that opens, and what to choose. */
@@ -51,10 +52,11 @@ export interface RecordReport extends Pick<LevelOnHud, "level" | "share" | "says
   /** The choices still to make, the earliest first, */
   waiting: { level: number; of: [Choosable, Choosable] }[];
   /** and what came of the others. */
+  earned: { name: string; does: string } | null;
   chosen: (Choosable & { level: number })[];
 }
 
-export function recordReport(game: Pick<Game, "xp" | "perks">): RecordReport {
+export function recordReport(game: Game): RecordReport {
   const { level, share, says } = levelOnHud(game);
   const next = levelOf(game) + 1;
   return {
@@ -64,6 +66,7 @@ export function recordReport(game: Pick<Game, "xp" | "perks">): RecordReport {
       level,
       of: [choosable(one), choosable(other)],
     })),
+    earned: seaPerk(game),
     chosen: PERK_PAIRS.flatMap((pair) => {
       const id = pickedOf(game, pair);
       return id === null ? [] : [{ level: pair.level, ...choosable(id) }];

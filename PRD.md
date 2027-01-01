@@ -84,6 +84,13 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   brick. Each of its [nine islands](docs/backlog/ur-gamesh.md#the-islands) has its own drawing and
   contact. Even on a shore without a market or a holding, the player can anchor and go ashore
   to meet them. Older games keep The Last Dry Thought and its island names.
+- **The sacrifices** (D-143). The first landing in Ur-Gamesh burns one temple in self-defence.
+  Settle the eight contacts’ problems, buy their islands or take them by force. Once the player
+  holds all eight, King Shumeb sends for them wherever they are. The invitation can wait.
+  Burning every temple grants Iconoclast and frees the people on the shores. Keeping the
+  sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
+  decisions hand over Gamesh and change how the powers receive the player. The perk
+  takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
 - **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.

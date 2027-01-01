@@ -14,6 +14,7 @@ import { depotHere, depotOn, portOn } from "../sim/holdings";
 import { dealsIn, priceOf } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import type { Command, Game } from "../sim/state";
+import { hasTemple } from "../sim/temples";
 import { islandById } from "../sim/world";
 import { Bar } from "./Condition";
 import { Flotilla } from "./Flotilla";
@@ -42,9 +43,11 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
     openPortHere(game)?.island === id ||
     visitHere(game)?.island.id === id;
   const person =
-    depot || here || game.visitedMarkets.includes(id) || game.claims.forced.includes(id)
-      ? contactOn(game, id)
-      : null;
+    !game.claims.burned.length && hasTemple(game.world, id)
+      ? null
+      : depot || here || game.visitedMarkets.includes(id) || game.claims.forced.includes(id)
+        ? contactOn(game, id)
+        : null;
   const claimable = !depot && offersHere(game).some((o) => o.island === id);
   const sites = [
     ...new Set(

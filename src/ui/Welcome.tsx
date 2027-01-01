@@ -3,10 +3,16 @@ import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { portraitUrl } from "./portrait";
 import "./welcome.css";
 
-type Face = { name: string; portrait: string; description: string; hurt?: string | true };
+type Face = {
+  name: string;
+  portrait: string;
+  description: string;
+  hurt?: string | true;
+  line?: string;
+};
 
 export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
-  const tile = person.hurt ? null : greetingFor(person.name, mood).tile;
+  const tile = person.hurt || mood === "neutral" ? null : greetingFor(person.name, mood).tile;
   const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
   return (
     <span class={person.hurt === true ? "islander bruised" : "islander"}>
@@ -38,7 +44,7 @@ export function WelcomeAshore({ person, mood }: { person: Face; mood: Welcome })
       <Portrait person={person} mood={mood} />
       <div>
         <strong>{person.name}</strong> <small>· {WELCOME[mood]}</small>
-        <p>{greetingFor(person.name, mood).line}</p>
+        <p>{person.line ?? greetingFor(person.name, mood).line}</p>
       </div>
     </div>
   );

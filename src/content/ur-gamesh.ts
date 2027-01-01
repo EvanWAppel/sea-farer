@@ -167,6 +167,18 @@ export const CLAY = {
   brickWidth: 9,
   distantScale: 0.48,
   pictureRadius: 115,
+  temple: {
+    shell: "#20191d",
+    smoke: "#554953",
+    people: "#fdf1ce",
+    share: 0.45,
+    offset: 0.55,
+    minPixels: 9,
+    puffs: 6,
+    speed: 1.2,
+    crowd: [0.6, 0.79, 1.02],
+    figure: 1.8,
+  },
   positions: 12,
   offset: 0.34,
 } as const;

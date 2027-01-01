@@ -39,6 +39,10 @@ export interface Game {
     conflicts: { island: number; result: null | true | string }[];
     /** Islands in Ur-Gamesh whose temple has burned. */
     burned: number[];
+    /** Choice awaiting its single acknowledgement. No cost or handover until then. */
+    reply: ClaimResponse | null;
+    altar: number | null;
+    rites: "offer" | "victims" | "travellers" | "prisoners" | null;
   };
   /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
   visitedMarkets: number[];
@@ -598,6 +602,11 @@ export interface HeldTrade {
   to: number | null;
 }
 
+export interface ClaimResponse {
+  island: number;
+  step: number | "welcome" | "altar" | "conflict" | "offer" | "victims";
+  choice: number;
+}
 export type Command =
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
@@ -637,7 +646,7 @@ export type Command =
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
-  | { type: "respond"; island: number; step: number | "conflict"; choice: number }
+  | ({ type: "respond" } & ClaimResponse)
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }
@@ -756,6 +765,7 @@ export type CaptainMood = "content" | "sour" | "for-sale";
 export type Mood = 0 | 1 | 2;
 
 export type GameEvent =
+  | { type: "claim-log"; text: string }
   | { type: "aground"; island: number; damage: number }
   | { type: "anchor-dragged" }
   | { type: "entered-region"; region: number }
@@ -919,7 +929,11 @@ export function isNight(game: Pick<Game, "tick">): boolean {
 }
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */
-export const isHeld = (game: Pick<Game, "meeting" | "battle" | "tale" | "hub">): boolean =>
+export const isHeld = (
+  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims">,
+): boolean =>
+  game.claims.reply !== null ||
+  game.claims.altar !== null ||
   game.meeting !== null ||
   game.battle !== null ||
   game.tale !== null ||
