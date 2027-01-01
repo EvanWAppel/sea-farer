@@ -73,9 +73,18 @@ test("the sea puts a sailing skiff back off the second crossing", async ({ page 
     x: start.x - 20 * Math.cos(heading),
     y: start.y - 20 * Math.sin(heading),
     heading,
+    anchored: true,
+    speed: 0,
+    sail: 0,
   });
   g.region = gap.from.region;
   await open(page, g);
+  await page.keyboard.down("KeyA");
+  await page.keyboard.press("KeyW");
   await expect(page.getByText(CROSSINGS.log.join(" ")).first()).toBeVisible();
   await expect(page.getByTestId("depth")).toHaveText(DEPTH_NAMES.shallow);
+  const bow = page.getByTestId("heading");
+  const putBack = await bow.innerText();
+  await expect(bow).not.toHaveText(putBack);
+  await page.keyboard.up("KeyA");
 });

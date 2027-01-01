@@ -88,3 +88,4 @@ Use the task list in that worktree. Earlier milestone checks refer to `main`.
 - [x] **Island pay (T-R48).** The island covers idle local crews between orders.
 
 - [ ] 🟡 **See a sign (D-152).** In dev choose **Begin in another sea → Ur-Gamesh**. Use **Esc → Go straight to an island** to visit the islands in turn. Look just above each north shore at the starting zoom. If the sea has none, use **Esc → Start this sea again** for fresh luck. Check the crew asks just once, even after saving and coming back.
+- [ ] 🟡 **Keep the helm over (D-151).** In dev choose **Begin a test game**. Sail the skiff turnwise to Ur-Gamesh and patch in the shallows. Steer by hand toward Mai Tai Town. Hold **A** or **D** just as you enter crossing 2. Keep holding through the half day lost and check the bow keeps turning until you let go.

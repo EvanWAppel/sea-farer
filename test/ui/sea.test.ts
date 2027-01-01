@@ -1,15 +1,19 @@
 import { type ComponentChildren, isValidElement, toChildArray } from "preact";
+import { useLayoutEffect } from "preact/hooks";
 import { afterEach, expect, it, vi } from "vitest";
 import { Session } from "../../src/app/session";
 import { Keeper, openPlace } from "../../src/app/storage";
 import { NEON } from "../../src/content/neon";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { newView } from "../../src/render/view";
+import { passDepth } from "../../src/sim/deeps";
+import { watersOf } from "../../src/sim/depths";
 import { xpFor } from "../../src/sim/experience";
 import { embark } from "../../src/sim/game";
 import { next } from "../../src/sim/rng";
 import { Chart } from "../../src/ui/Chart";
 import { Sea } from "../../src/ui/Sea";
+import { pastEdge } from "../helpers/deeps";
 import { FakeStorage } from "../helpers/storage";
 
 const effects: (() => void)[] = [];
@@ -54,6 +58,40 @@ function propsIn(tree: ComponentChildren): Record<string, unknown>[] {
     return [props, ...propsIn(props.children)];
   });
 }
+
+it.each([
+  ["KeyA", -1],
+  ["KeyD", 1],
+] as const)("steers again with %s still down after the sea puts the ship back", (code, rudder) => {
+  const keys = new EventTarget();
+  vi.stubGlobal("window", keys);
+  vi.stubGlobal("document", new EventTarget());
+  vi.stubGlobal("HTMLElement", class {});
+  vi.stubGlobal("HTMLSelectElement", class {});
+  vi.stubGlobal("localStorage", new FakeStorage());
+  const game = pastEdge(-100);
+  const gap = watersOf(game.world).crossings[1];
+  if (!gap) throw Error("no second crossing");
+  const { start, end } = gap;
+  const at = (n: number) => ({
+    x: start.x + (n * (end.x - start.x)) / gap.length,
+    y: start.y + (n * (end.y - start.y)) / gap.length,
+  });
+  Object.assign(game.ship, at(-2));
+  vi.mocked(useLayoutEffect).mockClear();
+  const tree = Sea({ game, keeper: new Keeper(1), onLeave: vi.fn(), onRestart: vi.fn() });
+  for (const [effect] of vi.mocked(useLayoutEffect).mock.calls) effect();
+  const frame = propsIn(tree).find((p) => p.onFrame)?.onFrame as (ms: number) => void;
+  keys.dispatchEvent(Object.assign(new Event("keydown"), { code }));
+  expect(game.ship.rudder).toBe(rudder);
+  Object.assign(game.ship, at(2));
+  expect(passDepth(game, "none", at(-2))).toContainEqual({ type: "turned-back" });
+  frame(16);
+  expect(game.ship.rudder).toBe(rudder);
+  keys.dispatchEvent(Object.assign(new Event("keyup"), { code }));
+  frame(16);
+  expect(game.ship.rudder).toBe(0);
+});
 
 it("the Settings handler saves a gender change without losing any experience", () => {
   vi.stubGlobal("localStorage", new FakeStorage());
