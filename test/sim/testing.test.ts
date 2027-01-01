@@ -27,6 +27,7 @@ import { parseSave, SaveError, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { islandById } from "../../src/sim/world";
 import { addRelic, outThere } from "../helpers/edge";
+import { awayYard } from "../helpers/fleet";
 import { anchorBy, anchorHome, ofType, run } from "../helpers/game";
 import { emptyIslands } from "../helpers/holdings";
 import { gameInPort } from "../helpers/ports";
@@ -273,6 +274,7 @@ describe("a test game", () => {
 
   it("has an engine for no goods, and burns fuel like any other", () => {
     const game = testGame();
+    awayYard(1, ["harbour"], game);
     game.xp = xpFor(REFITS.steam.level);
     game.ship.hold.coal = 0;
     order(game, { type: "refit", drive: "steam" });
@@ -429,6 +431,9 @@ describe("the mark", () => {
   function everyOrder(game: Game): Record<Command["type"], Command> {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
+      submarine: { type: "submarine", action: "dive" },
+      "sea-buy": { type: "sea-buy", drive: "solar" },
+      thanks: { type: "thanks" },
       "ur-buy": { type: "ur-buy", what: "tar" },
       "buy-skiff": { type: "buy-skiff", drive: "solar" },
       "first-drive": { type: "first-drive", drive: "solar" },
@@ -462,6 +467,7 @@ describe("the mark", () => {
       battle: { type: "battle", act: { do: "end" } },
       spoils: { type: "spoils", choose: "sink", take: {} },
       claim: { type: "claim", how: "outpost" },
+      conversation: { type: "conversation", scene: "intro" },
       respond: { type: "respond", island, step: 0, choice: 0 },
       assault: { type: "assault" },
       station: { type: "station", hands: 1 },
@@ -480,11 +486,7 @@ describe("the mark", () => {
       propose: { type: "propose", to: "salvage", what: "truce" },
       answer: { type: "answer", to: "salvage", yes: true },
       declare: { type: "declare", on: "salvage" },
-      dispatch: {
-        type: "dispatch",
-        which: 0,
-        order: { kind: "supply", from: game.home, to: island },
-      },
+      link: { type: "link", island, to: game.home },
       course: { type: "course", id: null, to: { x: game.ship.x + 200, y: game.ship.y }, speed: 1 },
       resume: { type: "resume", id: null },
       "hire-captain": { type: "hire-captain", which: 0 },

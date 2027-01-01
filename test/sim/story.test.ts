@@ -18,10 +18,10 @@ import { anchorBy } from "../helpers/game";
 const first: StoryPlace = {
   id: "stool",
   at: "Nowhere",
-  name: "The Stool",
+  name: "The Folding Stool",
   nick: "The Shitter",
   note: "seats one",
-  title: "The Stool",
+  title: "The Folding Stool",
   text: "There is a stool.",
   choices: [
     { says: "Sit", after: "You sit.", gives: { coin: 2 } },
@@ -118,7 +118,7 @@ describe("the places put on the planet by hand", () => {
   });
 
   it("are called by name, or by where they are in the list, without an id to go by", () => {
-    expect(adding(place({ id: "" }))).toThrow('story place "The Stool": its id is empty');
+    expect(adding(place({ id: "" }))).toThrow('story place "The Folding Stool": its id is empty');
     expect(adding(place({ id: "", name: "" }))).toThrow("story place number 1: its id is empty");
   });
 
@@ -211,6 +211,11 @@ describe("a place put somewhere", () => {
       [place({ at: one, name: other })],
     ],
     ["a nickname that is taken", "somewhere else is called", [place({ at: one, nick: port })]],
+    [
+      "a name used by the crew for Log",
+      'somewhere else is called "The Stool"',
+      [place({ at: one, name: "The Stool" })],
+    ],
     ["the hub's waters", "in the hub's waters", [place({ at: { x: 700, y: 0 } })]],
     ["the edge", "too near the edge", [place({ at: { x: DISC.radius - 800, y: 0 } })]],
     [

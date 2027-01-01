@@ -1,9 +1,9 @@
 import { isCompany, isHeld, stillAt } from "../../app/company";
 import { flashOf } from "../../app/log";
 import { nameOfHex, type Place, type Plan, weaponsOf } from "../../app/orders";
-import type { Scene, Shown } from "../../app/replay";
+import { type Scene, type Shown, volleyAt } from "../../app/replay";
 import { worksIn } from "../../app/works";
-import { FIELD, WEAPONS } from "../../content/battle";
+import { FIELD, TYPE_PER_HEX, WEAPONS } from "../../content/battle";
 import { TOGETHER } from "../../content/company-words";
 import { BATTLE } from "../../content/fight-words";
 import {
@@ -35,8 +35,6 @@ interface Props {
   aimed: number;
   places: readonly Place[];
   plan: Plan | null;
-  /** The weapon the orders to fire are about. */
-  picked: Weapon;
   /** Null clears it. */
   onPlan: (plan: Plan | null) => void;
   onSail: (way: Reach) => void;
@@ -87,7 +85,7 @@ const SMOKE = [
   .join("");
 
 export function Field(props: Props) {
-  const { scene, live, done, who, aimed, places, plan, picked, onPlan, onSail, onAim } = props;
+  const { scene, live, done, who, aimed, places, plan, onPlan, onSail, onAim } = props;
   const you = scene.fighters[who] as Shown;
   const company = isCompany(scene);
   const marked = live ? who : scene.turn;
@@ -106,9 +104,9 @@ export function Field(props: Props) {
   const coast = coastPath(land);
 
   return (
-    <svg class="field" viewBox={VIEW} aria-hidden="true">
+    <svg class="field" style={{ "--hex": TYPE_PER_HEX }} viewBox={VIEW} aria-hidden="true">
       <path class="grid" d={GRID} />
-      {live && manned.length > 0 && <Arcs from={from} weapons={manned} picked={picked} />}
+      {live && manned.length > 0 && <Arcs from={from} weapons={manned} />}
       <clipPath id="sea-edge">
         <path d={EDGE} />
       </clipPath>
@@ -218,12 +216,12 @@ function Name({ scene, who, over }: { scene: Scene; who: number; over: boolean }
   /** Where a line starts, and how many lines of its own size further down it is. */
   const [first, second] = over
     ? [
-        { y: -0.66, dy: "-0.9em" },
-        { y: -0.66, dy: "0" },
+        { y: -0.66 * TYPE_PER_HEX, dy: "-0.9em" },
+        { y: -0.66 * TYPE_PER_HEX, dy: "0" },
       ]
     : [
-        { y: 0.45, dy: "0.94em" },
-        { y: 0.45, dy: "1.85em" },
+        { y: 0.45 * TYPE_PER_HEX, dy: "0.94em" },
+        { y: 0.45 * TYPE_PER_HEX, dy: "1.85em" },
       ];
   return (
     <g class="name" data-name={who} data-out={out} style={{ transform: glideTo(at) }}>
@@ -247,19 +245,14 @@ interface ArcsProps {
 
 const degreesOf = ({ facing }: ArcsProps["from"]) => facing * 60;
 
-/**
- * The water each weapon can fire over: guns to the sides, the chaser ahead, muskets all round. The
- * picked one is filled in; every other has an edge of its own kind.
- */
-function Arcs({ from, weapons, picked }: ArcsProps & { picked: Weapon }) {
+/** All served weapons project their arcs from the actual or planned pose. */
+function Arcs({ from, weapons }: ArcsProps) {
   const { x, y } = hexPoint(from.at);
-  // The picked one is on top.
-  const drawn = [...weapons].sort((a, b) => Number(a === picked) - Number(b === picked));
   return (
     <g clip-path="url(#sea-edge)">
       <g class="arcs" transform={`translate(${x} ${y}) rotate(${degreesOf(from)})`}>
-        {drawn.map((by) => (
-          <g key={by} data-weapon={by} data-picked={by === picked}>
+        {weapons.map((by) => (
+          <g key={by} data-weapon={by}>
             <path d={by === "chaser" ? ARCS[by].bow : ARCS[by].sides} class="sides" />
             {by === "muskets" && <path d={ARCS[by].ends} class="ends" />}
           </g>
@@ -282,7 +275,13 @@ function ArcNames({ from, weapons }: ArcsProps) {
     const spot = spots.sort((a, b) => Math.hypot(a.x, a.y) - Math.hypot(b.x, b.y))[0];
     return (
       spot && (
-        <text key={by} class="arc-name" data-weapon={by} x={spot.x} y={spot.y}>
+        <text
+          key={by}
+          class="arc-name"
+          data-weapon={by}
+          x={spot.x * TYPE_PER_HEX}
+          y={spot.y * TYPE_PER_HEX}
+        >
           {BATTLE.arm[by]}
         </text>
       )
@@ -292,9 +291,11 @@ function ArcNames({ from, weapons }: ArcsProps) {
 
 function Label({ at, side, text }: { at: Hex; side: Side; text: string }) {
   return (
-    <text class="label" data-side={side} style={{ transform: glideTo(at) }} y="0.45" dy="0.94em">
-      {text}
-    </text>
+    <g style={{ transform: glideTo(at) }}>
+      <text class="label" data-side={side} y={0.45 * TYPE_PER_HEX} dy="0.94em">
+        {text}
+      </text>
+    </g>
   );
 }
 
@@ -325,7 +326,7 @@ function Spot(props: { place: Place; here: boolean } & Pick<Props, "plan" | "onP
     >
       <path d={polygon(cornersOf(place.at))} />
       {!here && !mine && (
-        <text x={x} y={y + 0.11}>
+        <text x={x * TYPE_PER_HEX} y={(y + 0.11) * TYPE_PER_HEX}>
           {best.cost}
         </text>
       )}
@@ -362,7 +363,7 @@ function Shots({ scene }: { scene: Scene }) {
   const flash = flashOf(scene, note);
   if (!note || !flash) return null;
   const over = hexPoint((scene.fighters[flash.over] as Shown).at);
-  const shot = note.what === "fired" ? note : null;
+  const shot = volleyAt(scene.log);
   const gun = shot && hexPoint((scene.fighters[shot.who] as Shown).at);
   return (
     <g key={scene.log.length} class="shots">

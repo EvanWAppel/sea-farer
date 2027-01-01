@@ -1,6 +1,6 @@
 import type { RoleId, TraitId } from "../content/crew";
 import { ROLES, TRAITS } from "../content/crew";
-import { CROSSINGS } from "../content/crossings";
+import { CROSSINGS, crossingWords } from "../content/crossings";
 import type { DriveId } from "../content/drives";
 import { inside, start } from "../content/empire-words";
 import { FITTINGS } from "../content/fittings";
@@ -51,6 +51,7 @@ import { islandById } from "../sim/world";
 import { lenderOf } from "./company";
 import { bunkerWords, goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
+import { official, remote } from "./the-united";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, listed, wordsFor } from "./words";
 
@@ -121,7 +122,7 @@ export function cutOff(game: Game, other: Fitted): string | null {
   const gets = (s: Fitted) => canReach(world, ship, island, accessOf({ drive: "sail", ...s }));
   if (!gets(ship) || gets(other)) return null;
   const n = crossingNeeded(world, ship, island);
-  if (n) return CROSSINGS.cut(n, inside(officialName(game, home)));
+  if (n) return crossingWords("battered", n - fitness({ drive: "sail", ...other }));
   const draft = draftOf(other);
   // A hull fit for the ocean gets anywhere, so there is always a deeper one than this.
   return CUT_OFF(DEPTHS[DEPTHS.indexOf(draft) + 1] as Depth, inside(officialName(game, home)));
@@ -285,9 +286,11 @@ export function fleetOf(game: Game): Berthed[] {
     called: laid.called,
     hull: laid.ship.kind,
     how: laid.how,
-    standing: readiness(game, laid, laid.island !== here),
-    condition: `${conditionOf(laid.ship)} ${STANDING_WORDS.brief(standingOf(laid.ship).name)}`,
-    aboard: aboardOf(laid.ship),
+    standing: remote(game, laid.island) ? official() : readiness(game, laid, laid.island !== here),
+    condition: remote(game, laid.island)
+      ? official()
+      : `${conditionOf(laid.ship)} ${STANDING_WORDS.brief(standingOf(laid.ship).name)}`,
+    aboard: remote(game, laid.island) ? official() : aboardOf(laid.ship),
     fitted: gearWords(laid.ship.gear),
     island: laid.island,
     place: placeName(game, laid.island),

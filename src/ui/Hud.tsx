@@ -6,14 +6,15 @@ import { helmWords } from "../app/drives";
 import { levelOnHud } from "../app/levels";
 import { officialRegion } from "../app/places";
 import { shortOf } from "../app/powers";
-import type { Session } from "../app/session";
+import type { Notice, Session } from "../app/session";
 import { bearing } from "../app/words";
+import { BLOCKADE } from "../content/breaking-in";
 import { CAPTAIN_WORDS } from "../content/captain-words";
 import { HELM_WORDS as W } from "../content/helm";
 import { HULLS } from "../content/hulls";
 import { NOTIFIED, POWER_WORDS } from "../content/power-words";
 import { LOCAL_WORDS } from "../content/reasonable";
-import { DEPTH_NAMES, HUD, SITE } from "../content/text";
+import { DEPTH_NAMES, HUD, SHIP, SITE } from "../content/text";
 import { depthHere } from "../sim/deeps";
 import { draftOf } from "../sim/depths";
 import { isSailing } from "../sim/drives";
@@ -34,11 +35,15 @@ import { NoticeTag, Said } from "./empire/Said";
 import { Flotilla } from "./Flotilla";
 import { Harbour } from "./Harbour";
 import { HubCard } from "./hub/HubCard";
+import { Icon } from "./Icon";
 import { Key, useKeys } from "./keys";
+import { TradePrompt } from "./Network";
 import { paper } from "./paper";
+import { plateFor } from "./plate";
 import { Envoy } from "./powers/Envoy";
 import { Legend } from "./powers/Legend";
 import { SkyLine } from "./SkyLine";
+import { Submarine } from "./Submarine";
 import { useScrolls } from "./scrolls";
 import "./sailing-hud.css";
 import type { Settling } from "./settle";
@@ -77,6 +82,32 @@ function wordsUpTo(degrees: number, noSail: number): string {
   return (HUD.windFrom.find(([upTo]) => degrees <= upTo) ?? HUD.windFrom[4])[1];
 }
 
+/** Leave the first card scrollable if even that one won't fit. */
+export function fitNotices(stack: HTMLElement, count: HTMLElement) {
+  const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag, [data-notice]"));
+  const first = cards[0];
+  count.hidden = true;
+  count.textContent = "";
+  for (const card of cards) card.hidden = false;
+  const visible = new Set<number>();
+  if (!first) return visible;
+  let n = 0;
+  for (const card of cards.toReversed()) {
+    if (
+      stack.scrollHeight <= stack.clientHeight + 1 &&
+      first.scrollHeight <= first.clientHeight + 1
+    )
+      break;
+    if (card === first && !stack.querySelector(".envoy, .trade-boat")) break;
+    card.hidden = true;
+    count.hidden = false;
+    count.textContent = HUD.waitingNotices(++n);
+  }
+  for (const card of cards)
+    if (!card.hidden && card.dataset?.notice) visible.add(Number(card.dataset.notice));
+  return visible;
+}
+
 export function Hud(props: Props) {
   const { session, chartOpen, legend } = props;
   const { shown } = useKeys();
@@ -104,25 +135,32 @@ export function Hud(props: Props) {
   const captains = useRef<HTMLButtonElement>(null);
   const notices = useRef<HTMLDivElement>(null);
   const more = useRef<HTMLSpanElement>(null);
+  const envoy = session.point ? null : session.envoy;
+  const offer = session.point ? null : session.offer;
+  const alarm = session.alarm;
+  const sky = session.sky;
+  const shownNotices = session.shown;
+  const noticeIds = shownNotices.map((n) => n.id).join();
+  const tag = (n: Notice) => (
+    <Said
+      key={n.id}
+      notice={n}
+      onShow={props.onShow}
+      dismiss={() => {
+        session.dismissNotice(n);
+        props.refresh();
+      }}
+    />
+  );
+  const trade = game.holdings.find((h) => h.link === null)?.island;
   // Fit complete cards, keeping urgent ones first. Dismissing one reveals the next waiting card.
   useLayoutEffect(() => {
     const stack = notices.current;
     const count = more.current;
     if (!stack || !count) return;
-    const cards = Array.from(stack.querySelectorAll<HTMLElement>(".notice-tag"));
+    const hud = stack.closest<HTMLElement>(".hud");
     const fitCards = () => {
-      count.hidden = true;
-      for (const card of cards) card.hidden = false;
-      let n = 0;
-      const edge = Number.parseFloat(getComputedStyle(stack).maxHeight);
-      for (const card of cards.toReversed()) {
-        if (stack.scrollHeight <= edge + 1) break;
-        if (card === cards[0] && !stack.querySelector(".envoy")) break;
-        card.hidden = true;
-        count.hidden = false;
-        count.textContent = HUD.waitingNotices(++n);
-      }
-      const hud = stack.closest<HTMLElement>(".hud");
+      session.visibleNotices = fitNotices(stack, count);
       if (hud?.hasAttribute("data-chart"))
         hud.style.setProperty(
           "--cards-height",
@@ -130,18 +168,27 @@ export function Hud(props: Props) {
         );
     };
     fitCards();
-    if (!cards.length) return;
     const observer = new ResizeObserver(fitCards);
     observer.observe(stack);
+    if (hud) observer.observe(hud);
     return () => observer.disconnect();
-  });
+  }, [
+    alarm,
+    sky?.text,
+    sky?.canWait,
+    sky?.urgent,
+    noticeIds,
+    envoy?.id,
+    offer?.id,
+    trade,
+    chartOpen,
+    props.selected,
+  ]);
   const [low, side, here] = [
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
     useScrolls<HTMLDivElement>(),
   ];
-  const envoy = session.point ? null : session.envoy;
-  const offer = session.point ? null : session.offer;
   const idle = idlers(game).length;
   const asked = game.powers.some((p) => p.wants);
   const wanted = game.trades.flatMap((t) => (t.to === null ? [] : [t.to]));
@@ -150,13 +197,37 @@ export function Hud(props: Props) {
   const home = inPort(game) ? null : bearingTo(islandById(game.world, game.home));
   const others = wanted.map((id) => bearingTo(islandById(game.world, id)));
   const danger = compassTrouble(game);
+  const sailing = !chartOpen && !legend;
+  const level = <Level game={game} onOpen={props.onRecord} />;
+  const empire = <EmpireLine game={game} onOpen={props.onEmpire} />;
+  const coin = (
+    <span class="purse" data-testid="coin">
+      <Icon name="coin" /> {SHIP.coin(game.coin)}
+    </span>
+  );
   const fleet = (
-    <Flotilla session={session} game={game} selected={props.selected} onSelect={props.onSelect} />
+    <Flotilla
+      summary={
+        sailing ? (
+          <div class="watch-top">
+            {level}
+            {empire}
+            {coin}
+          </div>
+        ) : (
+          coin
+        )
+      }
+      session={session}
+      game={game}
+      selected={props.selected}
+      onSelect={props.onSelect}
+    />
   );
 
   /** The toolbar stays put, so a mouse means it. A key may not: the focus goes there when a card does. */
   const ignore = (e: MouseEvent) => {
-    const isToolbar = (e.target as Element).closest(".top > header") !== null;
+    const isToolbar = (e.target as Element).closest(".top > header,.watch-top") !== null;
     if (!isToolbar || e.detail === 0) ignoreSoon(e);
   };
 
@@ -169,10 +240,12 @@ export function Hud(props: Props) {
     >
       <div class="top">
         <header>
-          <div class="card" style={paper("where")}>
-            <Level game={game} onOpen={props.onRecord} />
-            <EmpireLine game={game} onOpen={props.onEmpire} />
-          </div>
+          {!sailing && (
+            <div class="card" style={paper("where")}>
+              {level}
+              {empire}
+            </div>
+          )}
           <nav class="card" style={paper("toolbar")} aria-label={W.controls}>
             <button
               type="button"
@@ -185,7 +258,7 @@ export function Hud(props: Props) {
               }}
               data-testid="pause"
             >
-              {session.paused ? W.paused : HUD.pause}{" "}
+              {session.paused ? W.paused : <Icon name="pause" />}{" "}
               <span data-testid="clock-speed">{W.speed(session.speed)}</span>
             </button>
             {chartOpen && (
@@ -220,6 +293,7 @@ export function Hud(props: Props) {
 
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}
         <div class="notices" role="group" aria-label={HUD.notices} ref={notices}>
+          <Submarine game={game} order={props.onOrder} />
           {envoy && (
             <Envoy
               envoy={envoy}
@@ -252,6 +326,8 @@ export function Hud(props: Props) {
               onLost={() => queueMicrotask(() => (captains.current ?? menu.current)?.focus())}
             />
           )}
+          {/* One question at a time. The boat can wait for an envoy. */}
+          {!offer && !envoy && !session.point && <TradePrompt game={game} order={props.onOrder} />}
           {(offer || envoy) && (
             <div role="status">
               {/* The card has buttons, and would be read out whole each time it changed. */}
@@ -260,9 +336,9 @@ export function Hud(props: Props) {
             </div>
           )}
           <div class="notice-list" role={offer || envoy ? undefined : "status"}>
-            {session.alarm && (
+            {alarm && (
               <NoticeTag
-                text={session.alarm}
+                text={alarm}
                 kind="alarm"
                 urgent
                 dismiss={() => {
@@ -271,18 +347,11 @@ export function Hud(props: Props) {
                 }}
               />
             )}
-            <SkyLine session={session} refresh={props.refresh} />
-            {session.shown.map((n) => (
-              <Said
-                key={n.id}
-                notice={n}
-                onShow={props.onShow}
-                dismiss={() => {
-                  session.dismissNotice(n);
-                  props.refresh();
-                }}
-              />
-            ))}
+            {/* Fit and tab through the cards in the same order as the alarm stripes. */}
+            {sky?.urgent && <SkyLine session={session} refresh={props.refresh} />}
+            {shownNotices.filter((n) => n.urgent).map(tag)}
+            {sky && !sky.urgent && <SkyLine session={session} refresh={props.refresh} />}
+            {shownNotices.filter((n) => !n.urgent).map(tag)}
           </div>
           <span ref={more} hidden class="notice-count" />
         </div>
@@ -293,9 +362,11 @@ export function Hud(props: Props) {
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
           {(chartOpen || legend) && fleet}
-          {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
+          {legend && (
+            <Legend game={game} captains={game.captains.length > 0} draft={draftOf(game.ship)} />
+          )}
           <div class="card helm" style={paper("helm")} data-trouble={danger || undefined}>
-            <div class="position">
+            <div class="position plate" style={plateFor(officialRegion(game, game.region))}>
               <strong data-testid="region">{officialRegion(game, game.region)}</strong>
               <span data-testid="day">
                 {HUD.day} {dayOf(game)}
@@ -319,14 +390,15 @@ export function Hud(props: Props) {
               }
             />
             <dl>
-              <dt>{HUD.heading}</dt>
+              <dt class="unseen">{HUD.heading}</dt>
               <dd data-testid="heading">{bearing(ship.heading)}°</dd>
-              <dt>{HUD.wind}</dt>
+              <dt class="unseen">{HUD.wind}</dt>
               <dd class="wind">
-                {Math.round(wind.strength * 100)}%, <span data-testid="wind">{windWords}</span>
+                <Icon name="wind" /> {Math.round(wind.strength * 100)}%,{" "}
+                <span data-testid="wind">{windWords}</span>
               </dd>
               <dt class="wide" data-testid="status">
-                {status}
+                {game.inner.ram && ship.sail !== 2 ? BLOCKADE.run : status}
               </dt>
               <dd class="speed">
                 <strong data-testid="speed">{(ship.speed / 10).toFixed(1)}</strong> {HUD.knots}
@@ -334,7 +406,9 @@ export function Hud(props: Props) {
               </dd>
             </dl>
             <div class="depth-line">
-              <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
+              <span data-testid="depth">
+                <Icon name="depth" /> {DEPTH_NAMES[depthHere(game)]}
+              </span>
               {danger && <strong class="alarm">{W.troubled}</strong>}
             </div>
           </div>
@@ -380,7 +454,7 @@ function Level({ game, onOpen }: { game: Session["game"]; onOpen: () => void }) 
   return (
     <button type="button" class="level" data-testid="player-level" onClick={onOpen}>
       <span>
-        {level} <Key of="I" />
+        <Icon name="star" /> {level} <Key of="I" />
       </span>
       {/* The bar in words, for whoever can't see it. */}
       <span class="unseen">{says}</span>

@@ -27,9 +27,7 @@ for (const [width, height] of [
     await expect(actions).toHaveCount(2);
     for (const action of await actions.all())
       expect(await action.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
-    const instruments = page.locator(
-      ".hud .top > header > .card:not(nav), .hud .helm, .hud .flotilla, .hud .site",
-    );
+    const instruments = page.locator(".hud .helm, .hud .flotilla, .hud .site");
     const boxes = await instruments.evaluateAll((cards) =>
       cards.map((el) => {
         const { left, right, top, bottom } = el.getBoundingClientRect();
@@ -58,17 +56,15 @@ for (const [width, height] of [
     await page.screenshot({ path: `shots/harvest-left-${width}.png` });
   });
 
-test("a new skipper can choose a drive and go ashore without covering the boat", async ({
-  page,
-}) => {
+test("a new skipper can go ashore under sail without covering the boat", async ({ page }) => {
   await open(page, embark("Sounding"));
   const drive = page.locator(".first-drive");
   const home = page.getByRole("button", { name: SITE.ashore });
-  await expect(drive).toBeInViewport({ ratio: 1 });
+  await expect(drive).toHaveCount(0);
   await expect(home).toBeInViewport({ ratio: 1 });
   await showFlagship(page);
   await page.getByTestId("provisions-hold").scrollIntoViewIfNeeded();
   await expect(page.getByTestId("provisions-hold")).toBeInViewport({ ratio: 1 });
-  expect((await drive.boundingBox())?.x).toBeLessThan(55);
+  expect((await page.locator(".watch").first().boundingBox())?.x).toBeLessThan(55);
   await page.screenshot({ path: "shots/embark-left.png" });
 });

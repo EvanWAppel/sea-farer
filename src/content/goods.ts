@@ -20,6 +20,7 @@ export const GOODS = {
   coal: { name: "Coal", weight: 1, value: 3 },
   bitumen: { name: "Bitumen", weight: 1, value: 6 },
   oil: { name: "Oil", weight: 1, value: 8 },
+  longBox: { name: "Bev's long box", weight: 2, value: 40 },
 } as const;
 
 export type Good = keyof typeof GOODS;
@@ -54,7 +55,8 @@ export const RECIPES = {
   },
   canvas: {
     name: "Weave canvas",
-    about: "Holds the wind, briefly, and lets it go changed.",
+    about:
+      "It's fibre that's been soaked, beaten and stretched until it does as it's told. We've all had jobs like that.",
     needs: { fibre: 6 },
     days: 0.4,
     level: 1,

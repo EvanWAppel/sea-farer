@@ -5,6 +5,7 @@ import { SITE_KINDS } from "../content/sites";
 import { TALES } from "../content/tales";
 import { CREW, DISC, SIGHT, TICKS_PER_SECOND } from "../content/tuning";
 import { capacity, cargoWeight, noGoods, roomFor } from "../sim/cargo";
+import { givePassage } from "../sim/deep-passage";
 import { canGetTo } from "../sim/deeps";
 import { burnsFuel, secondsLeft } from "../sim/drives";
 import { levelOf } from "../sim/experience";
@@ -410,6 +411,7 @@ export function play(
   build: HullId | null = null,
   game: Game = newGame(seed, drive),
 ): Report {
+  givePassage(game);
   const bot = newBot(plan, nerve, build);
   if (hunting) bot.hunter = newHunter();
   const report: Report = {

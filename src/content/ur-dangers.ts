@@ -23,7 +23,7 @@ export const GATHERERS = {
   hail: "Evening! Lovely ship! Anybody aboard religious? Anybody want to be?",
   boat: {
     name: "Gatherer",
-    about: "The priests have sent out for travellers.",
+    about: "The priests have sent it out to catch travellers for the sacrifices.",
     hulls: { easy: { skiff: 1 }, middling: { skiff: 1 }, hard: { skiff: 1 } },
     outfits: { muskets: 1 },
     coin: [8, 14],

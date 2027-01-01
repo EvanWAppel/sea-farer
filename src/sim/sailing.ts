@@ -13,6 +13,8 @@ export type Rudder = -1 | 0 | 1;
 
 export interface Ship extends Vec {
   logbook?: ShipLog;
+  /** Rim shelf she sailed from, until she reaches shallows again. */
+  departure?: number;
   /** Which way the pilot is passing a large island, even while tacking. */
   rounding?: { island: number; side: -1 | 1; bearing?: number };
   kind: HullId;
@@ -53,6 +55,7 @@ export interface Ship extends Vec {
 
 /** How the ship handles now, given what it carries and what is aboard. 1 is a sound, empty ship of its class. */
 export interface Handling {
+  rimward?: number;
   speed: number;
   turn: number;
   /** How hard the current pushes it. */
@@ -150,7 +153,7 @@ export function sail(ship: Ship, world: World, time: number, how: Handling): Imp
   const current = currentAt(world, ship);
   const move = {
     x: Math.cos(ship.heading) * ship.speed + current.x * how.current,
-    y: Math.sin(ship.heading) * ship.speed + current.y * how.current,
+    y: Math.sin(ship.heading) * ship.speed + current.y * how.current + (how.rimward ?? 0),
   };
   ship.x += move.x * DT;
   ship.y += move.y * DT;

@@ -26,10 +26,11 @@ it("draws the same full sails at home when the prevailing wind reverses", () => 
   expect(drawn()).not.toEqual(first);
 });
 
-it("draws a solid chart line for an exact match and a broken one for a ship short by one", () => {
+it("draws a solid line for fit and battered crossings and a broken line for a refusal", () => {
   const game = embark("chart");
-  const crossing = watersOf(game.world).crossings[0];
+  const crossing = watersOf(game.world).crossings[1];
   if (!crossing) throw Error("Missing crossing");
+  expect(crossing.roughness).toBe(2);
   const { start } = crossing;
   const art = prepareChart(game.world);
   const dash = (open = false) => {
@@ -53,9 +54,10 @@ it("draws a solid chart line for an exact match and a broken one for a ship shor
   expect(dash()).toMatch(/^setLineDash\(\d/);
   game.ship.kind = "cutter";
   expect(dash(true)).toBe("setLineDash()");
-  // Isolate the rating from reachability. Both shelves are still open to the cutter.
-  crossing.roughness++;
-  expect(dash()).toMatch(/^setLineDash\(\d/);
+  game.ship.kind = "sloop";
+  expect(dash(true)).toBe("setLineDash()");
+  Object.assign(game.ship, { kind: "skiff", x: crossing.to.x, y: crossing.to.y });
+  expect(dash(true)).toBe("setLineDash()");
 });
 
 it("draws the heavy shelf edge only above the rating", () => {

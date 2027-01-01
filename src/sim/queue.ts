@@ -12,7 +12,9 @@ import { barToBuild } from "./fleet";
 import { barToImprove, reachLevel } from "./harbour";
 import { type Depot, depotHere, depotOn, shelve } from "./holdings";
 import { canAfford, pay } from "./port";
-import { barToRefit, fitDrive, savePart } from "./refits";
+import { barToRefit, fitDrive, fitsHere, savePart } from "./refits";
+import { tradePaused } from "./sea-memory";
+import { dayOff } from "./seas/blue-effects";
 import {
   type Game,
   type GameEvent,
@@ -179,6 +181,7 @@ export function abandonJob(game: Game, which: number): GameEvent[] {
  */
 export function passQueues(game: Game): GameEvent[] {
   // Every tick, and most of them with nothing on any queue.
+  if (dayOff(game)) return [];
   const busy = queues(game);
   if (busy.length === 0) return [];
   const events: GameEvent[] = [];
@@ -189,8 +192,12 @@ export function passQueues(game: Game): GameEvent[] {
     }
   }
   events.push(...collect(game));
-  for (const depot of busy) if (depot.holding) events.push(...putAway(depot));
+  for (const depot of busy)
+    if (depot.holding && !waitingForTrade(game, depot)) events.push(...putAway(depot));
   return events;
+}
+function waitingForTrade(game: Game, depot: Depot) {
+  return depot.holding?.link != null && tradePaused(game, depot.island);
 }
 
 /** What there is to be learnt from making something. */
@@ -210,6 +217,7 @@ function finish(game: Game, depot: Depot, job: Job): GameEvent[] {
   const at = islandById(game.world, island);
   const ship = { ...newShip(game.world, at, secondsOf(game), 0, hull), hands: 0 };
   game.laidUp.push({ called, ship, island, ready: game.tick, how: "kept" });
+  if (hull === "leviathan" && !game.inner.launched) game.inner.launch ??= { island, called };
   return [{ type: "launched", called, hull, island }, ...earned];
 }
 
@@ -262,7 +270,7 @@ export function collect(game: Game): GameEvent[] {
       // What the ship has no use for waits in the locker, perhaps for another ship.
       (barToFit(game.ship, makes.gear) === null ? game.ship.gear : game.locker).push(makes.gear);
       depot.jobs.splice(depot.jobs.indexOf(job), 1);
-    } else if (!unload(depot, job)) continue;
+    } else if (waitingForTrade(game, depot) || !unload(depot, job)) continue;
     events.push({ type: "job-done", recipe: job.recipe });
   }
   return events;
@@ -294,7 +302,9 @@ function madeAt(game: Game, depot: Depot): Offered[] {
   };
   const recipes = depot.workshop ? RECIPE_IDS : [];
   const hulls = depot.harbour ? HULL_IDS : [];
-  const drives = depot.harbour ? DRIVE_IDS.filter((id) => id !== game.ship.drive) : [];
+  const drives = depot.harbour
+    ? DRIVE_IDS.filter((id) => id !== game.ship.drive && fitsHere(game, depot.island, id))
+    : [];
   const step = depot.holding ? null : (HARBOUR_LEVELS[game.harbour.level] ?? null);
   return [
     ...recipes.map((recipe) => offered({ recipe }, barToQueue(game, depot, { recipe }))),

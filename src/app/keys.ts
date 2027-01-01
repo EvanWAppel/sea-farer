@@ -7,6 +7,8 @@
  * things can share one, and nothing can be left without.
  */
 
+import { ANSWER_KEYS } from "../content/settings-words";
+
 /** At sea and on everything opened over it, or in a fight. A key can mean something else in each. */
 export type KeySet = "sea" | "fight";
 export const KEY_SETS: readonly KeySet[] = ["sea", "fight"];
@@ -44,6 +46,12 @@ export const placeOf = (moved: Moved, code: string): string => moved[code] ?? co
 /** The key whose work this one does now. */
 export const standsFor = (moved: Moved, pressed: string): string =>
   Object.keys(moved).find((code) => moved[code] === pressed) ?? pressed;
+
+/** Cards and conversations count only the answers on this page. */
+export function answerIndex(code: string, count: number): number {
+  const digit = /^(?:Digit|Numpad)(\d)$/.exec(code)?.[1];
+  return digit ? ANSWER_KEYS.slice(0, count).indexOf(digit) : -1;
+}
 
 /** The two keys that zoom, and the two on the number pad, which stay where they are. */
 const ZOOMS: Readonly<Record<string, 1 | -1>> = {

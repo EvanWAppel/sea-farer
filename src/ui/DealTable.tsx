@@ -75,7 +75,7 @@ function Deal(props: { way: "buy" | "sell"; row: Row; words: Words; onDeal: Prop
   const single = useRef<HTMLButtonElement>(null);
   const refusal = way === "sell" ? row.wont && words[row.wont] : lackWords(row, words);
   return (
-    <span class="deal">
+    <span class="deal" data-empty={(way === "sell" && row.yours === 0) || undefined}>
       <button
         type="button"
         ref={single}

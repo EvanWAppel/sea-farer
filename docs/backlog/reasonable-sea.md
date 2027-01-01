@@ -1,6 +1,6 @@
 # The Reasonable Sea
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md),
+**Status: Done,** built on the night of 2026-12-31 (8385c85, D-156). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md),
 [BURN IT DOWN](burn-it-down.md) and [claiming an island](claiming.md). It adds to the sea, islands and contacts that are already in
 the game.
 
@@ -90,6 +90,9 @@ Each problem wins its island, except Clara's.
 | The Docent | He has no opinion. He would like it filled in. | |
 
 ### Drafted lines, for Evan's edit
+
+**Rewritten 2027-01-01 (D-193).** The words in the game now are in [The Reasonable Sea, in reading order](../reasonable-sea-words.md).
+The lines below are the first draft, kept to compare.
 
 The tree's first line and Clara's "Isn't that Brian?" are Evan's, and so are both of Lewis's answers. The Docent is an
 official and stays deadpan, so he doesn't swear. The present greetings stay for ordinary visits.

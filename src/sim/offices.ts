@@ -4,6 +4,7 @@ import { depotHere } from "./holdings";
 import { wageOf } from "./people";
 import { canAfford, pay } from "./port";
 import { controls, regionOf } from "./regions";
+import { wageRate } from "./seas/much-obliged-water";
 import { isWorking, tithesOf } from "./stability";
 import { type Game, type GameEvent, type Holding, type Refusal, refuse, ticksIn } from "./state";
 
@@ -102,7 +103,7 @@ const tributePaid = ({ powers }: Game): number =>
 export function payLasts(game: Game): number {
   const { coin, captains, people } = game;
   const wages = captainBill(captains) + people.reduce((sum, p) => sum + wageOf(p), 0);
-  const drain = officePay(game) + wages + tributePaid(game) - tithesOf(game);
+  const drain = officePay(game) + wages * wageRate(game) + tributePaid(game) - tithesOf(game);
   return drain > 0 ? coin / drain : Number.POSITIVE_INFINITY;
 }
 
@@ -156,7 +157,7 @@ export function barToOffice(game: Game, island: number): Refusal | null {
 
 /** Home has no buildings but this one. */
 export function buildAtHome(game: Game): GameEvent[] {
-  if (depotHere(game)?.island !== game.home) return refuse("not-yours");
+  if (depotHere(game)?.stores !== game.stores) return refuse("not-yours");
   const { needs, days } = BUILDINGS.office;
   const bar = barToOffice(game, game.home) ?? (canAfford(game, needs) ? null : "short");
   if (bar) return refuse(bar);

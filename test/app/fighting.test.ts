@@ -105,17 +105,17 @@ describe("a fight as it is told", () => {
       expect(taking(0)).toEqual([after.commandeer]);
     });
 
-    it("says first that it can't get home, if the old ship could", () => {
+    it("warns first about battering on the way home, if the old ship could", () => {
       const there = (kind: HullId) => (game: Game) => {
         goAbroad(game, "deep");
         game.ship.kind = kind;
       };
       const [said] = taking(able.from, there("sloop"));
       expect(said).toMatch(
-        /^It can't cross to .*\. Crossing 2\. Needs [^.]*\. Your crew counts as green in this one/,
+        /^This ship is one step short\. It will be battered\. Your crew counts as green in this one/,
       );
       expect(taking(0, there("sloop"))[0]).toMatch(
-        /^It can't cross to .*\. Crossing 2\. Needs [^.]*\. You move/,
+        /^This ship is one step short\. It will be battered\. You move/,
       );
       // No better off in the old one.
       expect(taking(0, there("cutter"))).toEqual([after.commandeer]);

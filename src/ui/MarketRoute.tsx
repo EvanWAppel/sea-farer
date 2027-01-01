@@ -5,7 +5,7 @@ import { GOOD_IDS, GOODS, type Good } from "../content/goods";
 import { MARKET_ROUTE as W } from "../content/market-route";
 import { SHIPPING } from "../content/shipping-words";
 import { barToOrder } from "../sim/captains";
-import { dealsIn, type Port, priceOf } from "../sim/market";
+import { dealsIn, type Port, priceOf, termsFor } from "../sim/market";
 import { marketPort } from "../sim/market-route";
 import type { Captain, Game, Supply } from "../sim/state";
 import { Bar } from "./Condition";
@@ -122,7 +122,7 @@ function TradeTerms({
             >
               {goods.map((g) => (
                 <option key={g} value={g}>
-                  {GOODS[g].name} · {W.bid(priceOf(port, g).sell)}
+                  {GOODS[g].name} · {W.bid(priceOf(termsFor(game, port), g).sell)}
                 </option>
               ))}
             </select>
@@ -143,7 +143,7 @@ function TradeTerms({
                 .filter((g) => g !== sell)
                 .map((g) => (
                   <option key={g} value={g}>
-                    {GOODS[g].name} · {W.ask(priceOf(port, g).buy)}
+                    {GOODS[g].name} · {W.ask(priceOf(termsFor(game, port), g).buy)}
                   </option>
                 ))}
             </select>
@@ -174,7 +174,13 @@ function TradeTerms({
       ) : (
         (captain.order || captain.course) && <em>{SHIPPING.replace}</em>
       )}
-      <button type="button" onClick={() => onAssign(captain.id, order)} disabled={!!warning}>
+      <button
+        type="button"
+        onClick={() => {
+          if (!warning) onAssign(captain.id, order);
+        }}
+        aria-disabled={!!warning}
+      >
         {W.assign}
       </button>
     </>

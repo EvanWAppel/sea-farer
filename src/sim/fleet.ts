@@ -1,4 +1,4 @@
-import { STARTERS, type StarterId } from "../content/drives";
+import type { StarterId } from "../content/drives";
 import { FITTINGS, type Fitting, GADGETS } from "../content/fittings";
 import {
   type Gear,
@@ -82,7 +82,7 @@ export function barToBuild(game: Game, hull: HullId): Refusal | null {
 
 /**
  * Put a new hull on the queue of the harbour here. It is named now, and is a ship once the work
- * on it is done. Only building asks for a level: a ship that is captured or bought doesn't.
+ * on it is done. Buying and building take the same level. A prize takes none.
  */
 export function buildShip(game: Game, hull: HullId): GameEvent[] {
   const bar = barToBuild(game, hull);
@@ -114,7 +114,6 @@ export function takeShip(game: Game, which: number): GameEvent[] {
   const { heading } = old;
   Object.assign(ship, AT_REST, clearOf(game, depot.island, ship.kind), { heading });
   Object.assign(old, AT_REST);
-  game.firstDrive = false;
   delete game.course;
   game.ship = ship;
   game.called = berthed.called;
@@ -277,6 +276,15 @@ export function holdingLost(
   why: "revolt" | PowerId | null,
 ): GameEvent[] {
   const { island } = holding;
+  // Every island past the gap needs a fresh choice, even if the old port returns.
+  const cut = new Set([island]);
+  for (const id of cut)
+    for (const h of game.holdings)
+      if (h.link === id) {
+        h.link = null;
+        h.linkedAt = null;
+        cut.add(h.island);
+      }
   callHome(game, (f) => f.why === "attack" && f.to === island);
   const ships = loseFleet(game, holding);
   const lost: GameEvent = { type: "holding-lost", island, why, ...(ships.length > 0 && { ships }) };
@@ -286,7 +294,7 @@ export function holdingLost(
 /** A ready skiff at home. As with building one, change command from the Ship page. */
 export function buySkiff(game: Game, drive: StarterId): GameEvent[] {
   if (harbourHere(game)?.island !== game.home) return refuse("not-in-port");
-  if (!STARTERS.includes(drive)) return refuse("not-now");
+  if (drive !== "sail") return refuse("not-now");
   if (!hasBerth(game, game.home)) return refuse("no-room");
   const cost = LOCAL.skiff[drive];
   if (game.coin < cost) return refuse("no-coin");

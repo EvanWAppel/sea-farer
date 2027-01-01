@@ -61,7 +61,7 @@ function stateOf(game: Game, holding: Holding, id: BuildingId): string | null {
 function BuildingLine(props: Section & { id: BuildingId; island: number; state: string | null }) {
   const { id, game, island, state, order } = props;
   const { name, about, needs, days }: Building = BUILDINGS[id];
-  const bar = state ? null : barTo(game, { type: "build", building: id });
+  const bar = state ? null : barTo(game, { type: "build", island, building: id });
   return (
     <li data-testid={`building-${id}`}>
       <div>
@@ -80,7 +80,7 @@ function BuildingLine(props: Section & { id: BuildingId; island: number; state: 
         <Press
           label={`${ASHORE.build}: ${name}`}
           can={bar === null}
-          onPress={() => order({ type: "build", building: id })}
+          onPress={() => order({ type: "build", island, building: id })}
         >
           {ASHORE.build}
         </Press>

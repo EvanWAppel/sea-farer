@@ -3,6 +3,7 @@ import type { Good } from "../content/goods";
 import { LOCAL_HARVEST } from "../content/harvest";
 import { BONUSES } from "../content/holdings";
 import { LEVELS } from "../content/levels";
+import { OLD_MAN } from "../content/seas/reasonable";
 import { SITE_KINDS, type SiteKind } from "../content/sites";
 import { THEMES } from "../content/themes";
 import {
@@ -24,6 +25,11 @@ import { dist, polar, TAU, type Vec } from "./geometry";
 import { bandOf, bonusOf, controlled, regionOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { recordHarvest } from "./roster";
+import { written } from "./sea-memory";
+import { fog } from "./seas/greenwood";
+import { weather as calledWeather } from "./seas/join";
+import { treeStopped } from "./seas/reasonable";
+import { sight } from "./seas/small-hours";
 import { type Captain, type Game, type GameEvent, type Mood, refuse, ticksIn } from "./state";
 import { effectsAboard, effectsOf, strike } from "./trades";
 import { coastRadius, type Island, type Region, regionAt, type World } from "./world";
@@ -119,7 +125,7 @@ export const isPassing = ({ beasts }: Pick<Game, "beasts">, site: Site): boolean
   beasts.some((b) => b.site === site.id);
 
 /** The point on an island's coast in this direction. */
-function shore(island: Island, angle: number): Vec {
+export function shore(island: Island, angle: number): Vec {
   const out = polar(angle, coastRadius(island, angle));
   return { x: island.x + out.x, y: island.y + out.y };
 }
@@ -220,7 +226,7 @@ function put(survey: Survey, site: Site): void {
 }
 
 /** Each island, sea and home draws its sites from a generator of its own. */
-export function makeSites(seed: string, world: Land): Site[] {
+export function makeSites(seed: string, world: Land, coastsOnly = false): Site[] {
   const sites: Site[] = [];
   const widest = Math.max(...world.islands.map((i) => i.reach));
   const survey = { world, sites, placed: nearby<Site>(sites), land: nearby(world.islands), widest };
@@ -232,9 +238,9 @@ export function makeSites(seed: string, world: Land): Site[] {
       const rng = seedRng(`land:${seed}:${island.id}`);
       settle(rng, survey, region, band, island);
     }
-    scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, band);
+    if (!coastsOnly) scatter(seedRng(`sea:${seed}:${region.id}`), survey, region, band);
   }
-  settleHome(seedRng(`home:${seed}`), survey);
+  if (!coastsOnly) settleHome(seedRng(`home:${seed}`), survey);
   return sites;
 }
 
@@ -420,7 +426,13 @@ export function gather(
   ship.hold[good] += 1;
   recordHarvest(game, ship);
   settleFuel(ship);
-  return [...notice(game, site, effects.unease, captain), ...gain(game, LEVELS.earns.gathered)];
+  const catchLog =
+    !captain && site.kind === "fish" ? written(game.world, site.region)?.onFish?.(game) : undefined;
+  return [
+    ...(catchLog ?? []),
+    ...notice(game, site, effects.unease, captain),
+    ...gain(game, LEVELS.earns.gathered),
+  ];
 }
 
 /** The site takes note of what was just taken from it. */
@@ -483,7 +495,14 @@ export function passSites(game: Game, days: number): void {
       site.shutUntil = null;
       site.unease = 0;
     }
-    if (site.stock < site.max) {
+    if (
+      site.stock < site.max &&
+      !(
+        site.kind === "timber" &&
+        treeStopped(game) &&
+        game.world.islands.some((i) => i.id === site.island && i.name === OLD_MAN)
+      )
+    ) {
       const eager = ours[site.region] && bonusOf(site.region) === "growth";
       const grown = (site.max * days * (eager ? BONUSES.growth.recovers : 1)) / SITES.recovers;
       site.stock = Math.min(site.max, site.stock + grown);
@@ -501,7 +520,8 @@ export function passSites(game: Game, days: number): void {
 
 /** Chart whatever the ship can see from here. */
 export function lookAround(game: Game): { islands: number; sites: number } {
-  const far = SIGHT.island * effectsOf(game).sight;
+  const far = sight(game, SIGHT.island * effectsOf(game).sight * fog(game));
+  const near = calledWeather(game) === "noon" ? far : sight(game, SIGHT.site * fog(game));
   const { islands, sites } = game.world;
   const sighted = (i: Island) => dist(i, game.ship) - i.reach < far;
   const seen = { islands: 0, sites: 0 };
@@ -511,7 +531,7 @@ export function lookAround(game: Game): { islands: number; sites: number } {
     seen.islands++;
   }
   for (const site of sites) {
-    if (site.known || dist(site, game.ship) >= SIGHT.site || isPassing(game, site)) continue;
+    if (site.known || dist(site, game.ship) >= near || isPassing(game, site)) continue;
     site.known = true;
     seen.sites++;
   }
@@ -539,12 +559,23 @@ export function addSeam(
     .map((_, i) => shore(island, (i * TAU) / island.coast.length))
     .sort((a, b) => clearance(b) - clearance(a))[0];
   if (!at) throw Error("missing coast");
+  addPermanentSite(world, game, kind, at, stock, { region: island.region, island: island.id });
+}
+
+export function addPermanentSite(
+  world: World,
+  game: Game | undefined,
+  kind: SiteKind,
+  at: Vec,
+  stock: number,
+  place: Place,
+) {
   // Trials share the chart. Insert a new site without changing the original list.
   const sites = [...world.sites];
   world.sites = sites;
   const visitor = game?.beasts.find((b) => b.site !== null);
   const last = visitor && sites.pop();
-  const site = fresh(sites, kind, at, stock, { region: island.region, island: island.id });
+  const site = fresh(sites, kind, at, stock, place);
   sites.push({ ...site, home: kind === "coal", known: true });
   if (visitor && last) {
     if (game?.work?.site === last.id) game.work.site = sites.length;

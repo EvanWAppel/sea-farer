@@ -42,11 +42,17 @@ const fits = (page: Page) =>
 test("the machine is worked on by keyboard, and it moves everybody along", async ({ page }) => {
   await open(page, beside(0, 2), "turn");
   await expect(page.locator(".aim")).toHaveCount(0);
+  const balance = page.getByTestId("balance").locator("strong");
+  const spoken = page.getByTestId("round-balance");
+  await expect(balance).toHaveText("6 jobs left. Push this round.");
+  await expect(spoken).toHaveText("Round 2. 6 jobs left. Push this round.");
   await expect(state(page)).toContainText("0 of 6 done");
   await expect(state(page)).toContainText("as this round ends");
   await expect(page.locator("[data-push]")).toHaveCount(2);
   await page.keyboard.press("Digit0");
   await expect(state(page)).toContainText("1 of 6 done");
+  await expect(balance).toHaveText("5 jobs left. Push this round.");
+  await expect(spoken).toHaveText("Round 2. 6 jobs left. Push this round.");
   await expect(page.locator('.part[data-done="true"]')).toHaveCount(1);
   await expect(page.getByRole("log")).toContainText("You work on the machine: 1 of 6.");
   await expect(work(page)).toHaveAttribute("aria-disabled", "true");
@@ -76,7 +82,7 @@ test("putting every warden out of it settles the machine as well, and says so", 
   );
   await open(page, game, "turn");
   const over = page.locator(".over");
-  const fire = page.getByRole("button", { name: /^Fire at the hull/ });
+  const fire = page.getByRole("button", { name: /^Fire at the ship(?! and)/ });
   await page.keyboard.press("KeyX");
   // However often they miss.
   for (let i = 0; i < 12 && !(await over.isVisible()); i++) {
@@ -102,7 +108,9 @@ for (const captains of [0, 2])
     await expect(page.locator(".aim")).toContainText("Get beside the machine");
     await expect(page.getByTestId("machine")).toBeVisible();
     await expect(work(page)).toBeInViewport({ ratio: 1 });
-    await expect(page.getByRole("button", { name: /End turn/ })).toBeInViewport({ ratio: 1 });
+    await expect(
+      page.getByRole("button", { name: /^(End turn|Fire at the ship and end the turn)/ }),
+    ).toBeInViewport({ ratio: 1 });
     expect(await fits(page)).toBe(true);
     await page.screenshot({ path: `shots/hub-fight-${captains}.png` });
 

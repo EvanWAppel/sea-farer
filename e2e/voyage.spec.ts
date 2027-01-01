@@ -1,5 +1,5 @@
 import { expect, type Page, test } from "@playwright/test";
-import { depthAt } from "../src/sim/depths";
+import { watersOf } from "../src/sim/depths";
 import { type Game, newGame } from "../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
 import { bandOrHub } from "../src/sim/regions";
@@ -17,14 +17,19 @@ test.afterEach(() => expect(errors).toEqual([]));
 
 /** Water a skiff can sail, clear of land, in a sea where a pirate would try it on. */
 function openShallows({ world }: Game): Vec {
-  for (const sea of world.regions.filter((r) => r.ring === "rim" && bandOrHub(r) === "middling"))
+  for (const sea of world.regions.filter((r) => r.ring === "rim" && bandOrHub(r) === "middling")) {
+    // Even the shortest radius of this shelf must leave the prize room to drift.
+    const shelf = watersOf(world).shelves[sea.id];
+    if (!shelf) throw new Error("no shelf");
+    const inside = Math.min(...shelf.coast) - 700;
     for (let turn = 0; turn < 16; turn++)
-      for (let out = 500; out < 4500; out += 250) {
+      for (let out = 500; out < inside; out += 250) {
         const off = polar((turn / 16) * TAU, out);
         const at = { x: sea.x + off.x, y: sea.y + off.y };
         const isClear = world.islands.every((i) => dist(i, at) > i.reach + 700);
-        if (isClear && depthAt(world, at) === "shallow") return at;
+        if (isClear) return at;
       }
+  }
   throw new Error("no open shallows");
 }
 
@@ -40,7 +45,9 @@ async function playTurn(page: Page): Promise<void> {
   const act = async () => {
     const board = orders.getByRole("button", { name: /^Board them/ });
     const odds = Number.parseInt((await board.locator("small").innerText()).replace(/\D/g, ""), 10);
-    return (odds >= 45 && (await press(/^Board them/))) || (await press(/^Fire at the crew/));
+    return (
+      (odds >= 45 && (await press(/^Board them/))) || (await press(/^Fire at the ship(?! and)/))
+    );
   };
   if (await act()) return;
   await press(/^Ahead/);
@@ -78,6 +85,7 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
 
   const spoils = page.getByRole("dialog", { name: /yours to decide about/ });
   for (let round = 1; round <= 30; round++) {
+    await page.waitForTimeout(450); // or an order given at once would be taken for impatience
     await playTurn(page);
     if (round <= 3) await page.screenshot({ path: `shots/voyage-4-round-${round}.png` });
     if (!(await turn.innerText()).includes("Your turn")) break;

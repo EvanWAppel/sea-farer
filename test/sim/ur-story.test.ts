@@ -4,7 +4,7 @@ import { recordReport } from "../../src/app/record";
 import { Session } from "../../src/app/session";
 import { VIEW } from "../../src/content/powers";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
-import { SEA_PERKS, VOICES } from "../../src/content/ur-story";
+import { FIRE_LOG, SEA_PERKS, VOICES } from "../../src/content/ur-story";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { passTerms } from "../../src/sim/dealings";
 import { watersOf } from "../../src/sim/depths";
@@ -63,13 +63,15 @@ function begunTest() {
   choose(g, "Gamesh");
   return g;
 }
-function crossing(g: Game) {
-  const c = watersOf(g.world).crossings.find((c) => c.from.region === land(g, "Gamesh").region);
+function crossing(g: Game, home = false) {
+  const ur = land(g, "Gamesh").region;
+  const c = watersOf(g.world).crossings.find((c) => (home ? c.to : c.from).region === ur);
   if (!c) throw Error("crossing");
+  const [here, there] = home ? [c.end, c.start] : [c.start, c.end];
   Object.assign(g.ship, {
     anchored: false,
-    x: (c.start.x + c.end.x) / 2,
-    y: (c.start.y + c.end.y) / 2,
+    x: here.x + (there.x - here.x) / 4,
+    y: here.y + (there.y - here.y) / 4,
   });
 }
 it.each(UR_CONTACTS)("puts the priest ahead of claims on $island", ({ island, afterFire }) => {
@@ -165,7 +167,10 @@ it("gets three different clean returns and puts the final stroke in the log", ()
   const command = answersFor(g, ask(g, "Hursan"))[0]?.command;
   if (!command) throw Error("overboard");
   session.order(command);
-  expect(session.notices.some((n) => n.text.includes("breaststroke"))).toBe(true);
+  expect(ask(save(g), "Hursan").card.choices[0].after).toContain("breaststroke");
+  session.order(command);
+  expect(session.heard.some((n) => n.text.includes("breaststroke"))).toBe(true);
+  expect(session.notices.some((n) => n.text.includes("breaststroke"))).toBe(false);
   expect(holdingOn(save(g), id)).toBeTruthy();
 });
 it("hears Pirrig aboard and lands the claim on leaving the shelf", () => {
@@ -183,9 +188,30 @@ it("hears Pirrig aboard and lands the claim on leaving the shelf", () => {
   }
   expect(heard).toBe(true);
   expect(holdingOn(copy, id)).toBeNull();
+  copy.ship.kind = "sloop";
   crossing(copy);
   expect(step(copy, [])).toContainEqual({ type: "claimed", island: id, how: "agreement" });
   expect(holdingOn(save(copy), id)).toBeTruthy();
+});
+it.each(["outward", "home"])("keeps Pirrig aboard after a refusal until sailing %s", (way) => {
+  const g = begun();
+  const island = visit(g, "Abna");
+  choose(g, "Abna");
+  const aboard = structuredClone(g.claims.problems);
+  crossing(g);
+  const events = step(g, []);
+  expect(events).toContainEqual({ type: "turned-back" });
+  // Pirrig keeps shouting at his usual intervals through the lost half-day.
+  expect(events.filter((e) => e.type === "claim-log").length).toBeGreaterThan(1);
+  expect(events.some((e) => e.type === "claimed")).toBe(false);
+  expect(g.region).toBe(land(g, "Abna").region);
+  expect(holdingOn(g, island)).toBeNull();
+  const again = save(g);
+  expect(again.claims.problems).toEqual(aboard);
+  if (way === "outward") again.ship.kind = "sloop";
+  crossing(again, way === "home");
+  expect(step(again, [])).toContainEqual({ type: "claimed", island, how: "agreement" });
+  expect(save(again).claims.problems).toMatchObject([{ island, step: null, claimed: true }]);
 });
 it.each(["burned", "travellers", "prisoners"] as const)(
   "keeps one decision forever (%s)",
@@ -201,7 +227,7 @@ it.each(["burned", "travellers", "prisoners"] as const)(
     const before = g.powers.map((p) => p.view);
     choose(g, "Gamesh", way === "burned" ? 0 : way === "travellers" ? 1 : 2);
     g = save(g);
-    expect(ask(g, "Gamesh").card.text).toMatch(/^You hold eight islands/);
+    expect(ask(g, "Gamesh").card.text).toMatch(/^You hold eight of our nine islands/);
     const result = way === "burned" ? "burned" : "kept";
     choose(g, "Gamesh", result === "burned" ? 1 : 0);
     if (way !== "burned") {
@@ -370,7 +396,7 @@ it("puts Pirrig back with Sister Belet if the ship goes down", () => {
   const g = begun();
   const abna = visit(g, "Abna");
   choose(g, "Abna");
-  loseShip(g);
+  loseShip(g, "sunk");
   g.region = 0;
   passClaims(g);
   expect(holdingOn(g, abna)).toBeNull();
@@ -473,6 +499,7 @@ it("lets Pirrig leave without claiming a bought Abna twice", () => {
   choose(g, "Abna");
   g.coin = 99999;
   expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("claimed");
+  g.ship.kind = "sloop";
   crossing(g);
   const events = step(g, []);
   expect(events).toContainEqual(expect.objectContaining({ type: "claim-log" }));
@@ -537,4 +564,21 @@ it("refuses both test shortcuts at the altar", () => {
   const refused = [{ type: "refused", why: "engaged" }];
   expect(levelUp(g)).toEqual(refused);
   expect(testIsland(g, island)).toEqual(refused);
+});
+
+it.each([false, true])("holds the fire across a reload and records it once (altar %s)", (altar) => {
+  const g = embark("embers");
+  const island = visit(g, "Dubbar");
+  if (altar) choose(g, "Dubbar", 1);
+  const command = answersFor(g, ask(g, "Dubbar"))[0]?.command;
+  if (!command) throw Error("no brazier");
+  expect(obey(g, command)).toEqual([]);
+  expect(g.claims.burned).toEqual([]);
+  const session = new Session(save(g));
+  expect(session.game.claims.reply).toMatchObject({ island, choice: 0 });
+  session.order(command);
+  expect(save(session.game).claims.burned).toEqual([island]);
+  expect(session.heard.filter((n) => n.text === FIRE_LOG)).toHaveLength(1);
+  expect(session.notices.some((n) => n.text === FIRE_LOG)).toBe(false);
+  expect(obey(session.game, command)).toMatchObject([{ type: "refused" }]);
 });

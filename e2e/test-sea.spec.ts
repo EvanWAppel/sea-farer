@@ -17,7 +17,8 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
   const errors: string[] = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  const [sea] = testSeas();
+  const choices = testSeas();
+  const [sea] = choices;
   const land = thePlanet().world.islands.find((i) => i.region === sea?.id);
   if (!sea || !land) throw new Error("no sea to begin in");
   const kept = async () =>
@@ -28,7 +29,32 @@ test("begin in a chosen sea, go straight to an island, and start the sea again",
   await page.goto("/?test");
   await page.getByRole("button", { name: TEST_WORDS.choose }).press("Enter");
   const seas = page.locator(".test-seas");
-  await expect(seas.getByRole("button")).toHaveCount(testSeas().length);
+  for (const name of [
+    "The Place It Breathes Out",
+    "Blue Murder",
+    "Inherent Vice",
+    "Over My Dead Body",
+    "Pleasure",
+    "Fixing To",
+    "Much Obliged",
+    "Finders Keepers",
+    "Not Amused",
+    "Up to the Hilt",
+    "The Asylum",
+    "The United",
+  ])
+    await expect(seas.getByRole("button", { name })).toHaveCount(1);
+  await expect(seas.getByRole("button")).toHaveCount(choices.length);
+  await expect(seas.getByRole("button")).toHaveText(
+    choices.map(({ name, distance }) => `${name} ${distance}`),
+  );
+  await expect(seas.getByRole("button")).toContainText([
+    "Fixing To The deep",
+    "Finders Keepers Inner sea",
+    "Much Obliged Inner sea",
+    "Not Amused Stopover",
+    "Up to the Hilt Stopover",
+  ]);
   await page.screenshot({ path: "shots/test-sea-title.png", fullPage: true });
   await page.evaluate(() => {
     document.documentElement.style.fontSize = "200%";

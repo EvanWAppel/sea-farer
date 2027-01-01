@@ -18,8 +18,9 @@ export function Crew({ game, order }: Section) {
     <>
       <section aria-label={CREW_WORDS.title}>
         <h3>{CREW_WORDS.title}</h3>
+        {report.cook && <p>{report.cook}</p>}
         {people.length === 0 ? (
-          <p>{CREW_WORDS.none}</p>
+          !report.cook && <p>{CREW_WORDS.none}</p>
         ) : (
           <>
             <ul class="recipes people">

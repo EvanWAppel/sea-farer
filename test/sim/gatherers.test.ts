@@ -3,12 +3,14 @@ import { openingLine } from "../../src/app/talking";
 import { TRAFFIC } from "../../src/content/boats";
 import { UR_GAMESH } from "../../src/content/ur-gamesh";
 import { accost, keepCompany, passBoats } from "../../src/sim/boats";
+import { watersOf } from "../../src/sim/depths";
 import { chooseAct } from "../../src/sim/foe";
 import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Boat } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
 import { inUr } from "../../src/sim/temples";
+import { regionAt } from "../../src/sim/world";
 import { addBoat } from "../helpers/fight";
 
 function crossing() {
@@ -73,6 +75,7 @@ it("fights by the usual rules, including a loss", () => {
   think(game, boat, 100);
   obey(game, { type: "attack" });
   expect(game.battle?.fighters).toHaveLength(2);
+  obey(game, { type: "battle", act: { do: "aim", target: "hold" } });
   for (let i = 0; i < 100 && game.battle?.stage === "fight"; i++)
     obey(game, { type: "battle", act: { do: "end" } });
   expect(game.losses).toBe(1);
@@ -137,17 +140,25 @@ it.each(["patrol", "armed trader", "fleet trader"])("spares a passing %s", (kind
 
 it("holds a visible Gatherer inside the border while the player stays in Ur-Gamesh", () => {
   const { game, boat } = crossing();
-  const from = game.world.regions[game.region],
-    to = game.world.regions[game.region + 1];
-  if (!from || !to) throw Error("missing border");
+  const leg = watersOf(game.world).legs.find((l) => l.from.region === game.region);
+  if (!leg) throw Error("missing border");
+  const { from, to } = leg;
   const heading = Math.atan2(to.y - from.y, to.x - from.x);
   // Just inside the line halfway between the two centres, sailing straight out.
   const x = (from.x + to.x) / 2 - Math.cos(heading);
   const y = (from.y + to.y) / 2 - Math.sin(heading);
   Object.assign(game.ship, { x, y });
+  expect(inUr(game.world, game.ship)).toBe(true);
   Object.assign(boat.ship, { x, y, heading, speed: 120 });
   game.tick = 1;
   passBoats(game);
   expect(game.boats).toContain(boat);
   expect(inUr(game.world, boat.ship)).toBe(true);
+
+  // Across the line the player is in the stopover, out of the Gatherer's reach.
+  game.ship.x += 2 * Math.cos(heading);
+  game.ship.y += 2 * Math.sin(heading);
+  expect(regionAt(game.world, game.ship).ring).toBe("stopover");
+  passBoats(game);
+  expect(game.boats).not.toContain(boat);
 });

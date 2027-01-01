@@ -1,7 +1,7 @@
 import { expect, it } from "vitest";
 import { chartClick } from "../../src/app/course";
 import { toScreen, viewFor } from "../../src/render/camera";
-import { drawCourses, drawRoutes } from "../../src/render/captains";
+import { drawCourses } from "../../src/render/captains";
 import { watersOf } from "../../src/sim/depths";
 import { embark, obey } from "../../src/sim/game";
 import type { Vec } from "../../src/sim/geometry";
@@ -50,10 +50,9 @@ it("selects a captain by the boat in sight or the actual harbour mark, including
   });
 });
 
-it("does not direct a ship outside the starting sea", () => {
+it("does not direct a ship beyond the rim", () => {
   const game = embark("Compass");
-  const home = islandById(game.world, game.home);
-  const far = game.world.islands.find((i) => i.region !== home.region);
+  const far = game.world.islands.find((i) => game.world.regions[i.region]?.ring !== "rim");
   if (!far) throw Error("No distant island");
   const map = viewFor(game.ship, 0.62, 1, 1280, 800);
   expect(chartClick(game, map, game.ship, [], toScreen(map, far), null, 1)).toEqual({
@@ -76,32 +75,6 @@ it("keeps the destination visible when its captain sails off the edge of the cha
   expect(log.some((s) => s.startsWith("arc(578,338,7,"))).toBe(true);
 });
 
-it("draws the whole circuit including its return, sharing legs with existing orders", () => {
-  const game = embark("Freight");
-  const camera = viewFor(game.ship, 0.62, 1, 1280, 800);
-  const [b, c] = game.world.islands.filter((i) => i.id !== game.home);
-  if (!b || !c) throw Error("Two ports needed");
-  const captain = commission(game, game.home);
-  const ink = () => {
-    const { ctx, log } = fakeCanvas();
-    drawRoutes(ctx, game, camera);
-    return log;
-  };
-  const run = { kind: "supply", from: game.home, to: b.id } as const;
-  captain.order = run;
-  const single = ink();
-  captain.order = {
-    ...run,
-    stops: [b, c].map((i) => ({ island: i.id, good: "provisions", amount: 3, target: false })),
-  };
-  const all = ink();
-  expect(all.length).toBeGreaterThan(single.length * 2);
-  captain.order = run;
-  commission(game, b.id, { order: { kind: "supply", from: b.id, to: c.id } });
-  commission(game, c.id, { order: { kind: "supply", from: game.home, to: c.id } });
-  expect(ink()).toEqual(all);
-});
-
 it("can select a stranded ship away from home and plot its way back to the nearest shelf", () => {
   const g = embark("shelter");
   const leg = watersOf(g.world).crossings[1];
@@ -116,7 +89,7 @@ it("can select a stranded ship away from home and plot its way back to the neare
     chartClick(g, camera, g.ship, [], toScreen(camera, point), selected, 2);
   const startingHull = g.ship.kind;
   g.ship.kind = "frigate";
-  expect(click(g.ship)).toBeNull();
+  expect(click(g.ship)).toEqual({ type: "select", id: null });
   g.ship.kind = startingHull;
   expect(click(g.ship)).toEqual({ type: "select", id: null });
   const order = click(at(-0.01), null);

@@ -1,10 +1,23 @@
 import { HAGGLE, TRAFFIC } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { GOODS, type Good } from "../content/goods";
 import { LEVELS } from "../content/levels";
 import { OPINION } from "../content/powers";
 import { LOCAL } from "../content/reasonable";
+import { notices } from "../content/seas/kopekiya";
+import { rules as mourning } from "../content/seas/not-amused-words";
+import { T, TENA } from "../content/seas/tena";
 import { startBattle } from "./battle";
-import { confront, hostile, isEnemy, isHunter, isShy, leaveBe, scatter } from "./boats";
+import {
+  confront,
+  encounterFight,
+  hostile,
+  isEnemy,
+  isHunter,
+  isShy,
+  leaveBe,
+  scatter,
+} from "./boats";
 import { fitsOn, roomFor, roomIn } from "./cargo";
 import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
@@ -18,6 +31,9 @@ import { meet, powerOf } from "./powers";
 import { reasonable } from "./reasonableSea";
 import { next, pick } from "./rng";
 import { effectiveSail } from "./sailing";
+import { curse } from "./seas/join";
+import { inspection } from "./seas/kopekiya-water";
+import { comic } from "./seas/not-amused";
 import {
   type Boat,
   boatById,
@@ -30,7 +46,7 @@ import {
 } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
 import { inUr } from "./temples";
-import { type Island, islandById } from "./world";
+import { type Island, islandById, regionAt } from "./world";
 
 /** The meeting is over, and the other boat has had enough of the player for a while. A captain never has. */
 function end(game: Game, boat: Boat): void {
@@ -88,7 +104,7 @@ export function offenceOf(game: Game, boat: Boat, how: "attacked" | "robbed"): n
 }
 
 /** Hold it against the player, if there is anything to hold. */
-function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
+export function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
   const by = offenceOf(game, boat, how);
   if (boat.flag && by > 0) offend(game, boat.flag, by);
 }
@@ -96,6 +112,14 @@ function affront(game: Game, boat: Boat, how: "attacked" | "robbed"): void {
 /** Hear of somewhere new, or what they are paying somewhere, or failing that, hear something. */
 export function talk(game: Game): GameEvent[] {
   const { meeting } = game;
+  if (meeting?.toll != null) {
+    const boat = boatById(game, meeting.boat);
+    const papers = inspection(game, boat);
+    if (papers) {
+      end(game, boat);
+      return [{ type: "claim-log", text: game.gender === "neither" ? papers : notices.dismissed }];
+    }
+  }
   // Nobody makes conversation while waiting to be paid.
   if (!meeting || meeting.toll !== null || meeting.talked) return refuse("not-now");
   meeting.talked = true;
@@ -153,8 +177,13 @@ export function demandOdds(game: Game): number {
   if (!game.meeting) throw new Error("there is nobody to demand anything of");
   const boat = boatById(game, game.meeting.boat);
   if (!isArmed(game.ship) || isCaptains(boat)) return 0;
-  const ratio = strengthNow(game) / strengthOf(boat.ship);
-  return Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  const feared =
+    !SEA_CLAIMS.some((s) => s.honest?.(game)) &&
+    game.seas[TENA]?.facts.ending === "conquered" &&
+    regionAt(game.world, game.ship).name !== TENA;
+  const ratio = (strengthNow(game) * (feared ? T.demand : 1)) / strengthOf(boat.ship);
+  const odds = Math.max(0, Math.min(1, (ratio - HAGGLE.never) / (HAGGLE.sure - HAGGLE.never)));
+  return comic(game) ? odds * mourning.demand : odds;
 }
 
 export function demand(game: Game): GameEvent[] {
@@ -183,8 +212,13 @@ export function payToll(game: Game): GameEvent[] {
   const paid = Math.min(meeting.toll, game.coin);
   game.coin -= paid;
   boat.coin += paid;
+  const papers = inspection(game, boat);
   end(game, boat);
-  return [{ type: "parted", boat: boat.id }];
+  if (papers) return [{ type: "claim-log", text: notices.dismissed }];
+  return [
+    { type: "parted", boat: boat.id },
+    ...(paid && boat.kind === "pirate" ? curse(game, boat.id) : []),
+  ];
 }
 
 /** What a boat asks for one of a good, and what it gives, in whole coins. Rounded their way. */
@@ -196,7 +230,7 @@ export function boatPrices(good: Good): { asks: number; gives: number } {
 export function barter(game: Game, way: "buy" | "sell", good: Good, amount: number): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   const boat = boatById(game, game.meeting.boat);
-  if (good === "bitumen" || boat.kind !== "trader") return refuse("not-now");
+  if (good === "bitumen" || good === "longBox" || boat.kind !== "trader") return refuse("not-now");
   if (isEnemy(game, boat)) return refuse("at-war");
   const { asks, gives } = boatPrices(good);
   const mine = game.ship.hold;
@@ -238,7 +272,7 @@ export function attack(game: Game): GameEvent[] {
   affront(game, boat, "attacked");
   end(game, boat);
   scatter(game);
-  return startBattle(game, boat.id, "you");
+  return encounterFight(game, boat, () => startBattle(game, boat.id, "you"));
 }
 
 /** Go separate ways. Refusing a toll this way starts a fight. */
@@ -247,6 +281,7 @@ export function part(game: Game): GameEvent[] {
   if (!meeting) return refuse("not-now");
   const boat = boatById(game, meeting.boat);
   end(game, boat);
-  if (meeting.toll !== null) return startBattle(game, boat.id, "them");
+  if (meeting.toll !== null)
+    return encounterFight(game, boat, () => startBattle(game, boat.id, "them"));
   return [{ type: "parted", boat: boat.id }];
 }

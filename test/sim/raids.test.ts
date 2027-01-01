@@ -12,8 +12,9 @@ import {
 import { HULLS } from "../../src/content/hulls";
 import { TICKS_PER_SECOND } from "../../src/content/tuning";
 import { noGoods } from "../../src/sim/cargo";
+import { launchAt } from "../../src/sim/dealings";
 import { findFault } from "../../src/sim/faults";
-import { newGame, obey, step } from "../../src/sim/game";
+import { embark, newGame, obey, step } from "../../src/sim/game";
 import { dist } from "../../src/sim/geometry";
 import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
 import { defenceOf, holdOdds, militiaOf, passRaids, raidChance } from "../../src/sim/raids";
@@ -31,7 +32,9 @@ import {
   ticksIn,
 } from "../../src/sim/state";
 import { strengthOf } from "../../src/sim/strength";
+import { burnTemple } from "../../src/sim/temples";
 import { coastRadius, islandById } from "../../src/sim/world";
+import { atWar } from "../helpers/dealings";
 import { seaOf } from "../helpers/difficulty";
 import { addBoat, meet } from "../helpers/fight";
 import { anchorBy, ofType } from "../helpers/game";
@@ -565,6 +568,28 @@ describe("while a raid is being fought", () => {
 });
 
 describe("attacking a free port", () => {
+  it.each([
+    ["play:Trivet Major", "ship", "won"],
+    ["play:Trivet Major", "rig", "lost"],
+    ["port held", "ship", "lost"],
+    ["port held", "rig", "lost"],
+  ] as const)(
+    "settles the lone hand's assault within 20 turns (%s, %s)",
+    (luck, target, result) => {
+      const { game } = gameInPort("Trivet Major");
+      game.rng = seedRng(luck);
+      Object.assign(game.ship, { hull: 3, rig: 70, hands: 1, gear: ["muskets"] });
+      Object.assign(game.ship.hold, { timber: 5, canvas: 4 });
+      expect(ofType(attack(game), "battle-joined")).toHaveLength(1);
+      const events: GameEvent[] = [];
+      for (let i = 0; i < 20 && game.battle?.stage === "fight"; i++) {
+        if (i === 1 && target === "rig") order(game, { do: "aim", target });
+        events.push(...order(game, { do: "end" }));
+      }
+      expect(over(events)).toEqual([result]);
+    },
+  );
+
   it("needs a free port, muskets, and a port that isn't ready for it", () => {
     const { game, port, island } = atPort({ ...CUTTER, gear: [] });
     const expectRefusal = (why: Parameters<typeof refuse>[0]) => {
@@ -772,3 +797,26 @@ describe("a save made in the middle of it", () => {
     expect(copy).toEqual(game);
   });
 });
+
+it.each(["Theirs", "Blot", "Crape", "Offence", "Dry", "Qarit"])(
+  "protects a written claim at %s even from a raid already on the way",
+  (name) => {
+    const game = embark("claims");
+    const island = game.world.islands.find((i) => i.name === name);
+    if (!island) throw Error(name);
+    if (name === "Qarit") burnTemple(game, island.id);
+    takeIsland(game, island.id, "agreement");
+    const h = holdingOn(game, island.id);
+    if (!h) throw Error(name);
+    h.raid = { lands: game.tick + ticksIn(1), strength: 5 };
+    const loaded = parseSave(writeSave(game));
+    expect(passRaids(loaded, 0)).toEqual([]);
+    expect.soft(holdingOn(loaded, island.id)?.raid).toBeNull();
+    h.raid = null;
+    expect.soft(raidChance(game, h)).toBe(0);
+    expect.soft(passRaids(game, 1000)).toEqual([]);
+    h.raid = null;
+    atWar(game, "bureau");
+    expect(launchAt(game, "bureau", h, 6)).toEqual([]);
+  },
+);

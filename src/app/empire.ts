@@ -1,4 +1,3 @@
-import { ON_ISLAND } from "../content/captain-words";
 import { CLAIM_WORDS } from "../content/claiming";
 import {
   against,
@@ -27,7 +26,7 @@ import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed } from "../sim/battle";
-import { purchasePrice, storyOn } from "../sim/claiming";
+import { awayFromShip, purchasePrice, storyOn } from "../sim/claiming";
 import {
   askingPrice,
   type Claim,
@@ -37,7 +36,9 @@ import {
   depotOn,
   holdingOn,
   missingForOutpost,
+  premium,
   roomAt,
+  showOfArms,
   takeIsland,
 } from "../sim/holdings";
 import type { Port } from "../sim/market";
@@ -45,8 +46,9 @@ import { duesIn, duesOf, isTended, officeIn, officePay, payLasts, whyShut } from
 import { openPortHere } from "../sim/port";
 import { powerOf } from "../sim/powers";
 import { defenceOf, guardOff, holdOdds, militiaOf } from "../sim/raids";
-import { bonusOf, controls, holdsRegion, outerBand, regionOf } from "../sim/regions";
+import { bonusOf, controls, countsAsSea, holdsRegion, outerBand, regionOf } from "../sim/regions";
 import { patrolOver } from "../sim/routes";
+
 import {
   appetiteOf,
   daysLeft,
@@ -61,13 +63,14 @@ import {
 } from "../sim/stability";
 import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
-import { callersAt, isSupplied } from "./callers";
+import { callersAt } from "./callers";
 import { joinersAgainst } from "./company";
 import { visitHere } from "./contact";
 import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
 import { queueLine } from "./queue";
+import { official, remote } from "./the-united";
 import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
 
 const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
@@ -75,7 +78,8 @@ const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
 
 /** A harbour, a holding or a visit to a contact on an open shore. */
 export const canLand = (game: Game): boolean =>
-  depotHere(game) !== null || openPortHere(game) !== null || visitHere(game) !== null;
+  !awayFromShip(game) &&
+  (depotHere(game) !== null || openPortHere(game) !== null || visitHere(game) !== null);
 
 /** How many hands it would take for an island to feel safe, walls included. */
 export function handsWanted(game: Game, { island, buildings }: Holding): number {
@@ -152,7 +156,7 @@ export function worstOn(game: Game, holding: Holding): Trouble | null {
     };
   }
   const { lasts } = appetiteOf(game, holding);
-  if (!isHungry(holding) && lasts < WORRY.food)
+  if (!isHungry(holding, game) && lasts < WORRY.food)
     return { label: WORST.food.label, says: WORST.food.says(lasts) };
   const what = troubleOn(game, holding)?.what;
   if (what && isTrouble(what)) {
@@ -226,7 +230,8 @@ function keptOn(game: Game, holding: Holding): { goods: Good[]; perDay: number }
 
 function makingOn(game: Game, holding: Holding): string {
   if (!isWorking(holding)) return EMPIRE.idle;
-  const { island, stores } = holding;
+  const { island } = holding;
+  const stores = holding.link === null ? holding.stores : game.stores;
   const pays = portOn(game, island) ? [EMPIRE.pays] : [];
   const { goods, perDay } = keptOn(game, holding);
   const fits = goods.filter((g) => stores[g] < roomAt(holding, game));
@@ -253,16 +258,39 @@ function leavingOf(game: Game, holding: Holding): string | null {
   if (left !== null && left > paid && isTended(game, regionOf(game, holding.island)))
     return OFFICES.left(paid);
   // Looking ahead counts patrols, but nothing that anybody would bring.
-  if (left !== null) return (isSupplied(game, holding.island) ? ON_ISLAND.left : EMPIRE.left)(left);
+  if (left !== null) return EMPIRE.left(left);
   return holding.raid ? null : EMPIRE.safe;
 }
 
 function reportOn(game: Game, holding: Holding): IslandReport {
   const { island, garrison } = holding;
+  if (remote(game, island)) {
+    const text = official(holding.raid ? "attack" : isHungry(holding, game) ? "food" : "well");
+    return {
+      island,
+      name: [officialName(game, island), text].join(" · "),
+      region: officialRegion(game, regionOf(game, island)),
+      stability: STABILITY.max,
+      stage: "calm",
+      leaving: null,
+      forces: [],
+      net: 0,
+      food: text,
+      eats: "",
+      hungry: false,
+      hands: "",
+      buildings: buildingsOn(game, holding),
+      makes: "",
+      workshop: null,
+      captains: callersAt(game, island),
+      raid: null,
+      worst: null,
+    };
+  }
   const forces = forcesOn(game, holding);
   const { perDay, grows, given, lasts } = appetiteOf(game, holding);
   const wants = handsWanted(game, holding);
-  const hungry = isHungry(holding);
+  const hungry = isHungry(holding, game);
   return {
     island,
     name: officialName(game, island),
@@ -313,7 +341,8 @@ export function officeWords(game: Game, region: number): string | null {
 export function regionReports(game: Game): RegionReport[] {
   const at = (island: number) => regionOf(game, island);
   const ids = [...new Set([at(game.home), ...game.holdings.map((h) => at(h.island))])];
-  const reports = ids.map((region) => {
+  const seas = ids.filter((id) => countsAsSea(game.world.regions[id]));
+  const reports = seas.map((region) => {
     const here = game.holdings.filter((h) => at(h.island) === region);
     const unrest = here.filter((h) => h.stage === "unrest").length;
     const home = at(game.home) === region;
@@ -376,6 +405,8 @@ export function empireLine(
   for (const holding of worstFirst(game)) {
     const worst = worstOn(game, holding);
     if (!worst) continue;
+    if (remote(game, holding.island))
+      return { count, worst: reportOn(game, holding).name, bad: false };
     const bad = holding.stage !== "calm" || holding.raid !== null;
     return { count, worst: EMPIRE.worst(officialName(game, holding.island), worst.label), bad };
   }
@@ -420,11 +451,13 @@ function costOf(game: Game, { how, island }: Claim): string {
   const { ways } = CLAIMING;
   if (how === "outpost") return ways.outpost.costs(listGoods(CLAIM.outpost));
   if (how === "force") {
-    const costs = [ways.force.costs, ...grudges(game, island)];
+    const costs = showOfArms(game, island)
+      ? [CLAIMING.showOfForce]
+      : [ways.force.costs, ...grudges(game, island)];
     if (storyOn(game.world, island)) costs.push(CLAIM_WORDS.force);
     return costs.join(". ");
   }
-  if (storyOn(game.world, island)) return ways.agreement.costs(purchasePrice(game, island), false);
+  if (premium(game, island)) return ways.agreement.costs(purchasePrice(game, island), false);
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   return ways.agreement.costs(askingPrice(goodwill), goodwill < 100);
 }
@@ -454,6 +487,7 @@ function onceClaimed(game: Game, { how, island }: Claim): { after: Game; holding
     world,
     holdings: [...game.holdings],
     claims: structuredClone(game.claims),
+    ...structuredClone({ memory: game.memory, seas: game.seas }),
   };
   takeIsland(after, island, how);
   const holding = after.holdings.at(-1) as Holding;
@@ -485,8 +519,7 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
     lacks: namesOf(port?.lacks ?? []),
     coin: Math.max(
       0,
-      (storyOn(game.world, island) ? purchasePrice(game, island) : askingPrice(goodwill)) -
-        game.coin,
+      (premium(game, island) ? purchasePrice(game, island) : askingPrice(goodwill)) - game.coin,
     ),
     missing: listGoods(missingForOutpost(game, island)),
   });
@@ -502,23 +535,27 @@ function warOver(game: Game, island: number): string | null {
 
 /** Every way to claim something here. With two islands in reach, each way means the nearer one. */
 export function offersHere(game: Game): Offer[] {
+  if (awayFromShip(game)) return [];
   const claims = claimsHere(game);
   return claims
     .filter((c, i) => claims.findIndex((o) => o.how === c.how) === i)
-    .map((c) => ({
-      how: c.how,
-      island: c.island,
-      name: (c.how === "agreement" && storyOn(game.world, c.island)
-        ? CLAIM_WORDS.buy
-        : CLAIMING.ways[c.how].name)(officialName(game, c.island)),
-      costs: costOf(game, c),
-      gives: giftsOf(game, c),
-      defenders: c.how === "force" ? defendersOf(game, c.island) : null,
-      company: c.how === "force" ? companyAt(game, c.island) : null,
-      bar: barOn(game, c),
-      by: ownerOf(game, c.island),
-      war: c.how === "force" ? warOver(game, c.island) : null,
-    }));
+    .map((c) => {
+      const battle = c.how === "force" && !showOfArms(game, c.island);
+      return {
+        how: c.how,
+        island: c.island,
+        name: (c.how === "agreement" && premium(game, c.island)
+          ? CLAIM_WORDS.buy
+          : CLAIMING.ways[c.how].name)(officialName(game, c.island)),
+        costs: costOf(game, c),
+        gives: giftsOf(game, c),
+        defenders: battle ? defendersOf(game, c.island) : null,
+        company: battle ? companyAt(game, c.island) : null,
+        bar: barOn(game, c),
+        by: ownerOf(game, c.island),
+        war: battle ? warOver(game, c.island) : null,
+      };
+    });
 }
 
 /** The island held that the ship is anchored at, if the stores here are its own. */

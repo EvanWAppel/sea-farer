@@ -169,7 +169,6 @@ export const slowTests = [
   "test/sim/regions.test.ts",
   "test/sim/resupply.test.ts",
   "test/sim/roster.test.ts",
-  "test/sim/shipping.test.ts",
   "test/sim/shut.test.ts",
   "test/sim/stow.test.ts",
   "test/sim/wardens.test.ts",

@@ -1,29 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from "preact/hooks";
-import {
-  escortWords,
-  idleWords,
-  orderBar,
-  patrolsFor,
-  placesFor,
-  raidsFor,
-  runWords,
-  suggested,
-  suggestionWords,
-} from "../../app/captains";
+import { escortWords, idleWords, orderBar, patrolsFor, raidsFor } from "../../app/captains";
 import { officialName } from "../../app/places";
 import { shortOf } from "../../app/powers";
-import { placeName } from "../../app/ships";
 import { listed } from "../../app/words";
 import { CAPTAIN_WORDS, ORDERING } from "../../content/captain-words";
 import type { OrderKind } from "../../content/captains";
-import { inside, start } from "../../content/empire-words";
-import type { Good } from "../../content/goods";
-import { LOCAL, LOCAL_WORDS } from "../../content/reasonable";
-import { slotsFor } from "../../sim/manifest";
+import { inside } from "../../content/empire-words";
 import type { Captain, Game, Order } from "../../sim/state";
 import { Choice } from "../Choice";
-import { Listbox } from "../Listbox";
-import { CargoLeg, PortOption } from "./Supply";
 
 interface Props {
   game: Game;
@@ -36,7 +20,7 @@ interface Props {
 }
 
 /** The kinds of order that take some choosing. An escort only needs telling. */
-type Page = Exclude<OrderKind, "escort">;
+type Page = Exclude<OrderKind, "escort" | "supply">;
 
 /** What a captain can be told to do. Each says what it would come to, and the usual one is ready to give. */
 export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
@@ -78,15 +62,13 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
           onPage={turnTo}
         />
       )}
-      {page === "supply" && <Supply game={game} captain={captain} onOrder={give} />}
       {page === "patrol" && (
         <div class="choices one">
-          {patrolsFor(game, captain).map(({ region, name, says, raids }, i) => (
+          {patrolsFor(game, captain).map(({ region, name, says, raids }) => (
             <Choice
               key={region}
               name={ORDERING.patrol.name(name)}
               says={[says, ...raids].join(" ")}
-              primary={i === 0}
               onChoose={() => give({ kind: "patrol", region })}
             />
           ))}
@@ -94,13 +76,13 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
       )}
       {page === "raid" && (
         <div class="choices one">
-          {raidsFor(game, captain).map(({ on, name, target, says, can }, i) => (
+          {raidsFor(game, captain).map(({ on, name, target, says, can }) => (
             <Choice
               key={on}
               name={name}
               says={`${target}. ${says}`}
               can={can}
-              primary={i === 0}
+              kind="harm"
               onChoose={() => give({ kind: "raid", on })}
             />
           ))}
@@ -117,12 +99,10 @@ export function Ordering({ game, captain, orders, onOrder, settle }: Props) {
 
 function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page: Page) => void }) {
   const { game, captain, willing, orders, onOrder, onPage } = props;
-  const { supply, patrol, escort, raid } = useMemo(() => {
-    const run = suggested(game, captain);
+  const { patrol, escort, raid } = useMemo(() => {
     const [region] = patrolsFor(game, captain);
     const foes = game.powers.filter((p) => p.terms.kind === "war").map((p) => shortOf(p.id));
     return {
-      supply: { says: suggestionWords(game, run), can: willing && run !== null },
       patrol: {
         says: region ? ORDERING.patrol.about(region.name) : ORDERING.patrol.nowhere,
         can: willing && region !== undefined,
@@ -140,12 +120,6 @@ function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page:
   return (
     <div class="choices">
       <Choice
-        name={names.supply}
-        {...supply}
-        pressed={is("supply")}
-        onChoose={() => onPage("supply")}
-      />
-      <Choice
         name={names.patrol}
         {...patrol}
         pressed={is("patrol")}
@@ -157,7 +131,13 @@ function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page:
         pressed={is("escort")}
         onChoose={() => onOrder({ kind: "escort" })}
       />
-      <Choice name={names.raid} {...raid} pressed={is("raid")} onChoose={() => onPage("raid")} />
+      <Choice
+        name={names.raid}
+        kind="harm"
+        {...raid}
+        pressed={is("raid")}
+        onChoose={() => onPage("raid")}
+      />
       <Choice
         name={ORDERING.idle.name}
         says={idleWords(captain)}
@@ -166,103 +146,5 @@ function Kinds(props: Omit<Props, "settle"> & { willing: boolean; onPage: (page:
         onChoose={() => onOrder(null)}
       />
     </div>
-  );
-}
-
-/** Two ends picked from the player's islands, with the likeliest two picked already. */
-function Supply({ game, captain, onOrder }: Omit<Props, "orders" | "settle">) {
-  const [named, setNamed] = useState(false);
-  const [cargo, setCargo] = useState<{ out: (Good | "")[]; back: (Good | "")[] }>({
-    out: ["timber"],
-    back: [],
-  });
-  const slots = slotsFor(game);
-  const manifest = {
-    out: cargo.out.filter((g): g is Good => g !== ""),
-    back: cargo.back.filter((g): g is Good => g !== ""),
-  };
-  const [run, setRun] = useState(() => {
-    const first = suggested(game, captain);
-    if (!first) throw new Error("there is nowhere to carry anything");
-    return first;
-  });
-  const places = useMemo(() => placesFor(game, captain, run), [game, captain, run]);
-  const { name, says, can, warns } = runWords(game, captain, run);
-  /** Picking the other end turns the run round. */
-  const pick = (end: "from" | "to", island: number) => {
-    const { from, to } = run;
-    if (end === "from") setRun({ from: island, to: island === to ? from : to });
-    else setRun({ from: island === from ? to : from, to: island });
-  };
-  const ends = [
-    ["from", ORDERING.supply.from, "out"],
-    ["to", ORDERING.supply.to, "back"],
-  ] as const;
-  return (
-    <>
-      <Choice
-        name={name}
-        says={
-          named
-            ? manifest.out.length
-              ? ""
-              : ORDERING.supply.missing
-            : [says, warns].filter(Boolean).join(" ")
-        }
-        can={can && (!named || manifest.out.length > 0)}
-        primary
-        onChoose={() => onOrder({ kind: "supply", ...run, ...(named ? { cargo: manifest } : {}) })}
-      />
-      <div class="cargo-toggle">
-        <label>
-          <input
-            type="checkbox"
-            checked={named}
-            onChange={(e) => setNamed(e.currentTarget.checked)}
-          />{" "}
-          {LOCAL_WORDS.route}
-        </label>
-        {named && slots < LOCAL.slots.length && <small>{LOCAL_WORDS.later}</small>}
-      </div>
-      {named && (
-        <div class="freight">
-          {ends.map(([end, , leg]) => (
-            <CargoLeg
-              key={leg}
-              leg={leg}
-              port={start(placeName(game, run[end]))}
-              slots={slots}
-              goods={cargo[leg]}
-              change={(i, good) => {
-                const list = [...cargo[leg]];
-                list[i] = good;
-                setCargo({ ...cargo, [leg]: list });
-              }}
-            />
-          ))}
-        </div>
-      )}
-      <div class="ends">
-        {ends.map(([end, label]) => (
-          <div key={end}>
-            <h4>{label}</h4>
-            <Listbox
-              label={label}
-              groups={[
-                {
-                  options: places[end].map((place) => ({
-                    id: place.island,
-                    testId: `${end}-${place.island}`,
-                    children: <PortOption place={place} end={end} />,
-                  })),
-                },
-              ]}
-              picked={run[end]}
-              onPick={(island) => pick(end, island)}
-            />
-          </div>
-        ))}
-      </div>
-    </>
   );
 }

@@ -4,7 +4,7 @@
   height: min(46rem, calc(100% - 2rem));
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: var(--s12);
 }
 
 .record > header {
@@ -13,34 +13,39 @@
 
 .record h2,
 .record h3 {
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 700;
 }
 
 .record h3 {
-  font-size: 1.2rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
+  font-size: var(--speech);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 /* Across the whole of it, under what it says in words. */
 .record header .to-next,
-.record header .said {
+.record header .saying {
   grid-column: 1 / -1;
   grid-row: auto;
 }
 
 .record header .to-next {
-  margin-top: 0.4rem;
+  margin-top: var(--s8);
 }
 
-/* A line of it is kept, so that nothing moves when there is something to say. */
-.record header .said {
-  min-height: 2.4rem;
-  margin-top: 0.4rem;
+/* The line that is said lies over the longest one there is, so nothing moves when it comes. */
+.record header .saying {
+  display: grid;
+  margin-top: var(--s8);
 }
 
-.record header .said:empty {
+.record header .saying > p {
+  grid-area: 1 / 1;
+  margin: 0;
+}
+
+.record header .said:empty,
+.record header .room {
   visibility: hidden;
 }
 
@@ -52,22 +57,22 @@
   padding: 6px;
   display: grid;
   align-content: start;
-  gap: 1.2rem;
+  gap: var(--s16);
 }
 
 .record .pair {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(17rem, 100%), 1fr));
-  gap: 0.4rem 0.8rem;
+  gap: var(--s8) var(--s12);
 }
 
 .record .pair + .pair {
-  margin-top: 1rem;
+  margin-top: var(--s16);
 }
 
 .record .pair h4 {
   grid-column: 1 / -1;
-  font-size: 1rem;
+  font-size: var(--reading);
 }
 
 .record .pair h4 small {
@@ -77,44 +82,51 @@
 .record .perk {
   display: grid;
   grid-template-rows: auto auto 1fr auto;
-  gap: 0.25rem;
-  padding: 0.6rem 0.8rem;
-  border: 1px solid var(--ink);
-  border-radius: 3px;
+  gap: var(--s4);
+  padding: var(--s8) var(--s12);
+  border-top: 1px solid var(--rule);
 }
 
 /* About to be chosen. Its button says so as well. */
 .record .perk[data-armed] {
-  box-shadow: inset 5px 0 0 var(--ink);
+  background: var(--raised);
+  box-shadow: inset 5px 0 var(--glow);
 }
 
 .record .remark {
+  color: var(--soft);
   font-style: italic;
 }
 
 .record .perk button {
   justify-self: start;
-  margin-top: 0.3rem;
+  margin-top: var(--s4);
 }
 
 .record dl {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--s4);
 }
 
 .record dl > div {
   display: grid;
   grid-template-columns: 8rem 1fr;
-  gap: 0.8rem;
-}
-
-.record dt {
-  font-style: italic;
+  gap: var(--s12);
 }
 
 .record ul {
   list-style: none;
   padding: 0;
   display: grid;
-  gap: 0.4rem;
+  gap: var(--s8);
+}
+
+.record .more:focus-visible {
+  outline-offset: -5px;
+}
+@container sea (max-width: 30rem) {
+  .record dl > div {
+    grid-template-columns: 1fr;
+    gap: var(--s4);
+  }
 }

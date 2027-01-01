@@ -18,7 +18,7 @@ import { empireOf } from "../test/helpers/empire";
 import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
 import { gameInPort } from "../test/helpers/ports";
-import { open } from "./open";
+import { hurry, open } from "./open";
 
 let errors: string[] = [];
 test.beforeEach(({ page }) => {
@@ -361,6 +361,17 @@ function atPort(): { game: Game; name: string; take: () => void } {
   return { game, name: officialName(game, port.island), take };
 }
 
+test("a show of arms claims an empty shore without a fight", async ({ page }) => {
+  const { game } = readyToClaim();
+  game.ship.gear = ["muskets"];
+  await open(page, game);
+  await page.keyboard.press("KeyC");
+  const force = page.getByTestId("claim-force");
+  await expect(force).toContainText("A show of arms");
+  await expect(force.getByTestId("defenders")).toHaveCount(0);
+  await force.getByRole("button").click();
+  await expect(page.getByTestId("empire")).toContainText("1 island");
+});
 test("a port says what each way of claiming it takes", async ({ page }) => {
   const { game, name } = atPort();
   await open(page, game);
@@ -371,7 +382,7 @@ test("a port says what each way of claiming it takes", async ({ page }) => {
   const force = page.getByTestId("claim-force");
   await expect(force).toContainText("40 goodwill at every port in the region");
   await expect(force).toContainText("makes and pays nothing until it settles");
-  await expect(force.getByTestId("bar")).toContainText("You are unarmed");
+  await expect(force.getByTestId("bar")).toContainText("You have no muskets");
   // What can't be done can't be pressed, but can be read.
   await ask.getByRole("button").click({ force: true });
   await expect(page.getByRole("dialog", { name: `Claiming ${name}` })).toBeVisible();
@@ -396,6 +407,8 @@ test("a port can be taken by force, once its defenders have been looked at", asy
 
 test("a port that beats you off says for how long it will", async ({ page }) => {
   const { game, name } = atPort();
+  // With Trivet Major's usual luck the skiff wins on the automatic shot and failed boardings.
+  game.rng = seedRng("port held");
   Object.assign(game.ship, { hull: 3, hands: 1, gear: ["muskets"] });
   await open(page, game);
   await page.keyboard.press("KeyC");
@@ -405,10 +418,9 @@ test("a port that beats you off says for how long it will", async ({ page }) => 
   const back = page.getByRole("button", { name: /^Swim/ });
   for (let i = 0; i < 20 && !(await back.isVisible()); i++) {
     await page.keyboard.press("Space");
-    await page.waitForTimeout(350);
-    await page.keyboard.press("KeyZ");
-    await page.waitForTimeout(450);
+    await hurry(page);
   }
+  await expect(back).toBeVisible();
   await back.click();
   await expect(notices(page)).toContainText(`${name} held.`);
   await expect(notices(page)).toContainText("no attacking it again for 3 days");

@@ -522,7 +522,7 @@ describe("losing the ship", () => {
 
   it("washes you up at the nearest port you have seen, at anchor there", () => {
     const { game, port } = doomed(true);
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(portHere(game)).toBe(port);
     // The region is the ship's, which is the island's unless a border runs along its coast.
     expect(game.region).toBe(regionAt(game.world, game.ship).id);
@@ -530,14 +530,14 @@ describe("losing the ship", () => {
 
   it("or at home, if that is nearer or nothing else is known", () => {
     const unknown = doomed(false);
-    loseShip(unknown.game);
+    loseShip(unknown.game, "sunk");
     expect(atHome(unknown.game)).toBe(true);
 
     const { game, island } = doomed(true);
     const home = islandById(game.world, game.home);
     anchorBy(game, home);
     expect(dist(game.ship, home)).toBeLessThan(dist(game.ship, island));
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(atHome(game)).toBe(true);
   });
 
@@ -552,7 +552,7 @@ describe("losing the ship", () => {
     game.jobs = [{ recipe: "planks", ticks: 40 }];
     const { stores, jobs, xp, rng, called: first } = structuredClone(game);
     const chart = game.world.islands.map((i) => i.seen);
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(game).toMatchObject({
       coin: 77,
       losses: 1,
@@ -569,7 +569,7 @@ describe("losing the ship", () => {
     expect(game.ship.hold).toMatchObject({ glow: 0, provisions: START.washedUp });
     // The next one is called something else, each time.
     const second = game.called;
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(new Set([first, second, game.called]).size).toBe(3);
   });
 
@@ -579,13 +579,13 @@ describe("losing the ship", () => {
     const holding = hold(game, island.id);
     anchorBy(game, island);
     for (const i of game.world.islands) i.seen = i.id === game.home;
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(atHome(game)).toBe(true);
     anchorBy(game, island);
     holding.buildings = ["harbour"];
     game.ship.hold.glow = 3;
     holding.stores.glow = 2;
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(depotHere(game)?.holding).toBe(holding);
     expect(ownedEverywhere(game, "glow")).toBe(2);
   });

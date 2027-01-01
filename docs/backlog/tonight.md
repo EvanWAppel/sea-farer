@@ -30,7 +30,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 | 1c | [Saying more at sea](saying-more-at-sea.md), the longer lines for boats, captains, envoys and event cards | `night/1c-sea-words` | Nothing. If you first read this after step 2 or later, do it next. | Any line the entry doesn't list |
 | 2 | [Bigger pictures](big-pictures.md) | `night/2-pictures` | Step 1, which changes the same pages | If nothing here can draw, build the layout, leave the faces and say so. |
 | 3 | [The player's gender](player-gender.md) | `night/3-gender` | Nothing | Sarnai, who comes with Tena |
-| 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. Put the list in `BLOCKED.md` and build none of it. |
+| 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. List them in [Questions for Evan](../QUESTIONS.md#22-what-should-the-warning-show-during-a-fight-at-the-machine) and build none of them. |
 | 5 | [What opens the water](what-opens-the-water.md) | `night/5-water` | Step 1, which changes the same shops | New sellers, other prices, how the deep is reached, and the leviathan's parts |
 | 5b | [A designer's pass on the HUD and the pages](ui-polish.md) | `night/5b-ui` | Steps 2, 4 and 5, which change the same pages. If you first read this after step 6 or later, do it next. | New facts on the HUD, and any change of wording. |
 | 6 | [LOOSI IS A GREAT RIDE](great-ride.md) | `night/6-signs` | Nothing | Whatever waits for The Bleeding Edge or The Asylum. Until Loosi can be told, the signs keep their first rate. |
@@ -56,7 +56,7 @@ having whatever Evan says about it.
 - **Review findings:** fix what a failing test proves. List the rest in the pull request for Evan.
 - **Every number is provisional.** Evan balances later. Keep them in `src/content`, take the entry's where it has one, and
   don't spend the night tuning.
-- **Keep `BLOCKED.md` true.** Each step adds a line saying how to play it, and mends any line it makes out of date.
+- **Keep `BLOCKED.md` true.** Add each route to [What to play](../PLAY.md) and missing pictures to [the picture list](../PORTRAITS.md). Keep the summary links current.
 
 ## When something is unclear
 
@@ -65,8 +65,8 @@ Evan can't answer until morning. Don't wait, and don't guess at anything that is
 | What it is | What to do |
 |---|---|
 | The entry is silent on something small and easy to change, such as a size, a place on the page or a start value | Choose the plainest answer, record it in `DECISIONS.md` as *draft for Evan*, and carry on |
-| It would change the story, a character, a line of Evan's, a choice and its effects, or what the player can do | Leave that part out. Put the question in `BLOCKED.md` with a recommended answer, and finish the rest of the step if it stands without it |
-| It breaks a canon rule, or two entries disagree | Leave that part out, and name the rule or both entries in `BLOCKED.md` |
+| It would change the story, a character, a line of Evan's, a choice and its effects, or what the player can do | Leave that part out. Put the question in [Questions for Evan](../QUESTIONS.md) with a recommended answer, and finish the rest of the step if it stands without it |
+| It breaks a canon rule, or two entries disagree | Leave that part out. Name the rule or both entries in [Questions for Evan](../QUESTIONS.md) and flag any blocking canon conflict in `BLOCKED.md` |
 | The step makes no sense without the answer | Leave the step, log it, and go on to the next one that doesn't need it |
 | It would merge, deploy, delete, spend money or reach anything outside this repository, beyond the branches and pull requests above | Don't |
 
@@ -91,4 +91,4 @@ first, and how to get to it; each question that waits for Evan, with the recomme
 - **[A leviathan in eight parts](leviathan-parts.md)** is a Draft. Leviathans are built as they are today.
 - **The fifteen new cultures.** They wait for Evan to play step 1, like the seas. [Not Amused](not-amused.md) and
   [Up to the Hilt](up-to-the-hilt.md) are Ready and can follow then, after step 8 and BURN IT DOWN. The rest are Drafts or aren't written.
-- Anything in `IDEAS.md`, and any open question in `BLOCKED.md`.
+- Anything in `IDEAS.md`, and any open question in [Questions for Evan](../QUESTIONS.md) or `BLOCKED.md`.

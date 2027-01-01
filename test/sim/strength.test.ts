@@ -25,6 +25,13 @@ describe("strength", () => {
     expect(of(["chaser"])).toBeGreaterThan(of([]));
   });
 
+  it("counts the guns that can fire with muskets, and puts a full gun crew near them", () => {
+    const crew = { hands: 26 };
+    const both = of(["muskets", "guns", "guns"], crew);
+    expect(both / of(["muskets"], crew)).toBeGreaterThan(1.1);
+    expect(both / of(["guns", "guns", "guns"], crew)).toBeLessThan(1.1);
+  });
+
   it("goes up with plate and nets, and down with damage to either part", () => {
     const plain = of(["muskets"]);
     for (const id of ["strakes", "netting", "glass"] as const)

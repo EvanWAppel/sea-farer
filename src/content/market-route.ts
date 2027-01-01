@@ -4,7 +4,7 @@ export const MARKET_ROUTE = {
   title: "Trade route",
   unavailable: "This market is closed to your fleet.",
   lost: "Choose another loading port.",
-  noCaptain: "Send a ship with a captain. Claim an island or crew another ship at home.",
+  noCaptain: "Send a ship with a captain. Hire one in port.",
   vessel: "Ship and captain",
   cap: (n: number) => `Up to ${n} coin`,
   buyShort: "Buy",

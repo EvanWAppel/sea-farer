@@ -3,10 +3,12 @@ import { STANDINGS, type Standing } from "../content/standing";
 import { captainById, daysBehind, moodOf } from "../sim/captains";
 import { standingOf } from "../sim/crews";
 import type { Ship } from "../sim/sailing";
+import { better } from "../sim/seas/the-united";
 import type { Captain, CaptainMood, Command, Game, GameEvent } from "../sim/state";
 import { idlers, isLate, orderWords, payroll } from "./captains";
 import { shortOf } from "./powers";
 import { crewPlace } from "./ships";
+import { official, remoteShip } from "./the-united";
 import { listed } from "./words";
 
 /** What is said about captains as things happen to them: a notice for each kind of thing, whoever it is about. */
@@ -95,8 +97,28 @@ const BAD: ReadonlySet<Kind> = new Set<Kind>([
   "unpaid",
 ]);
 
-export const captainNews = (all: readonly Telling[]): { text: string; urgent: boolean } => {
+export const captainNews = (
+  all: readonly Telling[],
+  game?: Game,
+): { text: string; urgent: boolean } => {
   const [first, ...rest] = all as readonly [Telling, ...Telling[]];
+  if (game && better(game)) {
+    const local = (t: Telling) =>
+      game.captains.some((c) => c.name === t.name && !remoteShip(game, c));
+    return {
+      text: all
+        .map((t) =>
+          local(t)
+            ? t.alone
+            : [
+                t.name,
+                official(t.kind === "sunk" ? "sunk" : t.kind === "gone" ? "left" : "well"),
+              ].join(" · "),
+        )
+        .join(" "),
+      urgent: all.some((t) => local(t) && BAD.has(t.kind)),
+    };
+  }
   const text = rest.length === 0 ? first.alone : MANY[first.kind](listed(all.map((t) => t.among)));
   return { text, urgent: BAD.has(first.kind) };
 };

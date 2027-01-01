@@ -351,6 +351,9 @@ describe("which lesson is due in a fight", () => {
   it("is firing once something bears, and boarding once they are alongside", () => {
     expect(dueAlone(apart(4), "firing", FIGHT)).toBe("firing");
     expect(dueAlone(apart(6), "firing", FIGHT)).toBeNull();
+    const guns = apart(6);
+    Object.assign(guns.ship, { kind: "cutter", gear: ["guns"] });
+    expect(dueAlone(guns, "firing", FIGHT)).toBe("firing");
     expect(dueAlone(apart(1), "boarding", FIGHT)).toBe("boarding");
     expect(dueAlone(apart(3), "boarding", FIGHT)).toBeNull();
     const fresh = apart(1);

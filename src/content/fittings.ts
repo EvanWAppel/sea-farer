@@ -31,12 +31,13 @@ export const FITTINGS = {
   muskets: {
     name: "Muskets",
     about:
-      "One for each hand aboard. The barrels are ours. The part that makes them go off was found.",
+      "One for each hand aboard. We made the barrels. The bit that goes bang came out of a wreck, and nobody's asked whose it was.",
     slot: "arms",
   },
   guns: {
     name: "Deck guns",
-    about: "They fire to the sides, and hurt the hull. Loud as hell. The deck takes it personally.",
+    about:
+      "They fire out of the sides, and knock holes in the other ship. Loud as hell. Our deck takes it personally.",
     slot: "arms",
     most: 5,
     least: "cutter",
@@ -63,7 +64,7 @@ export const FITTINGS = {
   storm: {
     name: "Storm canvas",
     about:
-      "Thick, grey and doesn't give a shit. Shot and storms take half as much of it, and are sorry they asked.",
+      "Thick, grey and doesn't give a shit. Shot and storms do it half as much damage, and are sorry they asked.",
     slot: "sails",
     effects: { rigHurt: 0.5 },
   },
@@ -77,7 +78,8 @@ export const FITTINGS = {
   // Plate.
   strakes: {
     name: "Iron strakes",
-    about: "A second hull, for the first one to hide behind. Slower, and glad of it.",
+    about:
+      "A second hull, for the first one to hide behind. It makes the ship slower, and nobody's complained.",
     slot: "plate",
     most: 2,
     effects: { hurt: 0.7, speed: 0.97 },
@@ -96,7 +98,8 @@ export const FITTINGS = {
   },
   keel: {
     name: "A deeper keel",
-    about: "It goes down to where the water hasn't heard that it is leaving. Slow to be told, too.",
+    about:
+      "It reaches down to where the sea hasn't heard it's supposed to be leaving, so the current can't push you about as much. It's slower, though, and it turns like a fucking church.",
     slot: "plate",
     least: "cutter",
     effects: { current: 0.6, hazards: 0.5, speed: 0.94, turn: 0.85 },
@@ -112,7 +115,8 @@ export const FITTINGS = {
   },
   bunks: {
     name: "Bunks",
-    about: "They sleep in shifts, and dream in order.",
+    about:
+      "Beds for a third more hands, if they sleep in shifts. Now they dream in shifts too, and somebody has to go second.",
     slot: "hold",
     berths: 0.33,
   },
@@ -135,7 +139,8 @@ export const FITTINGS = {
   },
   pump: {
     name: "The patient pump",
-    about: "Mends the hull while you sleep, out of something. The hold is smaller each time.",
+    about:
+      "Mends the hull while you sleep. Nobody knows what it uses, but there's less room in the hold than there was.",
     slot: "gadget",
     found: true,
     effects: { mends: 25, hold: -10 },
@@ -163,7 +168,7 @@ export const FITTINGS = {
   },
   glass: {
     name: "The slow glass",
-    about: "Through it, shot arrives late, on both sides.",
+    about: "Look through it and shots arrive late. Theirs do, and so do yours.",
     slot: "gadget",
     found: true,
     effects: { dodge: 0.8, aim: 0.92 },
@@ -176,11 +181,23 @@ export const FITTINGS = {
     effects: { needs: 0.7, sight: 0.9 },
   },
 
+  foghorn: {
+    name: "Foghorn",
+    about: "Small craft keep clear. Everybody hears it.",
+    slot: "gadget",
+    found: true,
+  },
+  bigLamp: {
+    name: "Big lamp",
+    about: "Lights more of the chart in fog and dark.",
+    slot: "gadget",
+    found: true,
+  },
   // What a nuclear engine is made round.
   core: {
     name: "The warm box",
     about:
-      "Heavy, sealed, and warm all the way through. It has a dial that goes to a word. A shipyard could build an engine round it.",
+      "Heavy, sealed, and warm all the way through. The dial goes up to nine, and after nine there's a word. A shipyard could build an engine round it.",
     slot: "gadget",
     found: true,
     part: true,
@@ -192,7 +209,7 @@ export const FITTING_IDS = Object.keys(FITTINGS) as FittingId[];
 /** The ones that can only be found. */
 export const GADGET_IDS = FITTING_IDS.filter((id) => {
   const { slot, part }: Fitting = FITTINGS[id];
-  return slot === "gadget" && !part;
+  return slot === "gadget" && !part && id !== "bigLamp" && id !== "foghorn";
 });
 
 /** Where gadgets turn up. */

@@ -1,11 +1,15 @@
 import { FIELD } from "../content/battle";
 import { BOAT_KINDS, type BoatKind, SENT, TRAFFIC } from "../content/boats";
+import { BLOCKADE, GUARDS, SELLERS } from "../content/breaking-in";
 import { CAPTAINS, HABIT_IDS, HABITS, type Habit, LOYALTY } from "../content/captains";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY } from "../content/company";
 import { PEOPLE, ROLE_IDS, TRAIT_IDS, TRAITS, type Trait } from "../content/crew";
-import { DRIVE_IDS, type DriveId, REFITS, STARTERS } from "../content/drives";
+import { DEEP, PILOTS } from "../content/deep";
+import { DRIVE_IDS, type DriveId, REFIT_IDS, REFITS, STARTERS } from "../content/drives";
 import { EVENT_IDS, EVENTS, type EventId, type Happening } from "../content/events";
 import { FITTING_IDS } from "../content/fittings";
+import { GENDER_IDS } from "../content/gender";
 import {
   type Gear,
   GOOD_IDS,
@@ -30,6 +34,7 @@ import { ANSWER_IDS, CONTEST } from "../content/hub";
 import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
+import { NEON } from "../content/neon";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
 import {
   ERRANDS,
@@ -45,6 +50,9 @@ import {
 } from "../content/powers";
 import { LOCAL, PRODUCTS } from "../content/reasonable";
 import { BEAST_KINDS, HAZARD_KINDS, RELIC_KINDS, RIM_SEA } from "../content/rim";
+import { SEA as ASYLUM } from "../content/seas/asylum-words";
+import { SEA as MUCH } from "../content/seas/much-obliged-words";
+import { TENA } from "../content/seas/tena";
 import { SITE_KIND_IDS, type SiteKind } from "../content/sites";
 import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
@@ -56,26 +64,41 @@ import {
   HULL,
   ISLANDS,
   PLAYER_NAME_LENGTH,
+  REGIONS,
   RIG,
   SITES,
+  STOPOVERS,
+  TICKS_PER_SECOND,
   UNEASE,
 } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
+import { UR_CONTACTS } from "../content/ur-gamesh";
+import { MEMORIES } from "../content/ur-people";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
-import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
+import { barToAnswer, claimCards, firstLanding, hasReply, storyOn } from "./claiming";
 import { levelAt } from "./experience";
-import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
-import { wayTo } from "./fleets";
+import { fittingOf, freeSlots, mostHands, mostRoom, recordedHands } from "./fittings";
+import { oldWayTo, wayTo } from "./fleets";
 import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
-import { waysOnto } from "./holdings";
+import { showOfArms, waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
+import {
+  blankSea,
+  challengeAt,
+  conflictAt,
+  resultOf,
+  tradePaused,
+  unfinished,
+  written,
+} from "./sea-memory";
 import { type Game, type Supply, ticksIn } from "./state";
-import { hasTemple, inUr } from "./temples";
+import { ending, hasTemple, inUr } from "./temples";
+import { freshMemory, validCursor } from "./ur-people";
 import { accessOf } from "./waterway";
 
 /**
@@ -167,11 +190,25 @@ export function findFault(game: unknown): Fault {
       /[\r\n]/.test(name))
   )
     return "player name";
+  if (!oneOf(game.gender, GENDER_IDS)) return "gender";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
+  const d = game.deep;
+  if (
+    !isRecord(d) ||
+    (d.entered !== undefined && !count(d.entered, game.tick)) ||
+    !flag(d.legacy) ||
+    !flag(d.lost) ||
+    !flag(d.sent) ||
+    !distinct(d.order, Object.keys(PILOTS)) ||
+    (d.sent && d.order.length < DEEP.count) ||
+    !(d.shore === null || count(d.shore))
+  )
+    return "deep";
   return (
     faultInWorld(game) ??
+    faultInNeon(game) ??
     faultInShip(game.ship, 1) ??
     faultInStart(game) ??
     faultInPurse(game) ??
@@ -198,8 +235,20 @@ export function findFault(game: unknown): Fault {
     faultInEvents(game) ??
     faultInSky(game) ??
     faultInLocal(game) ??
+    faultInInner(game as unknown as Game) ??
+    faultInSeas(game as unknown as Game) ??
+    faultInMemory(game as unknown as Game) ??
     faultInReply(game as unknown as Game)
   );
+}
+
+function faultInNeon({ neon, world }: Rec): Fault {
+  if (!isRecord(neon) || !flag(neon.asked) || !isRecord(neon.rng) || !count(neon.rng.s, 0xffffffff))
+    return NEON.fault;
+  const land = (world as Rec).islands as Rec[];
+  if (!distinct(neon.islands, islandIds(world as Rec))) return NEON.fault;
+  const seas = neon.islands.map((id) => land.find((i) => i.id === id)?.region);
+  return new Set(seas).size === seas.length ? null : NEON.fault;
 }
 
 /** What a lost ship is made up for with. */
@@ -260,7 +309,8 @@ function faultInWary({ wary, world, home, tick }: Rec): Fault {
   return each && wary.every((w) => soon(w.until, tick as number, most)) ? null : "wary";
 }
 
-function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
+function faultInHoldings(game: Rec): Fault {
+  const { holdings, world, home, tick } = game;
   if (!list(holdings, LIMITS.islands)) return "holdings";
   const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
   const allowed = islands
@@ -273,11 +323,261 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
     )
   )
     return "holdings";
+  const links = new Map(holdings.map((h) => [h.island, h.link]));
   for (const holding of holdings) {
     const fault = faultInHolding(holding, tick as number);
     if (fault) return `a holding's ${fault}`;
+    if (holding.link === null) {
+      if (holding.linkedAt !== null) return "trade boat";
+      continue;
+    }
+    if (
+      !count(holding.linkedAt, tick as number) ||
+      holding.linkedAt < (holding.since as number) ||
+      (GOOD_IDS.some((g) => (holding.stores as Goods)[g] !== 0) &&
+        !tradePaused(game as unknown as Game, holding.island as number))
+    )
+      return "trade boat";
+    let next: unknown = holding.link;
+    for (let hops = 0; next !== home; hops++) {
+      if (hops >= links.size || !links.has(next)) return "trade link";
+      next = links.get(next);
+    }
   }
   return null;
+}
+
+function faultInInner(g: Game): Fault {
+  const i = g.inner;
+  const sides = g.world.regions.filter((r) => r.ring === "inner").map((r) => r.id);
+  if (
+    !isRecord(i) ||
+    !isRecord(i.guards) ||
+    sides.some((id) => !oneOf(i.guards[id], Object.keys(GUARDS))) ||
+    !distinct(Object.values(i.guards), Object.keys(GUARDS)) ||
+    !flag(i.launched) ||
+    !distinct(i.sellers, Object.keys(SELLERS)) ||
+    (i.dieselOnly !== undefined && i.dieselOnly !== true) ||
+    !distinct(i.open, sides) ||
+    !distinct(i.broken, i.open) ||
+    (i.yard !== undefined && !oneOf(i.yard, ["Temmet", "Batu"])) ||
+    (i.launch !== undefined &&
+      (!isRecord(i.launch) ||
+        i.launched ||
+        !text(i.launch.called) ||
+        !g.world.islands.some((r) => r.id === i.launch?.island)))
+  )
+    return "inner";
+  const ram = i.ram;
+  if (
+    ram !== undefined &&
+    (!isRecord(ram) ||
+      !oneOf(ram.side, sides) ||
+      i.open.includes(ram.side) ||
+      g.ship.kind !== "leviathan" ||
+      !count(ram.foe) ||
+      !count(ram.progress, BLOCKADE.seconds * TICKS_PER_SECOND - 1) ||
+      !isRecord(ram.from) ||
+      !point(ram.from) ||
+      !isRecord(ram.to) ||
+      !point(ram.to) ||
+      (ram.from.x === ram.to.x && ram.from.y === ram.to.y) ||
+      (g.battle && !g.battle.fighters.some((f) => f.side === "them" && f.boat === ram.foe)))
+  )
+    return "inner";
+  return null;
+}
+
+function faultInSeas(g: Game): Fault {
+  if (!isRecord(g.seas)) return "seas";
+  for (const sea of SEA_CLAIMS) if (sea.all && resultOf(g, sea) && !g.seas[sea.sea]) return "seas";
+  for (const [key, m] of Object.entries(g.seas)) {
+    const sea = SEA_CLAIMS.find((s) => s.sea === key);
+    if (
+      !isRecord(m) ||
+      ![m.seen, m.pressed, m.arrived].every(flag) ||
+      (m.pressed && !m.seen) ||
+      !(m.settled === null || count(m.settled, g.tick)) ||
+      !isRecord(m.facts) ||
+      Object.values(m.facts).some((v) => !text(v) && !flag(v) && !Number.isFinite(v))
+    )
+      return "seas";
+    if (!sea || Object.keys(m).length !== Object.keys(blankSea()).length) return "seas";
+    const locals = g.world.islands.filter((i) => g.world.regions[i.region]?.name === key);
+    const ids = locals.map((i) => i.id);
+    const result = resultOf(g, sea);
+    if (
+      !flag(m.replied) ||
+      !flag(m.left) ||
+      !isRecord(m.answers) ||
+      ![m.reason, m.letter].every((v) => v === null || count(v, 2)) ||
+      (m.reason !== null && (!result || !sea.people?.[String(result)])) ||
+      (m.letter === null
+        ? m.sent !== null || m.replied
+        : m.reason === null || !count(m.sent, g.tick)) ||
+      !distinct(
+        m.bought,
+        ids.filter((id) => g.claims.problems.some((p) => p.island === id && p.claimed)),
+      ) ||
+      !distinct(
+        m.heard,
+        ids.filter((id) => g.claims.forced.includes(id) || m.bought.includes(id)),
+      ) ||
+      !distinct(
+        m.won,
+        m.heard.filter((id) => g.claims.forced.includes(id)),
+      ) ||
+      !distinct(m.second, ids) ||
+      (m.second.length && !result) ||
+      !!result !== (m.settled !== null) ||
+      (sea.valid && !sea.valid(g))
+    )
+      return "seas";
+    for (const [id, answer] of Object.entries(m.answers)) {
+      const i = locals.find((i) => String(i.id) === id);
+      const problem = sea.problems.find((p) => p.island === i?.name);
+      if (
+        !i ||
+        !problem ||
+        !g.claims.problems.some((p) => p.island === i.id && p.step === null) ||
+        !problem.steps.some(
+          (s, step) =>
+            "choices" in s &&
+            [s, ...(s.elsewhere ?? [])].some(
+              (card) =>
+                card.choices.some((a, n) => (a.remember ?? n) === answer) ||
+                (m.pressed &&
+                  sea.button?.result === "works" &&
+                  typeof sea.button.at === "object" &&
+                  sea.button.at.island === i.name &&
+                  sea.button.at.step === step &&
+                  answer === card.choices.length),
+            ),
+        )
+      )
+        return "seas";
+    }
+  }
+  // Only authored charts have the conflicts that back the order. Generated bot charts have none.
+  if (
+    !g.testing &&
+    g.deep.order.some((name) => {
+      const host = SEA_CLAIMS.find((s) => s.sea === name)?.conflict?.island;
+      return !g.seas[name]?.facts.blessing && g.world.islands.some((i) => i.name === host);
+    })
+  )
+    return "deep";
+  if (g.deep.shore !== null && !g.world.islands.some((i) => i.id === g.deep.shore)) return "deep";
+  if (g.deep.quay !== undefined && !g.world.islands.some((i) => i.id === g.deep.quay))
+    return "deep";
+  return null;
+}
+
+function faultInMemory(game: Game): Fault {
+  const m = game.memory;
+  if (!isRecord(m) || Object.keys(m).length !== Object.keys(freshMemory()).length) return "memory";
+  const { claims } = game;
+  const end = ending(game);
+  const locals = game.world.islands.filter((i) => hasTemple(game.world, i.id));
+  const contacts = locals.map((i) => i.id);
+  // A second letter can still be in the post after Clara's guest has been and gone.
+  const gamesh = locals.find((i) => i.name === "Gamesh");
+  const correction = game.seas["Fixing To"]?.facts;
+  const corrected =
+    gamesh &&
+    m.letter !== null &&
+    correction?.[`used${gamesh.region}`] === gamesh.id &&
+    written(game.world, gamesh.region)?.people?.[String(end)]?.letter.answers?.[m.letter]?.label ===
+      correction[`now${gamesh.region}`];
+  const claimed = claims.problems
+    .filter((p) => p.claimed && contacts.includes(p.island))
+    .map((p) => p.island);
+  const win = locals
+    .filter(
+      (i) =>
+        claims.forced.includes(i.id) &&
+        (["Tell Ushmu", "Qarit", "Abna"].includes(i.name) ||
+          game.seas["The Reasonable Sea"]?.facts.apology === i.id ||
+          game.seas.Pleasure?.facts[`sorry${i.id}`] === true),
+    )
+    .map((i) => i.id);
+  if (
+    ![
+      m.seen,
+      m.pressed,
+      m.arrived,
+      m.quick,
+      m.evening,
+      m.askedAtDusk,
+      m.left,
+      m.introduced,
+      m.replied,
+      m.berthPending,
+      m.truth,
+      m.comb,
+      m.picnic,
+    ].every(flag) ||
+    !isRecord(m.facts) ||
+    !(m.settled === null || count(m.settled, game.tick)) ||
+    (m.quick && !game.testing) ||
+    ![m.reason, m.letter, m.guest].every((n) => n === null || count(n, 2)) ||
+    (m.reason !== null && (!end || !m.introduced)) ||
+    (m.letter !== null && (m.reason === null || !count(m.sent, game.tick))) ||
+    (m.letter === null && (m.sent !== null || m.replied)) ||
+    (m.guest !== null && !m.replied && !corrected) ||
+    !distinct(m.second, contacts) ||
+    (m.berthPending &&
+      (end !== "burned" ||
+        m.guest === null ||
+        locals.some((i) => i.name === "Qarit" && m.second.includes(i.id)))) ||
+    (m.truth && (end !== "kept" || m.guest !== 1)) ||
+    !distinct(m.bought, claimed) ||
+    !distinct(m.heard, [...m.bought, ...claims.forced.filter((id) => contacts.includes(id))]) ||
+    !distinct(m.won, win) ||
+    !m.won.every((id) => m.heard.includes(id)) ||
+    (m.second.length && m.guest === null) ||
+    ((m.comb || m.picnic) &&
+      (end !== "kept" ||
+        !locals.some((i) => i.name === "Tell Ushmu" && m.second.includes(i.id)))) ||
+    (m.picnic && m.letter !== 2 && !corrected) ||
+    !isRecord(m.answers)
+  )
+    return "memory";
+  for (const [key, answer] of Object.entries(m.answers)) {
+    const island = locals.find((i) => String(i.id) === key);
+    const contact = UR_CONTACTS.find((c) => c.island === island?.name);
+    if (
+      !island ||
+      !contact ||
+      !MEMORIES[contact.name] ||
+      !count(answer, 1) ||
+      !claims.problems.some((p) => p.island === island.id && p.step === null)
+    )
+      return "memory";
+  }
+  if (m.active === null && m.read === null) return null;
+  if (
+    (game.battle && m.active?.scene !== "message") ||
+    game.meeting ||
+    game.tale ||
+    game.hub.stage === "asking" ||
+    claims.reply ||
+    claims.altar !== null
+  )
+    return "conversation";
+  if (m.read !== null) {
+    if (!isRecord(m.read) || m.active !== null || !count(m.read.turn) || !count(m.read.island))
+      return "reading";
+    const card = claimCards(game).find((c) => c.island === m.read?.island);
+    return card?.card.turns?.[m.read.turn] ? null : "reading";
+  }
+  const c = m.active;
+  return isRecord(c) &&
+    count(c.turn) &&
+    (c.choice === null || count(c.choice, 2)) &&
+    validCursor(game)
+    ? null
+    : "conversation";
 }
 
 function faultInReply(game: Game): Fault {
@@ -298,7 +598,7 @@ function faultInReply(game: Game): Fault {
   const answer = claimCards(game).find((c) => c.island === island && c.step === step)?.card.choices[
     choice
   ];
-  return answer?.after && !barToAnswer(game, island, answer, step) ? null : "reply";
+  return answer && hasReply(answer) && !barToAnswer(game, island, answer, step) ? null : "reply";
 }
 
 /** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
@@ -341,6 +641,10 @@ function faultInClaims(game: Rec): Fault {
     return "bitumen";
   if (!entries(problems, 4)) return "problems";
   const names: string[] = [];
+  for (const sea of SEA_CLAIMS)
+    if (sea.gifts && (game as unknown as Game).seas?.[sea.sea]) names.push(...sea.gifts);
+  const declared = (id: unknown) =>
+    typeof id === "number" && !!unfinished(game as unknown as Game, id);
   for (const { island, step, since, claimed } of problems) {
     const story = stories.get(island as number);
     if (
@@ -350,12 +654,15 @@ function faultInClaims(game: Rec): Fault {
       !flag(claimed) ||
       (island === home && claimed) ||
       (step !== null && !count(step, story.steps.length - 1)) ||
-      (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
+      (island !== home &&
+        !claimed &&
+        (step === null || (!declared(island) && holdings.some((h) => h.island === island))))
     )
       return "problem";
     if (temples.includes(island as number) && !burned.length) return "before the fire";
     for (const card of story.steps) {
       if ("aboard" in card) continue;
+      if (card.pickup) names.push(card.pickup);
       for (const a of card.choices) names.push(...(a.give ?? []));
       if (story.steps[step as number] === card)
         for (const other of card.elsewhere ?? [])
@@ -364,6 +671,21 @@ function faultInClaims(game: Rec): Fault {
   }
   if (!distinct(things, names)) return "things";
   if (!entries(conflicts, 2)) return "conflicts";
+  // A former chart can credit a host even before its conflict opens.
+  const occupied = new Set<number>();
+  const g = game as unknown as Game;
+  for (const land of world.islands) {
+    const sea = written(world, land.region);
+    if (!sea?.conflict || sea.all || sea.conflict.island !== land.name) continue;
+    if (
+      (g.seas && sea.conflict.occupied?.(g, land.id)) ||
+      (!sea.conflict.occupied &&
+        sea.former &&
+        sea.chart &&
+        g.seas?.[sea.sea]?.facts?.priorHost === land.id)
+    )
+      occupied.add(land.id);
+  }
   const king = conflicts.find((c) => temples.includes(c.island as number));
   if (burned.length > 1 && king?.result !== "burned") return "temples";
   if (king?.result === "kept") {
@@ -376,26 +698,49 @@ function faultInClaims(game: Rec): Fault {
   )
     return "temples";
   for (const { island, result } of conflicts) {
-    const story = stories.get(island as number);
+    const land = world.islands.find((i) => i.id === island);
+    const sea = land && written(world, land.region);
+    const story = land && conflictAt(world, land);
     if (
       !story ||
-      "steps" in story ||
-      island === home ||
+      !sea ||
+      (!sea.all && island === home) ||
       (result === null
-        ? holdings.some((h) => h.island === island)
-        : king?.island !== island && !story.choices.some((a) => (a.as ?? true) === result))
+        ? !sea.all &&
+          !(story.force && !story.force.as) &&
+          !occupied.has(land.id) &&
+          !("steps" in (stories.get(land.id) ?? {})) &&
+          holdings.some((h) => h.island === island)
+        : king?.island !== island &&
+          !story.choices.some((a) => (a.as ?? true) === result) &&
+          !(story.force?.as === result && Array.isArray(forced) && forced.includes(island)) &&
+          !(sea.button?.result === "works" && sea.button.as === result))
     )
       return "conflict";
   }
   const taken = [
-    ...problems.filter((p) => p.claimed),
-    ...conflicts.filter((c) => c.result !== null),
-  ].map((p) => p.island);
+    ...occupied,
+    ...problems.filter((p) => p.claimed || declared(p.island)).map((p) => p.island),
+    ...conflicts
+      .filter((c) => {
+        const story = stories.get(c.island as number);
+        return (
+          story &&
+          !("steps" in story) &&
+          (c.result !== null ||
+            (story.force &&
+              !story.force.as &&
+              (holdings.some((h) => h.island === c.island) ||
+                (Array.isArray(forced) && forced.includes(c.island)))))
+        );
+      })
+      .map((c) => c.island),
+  ];
   for (const ruler of world.islands) {
-    const story = stories.get(ruler.id);
-    if (!story || "steps" in story) continue;
+    if (!conflictAt(world, ruler)) continue;
+    const sea = written(world, ruler.region);
     const others = world.islands.filter(
-      (i) => i.region === ruler.region && i !== ruler && i.id !== home,
+      (i) => i.region === ruler.region && (sea?.all || i !== ruler) && i.id !== home,
     );
     const opened = conflicts.some((c) => c.island === ruler.id);
     // Every written island keeps its claim history even if it has since been lost.
@@ -419,7 +764,7 @@ function faultInClaims(game: Rec): Fault {
 function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
   if (!isRecord(offices)) return "offices";
   const { islands, regions } = world as { islands: Rec[]; regions: Rec[] };
-  const outer = regions.filter((r) => r.ring !== "hub").map((r) => r.id);
+  const outer = regions.filter((r) => r.ring !== "hub" && r.ring !== "stopover").map((r) => r.id);
   if (!distinct(offices.open, outer)) return "offices";
   if (offices.home !== null && !soon(offices.home, tick as number, BUILDINGS.office.days))
     return "offices";
@@ -487,17 +832,24 @@ function faultInStake(game: Rec): Fault {
       !held &&
       stake.island !== game.home &&
       islandIds(world as Rec).includes(stake.island) &&
-      waysOnto(game as unknown as Game, stake.island as number).includes("force"));
+      ((waysOnto(game as unknown as Game, stake.island as number).includes("force") &&
+        !showOfArms(game as unknown as Game, stake.island as number)) ||
+        !!challengeAt(game as unknown as Game, stake.island as number)));
   const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
 
 /** Anybody's ship. Other people's can be left with nobody aboard, after a bad enough fight. */
-function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
+export function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!isRecord(ship)) return "ship";
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
+  if (
+    ship.departure !== undefined &&
+    !count(ship.departure, REGIONS.rings.reduce((n, r) => n + r.count, 0) + STOPOVERS.gaps.length)
+  )
+    return "departure";
   const { rounding } = ship;
   if (
     rounding !== undefined &&
@@ -515,7 +867,8 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!oneOf(drive, DRIVE_IDS)) return "drive";
   if (!share(fire) || !share(charge)) return "fuel";
   if (!fittings(ship.gear, kind, drive)) return "gear";
-  if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
+  if (!count(ship.hands, recordedHands(ship as unknown as Ship)) || ship.hands < fewest)
+    return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
   if (ship.clay !== undefined && (drive !== "sail" || !count(ship.clay, DUST.scrape) || !ship.clay))
     return "clay";
@@ -584,7 +937,7 @@ function faultInLand(world: unknown, home: unknown): Fault {
     point(r) &&
     text(r.name) &&
     count(r.difficulty, DIFFICULTY.hub) &&
-    oneOf(r.ring, ["hub", "inner", "deep", "rim"]);
+    oneOf(r.ring, ["hub", "inner", "deep", "rim", "stopover"]);
   if (!regions.every(okRegion)) return "regions";
   const okIsland = (i: unknown) =>
     isRecord(i) &&
@@ -756,12 +1109,10 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by the usual stock. The priests keep their own account.
-    !makes.includes("bitumen") &&
-    !lacks.includes("bitumen") &&
+    // Prices divide by the usual stock. The priests and Bev sell separately.
     GOOD_IDS.every((id) =>
-      id === "bitumen"
-        ? usual[id] === 0 && stock[id] === 0
+      id === "bitumen" || id === "longBox"
+        ? !makes.includes(id) && !lacks.includes(id) && usual[id] === 0 && stock[id] === 0
         : usual[id] > 0 || (id === "oil" && stock[id] === 0),
     );
   return ports.every(okPort) ? null : "ports";
@@ -812,7 +1163,7 @@ function okJob(job: unknown, hasWorkshop: boolean, step: number | null): boolean
     );
   if (kind === "drive")
     return (
-      oneOf(job.drive, DRIVE_IDS) &&
+      oneOf(job.drive, REFIT_IDS) &&
       text(job.for) &&
       job.for !== "" &&
       within(REFITS[job.drive as DriveId].days)
@@ -961,7 +1312,7 @@ const hex = (v: unknown): v is Rec =>
   Number.isInteger(v.r) &&
   hexDistance(v as unknown as Hex, { q: 0, r: 0 }) <= FIELD.radius;
 
-function faultInBattle({ battle, boats, ship }: Rec): Fault {
+function faultInBattle({ battle, boats, ship, seas }: Rec): Fault {
   if (battle === null) return null;
   if (!isRecord(battle)) return "battle";
   const { land, wind, drift, fighters, turn, round, stage, log, works } = battle;
@@ -991,8 +1342,15 @@ function faultInBattle({ battle, boats, ship }: Rec): Fault {
     upTo(f.most, 100) &&
     upTo(f.moves, f.most) &&
     flag(f.acted) &&
+    oneOf(f.target, ["ship", "rig", "hold"]) &&
+    (!("enemy" in f) ||
+      (count(f.enemy, fighters.length - 1) && fighters[f.enemy]?.side !== f.side)) &&
     flag(f.braced) &&
-    count(f.began, mostHands(shipOf(f) as unknown as Ship)) &&
+    count(
+      f.began,
+      mostHands(shipOf(f) as unknown as Ship) +
+        Number(f.side === "you" && isRecord(seas) && !!seas[ASYLUM]),
+    ) &&
     oneOf(f.out, ["struck", "fled", "sunk", null]) &&
     (!("alone" in f) || (f.alone === true && isCaptains(f)));
   if (!fighters.every(okFighter)) return "fighters";
@@ -1193,11 +1551,16 @@ function faultInCaptains(game: Rec): Fault {
     !claims.every((id) => land.some((i) => i.id === id && id !== game.home))
   )
     return "claim history";
-  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length))
+  const seas = (game as unknown as Game).seas;
+  const guests = [seas?.[TENA]?.facts?.sarnai, seas?.[MUCH]?.facts?.distress].filter(
+    (id) => typeof id === "number",
+  );
+  if (!count(nextCaptain, RICH) || !list(captains, CAPTAINS.most + claims.length + guests.length))
     return "captains";
   const locals = captains.filter((c) => c.islander === true);
   if (
-    captains.length - locals.length > CAPTAINS.most ||
+    captains.filter((c) => !c.islander && !guests.some((id) => id === c.id)).length >
+      CAPTAINS.most ||
     new Set(locals.map((c) => c.origin)).size !== locals.length
   )
     return "captains";
@@ -1209,6 +1572,7 @@ function faultInCaptains(game: Rec): Fault {
     if (
       !isRecord(l) ||
       !oneOf(l.from, islands) ||
+      (l.rim !== undefined && l.rim !== true) ||
       (l.loaded !== undefined && !oneOf(l.loaded, islands)) ||
       !count(l.left, now) ||
       !count(l.lands, AGES) ||
@@ -1219,14 +1583,18 @@ function faultInCaptains(game: Rec): Fault {
     // A damaged ship going round the ocean may need longer than a power's
     // fleet. Check its actual voyage at the pace it made when it left.
     if (!num(l.pace, RICH) || l.pace <= 0 || faultInShip(ship, 1) !== null) return false;
-    const distance = wayTo(game as unknown as Game, l.from as number, to, accessOf(ship as Ship));
+    const route = [
+      game as unknown as Game,
+      l.from as number,
+      to,
+      l.rim ? "deep" : accessOf(ship as Ship),
+    ] as const;
     // The saved dates still govern position and landfall after the route is tuned.
-    const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    const expected = Math.max(2 * TRAFFIC.think, ticksIn(wayTo(...route) / l.pace));
     const duration = l.lands - l.left;
-    return (
-      duration >= expected / CAPTAINS.routeTolerance &&
-      duration <= expected * CAPTAINS.routeTolerance
-    );
+    if (duration > expected * CAPTAINS.routeTolerance)
+      return duration === ticksIn(oldWayTo(...route) / l.pace);
+    return duration >= expected / CAPTAINS.routeTolerance;
   };
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
@@ -1242,9 +1610,7 @@ function faultInCaptains(game: Rec): Fault {
   for (const c of captains) {
     const ok =
       okApplicant(c) &&
-      (c.pickups === undefined ||
-        (isRecord(c.pickups) &&
-          Object.entries(c.pickups).every(([g, n]) => oneOf(g, GOOD_IDS) && count(n, HEAPS)))) &&
+      c.pickups === undefined &&
       (c.islander === undefined || (c.islander === true && claims.includes(c.origin))) &&
       (c.local === undefined || c.local === true) &&
       okCourse(c.course) &&
@@ -1253,14 +1619,7 @@ function faultInCaptains(game: Rec): Fault {
           c.leg === null &&
           (c.course.from === undefined || oneOf(c.course.from, islands)) &&
           (game.boats as Rec[]).some((b) => b.captain === c.id))) &&
-      (c.after === undefined ||
-        (isRecord(c.order) &&
-          c.order.kind === "supply" &&
-          c.order.workshop === true &&
-          isRecord(c.after) &&
-          c.after.kind === "supply" &&
-          !c.after.workshop &&
-          okOrder(c.after))) &&
+      c.after === undefined &&
       count(c.id) &&
       c.id < nextCaptain &&
       text(c.called) &&
@@ -1268,6 +1627,7 @@ function faultInCaptains(game: Rec): Fault {
       upTo(c.owed, 1000) &&
       oneOf(c.island, islands) &&
       soon(c.ready, now, REALM.voyage) &&
+      (c.putBack === undefined || c.putBack === true) &&
       (c.leg === null || okLeg(c.leg, c.island as number, c.ship)) &&
       (c.order === null || okOrder(c.order)) &&
       (c.offer === null || okOffer(c.offer));

@@ -1,5 +1,3 @@
-import { useState } from "preact/hooks";
-import type { Assignment } from "../../app/shipping";
 import {
   doingWords,
   fittingDoes,
@@ -9,39 +7,30 @@ import {
   slotsOf,
 } from "../../app/ships";
 import { barWords } from "../../app/trial";
-import { CROSSINGS } from "../../content/crossings";
+import { CROSSINGS, crossingWords } from "../../content/crossings";
 import { DRIVES } from "../../content/drives";
 import { FITTINGS } from "../../content/fittings";
 import { FITTING, REFIT } from "../../content/fleet-words";
 import type { Gear } from "../../content/goods";
 import { HULLS } from "../../content/hulls";
-import { SHIPPING } from "../../content/shipping-words";
-import { atHome } from "../../sim/port";
+import { outcome } from "../../sim/deeps";
+import { fitness } from "../../sim/waterway";
 import { CrewStanding } from "../CrewStanding";
 import { Press } from "../Press";
 import { Chandler } from "./Chandler";
 import { Dues } from "./Dues";
 import { LaidUp } from "./LaidUp";
-import { Shipping } from "./Shipping";
 import type { Section } from "./section";
 
 /** The ship you have: its state, how it sails, what is fitted to it, and the ships laid up here. */
 export function ShipPage(at: Section) {
   const { game } = at;
-  const [shipping, open] = useState<Assignment | null>(null);
-  const home = atHome(game);
-  const first = game.captains[0];
   return (
     <>
       <div>
         <Chandler {...at}>
           <ShipName game={game} />
         </Chandler>
-        {home && first && (
-          <button type="button" onClick={() => open({ id: first.id })}>
-            {SHIPPING.title}
-          </button>
-        )}
         <Dues {...at} />
         <dl class="figures" data-testid="figures">
           {ownFigures(game).map(({ name, says }) => (
@@ -53,9 +42,13 @@ export function ShipPage(at: Section) {
         </dl>
         <details>
           <summary>{CROSSINGS.range}</summary>
+          <p>{CROSSINGS.direction}</p>
           <ul>
             {CROSSINGS.ratings.map((n) => (
-              <li key={n}>{CROSSINGS.needs(n)}</li>
+              <li key={n}>
+                {CROSSINGS.needs(n)}{" "}
+                {crossingWords(outcome(n - fitness(game.ship), false), n - fitness(game.ship))}
+              </li>
             ))}
           </ul>
         </details>
@@ -63,8 +56,7 @@ export function ShipPage(at: Section) {
         <CrewStanding ship={game.ship} />
       </div>
       <Fittings {...at} />
-      <LaidUp {...at} assign={home ? (which) => open({ which }) : undefined} />
-      {shipping && <Shipping {...at} initial={shipping} close={() => open(null)} />}
+      <LaidUp {...at} />
     </>
   );
 }

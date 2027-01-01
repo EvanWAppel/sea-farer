@@ -7,7 +7,19 @@ import { ticksIn } from "../../src/sim/state";
 import { addBoat } from "../helpers/fight";
 import { homeSite } from "../helpers/game";
 import { commission } from "../helpers/routes";
-import { shipping } from "../helpers/shipping";
+import { sale, shipping } from "../helpers/shipping";
+
+it("counts provisions for the treadmill paddles even with oil aboard", () => {
+  const { game } = shipping();
+  game.ship.drive = "horse";
+  game.ship.hold = noGoods({ provisions: 3 });
+  const fuel = () => boatLog(game).gauges.find((g) => g.spot === "gauge");
+  expect(fuel()).toMatchObject({ name: "Provisions", value: "3" });
+  game.ship.hold.oil++;
+  expect(fuel()?.value).toBe("3");
+  game.ship.hold.provisions--;
+  expect(fuel()?.value).toBe("2");
+});
 
 it("displays the flagship's steam bunker separately from its freight", () => {
   const { game } = shipping();
@@ -50,7 +62,7 @@ it("shows the ship's actual charge and personal cargo capacity rather than the f
 it("tracks the active leg only, including the return to the loading port", () => {
   const { game, a } = shipping();
   const c = commission(game, a.island, {
-    order: { kind: "supply", from: game.home, to: a.island },
+    order: sale(game, a.island),
     leg: { from: game.home, left: 0, lands: ticksIn(1) },
   });
   game.tick = ticksIn(0.25);
@@ -74,7 +86,7 @@ it("shows the suspended route, live activity and the named people aboard", () =>
   const { game, a } = shipping();
   const site = homeSite(game, "coal");
   const c = commission(game, a.island, {
-    order: { kind: "supply", from: game.home, to: a.island },
+    order: sale(game, a.island),
     course: {
       x: site.x,
       y: site.y,

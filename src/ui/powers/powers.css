@@ -32,7 +32,7 @@
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  gap: 1rem;
+  gap: var(--s16);
   max-height: 100%;
 }
 
@@ -40,25 +40,11 @@
   flex: none;
 }
 
-/* A bar down its side for as long as there is more of it. A computer's own may only show while it moves. */
-.legend[data-scrolls]::-webkit-scrollbar {
-  width: 9px;
-}
-
-.legend[data-scrolls]::-webkit-scrollbar-track {
-  background: rgb(43 58 66 / 12%);
-}
-
-.legend[data-scrolls]::-webkit-scrollbar-thumb {
-  background: var(--ink);
-  border-radius: 5px;
-}
-
 .legend {
   overflow: auto;
   max-width: 15.5rem;
-  padding: 0.6rem 0.8rem;
-  font-size: 0.92rem;
+  padding: var(--s8) var(--s12);
+  font-size: var(--note);
 }
 
 .low > .legend {
@@ -69,14 +55,14 @@
 .legend ul {
   list-style: none;
   padding: 0;
-  margin-block: 0.4rem;
+  margin-block: var(--s8);
   display: grid;
-  gap: 0.25rem;
+  gap: var(--s4);
 }
 
 .legend li {
   display: flex;
-  gap: 0.5rem;
+  gap: var(--s8);
   align-items: center;
 }
 
@@ -89,27 +75,30 @@
 }
 
 @container sea (min-width: 62.01rem) and (min-height: 49rem) {
+  .low:has(> .legend) {
+    gap: var(--s8);
+  }
   .legend {
     line-height: 1.1;
-    padding: 0.375rem 0.4rem;
+    padding: var(--s4) var(--s8);
   }
   .legend ul {
     gap: 0;
-    margin-block: 0.125rem 0;
+    margin-block: var(--s4) 0;
   }
   .legend li {
-    gap: 0.25rem;
+    gap: var(--s4);
   }
 }
 
 .envoy {
-  padding: 0.6rem 0.9rem;
+  padding: var(--s8) var(--s16);
   display: grid;
-  gap: 0.5rem;
+  gap: var(--s8);
 }
 
 .envoy h2 {
-  font-size: 1rem;
+  font-size: var(--reading);
   font-weight: 700;
   font-style: normal;
 }
@@ -125,14 +114,14 @@
 .envoy .waits {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 1rem;
+  gap: var(--s4) var(--s16);
   justify-content: space-between;
   align-items: baseline;
 }
 
 /* A notice is slim, and its words are centred. An envoy has more to say. */
 .notices .envoy {
-  margin-top: 0.3rem;
+  margin-top: var(--s4);
   /* With big text the toolbar takes more rows, and what is left may not be enough. */
   overflow: auto;
   min-height: 8rem;
@@ -154,7 +143,7 @@
   height: min(46rem, calc(100% - 2rem));
   display: flex;
   flex-direction: column;
-  gap: 0.8rem;
+  gap: var(--s12);
   overflow: auto;
 }
 
@@ -164,26 +153,25 @@
 
 .powers h2,
 .powers h3 {
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 700;
 }
 
 .powers h3 {
-  font-size: 1.2rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.4rem;
+  font-size: var(--speech);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 .powers h4 {
-  margin-top: 0.6rem;
-  font-size: 1rem;
+  margin-top: var(--s8);
+  font-size: var(--reading);
 }
 
 .powers > .tabs {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.3rem 0.4rem;
-  border-bottom: 1px solid var(--ink);
+  gap: var(--s4) var(--s8);
+  border-bottom: 1px solid var(--rule);
 }
 
 /* The list and the page beside it scroll by themselves. With no room for that, the dialog does. */
@@ -192,7 +180,7 @@
   height: 0;
   display: grid;
   grid-template: minmax(0, 1fr) / 17rem 1fr;
-  gap: 1.2rem;
+  gap: var(--s16);
 }
 
 .powers .picks,
@@ -209,8 +197,9 @@
 .powers .more {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.8rem 1.6rem;
+  gap: var(--s12) var(--s24);
   align-content: flex-start;
+  align-items: start;
 }
 
 .powers .more > * {
@@ -225,12 +214,8 @@
 .powers dl {
   display: grid;
   grid-template-columns: 6.2rem 1fr;
-  gap: 0.25rem 0.8rem;
-  margin-top: 0.5rem;
-}
-
-.powers dt {
-  font-style: italic;
+  gap: var(--s4) var(--s12);
+  margin-top: var(--s8);
 }
 
 .powers .choice {
@@ -242,12 +227,11 @@
 }
 
 .powers .minded {
-  font-style: italic;
-  margin-top: 0.3rem;
+  margin-top: var(--s4);
 }
 
 .powers .twice {
-  margin-top: 0.8rem;
+  margin-top: var(--s12);
 }
 
 .powers .twice .choice {
@@ -255,14 +239,14 @@
 }
 
 .powers .twice p {
-  margin-bottom: 0.5rem;
+  margin-bottom: var(--s8);
 }
 
 .powers .forces {
   width: 100%;
-  margin-top: 0.4rem;
+  margin-top: var(--s8);
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .powers .forces th {
@@ -277,7 +261,7 @@
 /* What they think, from one end to the other, with a notch in the middle. */
 .opinion {
   position: relative;
-  height: 9px;
+  height: 6px;
 }
 
 .opinion[data-bad="true"] .filled {
@@ -300,21 +284,21 @@
 .heard ol {
   list-style: none;
   padding: 0;
-  margin-top: 0.8rem;
+  margin-top: var(--s12);
   display: grid;
-  gap: 0.5rem;
+  gap: var(--s8);
 }
 
 .heard li {
   display: grid;
   grid-template-columns: 5rem 3.4rem 1fr;
-  gap: 0.6rem;
+  gap: var(--s8);
   align-items: baseline;
 }
 
-.heard li span {
+.heard li > span {
   display: flex;
-  gap: 0.3rem;
+  gap: var(--s4);
 }
 
 @media (forced-colors: active) {
@@ -322,5 +306,27 @@
     forced-color-adjust: none;
     width: 3px;
     background: Highlight;
+  }
+}
+
+.powers .choices {
+  align-content: start;
+}
+.powers .choices .choice:only-child {
+  grid-column: 1 / -1;
+}
+@container sea (max-width: 48rem) {
+  .powers .both {
+    grid-template: minmax(6rem, 30%) minmax(12rem, 1fr) / minmax(0, 1fr);
+    flex-basis: 22rem;
+  }
+  .powers .gifts {
+    grid-template-columns: repeat(auto-fit, minmax(min(8rem, 100%), 1fr));
+  }
+  .heard li {
+    grid-template-columns: 1fr auto;
+  }
+  .heard li > :last-child {
+    grid-column: 1 / -1;
   }
 }

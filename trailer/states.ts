@@ -9,7 +9,7 @@ import type { SiteKind } from "../src/content/sites";
 import type { ThemeId } from "../src/content/themes";
 import { DISC, TICKS_PER_SECOND } from "../src/content/tuning";
 import { homeSpot } from "../src/render/home";
-import { battleOf, canBoard, fighterAt, type Reach, reachOf, shotOdds } from "../src/sim/battle";
+import { battleOf, canBoard, fighterAt, type Reach, reachOf, volleyFor } from "../src/sim/battle";
 import { keepCompany } from "../src/sim/boats";
 import { depthAt } from "../src/sim/depths";
 import { xpFor } from "../src/sim/experience";
@@ -274,14 +274,14 @@ export interface Fought {
 
 /** What the player does with each turn, once the ship is where that is best done from. */
 const PLAN: readonly BattleAct[] = [
-  { do: "fire", at: 1, aim: "hull", by: "guns" },
-  { do: "fire", at: 1, aim: "crew", by: "muskets" },
+  { do: "fire", at: 1, aim: "ship" },
+  { do: "fire", at: 1, aim: "ship" },
   { do: "board", at: 1 },
 ];
 
 /**
- * A fight between two brigs with the same guns, from its first round to its last: a broadside, the
- * muskets, and over the rail. Its luck is the first with which both sides move and hit in every round
+ * A fight between two brigs with the same guns, from its first round to its last: two volleys,
+ * then over the rail. Its luck is the first with which both sides move and hit in every round
  * there is, the player is badly knocked about, and wins all the same.
  */
 export function fight(): Fought {
@@ -319,8 +319,8 @@ function playOut(game: Game): BattleAct[] | null {
     for (const step of way.path) give({ do: "sail", path: [step] });
     const before = notes.length;
     give(act);
-    const did = notes[before];
-    if (did?.what === "fired" && did.hits < did.shots * 0.4) return null;
+    for (const did of notes.slice(before))
+      if (did.what === "fired" && did.hits < did.shots * 0.4) return null;
     if (turn === PLAN.length - 1) break;
     give({ do: "end" });
     if (game.battle?.stage !== "fight") return null;
@@ -330,7 +330,7 @@ function playOut(game: Game): BattleAct[] | null {
   const { hull, hands } = game.ship;
   const isMade =
     game.battle?.stage === "spoils" &&
-    hurt === PLAN.length - 1 &&
+    hurt === 2 * (PLAN.length - 1) &&
     moved >= PLAN.length - 1 &&
     hull < 75 &&
     hands < began * 0.8 &&
@@ -344,7 +344,8 @@ function playOut(game: Game): BattleAct[] | null {
 function wayTo(game: Game, act: BattleAct): Reach | null {
   const battle = battleOf(game);
   const worth = (way: Reach): number => {
-    if (act.do === "fire") return shotOdds(game, 0, act.at, act.aim, way, act.by)?.expect ?? 0;
+    if (act.do === "fire")
+      return volleyFor(game, 0, act.at, "ship", way).find((s) => s.by === "guns")?.expect ?? 0;
     const them = fighterAt(battle, 1).at;
     return act.do === "board" && canBoard(battle, game.ship, way.at, them) ? 1 : 0;
   };

@@ -340,7 +340,7 @@ describe("washing up", () => {
       const far = world.ports.map((p) => islandById(world, p.island));
       for (const at of far.filter((p) => !isShut(game, p.id)).slice(0, 12)) {
         Object.assign(game.ship, { x: at.x, y: at.y });
-        loseShip(game);
+        loseShip(game, "sunk");
         expect(canReach(world, game.ship, home, "shallow"), at.name).toBe(true);
       }
     }
@@ -358,7 +358,7 @@ describe("washing up from a bigger ship", () => {
     if (!abroad) throw new Error("no port for a sloop");
     abroad.seen = true;
     Object.assign(ship, { kind: "sloop", x: abroad.x + abroad.reach + 60, y: abroad.y });
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(game.ship.kind).toBe("skiff");
     expect(canReach(world, game.ship, home, "shallow")).toBe(true);
   });
@@ -482,12 +482,11 @@ describe("captains", () => {
 
   it("aren't sent where their ship can't go, and are where it can", () => {
     const { game, captain, far } = across("skiff");
-    const orders = [
-      { kind: "supply", from: game.home, to: far.id },
-      { kind: "patrol", region: far.region },
-    ] as const;
+    const orders = [{ kind: "patrol", region: far.region }] as const;
     for (const order of orders) {
       expect(barToOrder(game, captain, order)).toBe("too-deep");
+      captain.ship.kind = "cutter";
+      expect(barToOrder(game, captain, order)).toBe(null);
       captain.ship.kind = "sloop";
       expect(barToOrder(game, captain, order)).toBe(null);
       captain.ship.kind = "skiff";
@@ -496,7 +495,7 @@ describe("captains", () => {
   });
 
   it("turn for home when the player goes where they can't follow, and say so", () => {
-    const { game, captain, far } = across("cutter");
+    const { game, captain, far } = across("skiff");
     captain.order = { kind: "escort" };
     expect(ofType(run(game, S), "captain-idle")).toEqual([]);
     expect(captain.order).toEqual({ kind: "escort" });

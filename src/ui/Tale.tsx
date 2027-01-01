@@ -1,5 +1,6 @@
 import type { RefObject } from "preact";
 import { useLayoutEffect, useRef } from "preact/hooks";
+import { answerIndex } from "../app/keys";
 import type { Session } from "../app/session";
 import { afterOf, cameLines, cardOf } from "../app/tales";
 import { TALE_WORDS } from "../content/tales";
@@ -45,7 +46,7 @@ export function Tale({ session, id, keys, order, onClose }: Props) {
   }, [told]);
   useLayoutEffect(() => {
     keys.current = (e) => {
-      const at = Number(/^(?:Digit|Numpad)([1-4])$/.exec(e.code)?.[1] ?? 0) - 1;
+      const at = answerIndex(e.code, choices.length);
       if (e.code !== "Escape" && !choices[at]) return false;
       if (e.repeat) return true;
       if (e.code === "Escape") leave();

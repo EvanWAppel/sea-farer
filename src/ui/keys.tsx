@@ -1,6 +1,7 @@
 import { createContext } from "preact";
 import { useContext, useEffect, useReducer } from "preact/hooks";
 import { type KeySet, type Layout, shortcuts, withKeys, written } from "../app/keys";
+import { narration } from "./inherent-vice";
 import { useSettings } from "./settings/useSettings";
 
 /** Whether what is on the page is about the sea or a fight, as keys can mean something else in each. */
@@ -55,10 +56,17 @@ export function useKeys(which?: KeySet) {
 
 /** Something that is said, by whoever says it, with any keys in it as they are now. */
 export function Says({ text }: { text: string }) {
-  return <>{useKeys().says(text)}</>;
+  return <>{narration(useKeys().says(text))}</>;
 }
 
 /** The key for something, after its name on a button. Named by where it is to begin with. */
 export function Key({ of }: { of: string }) {
-  return <>({useKeys().shown(of)})</>;
+  const { shown } = useKeys();
+  return (
+    <kbd>
+      <span class="bracket">(</span>
+      {shown(of)}
+      <span class="bracket">)</span>
+    </kbd>
+  );
 }

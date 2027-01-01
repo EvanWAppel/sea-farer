@@ -59,21 +59,21 @@ export const REFIT = {
   /** The one it has. */
   now: (name: string, about: string) => `${name}, now. ${about}`,
   /** Where another would come from. */
-  elsewhere: "A workshop at a harbour of yours can fit another. It's under Boats.",
+  elsewhere: "Look under Boats at your harbours. Steam starts one sea out, solar two.",
   /** What one takes beside goods and days. */
   yard: "It takes a shipyard.",
   part: (name: string) => `It is built round one of these: ${name}.`,
   /** Beside a hull that could be built. */
-  asBuilt: "It comes under sail. To go by anything else, it takes a refit once it's launched.",
+  asBuilt: "It is built with sails. For anything else, it takes a refit once it's launched.",
   /** One that is made, and why it isn't in the ship it is for. Given what that is called. */
   waits: (called: string) =>
-    `Made, for the ${called} and nothing else. It goes in when you anchor here in that ship.`,
+    `It is made, and only fits the ${called}. It goes in when you anchor here in that ship.`,
   same: (called: string) =>
-    `Made, but the ${called} has one like it already. Take it off for what it cost.`,
+    `Made, but the ${called} has one like it already. Take it off to get back what it cost.`,
   led: (called: string) =>
-    `Made, but a captain has the ${called}. It waits, or you can take it off for what it cost.`,
+    `Made, but a captain has the ${called}. It waits, or you can take it off to get back what it cost.`,
   gone: (called: string) =>
-    `Made, but the ${called} isn't yours any more. Take it off for what it cost.`,
+    `Made, but the ${called} isn't yours any more. Take it off to get back what it cost.`,
 } as const;
 
 export const YARD = {
@@ -105,7 +105,7 @@ export const YARD = {
   /** The line about it, in the table of the two. */
   crew: "What the crew counts as",
   changeShort: (has: number, needs: number) =>
-    `It wants ${needs} hands to sail worth a damn, and would have ${has}.`,
+    `You need ${needs} hands to sail it worth a damn, and it would have ${has}.`,
   sell: "Sell it",
   sellAbout: (n: number) => `They will give you ${coin(n)}`,
   sellSure: (n: number) => `Sell it for ${coin(n)}`,
@@ -329,7 +329,7 @@ export function effectWords(
 export const CREW_WORDS = {
   title: "People with names",
   who: (name: string, trait: string) => `${name}, ${trait}`,
-  none: "Nobody aboard has a name yet. The hands have been very good about it.",
+  none: "Nobody aboard has a name yet. You shout “you there”, and the hands have been very good about it.",
   wage: (n: number) => `${coin(n)} a day`,
   wages: (n: number) => `Wages come to ${coin(n)} a day in all.`,
   owed: (n: number) => (n < 1 ? "Paid up" : `Owed ${coin(n)}`),
@@ -378,7 +378,7 @@ export const FLEET_NOTICE = {
   rigged: (called: string) =>
     `The ${called} is back under sail. It's quiet again, and the crew has had to start talking to each other.`,
   found: (name: string, does: string, fitted: boolean) =>
-    `Under the rest was something somebody made: ${name.toLowerCase()}. ${does} ` +
+    `Under everything else was a thing that somebody had made: ${name.toLowerCase()}. ${does} ` +
     (fitted
       ? "It has fitted itself. Nobody's arguing."
       : "It's in the locker, until there's somewhere to put it."),
@@ -387,11 +387,11 @@ export const FLEET_NOTICE = {
     `Something in there has let go of ${name.toLowerCase()}, and seems glad to be rid of it. It's in the locker. A shipyard could build an engine round it, if anybody there is that fucking stupid.`,
   /** It has come out of an engine that is no more. */
   savedPart: (name: string) =>
-    `${name} is back in the locker. Whoever took the rest was glad not to be asked about it. It's still fucking warm.`,
+    `${name} is back in the locker. The engine it drove is gone, and nobody's told it. It's still fucking warm.`,
   signedOn: (name: string, role: string) =>
     `${name} is aboard as ${role.toLowerCase()}, and has already moved somebody's hammock.`,
   fell: (name: string, role: string) =>
-    `${name}, your ${role.toLowerCase()}, was lost in the fight. The hands have asked what the name was for.`,
+    `${name}, your ${role.toLowerCase()}, was lost in the fight. None of the hands wants a name any more.`,
   left: (name: string, role: string) =>
     `${name}, your ${role.toLowerCase()}, has gone ashore over unpaid wages, and taken the good spoon, the son of a bitch.`,
   unpaid: (patience: number) =>
@@ -450,7 +450,7 @@ export const BARS = {
   },
   "sign-on": {
     "no-hands": "Nobody here is looking for a berth.",
-    fitted: "You have one of those already, and they have seen each other.",
+    fitted: "You have one of those already, and the ship has room for one of each.",
     "crew-full": "There is no berth free. Put a hand ashore first.",
     "no-coin": "You haven't the coin to sign them on.",
   },

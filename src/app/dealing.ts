@@ -19,11 +19,11 @@ import {
 } from "../sim/cargo";
 import { barToFit } from "../sim/fittings";
 import { depotHere } from "../sim/holdings";
-import { dealsIn, type Market } from "../sim/market";
+import { dealsIn, type Market, termsFor } from "../sim/market";
 import { boatPrices } from "../sim/meeting";
 import type { Ship } from "../sim/sailing";
 import type { Boat, Game } from "../sim/state";
-import { strengthNow, strengthOf } from "../sim/strength";
+import { strengthOf } from "../sim/strength";
 import { effectsOf } from "../sim/trades";
 import { most, type Prices, pricesAt } from "./prices";
 import { daysUntil, wordsFor } from "./words";
@@ -33,7 +33,8 @@ export function looksLike(
   game: Pick<Game, "ship" | "people" | "perks" | "trades">,
   them: Ship,
 ): string {
-  return wordsFor(strengthOf(them) / strengthNow(game), LOOKS);
+  const you = strengthOf(game.ship, effectsOf(game), "warning");
+  return wordsFor(strengthOf(them, undefined, "warning") / you, LOOKS);
 }
 
 /** One good that could change hands: how much each side has, and what could be moved for how much. */
@@ -97,7 +98,9 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
 export function barterRows(game: Game, boat: Boat): Row[] {
   const { hold } = boat.ship;
 
-  return GOOD_IDS.filter((g) => g !== "bitumen" && hold[g] + game.ship.hold[g] > 0).map((good) => {
+  return GOOD_IDS.filter(
+    (g) => g !== "bitumen" && g !== "longBox" && hold[g] + game.ship.hold[g] > 0,
+  ).map((good) => {
     const { asks, gives } = boatPrices(good);
     const limit = fitsOn(boat.ship, roomIn(boat.ship), good);
     return rowFor(game, good, hold[good], limit, {
@@ -120,6 +123,7 @@ export function marketNews(game: Game, { news }: Market): string | null {
  * news. A port deals in every good. Home's market has no row for the ones it leaves out.
  */
 export function marketRows(game: Game, port: Market): Row[] {
+  port = termsFor(game, port);
   const { news } = port;
   return GOOD_IDS.filter((good) => dealsIn(port, good)).map((good) => ({
     ...rowFor(game, good, port.stock[good] ?? 0, Number.POSITIVE_INFINITY, pricesAt(port, good)),

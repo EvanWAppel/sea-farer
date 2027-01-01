@@ -10,6 +10,7 @@ import { secondsLeft } from "../../src/sim/drives";
 import { type Command, embark, type Game, step } from "../../src/sim/game";
 import { sailToward } from "../../src/sim/pilot";
 import { atHome } from "../../src/sim/port";
+import { parseSave, writeSave } from "../../src/sim/save";
 import { isHeld } from "../../src/sim/state";
 import { bearingOf, fitness } from "../../src/sim/waterway";
 import { atCoast, type Island, islandById } from "../../src/sim/world";
@@ -39,24 +40,31 @@ function gather(g: Game, kind: "garden" | "coal" | "timber", amount: number) {
   advance(g, [{ type: "work", id: null, on: false }]);
 }
 
-function prepare(seed: string, drive: "sail" | "steam") {
-  const g = embark(seed);
-  if (drive === "sail") {
+function prepare(seed: string, hull: "cutter" | "skiff") {
+  // Steam skiffs can still make the voyage in games begun before the change.
+  const g =
+    hull === "cutter"
+      ? embark(seed)
+      : parseSave(
+          JSON.stringify({
+            ...JSON.parse(writeSave(embark(seed, "steam"))),
+            version: 30,
+          }),
+        );
+  if (hull === "cutter") {
     // The gathering bot orders the hull. Wait for launch and sign on the fourth hand.
-    const report = play(seed, [], 2, 60, false, drive, "cutter", g);
+    const report = play(seed, [], 2, 60, false, "sail", "cutter", g);
     expect(report.ordered, report.stuck ?? seed).not.toBeNull();
     until(g, () => g.laidUp.length > 0);
     advance(g, [{ type: "take-ship", which: 0 }, { type: "hire" }]);
     gather(g, "garden", 12);
   } else {
-    // Gather under sail before taking the free engine. The starting coal alone won’t get us back.
     gather(g, "coal", 10);
     gather(g, "timber", 10);
-    advance(g, [{ type: "first-drive", drive }]);
   }
   expect(atHome(g)).toBe(true);
-  expect(g.ship.kind).toBe(drive === "sail" ? "cutter" : "skiff");
-  expect(g.ship.drive).toBe(drive);
+  expect(g.ship.kind).toBe(hull);
+  expect(g.ship.drive).toBe(hull === "cutter" ? "sail" : "steam");
   expect(fitness(g.ship)).toBe(1);
   return g;
 }
@@ -77,8 +85,8 @@ function leg(g: Game, to: Island) {
 }
 
 it.each(["1", "2", "3"])("anchors one sea each way from Arcadia and back with luck %s", (seed) => {
-  for (const drive of ["sail", "steam"] as const) {
-    const ready = prepare(seed, drive);
+  for (const hull of ["cutter", "skiff"] as const) {
+    const ready = prepare(seed, hull);
     for (const [direction, sign] of [
       ["turnwise", 1],
       ["widdershins", -1],
@@ -100,8 +108,8 @@ it.each(["1", "2", "3"])("anchors one sea each way from Arcadia and back with lu
       const out = leg(g, island);
       const back = leg(g, home);
       expect(atHome(g)).toBe(true);
-      if (drive === "steam") expect(secondsLeft(g.ship)).toBeGreaterThan(0);
-      console.debug(seed, drive, direction, "seconds out and back", out, back);
+      if (hull === "skiff") expect(secondsLeft(g.ship)).toBeGreaterThan(0);
+      console.debug(seed, hull, direction, "seconds out and back", out, back);
     }
   }
 });

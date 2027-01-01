@@ -105,7 +105,7 @@ describe("old paper", () => {
   });
 
   it("is what the styles say it is", () => {
-    const css = readFileSync("src/ui/paper.css", "utf8");
+    const css = readFileSync("src/styles.css", "utf8") + readFileSync("src/ui/paper.css", "utf8");
     const all = (name: string) =>
       [...css.matchAll(new RegExp(`--${name}: ([^;]+);`, "g"))].map((m) => m[1] as string);
     expect(all("sheet")).toEqual([SHEET.clean]);

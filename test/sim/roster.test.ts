@@ -40,6 +40,13 @@ describe("flotilla books", () => {
     expect(validRoster(game)).toBe(false);
   });
 
+  it("doesn't give an ordinary ship an extra berth for a matching head count", () => {
+    const g = embark("Sounding");
+    g.ship.hands = mostHands(g.ship) + 1;
+    syncRoster(g);
+    expect(validRoster(g)).toBe(false);
+  });
+
   it("gives every hand a repeatable name without rolling the game generator", () => {
     const { game, a } = shipping();
     const c = commission(game, a.island, { origin: a.island });

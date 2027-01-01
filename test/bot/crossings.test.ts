@@ -22,7 +22,7 @@ it("takes three to five minutes to cross in fair weather", () => {
   }
   // Include the shortest crossing as well. Small samples can miss a wind
   // shift, so use the survey's 41 departures on this subset of the routes.
-  for (const from of ["What the Tide Kept", "It Knows the Way"]) {
+  for (const from of ["Kopekiya", "Greenwood"]) {
     const short = legs.find((l) => l.from.name === from && l.to.ring === "deep");
     if (!short) throw Error("missing short crossing");
     if (!sample.includes(short)) sample.push(short);
@@ -51,4 +51,11 @@ it.each(["sloop", "frigate"] as const)("brings a %s across every rim passage bot
       }
     }
   }
+});
+
+it("measures a fresh cutter under sail even if the measuring game already has steam", () => {
+  const leg = crossings(game.world).find((l) => l.kind === "cutter");
+  if (!leg) throw Error("no first crossing");
+  const old = embark("hours", "steam");
+  expect(secondsAcross(old, leg, 12)).toBe(secondsAcross(game, leg, 12));
 });

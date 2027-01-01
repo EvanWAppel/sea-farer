@@ -63,7 +63,12 @@ function KeyList({ title, set, keys }: (typeof ALL_KEYS)[number]) {
     <section>
       <h3>{title}</h3>
       <dl class="keys">
-        {keys.map(([key, does]) => [<dt key={key}>{shown(key)}</dt>, <dd key={does}>{does}</dd>])}
+        {keys.map(([key, does]) => [
+          <dt key={key}>
+            <kbd>{shown(key)}</kbd>
+          </dt>,
+          <dd key={does}>{does}</dd>,
+        ])}
       </dl>
     </section>
   );

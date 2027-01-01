@@ -14,11 +14,12 @@ export interface Shown extends Fighter {
   name: string | null;
   /** Who commands it for the player, if somebody does. */
   captain: string | null;
-  look: "player" | "trader" | "pirate" | "warden";
+  look: "player" | "painted" | "trader" | "pirate" | "warden";
   kind: HullId;
   hull: number;
   rig: number;
   hands: number;
+  xp: number;
   gear: Ship["gear"];
   drive: Ship["drive"];
   /** How full its hold is, from 0 to 1. */
@@ -39,6 +40,24 @@ export type SceneNote =
 export interface Scene extends Omit<Battle, "fighters" | "log"> {
   fighters: Shown[];
   log: SceneNote[];
+}
+
+/** Weapon notes for a volley are adjacent, apart from the names of any hands lost. */
+export function volleyAt(log: readonly SceneNote[], last = log.length - 1) {
+  const shot = log[last];
+  if (shot?.what !== "fired") return null;
+  const total = { who: shot.who, at: shot.at, shots: 0, hits: 0, hull: 0, rig: 0, hands: 0 };
+  for (let i = last; i >= 0; i--) {
+    const n = log[i];
+    if (n?.what === "lost") continue;
+    if (n?.what !== "fired" || n.who !== shot.who || n.at !== shot.at) break;
+    total.shots += n.shots;
+    total.hits += n.hits;
+    if (n.aim === "hull") total.hull += n.lost;
+    if (n.aim === "rig") total.rig += n.lost;
+    total.hands += n.aim === "crew" ? n.lost : (n.felled ?? 0);
+  }
+  return total;
 }
 
 export type Joined = Extract<GameEvent, { type: "battle-joined" }>;
@@ -83,18 +102,19 @@ function shown(
   captains: readonly (string | null)[],
 ): Shown[] {
   return fighters.map((f, i) => {
-    const { ship, boat } = ships[i] as Entrant;
+    const { ship, boat, painted } = ships[i] as Entrant;
     const { kind, hull, rig, hands, gear, drive } = ship;
     return {
       ...f,
       name: boat?.name ?? null,
       captain: captains[i] ?? null,
       // Whatever a captain sails is the player's.
-      look: boat && f.side === "them" ? LOOKS[boat.kind] : "player",
+      look: painted ? "painted" : boat && f.side === "them" ? LOOKS[boat.kind] : "player",
       kind,
       hull,
       rig,
       hands,
+      xp: ship.xp,
       gear: [...gear],
       drive,
       laden: cargoWeight(ship) / roomIn(ship),

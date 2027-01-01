@@ -1,19 +1,21 @@
 import { expect, it } from "vitest";
+import { claimCards } from "../../src/sim/claiming";
 import { pilotCourse } from "../../src/sim/course";
 import { canGetTo } from "../../src/sim/deeps";
 import { watersOf } from "../../src/sim/depths";
 import { embark, obey, step } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
-import { roomAt } from "../../src/sim/holdings";
 import { reasonable } from "../../src/sim/reasonableSea";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { atLanding, conversation } from "../../src/sim/ur-people";
 import { islandById } from "../../src/sim/world";
 import { alongside, command } from "../helpers/captains";
 import { homeBorder } from "../helpers/deeps";
 import { addBoat } from "../helpers/fight";
 import { commission } from "../helpers/routes";
-import { divertAtStop, shipping } from "../helpers/shipping";
+import { sale, shipping } from "../helpers/shipping";
+import { respondAt, visitIsland } from "../helpers/warlords";
 
 it("sails on a click until the player takes the helm or reaches the waypoint", () => {
   const { game } = shipping();
@@ -35,13 +37,13 @@ it("sails on a click until the player takes the helm or reaches the waypoint", (
   expect(dist(ship, to)).toBeLessThan(70);
   expect(ship.sail).toBe(0);
 });
-it("diverts a captain and freezes deliveries until explicitly resumed", () => {
+it("diverts a captain and freezes a sale until explicitly resumed", () => {
   const { game, a } = shipping();
   const c = command(
     game,
     {},
     {
-      order: { kind: "supply", from: game.home, to: a.island },
+      order: sale(game, a.island),
       leg: { from: game.home, left: 0, lands: 1 },
       island: a.island,
     },
@@ -72,7 +74,7 @@ it("resumes from the nearest island and keeps the port where the cargo was loade
     {},
     {
       island: game.home,
-      order: { kind: "supply", from: game.home, to: a.island },
+      order: sale(game, a.island),
       leg: { from: a.island, left: 0, lands: 1 },
     },
   );
@@ -114,33 +116,7 @@ it("takes a captain out from a berth and rounds the island to a mark on the far 
   expect(c.leg).toBeNull();
 });
 
-it("puts a harvest and what had no room ashore when a supply captain returns from a diversion", () => {
-  const { game, a } = shipping();
-  const c = commission(game, game.home, {
-    order: {
-      kind: "supply",
-      from: game.home,
-      to: a.island,
-      cargo: { out: ["timber"], back: ["ore"] },
-    },
-  });
-  sailOn(game, c, 0);
-  if (!c.leg) throw Error("Missing crossing");
-  // The shelf fills en route. Only one timber fits on arrival.
-  a.stores.timber = roomAt(a, game) - 1;
-  const sent = c.ship.hold.timber;
-  expect(sent).toBeGreaterThan(1);
-  game.tick = c.leg.lands;
-  land(game, c);
-  expect(c.ship.hold.timber).toBe(sent - 1);
-  a.stores.timber = 0;
-  c.ship.hold.ore = 2;
-  divertAtStop(game, c);
-  expect([c.ship.hold.timber, c.ship.hold.ore]).toEqual([0, 0]);
-  expect([a.stores.timber, a.stores.ore]).toEqual([sent - 1, 2]);
-});
-
-it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner) => {
+it.each(["player", "captain"])("lets a stranded %s plot the whole way home", (owner) => {
   const g = embark("shelter");
   const c = owner === "captain" ? command(g, { kind: "brig" }) : null;
   const ship = c ? alongside(g, c).ship : g.ship;
@@ -155,7 +131,7 @@ it.each(["player", "captain"])("limits a stranded %s to the nearest sea", (owner
   const click = { type: "course", id: c?.id ?? null, speed: 1 } as const;
   for (const to of [first.to, islandById(g.world, g.home)]) {
     expect(canGetTo({ world: g.world, ship }, to)).toBe(true);
-    expect(obey(g, { ...click, to })).toEqual([{ type: "refused", why: "not-now" }]);
+    expect(obey(g, { ...click, to })).toEqual([]);
   }
   expect(obey(g, { ...click, to: from })).toEqual([]);
 });
@@ -183,4 +159,63 @@ it("a captain gives up a chase beyond the shallows even within the home sea", ()
   pilotCourse(g, boat.ship, c.course);
   expect(c.course.chase).toBeUndefined();
   expect(c.course.arrived).toBe(true);
+});
+
+function arrive(g: ReturnType<typeof embark>, name: string, immediate: boolean) {
+  const island = visitIsland(g, name);
+  const { x, y } = g.ship;
+  g.ship.anchored = false;
+  if (!immediate) g.ship.x += 250;
+  const events = obey(g, { type: "course", id: null, to: { x, y }, speed: 1 });
+  if (!immediate) {
+    expect(g.course).toBeDefined();
+    Object.assign(g.ship, { x, y });
+    events.push(...step(g, []));
+  }
+  expect(g.ship.anchored).toBe(true);
+  expect(g.course).toBeUndefined();
+  return { island, events };
+}
+it.each([false, true])(
+  "remembers Teen on a plotted visit before admission (immediate %s)",
+  (immediate) => {
+    const g = embark("foreign landing");
+    arrive(g, "The Pile", immediate);
+    expect(parseSave(writeSave(g)).seas["The Asylum"]?.facts.metTeen).toBe(true);
+  },
+);
+
+it("counts both clues on a plotted course, including an immediate arrival", () => {
+  const g = embark("stake");
+  respondAt(g, "Odds");
+  const a = arrive(g, "Flicker", false);
+  const b = arrive(g, "Last Look", true);
+  const odds = visitIsland(g, "Odds");
+  expect(claimCards(parseSave(writeSave(g))).some((c) => c.island === odds.id)).toBe(true);
+  for (const { events } of [a, b]) expect(events.some((e) => e.type === "claim-log")).toBe(true);
+});
+it.each([
+  ["Nul", "Pechat", "visit"],
+  ["Flue", "Tinder", "door"],
+  ["Between", "Sniff", "land"],
+] as const)("records the next automatic anchor after landing at %s", (first, name, key) => {
+  const g = embark("auto");
+  visitIsland(g, first);
+  obey(g, { type: "anchor", down: true });
+  const scene = atLanding(g);
+  if (scene) {
+    obey(g, { type: "conversation", scene });
+    while (g.memory.active) {
+      const page = conversation(g);
+      obey(g, {
+        type: "conversation",
+        scene: "next",
+        ...(page?.answers.length ? { choice: 0 } : {}),
+      });
+    }
+  }
+  const { island } = arrive(g, name, false);
+  const sea = g.world.regions[island.region];
+  if (!sea) throw Error(name);
+  expect(parseSave(writeSave(g)).seas[sea.name]?.facts[key + island.id]).toBe(true);
 });

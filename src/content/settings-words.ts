@@ -1,3 +1,6 @@
+/** In reading order, including the tenth answer at the plinth. */
+export const ANSWER_KEYS = "1234567890";
+
 /** What each key does, by where it is to begin with. The ones that nobody can move aren't here. */
 export const ACTIONS = {
   sea: {
@@ -26,22 +29,22 @@ export const ACTIONS = {
     Equal: "Zoom in",
     Minus: "Zoom out",
     KeyR: "Back to the ship, when looking elsewhere",
-    Digit1: "Usual speed. The first choice on a card",
+    Digit1: "Usual speed. The first answer",
     Digit2: "Twice the speed. The second choice",
     Digit3: "Four times the speed. The third choice",
-    Digit4: "The fourth choice on a card",
-    KeyL: "Put away what is being explained",
+    Digit4: "The fourth answer",
+    KeyL: "Put away the tutorial card",
     KeyJ: "Sound off, or on again",
   },
   fight: {
     KeyQ: "Turn left",
     KeyW: "Go ahead",
     KeyE: "Turn right",
-    KeyZ: "Pick the muskets",
-    KeyX: "Pick the guns",
-    KeyC: "Pick the chaser",
+    KeyZ: "Aim at the sails or engine",
+    KeyX: "Aim at the ship",
+    KeyC: "Hold fire",
     Digit1: "Fire at the sails or engine",
-    Digit2: "Fire at the crew or hull",
+    Digit2: "Fire at the ship",
     Digit3: "Board them",
     Digit4: "Brace",
     Digit5: "Mend the sails or engine",
@@ -50,8 +53,8 @@ export const ACTIONS = {
     KeyT: "Aim at the next of them",
     Digit8: "Leave a captain to it, this turn",
     Digit9: "Leave a captain to it for the whole fight",
-    Digit0: "Work on the machine",
-    KeyL: "Put away what is being explained",
+    Digit0: "Work on the machine or stop pursuit",
+    KeyL: "Put away the tutorial card",
     KeyJ: "Sound off, or on again",
   },
 } as const satisfies Record<"sea" | "fight", Record<string, string>>;
@@ -61,11 +64,11 @@ export type SeaKey = keyof typeof ACTIONS.sea;
 export const SETTINGS = {
   title: "Settings",
   /** What they apply to. */
-  about: "These are kept in this browser, and are the same for every game in it.",
+  about: "The settings below are kept in this browser and apply to every game.",
   close: "Done",
   lessons: {
     title: "Being told things",
-    on: "Tell me how things work as they come up",
+    on: "Show tutorial cards, which explain things as they come up",
   },
   sound: {
     title: "Sound",
@@ -100,7 +103,7 @@ export const SETTINGS = {
   keys: {
     title: "Keys",
     about:
-      "Choose what to move, then press the key you want for it. Whatever was on that key changes places with it. Escape, Enter, Space, Tab and the arrows stay as they are.",
+      "Choose what you want to move, then press the new key for it. If that key was doing something else, the two change places. Escape, Enter, Space, Tab and the arrows stay as they are.",
     sets: { sea: "At sea and ashore", fight: "In a fight" },
     /** The button for one, to somebody who hears it. */
     move: (does: string, key: string) => `${does}: ${key}`,

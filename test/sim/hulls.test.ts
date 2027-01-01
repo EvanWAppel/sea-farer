@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { HULL_IDS, HULLS, type HullId } from "../../src/content/hulls";
 import { CREW, REGIONS } from "../../src/content/tuning";
 import { moor } from "../../src/sim/berth";
+import { givePassage } from "../../src/sim/deep-passage";
 import { canReach } from "../../src/sim/depths";
 import { type Command, type Game, obey, step } from "../../src/sim/game";
 import { dist, TAU, type Vec } from "../../src/sim/geometry";
@@ -52,6 +53,7 @@ const PLANETS = ["hull-0", "hull-3", "hull-5"];
 describe.each(HULL_IDS)("a %s", (kind) => {
   it.each(PLANETS)("leaves home, calls at the ports it can get to, and comes back: %s", (seed) => {
     const game = setOff(kind, seed);
+    if (HULLS[kind].draft === "ocean") givePassage(game);
     game.quiet = 1e8;
     const { ship, world } = game;
     expect.soft(world.hazards.length).toBeGreaterThan(0);

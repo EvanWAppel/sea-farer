@@ -4,21 +4,20 @@ import type { Session } from "../app/session";
 import { crewStanding } from "../app/ships";
 import { endingOf, foodDays, wordsFor } from "../app/words";
 import { ROLES } from "../content/crew";
-import { DRIVES, STARTERS } from "../content/drives";
 import { CREW_WORDS } from "../content/fleet-words";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { LOCAL, LOCAL_WORDS } from "../content/reasonable";
 import { TEST_WORDS } from "../content/test-games";
-import { SHIP, TITLE, TRADE } from "../content/text";
+import { SHIP, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { UR_SHOP } from "../content/ur-goods";
 import { bunker, diesel, freight, rations } from "../sim/cargo";
-import { atHome } from "../sim/port";
 import type { Game } from "../sim/state";
 import { effectsOf } from "../sim/trades";
-import { Hands, ShortHanded } from "./Condition";
+import { Bar, Hands, isLow, ShortHanded } from "./Condition";
+import { Icon } from "./Icon";
 
 /** Keep supplies and immediate warnings visible with the flagship gauges. */
 export function FlagshipWatch({ session }: { session: Session }) {
@@ -27,7 +26,9 @@ export function FlagshipWatch({ session }: { session: Session }) {
   return (
     <div class="watch">
       <div class="supplies">
-        <span>
+        <Bar spot="food" share={rations(ship) / LOCAL.provisions} alarm={ship.hungry} />
+        <span data-low={isLow("food", rations(ship) / LOCAL.provisions, ship.hungry) || undefined}>
+          <Icon name="food" />
           {SHIP.food}{" "}
           <b data-testid="provisions-hold">
             {rations(ship)}/{LOCAL.provisions}
@@ -41,7 +42,6 @@ export function FlagshipWatch({ session }: { session: Session }) {
                 : SHIP.foodFor(foodDays(game))}
           </span>
         </span>
-        <span data-testid="coin">{SHIP.coin(game.coin)}</span>
       </div>
       <ShortHanded ship={ship} effects={effectsOf(game)} />
       {ship.hull < HULL.patch.upTo && (
@@ -54,23 +54,6 @@ export function FlagshipWatch({ session }: { session: Session }) {
         </button>
       )}
       <Company game={game} />
-      {atHome(game) && game.firstDrive && (
-        <fieldset class="first-drive">
-          <legend>{TITLE.drive}</legend>
-          <strong>{LOCAL_WORDS.first}</strong>
-          {STARTERS.map((id) => (
-            <div key={id}>
-              <button
-                type="button"
-                onClick={() => session.order({ type: "first-drive", drive: id })}
-              >
-                {DRIVES[id].name}
-              </button>{" "}
-              <small>{TITLE.drives[id]}</small>
-            </div>
-          ))}
-        </fieldset>
-      )}
     </div>
   );
 }

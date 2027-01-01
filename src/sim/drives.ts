@@ -79,7 +79,8 @@ export function passDrive(game: Game): GameEvent[] {
   const seconds = (HELM.sails[effectiveSail(game.world, ship)] as number) / TICKS_PER_SECOND;
   const events: GameEvent[] = [];
   if (burns) {
-    const { burns: harder } = tollOf(ship, weatherAt(game, ship));
+    const { burns: harder, speed } = tollOf(ship, weatherAt(game, ship));
+    if (!speed) return events;
     events.push(...burn(ship, (seconds * thirst(ship) * harder) / burns.lasts, burns.fuels));
   } else charge(game, seconds);
   const left = supplyOf(ship);

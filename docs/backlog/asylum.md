@@ -1,10 +1,13 @@
 # The Asylum
 
-**Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (f0f8bd3, D-174). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, and [The Afterglow](afterglow.md), where
 Teen Wibble lives. It also needs leviathans and a way into the inner seas (O4).
 
 **One name in this entry is never capitalized,** in the game or here, even at the start of a sentence. It is "shit".
+
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Asylum, in reading order](../asylum-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
 
 ## What the player sees
 

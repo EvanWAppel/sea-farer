@@ -10,6 +10,7 @@ import { inPort } from "../../src/sim/port";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { barToChoose } from "../../src/sim/tales";
+import { freshMemory } from "../../src/sim/ur-people";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
@@ -135,6 +136,16 @@ describe("replay and saves", () => {
     ["spring-tide", "cf9c0c87d94947ab15fb5c044e56b7193d98fd8a8b54ae3229e43323b551f2a0"],
   ])("plays three days on the new disc unchanged on %s", (seed, expected) => {
     const game = newGame(seed);
+    const guards = Object.fromEntries(
+      game.world.regions
+        .filter((r) => r.ring === "inner")
+        .map((r) => [
+          r.id,
+          game.powers.find((p) =>
+            game.world.islands.some((i) => i.region === r.id && p.seat === i.id),
+          )?.id ?? "nobles",
+        ]),
+    );
     const ticks = ticksIn(3);
     for (let i = 0; i < ticks; i++)
       step(
@@ -149,8 +160,30 @@ describe("replay and saves", () => {
           : orders(i),
       );
     expect(game.tick).toBe(ticks);
+    // D-153 adds fields only to holdings, and neither voyage claims an island.
+    expect(game.holdings).toEqual([]);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, ...before } = game;
+    const { claims, memory, gender, neon, seas, deep, inner, ...before } = game;
+    // D-179. Neither skiff has met a seller or a blockade.
+    expect(inner).toEqual({ guards, open: [], broken: [], sellers: [], launched: false });
+    // D-178. Both skiffs weighed anchor at home, though neither made for the deep.
+    expect(deep).toEqual({ legacy: false, order: [], sent: false, lost: false, shore: game.home });
+    // D-156. Generated voyages have no authored sea history.
+    expect(seas).toEqual({});
+    // D-152 gives the signs their own luck. Nobody reads one in a headless replay.
+    expect(neon).toEqual(
+      seed === "trade-winds"
+        ? { rng: { s: 774083626 }, islands: [0, 41, 93, 152], asked: false }
+        : {
+            rng: { s: 678059499 },
+            islands: [8, 37, 40, 45, 46, 55, 81, 88, 99, 111, 115, 121, 132, 147],
+            asked: false,
+          },
+    );
+    // D-149. No beach choice was made in this replay.
+    expect(gender).toBe("neither");
+    // D-146 adds what people remember. Bernard is waiting for a word.
+    expect(memory).toEqual({ ...freshMemory(), evening: true });
     expect(claims).toEqual({
       problems: [],
       things: [],
@@ -161,6 +194,9 @@ describe("replay and saves", () => {
       rites: null,
       reply: null,
     });
+    // D-151 only remembers a departure while in a gap. Neither voyage ends in one.
+    expect(game.ship.departure).toBeUndefined();
+    for (const captain of game.captains) expect(captain.putBack).toBeUndefined();
     // D-144 adds only empty bitumen entries to these two voyages.
     const inventories = [
       game.stores,
@@ -168,9 +204,20 @@ describe("replay and saves", () => {
       ...game.world.ports.flatMap((p) => [p.stock, p.usual]),
       ...game.boats.map((b) => b.ship.hold),
     ];
-    for (const goods of inventories) expect(goods.bitumen).toBe(0);
+    for (const goods of inventories) {
+      expect(goods.bitumen).toBe(0);
+      expect(goods.longBox).toBe(0); // D-180. Neither voyage buys from Bev.
+    }
+    // D-162. Compare the rest of the generated disc under the old chart name.
+    const market = before.world.regions.find((r) => r.name === "The Bleeding Edge");
+    expect(market?.difficulty).toBe(3);
+    if (market) market.name = "The Audible Edge";
     const old = JSON.stringify(before, (key, value) =>
-      key === "bitumen" && value === 0 ? undefined : value,
+      key === "departure" ||
+      key === "putBack" ||
+      ((key === "bitumen" || key === "longBox") && value === 0)
+        ? undefined
+        : value,
     );
     expect(createHash("sha256").update(old).digest("hex")).toBe(expected);
   });

@@ -157,9 +157,10 @@ test("home's first level: its picture, its name, and why it can't be improved ye
   expect(await inked(picture)).toBeGreaterThan(800);
   const box = await picture.boundingBox();
   const whole = await dialog(page).boundingBox();
-  expect(box?.height).toBeGreaterThanOrEqual(120);
-  expect(box?.height).toBeLessThanOrEqual(160);
-  expect(box?.width).toBeGreaterThan((whole?.width ?? 0) * 0.9);
+  expect(box?.height).toBe(84);
+  const plate = await dialog(page).locator(".harbour-strip .plate").boundingBox();
+  expect(box?.x).toBeCloseTo((plate?.x ?? 0) + (plate?.width ?? 0), 0);
+  expect(box?.width).toBeGreaterThan((whole?.width ?? 0) * 0.4);
 
   await toLevels(page);
   await expect(dialog(page).getByTestId("level")).toHaveText("Landing");
@@ -380,9 +381,9 @@ for (const [width, height] of [
         timeout: SHOT,
       });
       expect(await scrolls(page)).toBe(false);
-      // Lower on the lower screen, where the page under it needs the room.
+      // Keep the same strip at both heights.
       const box = await picture.boundingBox();
-      expect(box?.height).toBeCloseTo(height > 720 ? 120 : 80, 0);
+      expect(box?.height).toBeCloseTo(84, 0);
     }
     // More stands there at each level, so there is more ink in the picture of it.
     for (let i = 1; i < dark.length; i++)

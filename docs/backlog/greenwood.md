@@ -1,7 +1,10 @@
 # Greenwood
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (290a6df, D-161). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it stands on,
 [claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it changes.
+
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Greenwood, in reading order](../greenwood-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
 
 ## What the player sees
 

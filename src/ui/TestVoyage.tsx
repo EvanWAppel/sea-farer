@@ -16,7 +16,9 @@ export function TestVoyage({ game, onVisit, onRestart }: Props) {
   const bar = testBar(game);
   if (bar === "not-a-test") return null;
   const sea = regionAt(game.world, game.ship);
-  const islands = game.world.islands.filter((i) => i.region === sea.id);
+  const islands = game.world.islands.filter(
+    (i) => i.region === sea.id || (game.memory.quick && i.id === game.home),
+  );
   return (
     <section class="test-voyage">
       <h3>{sea.name}</h3>

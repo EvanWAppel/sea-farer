@@ -6,8 +6,10 @@ import { BATTLE, MEETING, SPOILS_WORDS } from "../content/fight-words";
 import { GOOD_IDS, GOODS, type Goods, RECIPES } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { LEVEL_WORDS } from "../content/levels";
+import { NEON } from "../content/neon";
 import { ENVOY, HEARD, NOTIFIED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+import { labels as court } from "../content/seas/much-obliged-words";
 import { SITE_KINDS } from "../content/sites";
 import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
@@ -17,15 +19,19 @@ import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
-import { dangerAhead, depthRisk, tooDeepAt } from "../sim/deeps";
+import { claimCards } from "../sim/claiming";
+import { dangerAhead, depthRisk, forecast, tooDeepAt } from "../sim/deeps";
 import { crossingAt, depthAt } from "../sim/depths";
 import { burnsFuel } from "../sim/drives";
 import { type Command, type Game, type GameEvent, obey, step } from "../sim/game";
 import { dist, type Vec, wrap } from "../sim/geometry";
 import { claimsHere, domainOn, holdingOn } from "../sim/holdings";
+import type { Watched } from "../sim/neon";
 import { EDGE_RISKS, type EdgeRisk, edgeRisk } from "../sim/pilot";
 import { atHome, isLeaking, portHere } from "../sim/port";
 import type { Sail, Ship } from "../sim/sailing";
+import { diver } from "../sim/seas/dive";
+import { cursed } from "../sim/seas/much-obliged-water";
 import { siteById } from "../sim/sites";
 import {
   type BattleAct,
@@ -37,6 +43,7 @@ import {
   type TaleId,
 } from "../sim/state";
 import { stormBy, stormOn, unsafeAtAnchor } from "../sim/storm";
+import { conversation } from "../sim/ur-people";
 import {
   answerTo,
   type Crewed,
@@ -191,7 +198,10 @@ export class Session {
   /** Stopped by an open menu, whatever the player's own pause says. */
   held = false;
   notices: Notice[] = [];
+  /** Timed cards that fit on the last HUD layout. Headless sessions have no height limit. */
+  visibleNotices?: ReadonlySet<number>;
   wake: Vec[] = [];
+  watched: Watched | undefined;
   /** The warning to show while the rim is a danger. */
   adrift: string | null = null;
   /** Islands being pointed out on the chart, and for how many more seconds. */
@@ -306,10 +316,10 @@ export class Session {
 
   /**
    * The level, or levels, to tell the player of on a card. It waits its turn behind a fight, a
-   * meeting, a card with a choice on it and any page, and time waits for it.
+   * meeting, conversation, choice or page. Time waits for it.
    */
   get levelled(): Levelled | null {
-    if (this.scene || this.card || this.game.meeting || this.page) return null;
+    if (this.scene || this.card || this.page || isHeld(this.game)) return null;
     return this.#levelled;
   }
 
@@ -333,7 +343,9 @@ export class Session {
   /** Everybody with a name who was lost in this fight. A lost ship takes whoever is left with it. */
   get missing(): string[] {
     const fallen = this.scene ? [...this.#fallen, ...fallenIn(this.scene)] : [];
-    return this.ended === "lost" ? [...new Set([...fallen, ...this.#aboard])] : fallen;
+    return this.ended === "lost" && !cursed(this.game)
+      ? [...new Set([...fallen, ...this.#aboard])]
+      : fallen;
   }
 
   /** Remember who is aboard, who is in command, and who is out there. Once a ship is lost, there is nobody left to ask. */
@@ -378,13 +390,22 @@ export class Session {
     this.point = { islands, left: POINTS_FOR };
   }
 
+  readNeon(): void {
+    if (this.game.neon.asked || this.#busy || this.point) return;
+    // Don't push another notice out or lose the only question to a full stack of warnings.
+    if (this.notices.length >= MOST_NOTICES) return;
+    this.game.neon.asked = true;
+    this.notify(NEON.crew);
+  }
+
   frame(realMs: number): void {
     if (this.point) this.point.left -= realMs / 1000;
     if (this.point && this.point.left <= 0) this.point = null;
     if (this.paused || this.#busy) return;
     const ms = Math.min(realMs, MAX_FRAME_MS);
     // A hidden one waits its turn.
-    for (const n of this.shown) n.left -= ms;
+    for (const n of this.shown)
+      if (!n.urgent || !this.visibleNotices || this.visibleNotices.has(n.id)) n.left -= ms;
     this.notices = this.notices.filter((n) => n.left > 0);
     this.#owed += ms * this.speed;
     const { isWaiting } = this;
@@ -406,7 +427,7 @@ export class Session {
     this.#boatsBefore = new Map(this.game.boats.map(({ id, ship }) => [id, placeOf(ship)]));
     this.#muster();
     this.#stood = standings(this.game);
-    const events = step(this.game, []);
+    const events = step(this.game, [], this.watched);
     for (const event of events) this.#report(event);
     this.#noteCrew();
     this.#noteCaptains(events, false);
@@ -438,7 +459,13 @@ export class Session {
     const at = risk === "in" ? ship : dangerAhead(this.game);
     if (!at) return null;
     const crossing = crossingAt(this.game.world, at);
-    if (crossing) return CROSSINGS.rough(risk, crossing.roughness, tooDeepAt(this.game, at));
+    if (crossing)
+      return CROSSINGS.rough(
+        risk,
+        crossing.roughness,
+        tooDeepAt(this.game, at),
+        forecast(this.game.world, ship, crossing, at),
+      );
     const depth = depthAt(this.game.world, at);
     return NOTICE.deep[risk](depth, HULLS[ship.kind].name);
   }
@@ -590,7 +617,15 @@ export class Session {
         this.#alert(NOTICE.hungry);
         break;
       case "supply":
-        this.#alert(NOTICE.supply[event.left][burnsFuel(this.game.ship) ? "fuel" : "charge"]);
+        this.#alert(
+          NOTICE.supply[event.left][
+            this.game.ship.drive === "horse"
+              ? "horse"
+              : burnsFuel(this.game.ship)
+                ? "fuel"
+                : "charge"
+          ],
+        );
         break;
       case "burning":
         this.notify(NOTICE.burning(GOODS[event.good].name));
@@ -651,6 +686,10 @@ export class Session {
         if (this.#depthNotice) this.#alert(this.#depthNotice);
         break;
       }
+      case "turned-back":
+        this.#alert(CROSSINGS.log.join(" "));
+        this.#watchEdge();
+        break;
       case "deep-left":
         this.notify(NOTICE.deep.left);
         this.#watchEdge();
@@ -720,6 +759,7 @@ export class Session {
         break;
       }
       case "claim-log":
+        this.#hear(event.text, []);
         this.notify(event.text, LONG_NOTICE_MS);
         break;
       case "claimed":
@@ -990,7 +1030,7 @@ export class Session {
     this.notices = this.notices.flatMap((n) => {
       const captains = n.captains?.filter(still);
       if (!n.captains || !captains || captains.length === n.captains.length) return [n];
-      return captains.length === 0 ? [] : [{ ...n, ...captainNews(captains), captains }];
+      return captains.length === 0 ? [] : [{ ...n, ...captainNews(captains, this.game), captains }];
     });
     this.#ofCaptains = this.#ofCaptains.filter(still);
     if (this.#busy || this.adrift || this.notices.some((n) => n.ship)) return;
@@ -1005,7 +1045,7 @@ export class Session {
       ];
       this.#ofCaptains = this.#ofCaptains.filter((t) => t.kind !== kind);
       this.notices = this.notices.filter((n) => n !== up);
-      const { text, urgent: bad } = captainNews(captains);
+      const { text, urgent: bad } = captainNews(captains, this.game);
       if (bad) this.speed = 1;
       this.notify(text, bad ? LONG_NOTICE_MS : NOTICE_MS, { captains, urgent: bad });
     }
@@ -1070,8 +1110,12 @@ export class Session {
     return NOTICE.enteredFirst(inside(officialRegion(this.game, region)), crew);
   }
 
-  /** The old ship is gone, and there is a new one somewhere else. */
+  /** A cursed crew stays aboard, except when the ship went over the rim. */
   #washUp(words: (place: string) => string): void {
+    if (words !== NOTICE.lost && cursed(this.game)) {
+      this.#alert(court.revive);
+      return;
+    }
     this.#before = null;
     this.wake = [];
     const port = atHome(this.game) ? null : portHere(this.game);
@@ -1192,6 +1236,15 @@ export class Session {
   #playBack({ do: what }: BattleAct, who: number): void {
     const { scene } = this;
     if (!scene) return;
+    // Aiming changes the orders without putting a note in the log.
+    if (what === "aim") {
+      this.#catchUp();
+      return;
+    }
+    // The last order of our turn is still ours. Show the whole volley before handing over.
+    if (what === "end") {
+      while (this.pending[0]?.what === "fired" && this.pending[0].who === who) this.showNext();
+    }
     if (!isCompany(scene)) {
       if (what === "end") standUp(scene);
       else this.showRest();
@@ -1288,6 +1341,14 @@ export class Session {
     // Asked before they go: afterwards there is no telling whose they were.
     this.#lender = lenderOn(this.game, command);
     this.#cutOff = cutOffBy(this.game, command);
+    const pending = this.game.claims.reply;
+    const shown =
+      pending && command.type === "respond"
+        ? claimCards(this.game).find((c) => c.island === pending.island && c.step === pending.step)
+            ?.card.choices[pending.choice]?.after
+        : command.type === "conversation" && command.scene === "next"
+          ? conversation(this.game)?.text
+          : undefined;
     const events = obey(this.game, command);
     if (command.type === "test-island" && events[0]?.type !== "refused") {
       this.#before = null;
@@ -1303,6 +1364,8 @@ export class Session {
       if (event.type === "refused") {
         const broke = this.#isBroke(command, event.why);
         this.#report(event, broke ? MEETING.broke : whyRefused(command, event.why, this.game));
+      } else if (event.type === "claim-log" && shown?.includes(event.text)) {
+        this.#hear(event.text, []);
       } else this.#report(event);
     }
     this.#recall(events, command, aboutIsland);
@@ -1338,7 +1401,7 @@ export class Session {
   }
 
   trimSail(by: 1 | -1): void {
-    const now = this.game.ship.sail;
+    const now = diver(this.game)?.power ?? this.game.ship.sail;
     const set = Math.min(2, Math.max(0, now + by)) as Sail;
     if (set !== now) this.order({ type: "sail", set });
   }

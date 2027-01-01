@@ -40,7 +40,7 @@ export function Envoy({ envoy, onAnswer, onLater, onLost }: Props) {
         {/* Said once, not over again as it counts down. */}
         <span aria-live="off">{waits}</span>
         {onLater && (
-          <button type="button" onClick={onLater}>
+          <button type="button" class="quiet" onClick={onLater}>
             {ENVOY.later}
           </button>
         )}

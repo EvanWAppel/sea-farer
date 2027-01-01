@@ -2,11 +2,13 @@ import { expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
 import { RADIUS, ROUGH, TICKS_PER_SECOND } from "../../src/content/tuning";
 import { keepCompany, passBoats } from "../../src/sim/boats";
-import { canGetTo, crossingWear, passDepth, tooDeepAt } from "../../src/sim/deeps";
+import { givePassage } from "../../src/sim/deep-passage";
+import { canGetTo, crossingWear, tooDeepAt } from "../../src/sim/deeps";
 import {
   canReach,
   crossingAt,
   depthAt,
+  isWithin,
   passageTo,
   reachedFrom,
   watersOf,
@@ -83,7 +85,11 @@ it("counts the drive and one set of strakes, with the ocean reserved for frigate
   for (const kind of ["frigate", "leviathan"] as const) {
     Object.assign(game.ship, { kind, drive: "sail", gear: [] });
     expect(fitness(game.ship)).toBe(6);
+    expect(canGetTo(game, deep)).toBe(false);
+    givePassage(game);
     expect(canGetTo(game, deep)).toBe(true);
+    game.deep.order = [];
+    game.deep.sent = false;
   }
 });
 
@@ -112,14 +118,20 @@ it("charges for the whole way between shelves, in both directions and at each hu
         const at = (i + Math.min(stride, ticks - i) / 2) / ticks;
         ship.x = start.x + at * (end.x - start.x);
         ship.y = start.y + at * (end.y - start.y);
-        if (crossingAt(world, ship) !== c) throw Error("gap in crossing");
+        // The whole-gap rate is unchanged. Inside a stop's shelf the ship gets a rest.
+        const stop = watersOf(world).stops.get(c)?.shelf;
+        const sheltered = stop && isWithin(stop, ship.x, ship.y);
+        if (crossingAt(world, ship) !== (sheltered ? undefined : c)) throw Error("gap in crossing");
+        if (sheltered) expect(tooDeepAt(game)).toBe(0);
         if (i === 0) expect(handlingOf(game).speed / base).toBeCloseTo(share);
-        const before = ship.hull;
-        passDepth(game, "in", {
-          x: ship.x - (end.x - start.x) / ticks,
-          y: ship.y - (end.y - start.y) / ticks,
-        });
-        ship.hull = before - (before - ship.hull) * Math.min(stride, ticks - i);
+        // Measure the uncapped rate separately from refusal and the homeward floor.
+        ship.hull -=
+          (crossingWear(ship, c, {
+            x: ship.x - (end.x - start.x) / ticks,
+            y: ship.y - (end.y - start.y) / ticks,
+          }) *
+            Math.min(stride, ticks - i)) /
+          TICKS_PER_SECOND;
       }
       expect(100 - ship.hull).toBeCloseTo([0, 55, 110, 200, 320, 480, 640][n] as number, 1);
       if (n > 0)

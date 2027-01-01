@@ -1,6 +1,6 @@
 # Free Frunkle
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [Mai Tai Town](mai-tai-town.md), and add to it with each
+**Status: Done,** built on the night of 2026-12-31 (290a6df, D-159). Evan still has it to play. Interviewed 2026-12-31. Build it after [Mai Tai Town](mai-tai-town.md), and add to it with each
 later sea.
 
 ## What the player sees

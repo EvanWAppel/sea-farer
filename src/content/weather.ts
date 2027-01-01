@@ -84,6 +84,7 @@ export const STORM = {
   drives: {
     sail: { speed: [1, 1, 1], rips: [0.5, 1.2, 2.5], burns: 1 },
     solar: { speed: [0, 0, 0], rips: [0, 0, 0], burns: 1 },
+    horse: { speed: [0, 0, 0], rips: [0, 0, 0], burns: 1 },
     steam: engine,
     diesel: engine,
     nuclear: engine,
@@ -144,6 +145,7 @@ export const SKY_LINE = {
   does: {
     sail: "ripping the sails",
     solar: "keeping the boat where it is",
+    horse: "stopping the horses",
     steam: "slowing the ship and eating fuel",
     diesel: "slowing the ship and eating fuel",
     nuclear: "slowing the ship",
@@ -158,15 +160,15 @@ export const SKY_LINE = {
 
 export const SKY_WORDS = {
   rips:
-    "The storm has started on the sails. Anchor (E), or take them in and lose less. It's laughing. " +
+    "The storm is tearing the sails. Anchor (E), or take them in and lose less of them. It's laughing. " +
     "That's just what wind sounds like, but still.",
   hurts:
-    "The storm is breaking up the hull. Anchor (E). There's a plank going past that somebody " +
-    "swears is one of yours.",
+    "The storm is breaking up the hull. Anchor (E). There's a plank floating past, and the cook " +
+    "swears it's one of yours.",
   /** Instead of those two, for one that is on both. */
   both:
-    "The storm has started on the sails and the hull. Anchor (E), or take the sails in and lose " +
-    "less of them. There's a plank going past that somebody swears is one of yours.",
+    "The storm is tearing the sails and breaking up the hull. Anchor (E), or take the sails in and lose " +
+    "less of them. There's a plank floating past, and the cook swears it's one of yours.",
   /** Once it has gone, by the least it can have taken off the boat to earn these words. */
   over: [
     [
@@ -174,7 +176,7 @@ export const SKY_WORDS = {
       "The storm's gone, and it took half the fucking boat with it. The sky looks very innocent.",
     ],
     [8, "The storm's gone. It kept some of the boat, to remember you by."],
-    [1, "The storm's gone. It had a nibble and lost interest."],
+    [1, "The storm's gone. It had a nibble of the boat and lost interest."],
     [0, "The storm's gone. It never laid a finger on you. Don't say that out loud."],
   ],
   wait: "Wait it out",
@@ -190,6 +192,8 @@ export const SKY_WORDS = {
   noStorm: "There's no storm to wait out. Enjoy it, for fuck's sake.",
   goingBy:
     "That storm's going by without you, so there's nothing to wait out. Try not to take it personally.",
-  lowFood: "There's less than a day of food left, so somebody stopped the waiting to say so.",
-  alongside: (boat: string) => `The ${boat} has come alongside, so the waiting can wait.`,
+  lowFood:
+    "There's less than a day of food left, so you've stopped waiting. The cook thought you'd want to know.",
+  alongside: (boat: string) =>
+    `The ${boat} has come alongside, so you've stopped waiting. It'd be rude not to look up.`,
 } as const;

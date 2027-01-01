@@ -8,10 +8,14 @@ import {
   TRAITS,
   type Trait,
 } from "../content/crew";
+import { EDGE, MARKET } from "../content/seas/bleeding-edge";
 import { mostHands } from "./fittings";
 import { dist } from "./geometry";
 import { inPort, noPort, openPortHere, portHere } from "./port";
 import { int, next, pick, range } from "./rng";
+import { getUp, returned } from "./seas/afterglow";
+import { slowDeparture } from "./seas/mai-tai-town";
+import { wageRate } from "./seas/much-obliged-water";
 import { type Game, type GameEvent, type Person, refuse, ticksIn } from "./state";
 import { islandById } from "./world";
 
@@ -23,8 +27,16 @@ export function wageOf({ role, trait }: Pick<Person, "role" | "trait">): number 
   return ROLES[role].wage * wage;
 }
 
+export const willing = (game: Game, person: Person) =>
+  person.trait !== "brave" || game.seas[MARKET]?.facts.rail !== true;
+
 /** Coin to sign somebody on. */
-export const signOnFee = (person: Person): number => Math.ceil(wageOf(person) * PEOPLE.signOn);
+export const signOnFee = (person: Person, game?: Game): number =>
+  Math.ceil(
+    wageOf(person) *
+      PEOPLE.signOn *
+      (person.trait === "brave" && game?.seas[MARKET]?.facts.rail === false ? EDGE.fee : 1),
+  );
 
 /** How many days behind with their pay the player is. */
 export const daysOwed = (person: Person): number => person.owed / wageOf(person);
@@ -42,11 +54,11 @@ export function signOn(game: Game): GameEvent[] {
   const port = openPortHere(game);
   if (!port) return refuse(noPort(game));
   const { berth } = port;
-  if (!berth?.person) return refuse("no-hands");
+  if (!berth?.person || !willing(game, berth.person)) return refuse("no-hands");
   const { person } = berth;
   if (people.some((p) => p.role === person.role)) return refuse("fitted");
   if (ship.hands >= mostHands(ship)) return refuse("crew-full");
-  const fee = signOnFee(person);
+  const fee = signOnFee(person, game);
   if (game.coin < fee) return refuse("no-coin");
   game.coin -= fee;
   ship.hands++;
@@ -96,6 +108,7 @@ function payday(game: Game): void {
  * with a hold full of cargo would never get to sell it and pay them.
  */
 export function walkOut(game: Game): GameEvent[] {
+  if (game.ship.anchored && inPort(game)) slowDeparture(game);
   if (game.people.length === 0 || !inPort(game)) return [];
   payday(game);
   const events: GameEvent[] = [];
@@ -115,7 +128,10 @@ export function passPeople(game: Game, days: number): GameEvent[] {
   const areLate = () => people.some((p) => daysOwed(p) >= PEOPLE.late);
   const were = areLate();
   for (const person of people)
-    person.owed = Math.min(wageOf(person) * PEOPLE.owed, person.owed + wageOf(person) * days);
+    person.owed = Math.min(
+      wageOf(person) * PEOPLE.owed,
+      person.owed + wageOf(person) * days * wageRate(game),
+    );
   payday(game);
   return !were && areLate() ? [{ type: "unpaid" }] : [];
 }
@@ -146,7 +162,8 @@ function newcomer(game: Game): Person | null {
 }
 
 /** A name that nobody the player knows of is using, hand or captain. */
-export function freshName({ rng, people, captains, world }: Game): string {
+export function freshName(game: Game): string {
+  const { rng, people, captains, world } = game;
   const looking = world.ports.flatMap(({ berth, bridge }) => [
     ...(berth?.person ? [berth.person] : []),
     ...(bridge?.captain ? [bridge.captain] : []),
@@ -154,7 +171,7 @@ export function freshName({ rng, people, captains, world }: Game): string {
   const names = new Set([...people, ...captains, ...looking].map((p) => p.name));
   const draw = () => `${pick(rng, PEOPLE_NAMES.first)} ${pick(rng, PEOPLE_NAMES.last)}`;
   let name = draw();
-  while (names.has(name)) name = draw();
+  while (names.has(name) || returned(game, name)) name = draw();
   return name;
 }
 
@@ -170,5 +187,5 @@ export function mourn(game: Game, was: number): GameEvent[] {
     const [person] = people.splice(int(rng, 0, left - 1), 1);
     if (person) events.push({ type: "person-lost", person, how: "fight" });
   }
-  return events;
+  return getUp(game, ship, was, events);
 }

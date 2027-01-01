@@ -18,6 +18,7 @@ import { powerOf } from "../../sim/powers";
 import { dayOf, type Game, type Power as Rival } from "../../sim/state";
 import { Choice } from "../Choice";
 import { Tabs } from "../empire/Tabs";
+import { narration } from "../inherent-vice";
 import { Key, Says } from "../keys";
 import { Listbox } from "../Listbox";
 import { Modal } from "../Modal";
@@ -298,6 +299,7 @@ function Dealings({ game, id, orders, act, onWar }: DealingsProps) {
         {(ask) => (
           <Choice
             name={DEALING.war}
+            kind="harm"
             {...(atWar ? { says: DEALING.warAlready } : {})}
             can={!atWar}
             onChoose={ask}
@@ -328,7 +330,7 @@ function News({ session: { heard } }: { session: Session }) {
                 <Sign key={id} of={id} />
               ))}
             </span>
-            <p>{text}</p>
+            <p>{narration(text)}</p>
           </li>
         ))}
       </ol>

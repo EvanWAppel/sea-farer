@@ -129,7 +129,9 @@ test("whose turn it is, on the map, the card and the orders", async ({ page }) =
   expect(await place(page, "turn")).toBe(await shipAt(page, 0));
   await expect(page.getByRole("region", { name: TOGETHER.ordersYou })).toBeVisible();
   await expect(page.getByRole("button", { name: /^Leave it to them/ })).toHaveCount(0);
-  await expect(page.getByRole("button", { name: /^End turn/ })).toBeVisible();
+  await expect(
+    page.getByRole("button", { name: /^(End turn|Fire at the ship and end the turn)/ }),
+  ).toBeVisible();
 
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
@@ -138,7 +140,8 @@ test("whose turn it is, on the map, the card and the orders", async ({ page }) =
   await expect(card(page, "You")).toHaveAttribute("data-turn", "false");
   expect(await place(page, "turn")).toBe(await shipAt(page, 3));
   const orders = page.getByRole("region", { name: TOGETHER.orders(COPY) });
-  await expect(orders.getByRole("button", { name: /^Guns/ })).toBeVisible();
+  await expect(orders.getByRole("button", { name: /^The ship/ })).toBeVisible();
+  await expect(page.locator('.arcs [data-weapon="guns"]')).toHaveCount(1);
   await page.waitForTimeout(450);
   // It is the captain's ship that sails, and nobody else's.
   const was = [await shipAt(page, 0), await shipAt(page, 3)];
@@ -158,6 +161,18 @@ test("a double press ends one turn and not the next ship's as well", async ({ pa
   await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText(/Their turn: the/);
+});
+
+test("the end button offers the broadside past a ship close enough to board", async ({ page }) => {
+  const game = crowd(
+    [{ fighter: { at: { q: 1, r: 0 } } }, { fighter: { at: { q: -1, r: 2 } } }],
+    [],
+    { ship: { gear: ["guns"] }, fighter: { at: { q: 0, r: 0 }, facing: 0 } },
+  );
+  await open(page, game, "turn");
+  await expect(aimAt(page, HERON)).toHaveAttribute("aria-pressed", "true");
+  await page.getByRole("button", { name: /^Fire at the ship and end the turn/ }).click();
+  await expect(log(page)).toContainText(HERON);
 });
 
 test("aim by mouse on the map, on a card, and by its key", async ({ page }) => {
@@ -238,7 +253,7 @@ test("a captain left to it beforehand, by mouse", async ({ page }) => {
   await expect(toggle).toHaveAttribute("aria-pressed", "false");
   await page.waitForTimeout(450);
   await toggle.click();
-  await page.getByRole("button", { name: /^End turn/ }).click();
+  await page.getByRole("button", { name: /^(End turn|Fire at the ship and end the turn)/ }).click();
   await expect(turn(page)).toContainText(/On its own: the|Their turn: the/);
   await settle(page);
   await expect(turn(page)).toContainText("Your turn");
@@ -298,6 +313,15 @@ async function seesAll(dialog: Locator): Promise<void> {
   for (const label of await dialog.locator(".ways label").all())
     await expect(label).toBeInViewport({ ratio: 1 });
 }
+
+test("the pirate leader is a prize even if the others get away", async ({ page }) => {
+  const game = crowd([{ ship: { hands: 3 }, fighter: { out: "struck" } }, {}], [], {
+    fighter: { acted: true },
+  });
+  await open(page, game, "turn");
+  await page.getByRole("button", { name: /^Stop pursuit/ }).click();
+  await expect(page.getByRole("dialog", { name: SPOILS_WORDS.title(APOLOGY) })).toBeVisible();
+});
 
 test("two beaten ships, one after the other", async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 720 });
@@ -419,7 +443,7 @@ test("the first round says what ends it, and End turn what comes of it", async (
   await open(page, crowd([{}, {}], [{}]), "turn");
   const rule = page.getByText(TOGETHER.rule.you);
   await expect(rule).toContainText(TOGETHER.rule.them(APOLOGY));
-  const end = page.getByRole("button", { name: /^End turn/ });
+  const end = page.getByRole("button", { name: /^(End turn|Fire at the ship and end the turn)/ });
   await expect(end).toContainText(/\d moves unused/);
   await expect(end).toContainText(TOGETHER.endTo(COPY));
   await page.keyboard.press("Space");
@@ -430,12 +454,14 @@ test("the first round says what ends it, and End turn what comes of it", async (
   await expect(rule).toHaveCount(0);
 });
 
-test("each ship has its own weapon and its own aim", async ({ page }) => {
+test("each ship has its own target and its own aim", async ({ page }) => {
   const both: Entry = { ship: { kind: "brig", hands: 24, gear: ["muskets", "guns"] } };
   await open(page, crowd([both, both, both], [both], both), "turn");
   const weapon = (name: RegExp) => page.getByRole("button", { name });
-  await weapon(/^Guns/).click();
-  await expect(weapon(/^Guns/)).toHaveAttribute("aria-pressed", "true");
+  const announcement = page.getByTestId("round-balance");
+  await expect(announcement).toHaveText("Round 1. You're losing");
+  await weapon(/^The sails/).click();
+  await expect(weapon(/^The sails/)).toHaveAttribute("aria-pressed", "true");
   await page.keyboard.press("KeyT");
   await page.keyboard.press("KeyT");
   await expect(aimAt(page, SEQUEL)).toHaveAttribute("aria-pressed", "true");
@@ -443,7 +469,8 @@ test("each ship has its own weapon and its own aim", async ({ page }) => {
   await expect(page.getByRole("heading", { level: 2 })).toHaveText(TOGETHER.title(APOLOGY));
   await page.keyboard.press("Space");
   await expect(turn(page)).toContainText(TOGETHER.yours(COPY));
-  await expect(weapon(/^Muskets/)).toHaveAttribute("aria-pressed", "true");
+  await expect(weapon(/^The ship/)).toHaveAttribute("aria-pressed", "true");
+  await expect(announcement).toHaveText("Round 1. You're losing");
   await expect(aimAt(page, SEQUEL)).toHaveAttribute("aria-pressed", "false");
 });
 
@@ -617,7 +644,9 @@ for (const [name, width, height, size] of [
       };
     });
     expect(spill).toEqual({ wide: 0, tall: 0, aside: 0 });
-    const last = page.getByRole("button", { name: /^End turn/ });
+    const last = page.getByRole("button", {
+      name: /^(End turn|Fire at the ship and end the turn)/,
+    });
     if (name === "1280") {
       for (const ship of [APOLOGY, HERON, SEQUEL, "You", COPY, KETTLE])
         await expect(card(page, ship)).toBeInViewport({ ratio: 1 });

@@ -5,11 +5,10 @@ import { type Ambition, crewFood, daysBetween, landAt } from "../../src/bot/outl
 import { arm, desert, endow, reign } from "../../src/bot/reign";
 import { CLAIM, STABILITY } from "../../src/content/holdings";
 import { noGoods } from "../../src/sim/cargo";
-import { type Game, newGame } from "../../src/sim/game";
+import { type Game, newGame, obey } from "../../src/sim/game";
 import { type Holding, ticksIn } from "../../src/sim/state";
 import { coalPort } from "../helpers/coal-port";
 import { fresh } from "../helpers/fresh";
-import { commission } from "../helpers/routes";
 
 const plain: Ambition = { islands: 2, ways: ["outpost"], builds: ["fort"] };
 
@@ -25,20 +24,15 @@ describe("an empire with a landlord", () => {
     me.project = { what: "claim", how: "outpost", island: island.id, needs: CLAIM.outpost };
     expect(rule(game, me)).toContainEqual({ type: "claim", how: "outpost" });
   });
-  it("lands enough for one local skiff even if it is less than a large fleet needs", () => {
+  it("feeds a linked claim without heading for home", () => {
     const { game, island } = coalPort();
-    commission(
-      game,
-      island.id,
-      { order: { kind: "supply", from: game.home, to: island.id } },
-      { kind: "skiff", hands: 3 },
-    );
+    obey(game, { type: "link", island: island.id, to: game.home });
     game.stores.provisions = 0;
     Object.assign(game.ship, { hands: 5, gear: ["muskets"] });
     game.ship.hold = noGoods({ provisions: crewFood(game) + pantry(game) });
     const me = newLandlord(plain);
     rule(game, me);
-    expect(me.errand).toMatchObject({ why: "food", island: game.home });
+    expect(me.errand).toMatchObject({ why: "food", island: island.id });
   });
   it.each(["empire-1", "empire-8"])("is claimed, fed and kept: %s", (seed) => {
     const start = arm(seed);
@@ -51,8 +45,8 @@ describe("an empire with a landlord", () => {
     const { game } = start;
     for (const h of game.holdings) {
       expect(h.stage).toBe("calm");
-      expect(h.stores.provisions).toBeGreaterThan(0);
-      expect(game.tick - h.visited).toBeLessThan(ticksIn(STABILITY.lately + 1));
+      expect(h.link).not.toBeNull();
+      expect(game.stores.provisions).toBeGreaterThan(0);
     }
   });
 });
@@ -70,6 +64,7 @@ function firstErrand(change: (game: Game, holding: Holding) => void) {
   const [holding] = game.holdings;
   if (!holding) throw new Error("no island");
   change(game, holding);
+  expect(obey(game, { type: "link", island: holding.island, to: game.home })).toEqual([]);
   const me = newLandlord({ ...plain, islands: 1, builds: [] });
   rule(game, me);
   return { why: me.errand?.why, there: me.errand?.island === holding.island };
@@ -87,14 +82,14 @@ describe("what a landlord does first", () => {
     expect(raid(9).why).not.toBe("raid");
   });
 
-  it("visits an island that is about to feel forgotten, and not one it has just left", () => {
+  it("needs no visit on a linked island even when the last one was long ago", () => {
     const seen = (days: number) =>
       firstErrand((game, holding) => {
         game.tick = ticksIn(20);
         holding.visited = game.tick - ticksIn(days);
         holding.stores.provisions = 25;
       });
-    expect(seen(STABILITY.lately)).toEqual({ why: "visit", there: true });
+    expect(seen(STABILITY.lately).why).not.toBe("visit");
     expect(seen(0).why).not.toBe("visit");
   });
 });

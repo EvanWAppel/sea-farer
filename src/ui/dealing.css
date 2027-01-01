@@ -2,19 +2,19 @@
 .choices {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 0.5rem;
+  gap: var(--s8);
 }
 
 .state + .choices {
-  margin-top: 0.8rem;
+  margin-top: var(--s12);
 }
 
 .choice {
   display: grid;
-  gap: 0.1rem;
+  gap: var(--s4);
   align-content: center;
   text-align: left;
-  padding: 0.4rem 0.6rem;
+  padding: var(--s8) var(--s8);
   line-height: 1.2;
 }
 
@@ -22,58 +22,49 @@
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.5rem;
+  gap: var(--s8);
 }
 
 .choice small {
-  font-size: 0.8rem;
-  opacity: 0.8;
-}
-
-.choice[aria-disabled="true"] {
-  cursor: default;
-  border-color: rgb(43 58 66 / 35%);
-  color: rgb(43 58 66 / 62%);
-}
-
-.choice[aria-disabled="true"]:hover {
-  background: transparent;
-}
-
-.choice.primary[aria-disabled="true"] {
-  background: transparent;
+  font-size: var(--label);
+  font-family: var(--sans);
+  font-weight: 500;
 }
 
 kbd {
   font: inherit;
-  font-size: 0.75rem;
-  padding: 0 0.3rem;
+  font-size: var(--key);
+  font-family: var(--sans);
+  line-height: 1.35;
+  white-space: nowrap;
+  padding: 0 var(--s4);
   border: 1px solid currentcolor;
   border-radius: 3px;
-  opacity: 0.9;
+  opacity: 1;
 }
 
 .said {
-  font-style: italic;
-  padding: 0.5rem 0.8rem;
+  font-size: var(--speech);
+  line-height: 1.5;
+  padding: var(--s8) var(--s12);
   border-left: 3px solid var(--glow);
-  background: rgb(255 250 240 / 65%);
+  background: var(--raised);
 }
 
 .sides {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1.5rem;
+  gap: var(--s24);
 }
 
 .sides h3 {
   display: flex;
   justify-content: space-between;
   align-items: baseline;
-  gap: 0.6rem;
-  font-size: 1rem;
-  border-bottom: 1px solid var(--ink);
-  margin-bottom: 0.5rem;
+  gap: var(--s8);
+  font-size: var(--reading);
+  border-bottom: 1px solid var(--rule);
+  margin-bottom: var(--s8);
 }
 
 .sides h3 em {
@@ -82,13 +73,12 @@ kbd {
 
 .modal.meeting {
   width: min(42rem, calc(100% - 2rem));
-  gap: 1rem;
+  gap: var(--s16);
 }
 
 .meeting h2,
 .spoils h2 {
-  font-weight: 400;
-  font-style: italic;
+  font-weight: 700;
 }
 
 .meeting header .flag {
@@ -119,27 +109,29 @@ kbd {
 
 .deals {
   width: 100%;
-  margin-top: 0.5rem;
+  margin-top: var(--s8);
   border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .deals th,
 .deals td {
-  padding: 0.15rem 0.4rem;
+  padding: var(--s4) var(--s8);
   text-align: left;
   font-weight: 400;
 }
 
 .deals thead th {
-  font-size: 0.85rem;
-  border-bottom: 1px solid rgb(43 58 66 / 35%);
+  font-size: var(--label);
+  font-family: var(--sans);
+  border-bottom: 1px solid var(--rule);
 }
 
 .deals th em {
   white-space: nowrap;
-  margin-left: 0.5rem;
-  font-size: 0.85rem;
+  margin-left: var(--s8);
+  font-size: var(--label);
+  font-family: var(--sans);
 }
 
 .deals .cheap {
@@ -147,23 +139,27 @@ kbd {
 }
 
 .deals .dear {
-  color: var(--red);
+  color: var(--low);
 }
-
+.deals .cheap::before {
+  content: "↓ " / "";
+}
+.deals .dear::before {
+  content: "↑ " / "";
+}
 .deal {
   display: flex;
-  gap: 0.25rem;
+  gap: var(--s4);
 }
 
 .deal button {
-  padding: 0.1rem 0.4rem;
-  font-size: 0.9rem;
+  padding: var(--s4) var(--s8);
+  font-size: var(--note);
   min-width: 4.6rem;
   white-space: nowrap;
 }
 
 .deal button[aria-disabled="true"] {
-  opacity: 0.55;
   cursor: default;
 }
 
@@ -171,7 +167,79 @@ kbd {
   padding-left: 0;
 }
 
+.market,
+.barter {
+  container: market / inline-size;
+}
+.port .page > .market {
+  flex: 1.6 1 35rem;
+}
+.market-heading,
 .port .purse {
   display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--s16);
+}
+.market-heading {
   justify-content: space-between;
+}
+.market-heading h3 {
+  margin: 0;
+  border: 0;
+}
+.port .purse,
+.deals td {
+  font-family: var(--sans);
+  font-size: var(--note);
+  line-height: 1.35;
+}
+.port .purse {
+  font-weight: 700;
+}
+.deals tbody tr {
+  height: 2.125rem;
+  border-top: 1px solid var(--rule);
+}
+.port .deals :is(th, td) {
+  padding-block: 0;
+}
+.deals .deal {
+  flex-wrap: wrap;
+}
+.deals .deal button {
+  padding-block: 0;
+}
+:root .deals .deal[data-empty] button {
+  border-color: transparent;
+  font-weight: 500;
+}
+
+@container market (width < 34rem) {
+  .deals tr {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 2fr);
+    align-items: center;
+    gap: var(--s4);
+    padding-block: var(--s8);
+  }
+  .deals tbody tr {
+    height: auto;
+  }
+  .deals tr > :first-child {
+    grid-column: 1 / -1;
+  }
+  .deals .deal button {
+    white-space: normal;
+    min-width: 0;
+  }
+}
+@container sea (width < 38rem) {
+  .meeting .sides,
+  .meeting .choices {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .meeting .choices .choice:nth-child(n) {
+    grid-column: auto;
+  }
 }

@@ -1,8 +1,11 @@
 # The Bleeding Edge
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (290a6df, D-162). Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), [BURN IT DOWN](burn-it-down.md), which it adds to, and
 [LOOSI IS A GREAT RIDE](great-ride.md), whose signs are made here. Until today this sea was The Audible Edge.
+
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Bleeding Edge, in reading order](../bleeding-edge-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
 
 ## What the player sees
 

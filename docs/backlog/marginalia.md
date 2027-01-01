@@ -1,6 +1,6 @@
 # Brother Fig's marginalia
 
-**Status: Ready.** Interviewed 2027-01-01. Build it with or after [Much Obliged](much-obliged.md), where it starts.
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-172). Evan still has it to play. Interviewed 2027-01-01. Build it with or after [Much Obliged](much-obliged.md), where it starts.
 
 ## What the player sees
 

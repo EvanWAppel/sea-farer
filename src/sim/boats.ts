@@ -8,20 +8,24 @@ import {
   type OutfitId,
   TRAFFIC,
 } from "../content/boats";
+import { SEA_CLAIMS } from "../content/claiming";
 import { COMPANY, PACK } from "../content/company";
 import { GADGET_IDS, GADGETS } from "../content/fittings";
 import { type Gear, GOODS, type Good, type Goods } from "../content/goods";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { POWERS, type PowerId } from "../content/powers";
+import { notices, RULES, words } from "../content/seas/kopekiya";
+import { words as mourning } from "../content/seas/not-amused-words";
 import { type Band, CREW, type Depth, DISC, HULL, RIG, TICKS_PER_SECOND } from "../content/tuning";
 import { GATHERERS } from "../content/ur-dangers";
 import { startBattle } from "./battle";
 import { captainById } from "./captains";
 import { noGoods, roomIn, weightOf } from "./cargo";
 import { edgeOver, handlingIn, isFollowing, isGuarding, keepStation, withPlayer } from "./company";
-import { callCaptains, callFleets, isOnErrand } from "./convoy";
+import { beingPutBack, callCaptains, callFleets, captainCrossing, isOnErrand } from "./convoy";
 import { pilotCourse } from "./course";
 import { hasSailed } from "./crews";
+import { helmAccess } from "./deeps";
 import {
   bandsPast,
   canReach,
@@ -32,6 +36,7 @@ import {
   sameWaters,
 } from "./depths";
 import { barToFit, mostHands } from "./fittings";
+import { guidedCourse } from "./fleets";
 import { easyPrey, hunting, standDownGatherers } from "./gatherers";
 import { dist, polar, TAU, type Vec } from "./geometry";
 import { LARGE, sailorOf, steerFor } from "./pilot";
@@ -42,6 +47,15 @@ import { awayFromHome, reasonable } from "./reasonableSea";
 import { type BandOrHub, bandOrHubHere, easyAtHub, landOf } from "./regions";
 import { int, next, pick, type Rng, range, seedRng } from "./rng";
 import { type Ship, sail } from "./sailing";
+import { hasLead, pursuit, visibility } from "./seas/afterglow";
+import { handling as breathHandling, cleared, notice } from "./seas/breathes-out-water";
+import { marketHandling, shakes, stopAtRail } from "./seas/edge-water";
+import { fog } from "./seas/greenwood";
+import { noticeRange } from "./seas/inherent-vice-water";
+import { weather as calledWeather } from "./seas/join";
+import { inspector, patrolRange } from "./seas/kopekiya-water";
+import { owned as blackSails, passage } from "./seas/not-amused";
+import { letOff, sight as litSight } from "./seas/small-hours";
 import { gather, weighted } from "./sites";
 import {
   type Boat,
@@ -86,7 +100,7 @@ const outside = (world: World, b: Boat) =>
 const barred = (game: Game, b: Boat) => hostile(game, b) && outside(game.world, b);
 
 /** One tick for everybody else afloat: sailing, thinking, arriving, and hailing the player. */
-export function passBoats(game: Game): GameEvent[] {
+export function passBoats(game: Game, canHail = true): GameEvent[] {
   standDownGatherers(game);
   const { tick, world } = game;
   if (tick % TRAFFIC.think === 0) {
@@ -114,6 +128,7 @@ export function passBoats(game: Game): GameEvent[] {
     const away = visibleEnemy && decide ? awayFromHome(world, ship) : null;
     const captain =
       boat.captain === undefined ? undefined : game.captains.find((c) => c.id === boat.captain);
+    if (captain && beingPutBack(game, captain)) continue;
     if (away) {
       // Steer out through the water already under the boat. A shallow
       // draft alone could turn it back towards the home shelf.
@@ -128,10 +143,24 @@ export function passBoats(game: Game): GameEvent[] {
         ),
       );
     } else if (captain?.course) pilotCourse(game, ship, captain.course);
-    else if (decide) events.push(...think(game, boat));
+    else if (decide) events.push(...think(game, boat, canHail));
     // Whatever it bumps into, it knew was there.
     const { x, y } = ship;
-    if (!ship.anchored) sail(ship, around(world, ship), time, handlingIn(game, boat, night));
+    if (!ship.anchored) {
+      const how = handlingIn(game, boat, night);
+      if (captain) marketHandling(game, ship, how, ship);
+      breathHandling(game, ship, ship, how, !!captain);
+      sail(ship, around(world, ship), time, how);
+    }
+    if (captain) {
+      stopAtRail(game, ship);
+      const result = captainCrossing(game, captain, ship, { x, y });
+      if (result) {
+        events.push(result);
+        boat.bound = null;
+        continue;
+      }
+    }
     if (enemy && outside(world, boat)) {
       // Already too close to complete the turn. Hold the line while the helm comes round.
       if (visibleEnemy) Object.assign(ship, { x, y });
@@ -177,7 +206,8 @@ function around(world: World, ship: Ship): World {
 
 const awayFrom = (game: Game, boat: Boat) => dist(boat.ship, game.ship);
 
-export const sightOf = (game: Game): number => TRAFFIC.sight * effectsOf(game).sight;
+export const sightOf = (game: Game): number =>
+  litSight(game, TRAFFIC.sight * effectsOf(game).sight * fog(game));
 
 /** Boats the player can make out from here. */
 export function boatsInSight(game: Game): Boat[] {
@@ -476,7 +506,9 @@ export function newName(game: Game, rng: Rng): string {
   // Somebody with a fleet can use up every name there is, and after that they are numbered.
   for (let n = 1; ; n++) {
     const names = allNames().map((name) => (n === 1 ? name : `${name} ${n}`));
-    const free = names.filter((name) => !taken.has(name));
+    const free = names.filter(
+      (name) => !taken.has(name) && !hasLead(game, name) && !blackSails(game, name),
+    );
     if (free.length > 0) return pick(rng, free);
   }
 }
@@ -619,7 +651,7 @@ function wear(rng: Rng, soundness: number): Pick<Ship, "hull" | "rig"> {
 // ---- Thinking
 
 /** Decide what it is about, and set the helm for it. */
-function think(game: Game, boat: Boat): GameEvent[] {
+function think(game: Game, boat: Boat, canHail: boolean): GameEvent[] {
   const { ship } = boat;
   if (isFollowing(game, boat)) {
     keepStation(game, boat, around(game.world, ship));
@@ -630,7 +662,8 @@ function think(game: Game, boat: Boat): GameEvent[] {
     boat.bound = destination(game, boat, ship);
   }
   boat.mood = moodNow(game, boat);
-  if (boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail) return confront(game, boat);
+  if (canHail && boat.mood === "chasing" && awayFrom(game, boat) <= TRAFFIC.hail)
+    return confront(game, boat);
   if (ship.anchored) {
     // A captain on an errand is off again when the numbers say so.
     if (boat.captain !== undefined && !isGuarding(game, boat)) return [];
@@ -645,7 +678,11 @@ function think(game: Game, boat: Boat): GameEvent[] {
     ship,
     to
       ? steerFor(
-          { ...sailorOf(game, ship), world: around(game.world, ship), draft: draftFor(boat) },
+          {
+            ...sailorOf(game, ship),
+            world: around(game.world, ship),
+            draft: boat.captain !== undefined ? helmAccess(game, ship) : draftFor(boat),
+          },
           to,
         )
       : { sail: 0, rudder: 0 },
@@ -660,13 +697,21 @@ function isBound(game: Game, { captain, bound }: Boat): boolean {
   return bound.island === island || (leg === null && order?.kind === "patrol");
 }
 
+function spots(game: Game, boat: Boat, range: number) {
+  const distance = awayFrom(game, boat);
+  const sight = range * visibility(game) * noticeRange(game, distance);
+  return distance <= notice(game, sight);
+}
+
 function moodNow(game: Game, boat: Boat): Boat["mood"] {
+  if (cleared(game, boat)) return "fleeing";
   const { mood, kind } = boat;
+  if (pursuit(game) || calledWeather(game) === "midnight") return "sailing";
   if (mood === "fleeing" && isShy(game, boat)) return "fleeing";
   // Traders keep clear of anybody their power is at war with.
   if (kind === "trader" && isEnemy(game, boat)) {
     const near = mood === "fleeing" ? TRAFFIC.shake : TRAFFIC.chase;
-    return awayFrom(game, boat) <= near ? "fleeing" : "sailing";
+    return spots(game, boat, near) ? "fleeing" : "sailing";
   }
   if (mood === "fleeing" || !isHunter(game, boat) || reasonable(game.world, game.ship))
     return "sailing";
@@ -675,8 +720,8 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
   const { tolls } = BOATS[kind];
   const reach =
     (mood === "chasing" ? TRAFFIC.shake : kind === "gatherer" ? GATHERERS.chase : TRAFFIC.chase) *
-    (tolls ? effectsOf(game).pirates : 1);
-  if (awayFrom(game, boat) > reach || !likesItsChances(game, boat)) return "sailing";
+    (tolls ? effectsOf(game).pirates : patrolRange(game, boat));
+  if (!spots(game, boat, reach) || !likesItsChances(game, boat)) return "sailing";
   return kind !== "gatherer" && mood !== "chasing" && tolls && isWatched(game, boat)
     ? "sailing"
     : "chasing";
@@ -684,8 +729,12 @@ function moodNow(game: Game, boat: Boat): Boat["mood"] {
 
 /** Whether it gives chase at all: pirates, and in a war the other side's patrols, unless they are busy. */
 export const isHunter = (game: Game, boat: Boat): boolean =>
-  BOATS[boat.kind].tolls ||
-  (boat.kind === "patrol" && isEnemy(game, boat) && !isOnErrand(game, boat));
+  !passage(game, boat) &&
+  (BOATS[boat.kind].tolls ||
+    (boat.kind === "patrol" &&
+      patrolRange(game, boat) > 0 &&
+      isEnemy(game, boat) &&
+      !isOnErrand(game, boat)));
 
 /**
  * Whether there is a patrol in sight of it, which is no place to start anything. A captain of the
@@ -701,8 +750,9 @@ const isOnPatrol = (game: Game, { captain }: Boat): boolean =>
 
 /** Whether this boat would stop the player, and thinks it could. */
 function likesItsChances(game: Game, boat: Boat): boolean {
-  if (isShy(game, boat) || !isSafe(game.ship)) return false;
+  if (isShy(game, boat) || !isSafe(game.ship) || shakes(game, boat.id)) return false;
   if (game.tick < game.quiet) return false;
+  if (inspector(game, boat)) return !inPort(game);
   if (boat.kind === "gatherer") return hunting(game) && !inPort(game);
   // In easy waters, even they are ashamed to rob the unarmed.
   if (easyAtHub(bandOrHubHere(game)) === "easy" && !isArmed(game.ship)) return false;
@@ -712,12 +762,40 @@ function likesItsChances(game: Game, boat: Boat): boolean {
 
 /** It has caught up with the player. Pirates want money, and patrols don't want to talk. */
 export function confront(game: Game, boat: Boat): GameEvent[] {
+  if (calledWeather(game) === "midnight") return [];
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
+  if (passage(game, boat)) return [{ type: "claim-log", text: mourning.hats }];
+  if (!patrolRange(game, boat)) return [];
+  if (
+    !isHeld(game) &&
+    (boat.kind === "patrol" || boat.kind === "pirate") &&
+    !inspector(game, boat) &&
+    SEA_CLAIMS.some((s) => s.parley?.(game))
+  ) {
+    if (boat.flag) meet(game, boat.flag);
+    game.meeting = { boat: boat.id, by: "you", toll: null, talked: false, demanded: false };
+    return [{ type: "hailed", boat: boat.id, toll: null }];
+  }
   if (boat.kind !== "patrol") return accost(game, boat);
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
   leaveBe(game, boat);
-  return startBattle(game, boat.id, "them");
+  return encounterFight(game, boat, () => startBattle(game, boat.id, "them"));
+}
+
+export function encounterFight(game: Game, boat: Boat, fight: () => GameEvent[]): GameEvent[] {
+  for (const sea of SEA_CLAIMS) {
+    if (!sea.beforeFight || !game.seas[sea.sea]) continue;
+    const result = sea.beforeFight(game, boat.id, edgeOver(game, boat));
+    if (!result) continue;
+    const notice: GameEvent = { type: "claim-log", text: result.line };
+    if (result.withdraw) {
+      boat.mood = "fleeing";
+      return [notice];
+    }
+    return [notice, ...fight()];
+  }
+  return fight();
 }
 
 /** Stop the player and ask for money. */
@@ -726,7 +804,17 @@ export function accost(game: Game, boat: Boat): GameEvent[] {
   if (reasonable(game.world, game.ship) || reasonable(game.world, boat.ship)) return [];
   if (isHeld(game)) return [];
   if (boat.flag) meet(game, boat.flag);
-  const toll = Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
+  if (passage(game, boat)) return [{ type: "claim-log", text: mourning.hats }];
+  const papers = inspector(game, boat);
+  if (papers && game.gender === "neither") {
+    leaveBe(game, boat);
+    return [{ type: "claim-log", text: words.neither }];
+  }
+  if (papers && letOff(game)) {
+    leaveBe(game, boat);
+    return [{ type: "claim-log", text: notices.dismissed }];
+  }
+  const toll = papers ? RULES.fine : Math.max(HAGGLE.least, Math.floor(game.coin * HAGGLE.toll));
   game.meeting = { boat: boat.id, by: "them", toll, talked: false, demanded: false };
   return [{ type: "hailed", boat: boat.id, toll }];
 }
@@ -739,13 +827,22 @@ function target(game: Game, boat: Boat): Vec | null {
     const prey = easyPrey(game, boat);
     if (prey) return prey;
   }
-  if (boat.mood === "fleeing" && awayFrom(game, boat) < TRAFFIC.shake) return wayOut(game, boat);
+  if (boat.mood === "fleeing" && (cleared(game, boat) || awayFrom(game, boat) < TRAFFIC.shake))
+    return wayOut(game, boat);
   if (!boat.bound || hasArrived(game, boat)) {
     if (boat.bound?.island != null) {
       Object.assign(ship, { anchored: true, speed: 0, turn: 0 });
       return null;
     }
     boat.bound = destination(game, boat, ship);
+  }
+  if (
+    boat.captain !== undefined &&
+    boat.bound?.island != null &&
+    helmAccess(game, ship) === "ocean"
+  ) {
+    const way = guidedCourse(game.world, ship, boat.bound);
+    if (way.length > TRAFFIC.sight) return way.at(TRAFFIC.sight);
   }
   return boat.bound;
 }

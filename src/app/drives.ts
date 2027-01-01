@@ -22,6 +22,7 @@ export const rigWords = (ship: Pick<Ship, "drive" | "rig">): string =>
 /** How the helm is set. An engine with nothing to run on isn't doing anything. */
 export function helmWords(ship: Ship): string {
   if (isSailing(ship)) return HUD.sails[ship.sail];
+  if (ship.drive === "horse" && ship.sail > 0 && supplyOf(ship) === "out") return HUD.walking;
   return ship.sail > 0 && supplyOf(ship) === "out" ? HUD.rowing : HUD.engine[ship.sail];
 }
 
@@ -51,8 +52,9 @@ export function gaugeOf(ship: Ship): Gauge | null {
     };
   const [now, next] = burns.fuels.map(({ good }) => good).filter((g) => ship.hold[g] > 0) as Good[];
   const share = left / 60 / GAUGE.full;
-  const name = GAUGE.fuel;
-  if (left <= 0) return { name, says: GAUGE.none, share, alarm };
+  const name = ship.drive === "horse" ? GOODS.provisions.name : GAUGE.fuel;
+  if (left <= 0)
+    return { name, says: ship.drive === "horse" ? HUD.walking : GAUGE.none, share, alarm };
   // What is already in the fire is down to the last of the best there was.
   const good = GOODS[now ?? burns.fuels[0].good].name;
   const says = GAUGE.lasts(good, left / 60, next ? GOODS[next].name : null);

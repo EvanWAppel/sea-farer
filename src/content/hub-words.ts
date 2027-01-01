@@ -6,7 +6,7 @@ import { has, verb } from "./power-words";
 
 export const HUB_WORDS = {
   cleared:
-    "That's the last of the ships that came to stop you. The door in the middle's still open.",
+    "That's the last of the ships that came to stop you. The door in the middle's still open, and now there's only the machine behind it.",
   shut: (days: string) => `The door in the middle has closed again. Give it ${days}.`,
 } as const;
 
@@ -41,6 +41,11 @@ export const AT_WORKS = {
     `Get beside the machine and work on it, ${needs} times in all, and you win, whoever is left. ` +
     "Beating everything that guards it wins too. Lose your own ship and it is over.",
   machine: "The machine",
+  warning: (left: number, rounds: number, guarded: boolean) => {
+    if (!guarded || !left) return "Work finished.";
+    const when = rounds === 0 ? "this round" : rounds === 1 ? "next round" : `in ${rounds} rounds`;
+    return `${left} ${left === 1 ? "job" : "jobs"} left. Push ${when}.`;
+  },
   progress: (done: number, needs: number) => `${done} of ${needs} done`,
   /** With every warden out of it, however much of the work is left. */
   settled: "Nothing left to guard it",

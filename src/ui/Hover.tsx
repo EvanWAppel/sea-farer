@@ -1,7 +1,7 @@
 import { officialRegion } from "../app/places";
 import { outOfReach } from "../app/words";
 import { BOATS } from "../content/boats";
-import { CROSSINGS } from "../content/crossings";
+import { CROSSINGS, crossingWords } from "../content/crossings";
 import { DRIVES } from "../content/drives";
 import { GOOD_IDS, GOODS, type Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
@@ -14,11 +14,14 @@ import { VIEW } from "../content/view";
 import { type Camera, toScreen } from "../render/camera";
 import { storeMark } from "../render/chart";
 import { boatsInSight } from "../sim/boats";
+import { deepWarning } from "../sim/deep-passage";
+import { forecast } from "../sim/deeps";
 import { watersOf } from "../sim/depths";
 import { dist, type Vec } from "../sim/geometry";
 import { depotOn } from "../sim/holdings";
 import { localIsland } from "../sim/industry";
 import { reasonable } from "../sim/reasonableSea";
+import type { Ship } from "../sim/sailing";
 import type { Site } from "../sim/sites";
 import { reachAt } from "../sim/sky";
 import { type Game, ticksIn } from "../sim/state";
@@ -31,6 +34,7 @@ import { paper } from "./paper";
 import "./island-detail.css";
 
 interface Place {
+  vessel?: Ship;
   game: Game;
   camera: Camera;
   at: Vec;
@@ -49,9 +53,11 @@ export function Hover(props: Place) {
   );
 }
 
-function details({ game, camera, at }: Place) {
+function details({ game, camera, at, vessel = game.ship }: Place) {
   const { world } = game;
   const zoom = camera.zoom;
+  const needsAt = (p: Vec) =>
+    [outOfReach({ world, ship: vessel }, p), deepWarning(game, p)].filter(Boolean).join(" ");
   const off = (p: Vec) => dist(toScreen(camera, p), at);
   const pick = VIEW.pick;
   const wreck = game.wrecks.find((w) => off(w) <= pick.site);
@@ -100,7 +106,7 @@ function details({ game, camera, at }: Place) {
     .sort((a, b) => off(a) - off(b))[0];
   if (!marked && site && (!land || off(site) < off(land))) {
     const kind = SITE_KINDS[site.kind];
-    const needs = outOfReach(game, site);
+    const needs = needsAt(site);
     return (
       <>
         <h2>{kind.name}</h2>
@@ -120,7 +126,7 @@ function details({ game, camera, at }: Place) {
     const sites = world.sites.filter((s) => s.known && s.island === land.id);
     if (localIsland(game, land.id)) return { land, sites };
     const depot = depotOn(game, land.id);
-    const needs = outOfReach(game, land);
+    const needs = needsAt(land);
     return (
       <>
         <h2>{land.name}</h2>
@@ -145,20 +151,28 @@ function details({ game, camera, at }: Place) {
       </>
     );
   }
-  for (const { start, end, roughness } of watersOf(world).crossings) {
-    if (off({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }) <= pick.site)
+  for (const c of watersOf(world).legs) {
+    const { start, end, roughness } = c;
+    if (off({ x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }) <= pick.site) {
+      const short = roughness - fitness(vessel);
+      const result = forecast(world, vessel, c);
       return (
-        <p>
-          {fitness(game.ship) >= roughness
-            ? CROSSINGS.label(roughness)
-            : CROSSINGS.needs(roughness)}
-        </p>
+        <>
+          <p>
+            {result === "back" || short === 1
+              ? CROSSINGS.needs(roughness)
+              : CROSSINGS.label(roughness)}
+          </p>
+          <p>{crossingWords(result, short)}</p>
+        </>
       );
+    }
   }
   const pos = {
     x: camera.x + (at.x - camera.width / 2) / zoom,
     y: camera.y + (at.y - camera.height / 2) / zoom,
   };
+  const needs = deepWarning(game, pos) && needsAt(pos);
   const sky = game.sky.systems
     .filter(
       (s) =>
@@ -169,13 +183,19 @@ function details({ game, camera, at }: Place) {
     .sort(
       (a, b) => Number(b.kind === "storm") - Number(a.kind === "storm") || b.strength - a.strength,
     )[0];
+  if (!needs && !sky) return null;
   return (
-    sky && (
-      <>
-        <h2>{sky.dust ? DUST.name : sky.kind === "cloud" ? HUD.cloud : HUD.storm(sky.strength)}</h2>
-        {HUD.weatherHours(Math.ceil(((sky.until - game.tick) * 24) / ticksIn(1)))}
-      </>
-    )
+    <>
+      {needs && <p>{needs}</p>}
+      {sky && (
+        <>
+          <h2>
+            {sky.dust ? DUST.name : sky.kind === "cloud" ? HUD.cloud : HUD.storm(sky.strength)}
+          </h2>
+          {HUD.weatherHours(Math.ceil(((sky.until - game.tick) * 24) / ticksIn(1)))}
+        </>
+      )}
+    </>
   );
 }
 

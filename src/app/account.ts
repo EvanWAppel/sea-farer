@@ -2,6 +2,7 @@ import { start } from "../content/empire-words";
 import { ACCOUNT } from "../content/hub-words";
 import { isGone } from "../sim/dealings";
 import { regionsHeld } from "../sim/hub";
+import { countsAsSea } from "../sim/regions";
 import { dayOf, type Game } from "../sim/state";
 import { shortOf } from "./powers";
 import { listed } from "./words";
@@ -18,7 +19,7 @@ export function accountOf(game: Game): Entry[] {
   if (hub.settled === null) throw new Error("nothing has been settled");
   const L = ACCOUNT.labels;
   const powers = game.powers.map((p) => p.id).filter((id) => !isGone(game, id));
-  const outer = world.regions.filter((r) => r.ring !== "hub").length;
+  const outer = world.regions.filter(countsAsSea).length;
   const seen = world.islands.filter((i) => i.seen).length;
   const names = captains.map((c) => c.name);
   return [

@@ -62,6 +62,7 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
     `Level 3 ${RECORD.forGood}`,
   ]);
   const { hands, rations } = PERKS;
+  await expect(button(page, RECORD.choose, hands.name)).toBeFocused();
   // For whoever can't see the page: what the page is, and what each button would bring.
   await expect(record(page).getByRole("group", { name: RECORD.about })).toBeVisible();
   for (const { name, does } of [hands, rations])
@@ -93,14 +94,82 @@ test("a choice is made with the keyboard alone, by pressing one button twice", a
   await expect(said(page)).toHaveText(RECORD.done(rations.name));
   await expect(record(page).getByTestId("pair-2")).toBeHidden();
   await expect(record(page).getByTestId("chosen")).toContainText(rations.name);
-  // The keyboard still has a place on the page.
-  await expect(record(page).locator(".more")).toBeFocused();
+  // The next choice has both the ring and the keyboard.
+  await expect(button(page, RECORD.choose, PERKS.lookout.name)).toBeFocused();
+  await expect(button(page, RECORD.choose, PERKS.lookout.name)).toHaveCSS("outline-width", "3px");
   await shot(page, "chosen");
 
   // The same key closes it, and the HUD has one fewer.
   await page.keyboard.press("KeyI");
   await expect(record(page)).toBeHidden();
   await expect(waiting(page)).toHaveText(/1 choice waiting/);
+});
+
+test("a slow computer doesn't make a double click a choice", async ({ page }) => {
+  await open(page, atLevel(2));
+  await page.getByTestId("player-level").click();
+  const { rations } = PERKS;
+  await button(page, RECORD.choose, rations.name).evaluate((el) => {
+    // The page is busy for longer than presses are ignored for, and then gets the second click.
+    el.addEventListener("click", () => {
+      const until = performance.now() + 20;
+      while (performance.now() < until);
+    });
+    const second = new MouseEvent("click", { bubbles: true, detail: 2 });
+    (el as HTMLElement).click();
+    setTimeout(() => {
+      const until = performance.now() + 600;
+      while (performance.now() < until);
+      const now = document.activeElement?.closest("button") ?? el;
+      (now.isConnected ? now : el).dispatchEvent(second);
+    });
+  });
+  await page.waitForTimeout(900);
+  await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
+});
+
+for (const [width, text, spacing] of [
+  [1280, 100, 0],
+  [1280, 100, 0.6],
+  [1024, 100, 0.3],
+  [1280, 200, 0],
+] as const)
+  test(`a button pressed once stays where it is: ${width}, ${text}%, ${spacing}px wider`, async ({
+    page,
+  }) => {
+    await page.setViewportSize({ width, height: 720 });
+    await page.addInitScript(
+      (text) => localStorage.setItem("sea-farer:settings", JSON.stringify({ text })),
+      text,
+    );
+    await open(page, atLevel(2));
+    // Another computer's letters are a little wider.
+    await page.addStyleTag({ content: `* { letter-spacing: ${spacing}px !important; }` });
+    await page.getByTestId("player-level").click();
+    const { rations } = PERKS;
+    const before = button(page, RECORD.choose, rations.name);
+    await before.scrollIntoViewIfNeeded();
+    const top = (await before.boundingBox())?.y;
+    await before.click();
+    expect((await button(page, RECORD.sure, rations.name).boundingBox())?.y).toBeCloseTo(
+      top ?? 0,
+      0,
+    );
+  });
+
+test("a slow double click is still one", async ({ page }) => {
+  await open(page, atLevel(2));
+  await page.getByTestId("player-level").click();
+  const { rations } = PERKS;
+  const box = await button(page, RECORD.choose, rations.name).boundingBox();
+  if (!box) throw Error("no button");
+  const at = [box.x + box.width / 2, box.y + box.height / 2] as const;
+  await page.mouse.click(...at);
+  await settled(page);
+  await page.mouse.move(...at);
+  await page.mouse.down({ clickCount: 2 });
+  await page.mouse.up({ clickCount: 2 });
+  await expect(button(page, RECORD.sure, rations.name)).toBeVisible();
 });
 
 test("a double click chooses nothing, and two clicks do", async ({ page }) => {

@@ -64,6 +64,7 @@ export function fighterFor(game: Game, boat: Boat | null, { at, facing }: Post):
     moves: 4,
     most: 4,
     acted: false,
+    target: "ship",
     braced: false,
     began: (boat?.ship ?? game.ship).hands,
     out: null,

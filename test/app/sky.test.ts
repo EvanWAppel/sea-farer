@@ -82,7 +82,7 @@ describe("the line about the weather", () => {
       expect(s.sky?.text).toContain(SKY_LINE.does[drive]);
       expect(s.sky?.text.includes("sails")).toBe(drive === "sail");
       expect(s.sky?.text.includes("hull")).toBe(strength === 3);
-      expect(s.sky?.text.includes("fuel")).toBe(DRIVES[drive].burns !== null);
+      expect(s.sky?.text.includes("fuel")).toBe(drive !== "horse" && DRIVES[drive].burns !== null);
     }
   });
 

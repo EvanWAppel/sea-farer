@@ -3,7 +3,7 @@ import { WORKS_WORDS } from "../content/hub-words";
 import type { BattleNote, Side } from "../sim/state";
 import { isCompany, toldTogether } from "./company";
 import { worksOf } from "./drives";
-import { type Scene, type SceneNote, type Shown, sideOf } from "./replay";
+import { type Scene, type SceneNote, type Shown, sideOf, volleyAt } from "./replay";
 import { listed } from "./words";
 
 export interface LogLine {
@@ -129,6 +129,16 @@ export function happened(scene: Scene): LogLine | null {
   return logLines(scene).findLast(({ side }) => side !== null) ?? null;
 }
 
+/** Damage from all the weapons that fired together, for the map and the running totals. */
+export function lossFrom(scene: Scene, shot: NonNullable<ReturnType<typeof volleyAt>>): string {
+  const { at, hull, rig, hands } = shot;
+  if (rig > 0) return FLASH[worksIn(scene, at)](percent(rig));
+  const crew = hands > 0 ? FLASH.hands(hands) : "";
+  if (hull === 0) return crew;
+  const holes = FLASH.hull(percent(hull));
+  return crew ? FLASH.both(holes, crew) : holes;
+}
+
 /** A word or two to show over a ship as something happens to it. */
 export function flashOf(
   scene: Scene,
@@ -136,12 +146,10 @@ export function flashOf(
 ): { over: number; text: string } | null {
   switch (note?.what) {
     case "fired": {
-      const { at: over, lost, hits, aim, felled = 0 } = note;
-      if (hits === 0) return { over, text: FLASH.missed };
-      if (lost === 0) return { over, text: FLASH.hit };
-      if (aim === "crew") return { over, text: FLASH.hands(lost) };
-      const worse = FLASH[aim === "rig" ? worksIn(scene, over) : "hull"](percent(lost));
-      return { over, text: felled > 0 ? FLASH.both(worse, FLASH.hands(felled)) : worse };
+      const shot = volleyAt(scene.log.at(-1) === note ? scene.log : [note]);
+      if (!shot) return null;
+      const text = shot.hits === 0 ? FLASH.missed : lossFrom(scene, shot) || FLASH.hit;
+      return { over: shot.at, text };
     }
     case "braced":
       return { over: note.who, text: FLASH.braced };

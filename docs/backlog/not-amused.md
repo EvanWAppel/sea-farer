@@ -1,8 +1,11 @@
 # Not Amused
 
-**Status: Ready.** Evan agreed to the heart of it on 2026-12-31 and to the rest of the design on 2027-01-01. They haven't read the lines in full, so those
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-176). Evan still has it to play. Evan agreed to the heart of it on 2026-12-31 and to the rest of the design on 2027-01-01. They haven't read the lines in full, so those
 are still drafts for their edit. Build it after [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its
 letter and second conversations wait for [People remember](people-remember.md).
+
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Not Amused, in reading order](../not-amused-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
 
 ## What the player sees
 

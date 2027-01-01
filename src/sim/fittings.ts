@@ -50,6 +50,12 @@ export function mostHands({ kind, gear }: Fitted): number {
   return Math.floor(HULLS[kind].maxHands * berths);
 }
 
+/** The night round can return one named hand to a full crew. Hiring still needs a berth. */
+export function recordedHands(ship: Ship) {
+  const crew = ship.logbook?.crew;
+  return mostHands(ship) + Number(Array.isArray(crew) && crew.length === ship.hands);
+}
+
 /** The most any ship of this hull could carry, however it is fitted. */
 export const mostRoom = (kind: HullId): number => {
   const gear = Array.from({ length: HULLS[kind].slots.hold }, (): Gear => "hold");
@@ -66,7 +72,6 @@ export const ADDED: ReadonlySet<string> = new Set([
 
 /** Several sets of effects as one. */
 export function combine(sets: readonly Partial<Effects>[]): Effects {
-  if (sets.length === 0) return NO_EFFECTS;
   const total = { ...NO_EFFECTS };
   for (const set of sets)
     for (const key in set) {

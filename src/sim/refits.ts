@@ -1,19 +1,27 @@
-import { DRIVES, type DriveId, REFITS, STARTERS, type StarterId } from "../content/drives";
+import { DRIVE_DISTANCE, DRIVES, type DriveId, REFITS } from "../content/drives";
 import type { Gear } from "../content/goods";
-import { RIG, START } from "../content/tuning";
+import { RIG } from "../content/tuning";
 import { levelOf } from "./experience";
 import { fittingOf } from "./fittings";
 import { type Depot, harbourHere } from "./holdings";
 import { barToQueue, enqueue } from "./queue";
+import { onRim, regionOf } from "./regions";
 import type { Ship } from "./sailing";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 
 /** Changing what drives a ship (T-1103, D-072): one more thing for the queue of a harbour. */
 
+export function fitsHere(game: Game, island: number, drive: DriveId) {
+  if (drive === "horse") return false;
+  const region = game.world.regions[regionOf(game, island)];
+  return region !== undefined && (!onRim(region) || region.difficulty >= DRIVE_DISTANCE[drive]);
+}
+
 /** What stands in the way of ordering this here, or null if nothing does. */
 export function barToRefit(game: Game, drive: DriveId): Refusal | null {
   const depot = harbourHere(game);
   if (!depot) return "not-in-port";
+  if (!fitsHere(game, depot.island, drive)) return "not-now";
   const { level, yard, part } = REFITS[drive];
   if (game.ship.drive === drive) return "fitted";
   if (level > levelOf(game)) return "level";
@@ -28,7 +36,6 @@ export function barToRefit(game: Game, drive: DriveId): Refusal | null {
 export function orderRefit(game: Game, drive: DriveId): GameEvent[] {
   const bar = barToRefit(game, drive);
   if (bar) return refuse(bar);
-  game.firstDrive = false;
   enqueue(game, harbourHere(game) as Depot, { drive });
   const { part } = REFITS[drive];
   if (part) game.locker = game.locker.toSpliced(game.locker.indexOf(part), 1);
@@ -83,19 +90,3 @@ export const asNew = (drive: DriveId): Pick<Ship, "drive" | "rig" | "fire" | "ch
   fire: 0,
   charge: drive === "solar" ? 1 : 0,
 });
-
-/** Redeem the starter fitting once. Further changes go through the workshop. */
-export function firstDrive(game: Game, drive: StarterId): GameEvent[] {
-  if (
-    !game.firstDrive ||
-    !STARTERS.includes(drive) ||
-    game.ship.kind !== "skiff" ||
-    game.ship.drive !== "sail"
-  )
-    return refuse("not-now");
-  if (harbourHere(game)?.island !== game.home) return refuse("not-in-port");
-  game.firstDrive = false;
-  game.started = drive;
-  if (drive === "steam") game.ship.hold.coal += START.coal;
-  return fitDrive(game, drive);
-}

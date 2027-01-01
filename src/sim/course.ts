@@ -3,20 +3,21 @@ import { HULLS } from "../content/hulls";
 import { LOCAL } from "../content/reasonable";
 import { DISC } from "../content/tuning";
 import { approachSite, siteBerth } from "./approach";
-import { boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
-import { canGetTo } from "./deeps";
-import { canReach, fitStart } from "./depths";
+import { beingPutBack, boatFor, boatOfCaptain, nearestIsland, setOut, whereabouts } from "./convoy";
+import { canGetTo, canPlot, helmAccess, sailingAccess } from "./deeps";
+import { fitStart } from "./depths";
 import { levelOf } from "./experience";
 import { clearWaterNear } from "./field";
 import { dist } from "./geometry";
 import { anchorOf } from "./handling";
+import { landAtAnchor } from "./landing";
 import type { hail } from "./meeting";
 import { walkOut } from "./people";
 import { sailorOf, steerFor } from "./pilot";
+import { onRim } from "./regions";
 import { canAnchor, type Ship } from "./sailing";
 import { isPassing, siteById } from "./sites";
 import { type Command, type Course, type Game, type GameEvent, isHeld, refuse } from "./state";
-import { accessOf } from "./waterway";
 import { islandById, regionAt } from "./world";
 
 type CourseCommand = Extract<Command, { type: "course" | "resume" | "work"; id: number | null }>;
@@ -26,12 +27,14 @@ const stop = (ship: Ship) => Object.assign(ship, { sail: 0, rudder: 0, turn: 0 }
 export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
   const c = cmd.id === null ? null : game.captains.find((c) => c.id === cmd.id);
   if (c === undefined) return refuse("not-yours");
+  if (c && beingPutBack(game, c)) return refuse("not-now");
   const boat = c && boatOfCaptain(game, c);
   const ship = boat?.ship ?? c?.ship ?? game.ship;
   if (cmd.type === "work") {
     const owner = c ?? game;
     const course = owner.course;
     if (!course?.harvest) return refuse("not-now");
+    const wasAnchored = ship.anchored;
     stop(ship);
     ship.anchored = canAnchor(game.world, ship, c ? 1 : anchorOf(game));
     if (ship.anchored) ship.speed = 0;
@@ -42,6 +45,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     } else {
       game.work = null;
       delete game.course;
+      if (ship.anchored && !wasAnchored) return landAtAnchor(game, false);
     }
     return [];
   }
@@ -80,12 +84,18 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     Math.hypot(to.x, to.y) > DISC.radius
   )
     return refuse("not-now");
-  const access = accessOf(ship);
+  const access = sailingAccess(game.world, ship, at);
   const start = fitStart(game.world, at, access);
-  // Outside the local chart, allow only a stranded ship's return to fit water.
+  // Passage on the rim is open to plotted courses. Pursuit and gathering
+  // still use the local chart, and the ocean keeps its old rescue rule.
+  const dest = regionAt(game.world, to);
+  const origin = regionAt(game.world, at);
   const rescue = start !== at && !contact && cmd.site === undefined;
-  if (!rescue && (regionAt(game.world, to).id !== home || regionAt(game.world, at).id !== home)) {
-    if (c && !canReach(game.world, at, to, access)) return refuse("too-deep");
+  if (
+    !rescue &&
+    (!onRim(dest) || !onRim(origin) || (contact && (origin.id !== home || dest.id !== home)))
+  ) {
+    if (c && !canPlot(game.world, ship, at, to)) return refuse("too-deep");
     return refuse("not-now");
   }
   const radius = HULLS[ship.kind].radius;
@@ -95,7 +105,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
   const target = site
     ? siteBerth(game, at, radius, site)
     : clearWaterNear(game.world, to, radius, 0, Math.atan2(at.y - to.y, at.x - to.x));
-  if (!canReach(game.world, start, target, access)) return refuse("too-deep");
+  if (!canPlot(game.world, ship, at, target)) return refuse("too-deep");
   if (rescue && regionAt(game.world, target).id !== regionAt(game.world, start).id)
     return refuse("not-now");
   const course: Course = { x: target.x, y: target.y, speed };
@@ -105,7 +115,7 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
     const events = walkOut(game);
     game.work = null;
     game.course = course;
-    pilotCourse(game, game.ship, course, true);
+    events.push(...pilotCourse(game, game.ship, course, true));
     return events;
   }
   if (c.loyalty <= 0) return refuse("goodwill");
@@ -126,12 +136,13 @@ export function giveCourse(game: Game, cmd: CourseCommand): GameEvent[] {
 }
 
 /** Replot several times a second. The usual physics still govern sail, depth, weather and the coast. */
-export function pilotCourse(game: Game, ship: Ship, course: Course, first = false) {
+export function pilotCourse(game: Game, ship: Ship, course: Course, first = false): GameEvent[] {
   if (course.harvest) {
+    const arrived = course.arrived && ship.anchored;
     approachSite(game, ship, siteById(game.world, course.harvest.site), course);
-    return;
+    return ship === game.ship && course.arrived && !arrived ? landAtAnchor(game, false) : [];
   }
-  if (course.arrived) return;
+  if (course.arrived) return [];
   if (course.chase !== undefined) {
     const target = game.boats.find((b) => b.id === course.chase);
     if (
@@ -140,7 +151,7 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
       regionAt(game.world, target.ship).id !== islandById(game.world, game.home).region
     ) {
       finishPursuit(game, ship, course);
-      return;
+      return [];
     }
     Object.assign(course, { x: target.ship.x, y: target.ship.y });
     if (levelOf(game) < LOCAL.hailLevel && dist(ship, course) <= TRAFFIC.hail + LOCAL.arrival)
@@ -151,11 +162,14 @@ export function pilotCourse(game: Game, ship: Ship, course: Course, first = fals
     if (ship.anchored) ship.speed = 0;
     if (ship === game.ship) delete game.course;
     else course.arrived = true;
-    return;
+    return ship === game.ship && ship.anchored ? landAtAnchor(game) : [];
   }
-  if (!first && game.tick % LOCAL.interval !== 0) return;
-  const { rudder } = steerFor(sailorOf(game, ship), course);
+  if (!first && game.tick % LOCAL.interval !== 0) return [];
+  const sailor = sailorOf(game, ship);
+  sailor.draft = helmAccess(game, ship);
+  const { rudder } = steerFor(sailor, course);
   Object.assign(ship, { sail: course.speed, rudder, anchored: false });
+  return [];
 }
 
 function finishPursuit(game: Game, ship: Ship, course: Course) {

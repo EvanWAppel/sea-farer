@@ -40,7 +40,9 @@ export function Offer({ offer, others, onMatch, onLater, onLost }: Props) {
           {...(onLater ? { hotkey: "Y" } : {})}
           onChoose={onMatch}
         />
-        {onLater && <Choice name={OFFER.later} says={later} hotkey="N" onChoose={onLater} />}
+        {onLater && (
+          <Choice name={OFFER.later} kind="quiet" says={later} hotkey="N" onChoose={onLater} />
+        )}
       </div>
       <p class="waits">
         {/* Said once, not over again as it counts down. */}

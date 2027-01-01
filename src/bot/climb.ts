@@ -2,6 +2,7 @@ import type { Goods } from "../content/goods";
 import { BUILDINGS } from "../content/holdings";
 import { HULL_IDS, HULLS, type HullId } from "../content/hulls";
 import { LEVELS } from "../content/levels";
+import { givePassage } from "../sim/deep-passage";
 import { levelOf } from "../sim/experience";
 import { type Game, newGame, step } from "../sim/game";
 import { type GameEvent, isHeld } from "../sim/state";
@@ -55,6 +56,7 @@ export function climb(
   const usual = [...LEVELS.from];
   if (from) Object.assign(LEVELS.from, from);
   const game = newGame(seed);
+  givePassage(game);
   const play = playerOf(player);
   const report: Climb = {
     ...{ seed, player, levels: LEVELS.from.slice(1).map(() => null), money: none(), had: none() },

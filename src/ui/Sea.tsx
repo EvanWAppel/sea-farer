@@ -1,11 +1,11 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
-import { askAshore } from "../app/contact";
+import { askAshore, welcomeBeforeClaim } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
-import { standsFor, zoomKey } from "../app/keys";
+import { answerIndex, standsFor, zoomKey } from "../app/keys";
 import { choicesWaiting } from "../app/levels";
 import { shutOut } from "../app/powers";
 import { Session } from "../app/session";
@@ -32,11 +32,15 @@ import {
 } from "../render/view";
 import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
+import type { Rudder } from "../sim/sailing";
+import { diver } from "../sim/seas/dive";
+import { atLanding, atSea, conversation, isAboard } from "../sim/ur-people";
 import { Battle } from "./battle/Battle";
+import { Conversation } from "./Conversation";
 import { Captains } from "./captains/Captains";
 import { Keys } from "./keys";
 import { isScrolling } from "./scrolls";
-import { useSettle } from "./settle";
+import { usePageClicks, useSettle } from "./settle";
 import { Tale } from "./Tale";
 import { TestVoyage } from "./TestVoyage";
 import "./captains/captains.css";
@@ -140,10 +144,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const selected = selection?.id;
   const onSelect = (id: number | null) => select({ id });
   const [screen, setScreen] = useState<Screen>(
-    game.claims.reply || game.claims.altar !== null ? "claim" : null,
+    game.claims.reply || game.claims.altar !== null || game.memory.read
+      ? "claim"
+      : game.memory.active && !isAboard(game.memory.active.scene)
+        ? "port"
+        : null,
   );
   useLayoutEffect(() => {
-    if (screen === "claim") session.held = true;
+    if (screen === "claim" || screen === "port") session.held = true;
   }, [screen, session]);
   const invited = useRef(game.claims.conflicts.length);
   /** Whom the captains' screen was opened for, if anybody. */
@@ -162,6 +170,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const { waiting } = session;
   const seen = useRef(waiting);
   const settling = useSettle();
+  const checkPage = usePageClicks();
   useLayoutEffect(() => {
     if (seen.current !== waiting && seen.current !== null) settling.settle();
     seen.current = waiting;
@@ -182,14 +191,25 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     return trouble === null;
   };
   const show = (next: Screen) => {
+    if (diver(game) && (next === "port" || next === "claim")) return session.reply(REFUSED.engaged);
     session.held = next !== null;
     session.aside = null;
+    if (game.memory.read) session.order({ type: "conversation", scene: "close" });
+    const scene =
+      (next === "port" || next === "claim") && !firstLanding(game) ? atLanding(game) : null;
+    const landing =
+      next === "port" || (scene && welcomeBeforeClaim(game, scene === "ashore")) ? scene : null;
+    if (landing) session.order({ type: "conversation", scene: landing });
+    const target = landing ? "port" : next === "port" && askAshore(game) ? "claim" : next;
+    if (target === "claim" && claimCards(game)[0]?.card.turns)
+      session.order({ type: "conversation", scene: "read" });
     save();
-    setScreen(next === "port" && askAshore(game) ? "claim" : next);
+    setScreen(target);
   };
   // The last island may have come by battle or while sailing. Wait for any open page.
   useLayoutEffect(() => {
     if (
+      game.memory.active ||
       invited.current === game.claims.conflicts.length ||
       session.scene ||
       game.meeting ||
@@ -197,16 +217,26 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       session.page
     )
       return;
-    if (screen !== null && screen !== "claim") return;
+    if (screen !== null) return;
     invited.current = game.claims.conflicts.length;
-    if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
+    if (!screen && claimCards(game).some((c) => c.step === "conflict")) show("claim");
   });
   const order = (command: Command) => {
+    const was = game.memory.active?.scene;
+    const backAboard = was === "ashore" && conversation(game)?.backAboard;
     session.order(command);
+    if (backAboard && !game.memory.active) show(null);
+    else if (was === "ashore" && !game.memory.active && welcomeBeforeClaim(game))
+      session.order({ type: "conversation", scene: "ashore" });
+    // Somebody we bought out may have two things to say on the same landing.
+    if (was === "bought" && !game.memory.active && atLanding(game) === "second")
+      session.order({ type: "conversation", scene: "second" });
     // No time passes in a meeting or a fight, so the autosave below won't come round.
     if (
       session.scene ||
-      ["part", "spoils", "choose", "answer-machine", "respond"].includes(command.type)
+      ["link", "part", "spoils", "choose", "answer-machine", "respond", "conversation"].includes(
+        command.type,
+      )
     )
       save();
     refresh(undefined);
@@ -262,23 +292,36 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const { meeting } = game;
   const { card, page, levelled } = session;
   const open =
+    !!game.memory.active ||
     screen !== null ||
     meeting !== null ||
     card !== null ||
     page !== null ||
     levelled !== null ||
     game.battle?.stage === "spoils";
+  useLayoutEffect(() => {
+    if (open || session.held || session.scene || game.memory.active) return;
+    const scene = atSea(game);
+    if (scene) order({ type: "conversation", scene });
+  });
   const lessons = useLessons(session, isWhole(view.current), open);
   const teaching = useRef(lessons);
   teaching.current = lessons;
 
+  const helm = useRef<Rudder>(0);
   const since = useRef({ hud: 0, save: 0 });
   const onFrame = (ms: number) => {
+    // Being put back at a crossing centres the rudder even if the key is still down.
+    if (helm.current && game.ship.rudder === 0 && !game.course && !open && !session.scene)
+      session.order({ type: "rudder", to: helm.current });
     const s = since.current;
     s.hud += ms;
     s.save += ms;
     // A fight that begins by itself doesn't wait its turn.
-    if ((screen !== "captains" && s.hud > HUD_MS) || session.scene) {
+    // The clock stands still on these pages. Orders and closing the page refresh them directly.
+    const still =
+      screen === "captains" || screen === "port" || screen === "claim" || levelled !== null;
+    if ((!still && s.hud > HUD_MS) || session.scene) {
       s.hud = 0;
       refresh(undefined);
     }
@@ -296,7 +339,8 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       const ways = new Set(held.values());
       const left = ways.has("KeyA") || ways.has("ArrowLeft");
       const right = ways.has("KeyD") || ways.has("ArrowRight");
-      session.order({ type: "rudder", to: left === right ? 0 : left ? -1 : 1 });
+      helm.current = left === right ? 0 : left ? -1 : 1;
+      session.order({ type: "rudder", to: helm.current });
     };
     const answer = (yes: boolean) => {
       if (!settling.isSettling() && session.waiting === seen.current) session.answer(yes);
@@ -370,9 +414,41 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
     };
 
     const down = (e: KeyboardEvent) => {
+      if (
+        e.target instanceof HTMLSelectElement ||
+        (e.target instanceof HTMLElement &&
+          e.target.closest(".trade-boat") &&
+          (e.code === "Space" || e.code === "Enter"))
+      )
+        return;
+      if (
+        e.target instanceof HTMLElement &&
+        (game.memory.active || screen === "claim" || session.card)
+      ) {
+        if (e.target.matches("input, textarea") || e.target.isContentEditable) return;
+        if (!e.ctrlKey && !e.altKey && !e.metaKey) {
+          const answers = e.target
+            .closest("dialog")
+            ?.querySelectorAll<HTMLButtonElement>("button[data-answer]");
+          const answer = answers?.[answerIndex(meant(e).code, answers.length)];
+          if (answer) {
+            e.preventDefault();
+            if (!e.repeat) answer.click();
+            return;
+          }
+        }
+      }
+      if (game.memory.active) {
+        if (e.code === "Escape") e.preventDefault();
+        return;
+      }
       // The browser closes a dialog on a third Esc, whatever is held with it.
-      if (e.code === "Escape" && screen === "claim" && (game.claims.reply || firstLanding(game)))
-        e.preventDefault();
+      const locked =
+        screen === "claim" &&
+        (game.claims.reply ||
+          firstLanding(game) ||
+          (game.memory.read && claimCards(game).some((c) => c.card.locked)));
+      if (e.code === "Escape" && locked) e.preventDefault();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
       if (code !== "KeyX") session.stopWaiting();
@@ -380,11 +456,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         e.preventDefault();
         return;
       }
-      if (
-        screen === "claim" &&
-        (game.claims.reply || firstLanding(game)) &&
-        (code === "Escape" || code === CLOSES.claim)
-      ) {
+      if (locked && (code === "Escape" || code === CLOSES.claim)) {
         e.preventDefault();
         return;
       }
@@ -450,7 +522,7 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       document.removeEventListener("visibilitychange", hidden);
     };
     // Done again when a card comes up, so that whatever is held down is let go of.
-  }, [session, screen, session.card !== null, session.levelled !== null]);
+  }, [session, screen, session.card !== null, session.levelled !== null, !!game.memory.active]);
 
   return (
     <div
@@ -460,10 +532,16 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
         if (!(e.target as Element).closest("[data-wait]")) session.stopWaiting();
       }}
       onClickCapture={(e) => {
+        checkPage(e);
         // A mouse click leaves focus on the button, where the next Space would press it again.
         // Let go before the button acts, or a dialog it opens would hand the focus back on closing.
         // Clicks made with the keyboard have no detail, and keep their focus.
-        if (e.detail > 0 && !open && document.activeElement instanceof HTMLElement)
+        if (
+          e.detail > 0 &&
+          !open &&
+          !(e.target instanceof HTMLSelectElement) &&
+          document.activeElement instanceof HTMLElement
+        )
           document.activeElement.blur();
       }}
     >
@@ -473,13 +551,14 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
             session={session}
             scene={session.scene}
             keys={ownKeys}
-            covered={screen !== null}
+            covered={screen !== null || !!game.memory.active}
             problem={problem}
             order={order}
             refresh={() => refresh(undefined)}
             onMenu={() => show("menu")}
             lesson={lessons.card}
           />
+          {game.memory.active && <Conversation game={game} order={order} />}
         </Keys.Provider>
       ) : (
         <>
@@ -591,17 +670,23 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
               show={show}
             />
           )}
-          {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
+          {game.memory.active && <Conversation game={game} order={order} />}
+          {!game.memory.active && screen === "port" && (
+            <Port session={session} order={order} onLeave={() => show(null)} />
+          )}
           {screen === "claim" && (
             <Claim
               session={session}
               order={order}
               onClose={() => show(null)}
-              onLand={() => setScreen("port")}
+              onLand={() => {
+                if (game.memory.read) order({ type: "conversation", scene: "close" });
+                setScreen("port");
+              }}
             />
           )}
           {screen === "empire" && (
-            <Empire game={game} onShow={pointOut} onClose={() => show(null)} />
+            <Empire game={game} order={order} onShow={pointOut} onClose={() => show(null)} />
           )}
           {screen === "powers" && (
             <Powers session={session} order={order} onClose={() => show(null)} />
@@ -617,7 +702,17 @@ export function Sea({ game, keeper, onRestart, onLeave }: Props) {
       {sound}
       {screen === "settings" && (
         <Keys.Provider value={fighting ? "fight" : "sea"}>
-          <Settings onClose={() => show("menu")} />
+          <Settings
+            onClose={() => show("menu")}
+            character={{
+              game,
+              onPick: (gender) => {
+                game.gender = gender;
+                save();
+                refresh(undefined);
+              },
+            }}
+          />
         </Keys.Provider>
       )}
       {screen === "help" && <Help taught={game.taught} onClose={() => show("menu")} />}

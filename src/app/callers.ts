@@ -4,20 +4,12 @@ import { regionOf } from "../sim/regions";
 import { isWatching } from "../sim/routes";
 import type { Captain, Game } from "../sim/state";
 import { placeName } from "./ships";
-import { daysUntil } from "./words";
 
 /** Captains as an island sees them: who calls there, and who sails round it. */
-
-export const isSupplied = (game: Game, island: number): boolean =>
-  game.captains.some(({ order }) => order?.kind === "supply" && order.to === island);
 
 /** What a captain is to an island, in words, or null if nothing. */
 function callerAt(game: Game, captain: Captain, island: number): string | null {
   const { name, order, leg } = captain;
-  if (order?.kind === "supply" && order.to === island) {
-    const next = leg && captain.island === island ? daysUntil(game, leg.lands) : null;
-    return ON_ISLAND.brings(name, placeName(game, order.from), next);
-  }
   if (order?.kind === "supply" && order.from === island)
     return ON_ISLAND.loads(name, placeName(game, order.to));
   const region = regionOf(game, island);

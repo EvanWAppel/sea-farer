@@ -68,7 +68,7 @@ export const HARBOUR_LEVELS = [
     name: "Harbour",
     about:
       "A wall, a crane and a market. Traders call now, and every one of them acts like " +
-      "he's doing you a goddamn kindness.",
+      "they're doing you a goddamn kindness.",
     needs: { planks: 20, metal: 6, canvas: 6 },
     days: 2.5,
     level: 4,
@@ -82,8 +82,8 @@ export const HARBOUR_LEVELS = [
     id: "port",
     name: "Port",
     about:
-      "A second bench in the workshop, and somebody to stand at it. Two things made at once. " +
-      "The two of them haven't spoken since.",
+      "A second bench in the workshop, and somebody to work at it, so two things get made at once. " +
+      "The two carpenters haven't spoken since.",
     needs: { planks: 30, metal: 14, canvas: 10, salvage: 4 },
     days: 4,
     level: 6,
@@ -118,7 +118,7 @@ export type HarbourLevelId = (typeof HARBOUR_LEVELS)[number]["id"];
  * so home can't be built to the top without leaving it (PRD §5). Oil is for whoever goes out there.
  */
 export const HARBOUR_MARKET: { without: readonly Good[] } = {
-  without: ["salvage", "glow", "oil", "bitumen"],
+  without: ["salvage", "glow", "oil", "bitumen", "longBox"],
 };
 
 export const HARBOUR_WORDS = {
@@ -163,10 +163,10 @@ export const PICTURE_WORDS = {
 /** Why home can't be improved, by the order refused and then the reason, as `BARS` has the others. */
 export const HARBOUR_BARS = {
   improve: {
-    "not-home": "That's done at home. Anchor there first.",
+    "not-home": "Anchor at home or at a linked island first.",
     improving:
       "They're building at home already. One level at a time, or the whole thing comes out crooked.",
-    level: "You haven't been at this long enough to build that. The crew took a vote on it.",
+    level: "You need a higher level to build that. The crew took a vote on it, and you lost.",
     "queue-full": QUEUE_BARS["queue-full"],
     "top-level": "Home is as big as it gets. Any bigger and it'd need its own fucking tide.",
     short:

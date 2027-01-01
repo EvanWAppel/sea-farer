@@ -1,6 +1,6 @@
 # The way into the inner seas
 
-**Status: Ready.** Evan settled it on 2027-01-01. Build it after [The way into the deep](reaching-the-deep.md) and the deep seas that are written. The four inner seas
+**Status: Done,** built on the night of 2026-12-31 (3ed88461, D-179). Evan still has it to play. Evan settled it on 2027-01-01. Build it after [The way into the deep](reaching-the-deep.md) and the deep seas that are written. The four inner seas
 themselves don't wait for it: until it is built they can be reached as they are now.
 
 ## What the player sees

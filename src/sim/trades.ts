@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { ROLES, TRAITS } from "../content/crew";
 import type { Gear } from "../content/goods";
 import { PERKS } from "../content/perks";
@@ -40,8 +41,17 @@ export function effectsWith(game: Company, ship: Manned): Effects {
 }
 
 /** Everything in force aboard: strange trades, fittings, people, perks and the crew's standing, added up. */
-export const effectsOf = (game: Company & { ship: Manned }): Effects =>
-  effectsWith(game, game.ship);
+export function effectsOf(game: Company & { ship: Manned }): Effects {
+  const effects = effectsWith(game, game.ship);
+  if ("seas" in game) {
+    const g = game as Game;
+    const local = g.world.regions[g.region]?.name;
+    for (const sea of SEA_CLAIMS) {
+      if (sea.sea === local || g.seas[sea.sea]) sea.effects?.(g, effects);
+    }
+  }
+  return effects;
+}
 
 /** The same for a ship the player isn't aboard: a captain's, or somebody else's, whose crew is always green. */
 export const effectsAboard = (ship: Manned): Effects => combine(ownEffects(ship));

@@ -10,6 +10,7 @@ import {
   type When,
 } from "../content/events";
 import { HULLS } from "../content/hulls";
+import { oddOffers } from "../content/seas/kopekiya";
 import { HULL } from "../content/tuning";
 import { isSailing } from "./drives";
 import { nearEdge } from "./fields";
@@ -19,8 +20,9 @@ import { spareHands } from "./people";
 import { clearAhead, edgeRisk } from "./pilot";
 import { atHome, isShut } from "./port";
 import { reasonable } from "./reasonableSea";
-import { bandOrHub, regionOf } from "./regions";
+import { bandOrHub, onRim, regionOf } from "./regions";
 import { next, range } from "./rng";
+import { bureaucrat } from "./seas/kopekiya-water";
 import { weighted } from "./sites";
 import { dayOf, type Game, type GameEvent, isNight, ticksIn } from "./state";
 import { stormOn } from "./storm";
@@ -88,7 +90,7 @@ export function placesNow(game: Game): Place[] {
   );
   const places: Place[] = ["sea"];
   const sea = world.regions[region];
-  if (sea?.ring === "rim" && bandOrHub(sea) === "hard") places.push("rim");
+  if (sea && onRim(sea) && bandOrHub(sea) === "hard") places.push("rim");
   if (isNear) places.push("ship");
   return places;
 }
@@ -104,6 +106,7 @@ function ashore(game: Game, island: number): Place[] {
 
 /** Whether this could happen to the player now, in one of these places. */
 export function canHappen(game: Game, id: EventId, places: readonly Place[]): boolean {
+  if (bureaucrat(game) && oddOffers.includes(id)) return false;
   const { at, when = {} } = happening(id);
   if ((id === "rain" || when.war) && reasonable(game.world, game.ship)) return false;
   return at.some((p) => places.includes(p)) && isFresh(game, id) && isSo(game, when);

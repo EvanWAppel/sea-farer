@@ -13,6 +13,7 @@ import { gain } from "./experience";
 import { mostHands } from "./fittings";
 import { holdingHere } from "./holdings";
 import { landmarkHere, tellLandmark } from "./landmarks";
+import { lostCargo } from "./loss";
 import { warm } from "./market";
 import { spareHands } from "./people";
 import { canAfford, openPortHere, pay } from "./port";
@@ -86,7 +87,12 @@ function undergo(game: Game, outcome: Outcome): { came: Came; events: GameEvent[
   ship.hull = shift(ship.hull, hull, TALE_LEAVES.hull, HULL.max);
   ship.rig = shift(ship.rig, rig, TALE_LEAVES.rig, RIG.max);
   // Nobody with a name is lost to a card, nor the last one aboard.
-  ship.hands = shift(ship.hands, hands, ship.hands - spareHands(game), mostHands(ship));
+  ship.hands = shift(
+    ship.hands,
+    hands,
+    ship.hands - spareHands(game),
+    Math.max(ship.hands, mostHands(ship)),
+  );
   game.coin = Math.max(0, game.coin + coin);
   const joined = ship.hands - was.hands;
   thinOut(ship, was.hands, ship.hands);
@@ -139,6 +145,7 @@ function stow(game: Game, goods: Partial<Goods>): Pick<Came, "goods" | "left"> {
     const wanted = goods[good] ?? 0;
     const by = wanted < 0 ? -Math.min(hold[good], -wanted) : Math.min(wanted, roomFor(game, good));
     hold[good] += by;
+    if (by < 0) lostCargo(game, good, -by);
     if (by !== 0) moved[good] = by;
     if (wanted > by) left[good] = wanted - Math.max(0, by);
   }

@@ -12,12 +12,14 @@ import { BOATS, MEETING_WORDS } from "../content/boats";
 import { AT_SEA } from "../content/captain-words";
 import { BARTER, MEETING } from "../content/fight-words";
 import { HULLS } from "../content/hulls";
+import { notices } from "../content/seas/kopekiya";
 import { REFUSED } from "../content/text";
 import { isArmed } from "../sim/battle";
 import { isEnemy } from "../sim/boats";
 import { capacity, cargoWeight } from "../sim/cargo";
 import type { Command } from "../sim/game";
 import { demandOdds } from "../sim/meeting";
+import { inspection } from "../sim/seas/kopekiya-water";
 import { type Boat, boatById, type Game, type Meeting as Met } from "../sim/state";
 import { effectsOf } from "../sim/trades";
 import { Arms } from "./Arms";
@@ -100,7 +102,7 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
         <h2 tabIndex={-1} data-first={meeting.by === "them" || undefined}>
           {name}
         </h2>
-        <p>{ours?.about ?? stranger}</p>
+        <p>{inspection(game, boat) ? notices.inspector : (ours?.about ?? stranger)}</p>
         {flag && (
           <p class="flag" data-testid="flag">
             <Sign of={flag.id} /> {flag.whose}
@@ -110,7 +112,11 @@ export function Meeting({ session, meeting, keys, order, onCaptain }: Props) {
       <p class="said" role="status" data-testid="said">
         <Says text={session.aside ?? openingLine(game)} />
       </p>
-      {toll !== null && <p class="toll">{MEETING_WORDS.toll.ask(toll)}</p>}
+      {toll !== null && (
+        <p class="toll">
+          {inspection(game, boat) ? notices.fine(toll) : MEETING_WORDS.toll.ask(toll)}
+        </p>
+      )}
       {trading ? (
         <>
           <Barter game={game} boat={boat} order={order} />
@@ -227,7 +233,9 @@ function Choices(props: ChoicesProps) {
           onChoose={() => order({ type: "pay-toll" })}
         />
       )}
-      {/* Nobody makes conversation while waiting to be paid. */}
+      {inspection(game, boat) && (
+        <Choice name={notices.explain} onChoose={() => order({ type: "talk" })} />
+      )}
       {toll === null && (
         <>
           <Choice
@@ -256,6 +264,7 @@ function Choices(props: ChoicesProps) {
       )}
       <Choice
         name={MEETING.attack}
+        kind="harm"
         says={armed ? cost(MEETING.attackAbout, flag?.attack) : MEETING.unarmed}
         can={armed}
         onChoose={() => order({ type: "attack" })}

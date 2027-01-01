@@ -210,7 +210,7 @@ describe("movement in a turn", () => {
 
   describe("with an engine", () => {
     const ENGINES = DRIVE_IDS.filter((id) => id !== "sail");
-    const RUNNING = { charge: 1, hold: noGoods({ coal: 9, oil: 9 }) };
+    const RUNNING = { charge: 1, hold: noGoods({ coal: 9, oil: 9, provisions: 9 }) };
     /** The moves it has in a turn in this wind, for the player's ship or the other one. */
     const moves = (mine: Partial<Ship>, theirs: Partial<Ship>, who: number, strength: number) => {
       const game = facingOff(mine, theirs);
@@ -856,6 +856,14 @@ describe("the beaten ship", () => {
     expect(game.coin).toBe(had + 23);
   });
 
+  it("lets a level one player command a captured brig with an engine", () => {
+    const game = beat({ hands: 4 }, { kind: "brig", drive: "diesel" });
+    game.xp = 0;
+    game.ship.departure = 4;
+    takeSpoils(game, "commandeer", {});
+    expect(game.ship).toMatchObject({ kind: "brig", drive: "diesel", departure: 4 });
+  });
+
   it("can be taken, with the crew, the muskets and what fits", () => {
     const game = beat(
       { hold: noGoods({ timber: 10 }), gear: ["muskets", "sails"], hands: 4, meal: 0.5 },
@@ -953,7 +961,9 @@ describe("more than one a side", () => {
 
   it("gives each ship on the player's side a turn before the enemy", () => {
     const game = crowd();
-    expect(notes(fight(game, { do: "end" }))).toEqual([]);
+    expect(notes(fight(game, { do: "end" }))).toMatchObject([
+      { what: "fired", who: 0, at: 1, aim: "crew", shots: 5 },
+    ]);
     expect(game.battle?.turn).toBe(3);
     const events = fight(game, { do: "end" });
     expect(notes(events).at(-1)).toEqual({ what: "round", round: 2 });
@@ -1033,7 +1043,10 @@ describe("any legal play", () => {
     );
     const ports = planet.world.ports.filter((p) => islands.some((i) => i.id === p.island));
     const world = { ...planet.world, islands, ports, sites: [], landmarks: [] };
-    const game: Game = { ...planet, world, rng: seedRng(`dice ${seed}`), boats: [], nextBoat: 1 };
+    const lit = planet.neon.islands.filter((id) => islands.some((i) => i.id === id));
+    const neon = { ...planet.neon, islands: lit };
+    const dice = seedRng(`dice ${seed}`);
+    const game: Game = { ...planet, world, neon, rng: dice, boats: [], nextBoat: 1 };
     const place = { x: island.x + island.reach + 60, y: island.y };
     const ship = () => {
       const kind = pick(rng, ["skiff", "cutter"] as const);

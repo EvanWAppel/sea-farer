@@ -4,7 +4,8 @@ import { GOOD_IDS, type Goods } from "../content/goods";
 import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
-import { isArmed, startBattle } from "./battle";
+import { rules as nobles } from "../content/seas/much-obliged-words";
+import { breakOff, isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import type { Foe } from "./company";
 import { boatBoundFor } from "./convoy";
@@ -13,10 +14,22 @@ import { clearWaterNear } from "./field";
 import { holdingLost } from "./fleet";
 import { callHome } from "./fleets";
 import { dist, type Vec } from "./geometry";
-import { barTo, bewary, claimsHere, domainOn, holdingOn, resent, takeIsland } from "./holdings";
+import {
+  barTo,
+  bewary,
+  claimsHere,
+  domainOn,
+  emptyShore,
+  holdingOn,
+  resent,
+  showOfArms,
+  takeIsland,
+} from "./holdings";
 import { controls, holdsRegion, landOf, outerBand, raidShare, regionOf } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { patrolOver, wearPatrols } from "./routes";
+import { challengeAt, conflictAt, remember, written } from "./sea-memory";
+import { promoted } from "./seas/much-obliged-water";
 import { guardOn } from "./stability";
 import {
   type Boat,
@@ -43,7 +56,9 @@ export function ashoreOn({ garrison, buildings, stage }: Holding): number {
 
 /** What an island can put up against a raid, with any patrol of the player's in its region. */
 export const defenceOf = (game: Game, holding: Holding): number =>
-  ashoreOn(holding) + patrolOver(game, regionOf(game, holding.island));
+  ashoreOn(holding) +
+  patrolOver(game, regionOf(game, holding.island)) +
+  (promoted(game) ? nobles.knightDefence : 0);
 
 /** Chance from 0 to 1 of holding off a raid this strong without the player. */
 export function holdOdds(defence: number, strength: number): number {
@@ -56,11 +71,17 @@ export function holdOdds(defence: number, strength: number): number {
 export const raidOdds = (game: Game, holding: Holding, { strength }: Raid): number =>
   holdOdds(defenceOf(game, holding), strength);
 
+/** H1. Only unwritten waters still use raids on holdings until there are colonies. */
+export function safeClaim(game: Game, region: number) {
+  return game.world.regions[region]?.difficulty === 0 || !!written(game.world, region);
+}
+
 /** Raids gathering, announced, and landing. If the player is near, landing one starts a fight. */
-export function passRaids(game: Game, days: number): GameEvent[] {
+export function passRaids(game: Game, days: number, away = false): GameEvent[] {
   const events: GameEvent[] = [];
   for (const holding of game.holdings) {
-    if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) {
+    const region = regionOf(game, holding.island);
+    if (safeClaim(game, region)) {
       if (holding.raid) {
         callHome(game, (f) => f.why === "attack" && f.to === holding.island);
         holding.raid = null;
@@ -69,7 +90,7 @@ export function passRaids(game: Game, days: number): GameEvent[] {
     }
     const { raid, rested } = holding;
     if (raid) {
-      if (game.tick >= raid.lands) events.push(...land(game, holding, raid));
+      if (game.tick >= raid.lands) events.push(...land(game, holding, raid, away));
     } else if (game.tick >= rested && isTried(game, holding, days))
       events.push(gather(game, holding));
   }
@@ -91,7 +112,8 @@ function isTried(game: Game, holding: Holding, days: number): boolean {
 
 /** The same chance, with patrols that come to this share of the guard there should be. */
 function temptation(game: Game, holding: Holding, patrols: number): number {
-  if (game.world.regions[regionOf(game, holding.island)]?.difficulty === 0) return 0;
+  const region = regionOf(game, holding.island);
+  if (safeClaim(game, region)) return 0;
   const short = 1 - Math.min(1, guardOn(game, holding) + patrols);
   return RAIDS.chance[holding.stage] + RAIDS.tempting * short;
 }
@@ -116,9 +138,9 @@ function gather(game: Game, holding: Holding): GameEvent {
 }
 
 /** They are here. It is the player's fight if they are near enough, armed, and not in another. */
-function land(game: Game, holding: Holding, raid: Raid): GameEvent[] {
+function land(game: Game, holding: Holding, raid: Raid, away: boolean): GameEvent[] {
   const { island } = holding;
-  if (isHeld(game) || !isArmed(game.ship) || !isNear(game, island))
+  if (away || isHeld(game) || !isArmed(game.ship) || !isNear(game, island))
     return settleAshore(game, holding, raid);
   const band = outerBand(game, regionOf(game, island));
   const build = match(game.rng, BOATS.raider, band, RAIDS.ship, raid.strength);
@@ -147,6 +169,18 @@ export function guardOff(game: Game, island: number): Foe {
   return { id: game.nextBoat, kind: SENT.assault, ship, ...(flag && { flag }) };
 }
 
+export function fightChallenge(game: Game, island: number) {
+  const duel = challengeAt(game, island);
+  if (!duel) return refuse("not-now");
+  return contest(
+    game,
+    { island, what: "assault" },
+    { ...duel.build, gear: [...duel.build.gear] },
+    game.rng,
+    undefined,
+  );
+}
+
 /** Bring out whoever is on the other side, from the open sea, and start the fight. */
 function contest(
   game: Game,
@@ -162,6 +196,14 @@ function contest(
   const at = metAt(game, stake.island, (known?.ship ?? build).kind);
   const band = outerBand(game, island.region);
   const boat = known ?? fitOut(game, rng, SENT[stake.what], band, build, at);
+  const duel = challengeAt(game, stake.island);
+  if (duel) {
+    boat.name = duel.name;
+    boat.ship.drive = duel.drive;
+  }
+  const defenders = stake.what === "assault" && conflictAt(game.world, island)?.force;
+  if (defenders && game.claims.conflicts.some((c) => c.island === island.id && c.result === null))
+    boat.name = defenders.name;
   if (flag) boat.flag = flag;
   Object.assign(boat.ship, at, { heading: Math.atan2(ship.y - at.y, ship.x - at.x) });
   if (known) Object.assign(known, { kind: SENT.raid, mood: "sailing" });
@@ -253,11 +295,11 @@ function muster(game: Game, island: number): { build: Build; rng: Rng } {
 
 /** How strong the defenders of a free port are, or of an island of a power's. */
 export function militiaOf(game: Game, island: number): number {
-  return strengthOf(muster(game, island).build);
+  return emptyShore(game, island) ? 0 : strengthOf(muster(game, island).build);
 }
 
 /**
- * Attack the island the ship is anchored at: a free port, or anything a power holds, which is war,
+ * A show of arms claims an empty shore at once. A fight for a power’s island means war,
  * whatever was agreed. Winning the fight takes the island.
  */
 export function assault(game: Game): GameEvent[] {
@@ -269,6 +311,7 @@ export function assault(game: Game): GameEvent[] {
   const region = regionOf(game, island);
   const by = domainOn(game, island)?.by;
   resent(game, region);
+  if (showOfArms(game, island)) return takeIsland(game, island, "force");
   scatter(game);
   const events: GameEvent[] = [];
   if (by) {
@@ -297,14 +340,44 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
     const fought = events.flatMap((e) => (e.type === "battle-over" && e.captains) || []);
     return settleRaid(game, island, failed ? (sent as Boat) : null, fought);
   }
+  const sea = written(game.world, regionOf(game, island));
+  const challenge = challengeAt(game, island);
+  if (sea && challenge) {
+    if (!failed) remember(game, sea).facts.victory = true;
+    return [{ type: "claim-log", text: failed ? challenge.lost : challenge.won }];
+  }
   const theirs = domainOn(game, island);
   if (!failed) {
     if (theirs) offend(game, theirs.by, OPINION.taken);
-    return takeIsland(game, island, "force");
+    const defenders = conflictAt(game.world, landOf(game, island))?.force;
+    const open = game.claims.conflicts.some((c) => c.island === island && c.result === null);
+    const taken = takeIsland(game, island, "force");
+    if (open && defenders) taken.push({ type: "claim-log", text: defenders.log });
+    return taken;
   }
   if (theirs) weaken(game, theirs, sent as Boat);
   bewary(game, island, ASSAULT.wary);
   return [];
+}
+
+/**
+ * An old save can be in the middle of a fight for an island that has since been given a story, or a
+ * sea where nobody fights. There is no way left to win it, so both sides go home, and the island
+ * stays as it was. Returns whether there was such a fight. Nobody ever fought over an empty shore.
+ */
+export function callOffAssault(game: Game): boolean {
+  const { stake, boats, battle, home } = game;
+  const sent = boats.find((b) => b.kind === SENT.assault);
+  // By the spoils the player may have seen to the island's boat already, with others still waiting.
+  if (!battle || (!sent && battle.stage !== "spoils") || stake?.what !== "assault") return false;
+  const { island } = stake;
+  const known = game.world.islands.some((i) => i.id === island);
+  if (!known || island === home || holdingOn(game, island) || emptyShore(game, island))
+    return false;
+  game.stake = null;
+  breakOff(game, true);
+  game.boats = game.boats.filter((b) => b !== sent);
+  return true;
 }
 
 /** What their ship lost in seeing the player off, their island has lost. */

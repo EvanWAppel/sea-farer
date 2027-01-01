@@ -9,6 +9,7 @@ import { TEST_WORDS } from "../../src/content/test-games";
 import { REFUSED } from "../../src/content/text";
 import { TOP_LEVEL, xpFor } from "../../src/sim/experience";
 import { embark, type Game, newGame } from "../../src/sim/game";
+import { written } from "../../src/sim/sea-memory";
 import { atCoast } from "../../src/sim/world";
 import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { hubGame } from "../helpers/hub";
@@ -93,16 +94,43 @@ describe("going up a level, as the menu has it", () => {
 });
 
 describe("the sea in a test game", () => {
-  it("offers the eleven chart names, nearest first each way, with the opposite sea once", () => {
+  it("offers the eleven rim seas in order, then the whole deep and the written inner seas and stopovers", () => {
     const { world } = embark("chart");
     const rim = world.regions.filter((r) => r.ring === "rim");
+    const deep = world.regions.filter((r) => r.ring === "deep");
+    const inner = world.regions.filter((r) => r.ring === "inner" && written(world, r.id));
     const choices = testSeas();
-    expect(choices.map((c) => c.name)).toEqual(
-      [1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
-    );
+    expect(choices.slice(11).map((c) => c.name)).toContain("The Asylum");
+    expect(choices.slice(11).map((c) => c.name)).toContain("The United");
+    expect(choices.map((c) => c.name)).toEqual([
+      ...[1, 11, 2, 10, 3, 9, 4, 8, 5, 7, 6].map((n) => rim[n]?.name),
+      ...deep.map((r) => r.name),
+      ...inner.map((r) => r.name),
+      "Not Amused",
+      "Up to the Hilt",
+    ]);
+    expect(choices.slice(11, 11 + deep.length).map((c) => c.name)).toContain("Fixing To");
+    expect(inner.map((r) => r.name)).toContain("Finders Keepers");
+    expect(inner.map((r) => r.name)).toContain("Much Obliged");
+    expect(choices.slice(11 + deep.length, 15 + deep.length).map((c) => c.name)).toEqual([
+      "Finders Keepers",
+      "Much Obliged",
+      "The Asylum",
+      "The United",
+    ]);
     expect(choices[0]?.distance).toBe("one sea turnwise");
     expect(choices[1]?.distance).toBe("one sea widdershins");
-    expect(choices.at(-1)?.distance).toContain("six seas");
+    expect(choices[10]?.distance).toContain("six seas");
+    expect(choices.slice(11, 11 + deep.length)).toEqual(
+      deep.map(({ id, name, difficulty }) => ({ id, name, difficulty, distance: "The deep" })),
+    );
+    expect(choices[10 + deep.length]?.distance).toBe("The deep");
+    expect(choices.slice(11).map((c) => c.distance)).toEqual([
+      ...deep.map(() => "The deep"),
+      ...inner.map(() => "Inner sea"),
+      "Stopover",
+      "Stopover",
+    ]);
   });
 
   it("restarts where the ship is now, with fresh luck and the story still to come", () => {

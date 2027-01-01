@@ -20,7 +20,9 @@ function planet(seed: string): World {
 }
 
 /** What there was to deal in before there was any fuel, which came with generators of its own. */
-const DEALT_THEN = GOOD_IDS.filter((g) => g !== "coal" && g !== "oil" && g !== "bitumen");
+const DEALT_THEN = GOOD_IDS.filter(
+  (g) => g !== "coal" && g !== "oil" && g !== "bitumen" && g !== "longBox",
+);
 
 /**
  * What a planet is before landmarks touch it, boiled down to one number. The islands' names, places
@@ -66,7 +68,12 @@ describe("a new planet", () => {
     ["seed-7", 1602771892],
     ["", 4030200733],
   ])("is where it was: %j", (seed, was) => {
-    expect(landmarks(generateWorld(seed))).toBe(was);
+    const world = generateWorld(seed);
+    // D-162 renamed the sea three places widdershins. Compare under its original name.
+    const market = world.regions.filter((r) => r.ring === "rim")[9];
+    expect(market).toMatchObject({ name: "The Bleeding Edge", difficulty: 3 });
+    if (market) market.name = "The Audible Edge";
+    expect(landmarks(world)).toBe(was);
   });
 
   it.each([

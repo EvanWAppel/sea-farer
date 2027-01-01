@@ -5,7 +5,7 @@ import type { Game } from "../sim/game";
 import { dist, polar } from "../sim/geometry";
 import { handlingFor } from "../sim/handling";
 import { LARGE, steerFor } from "../sim/pilot";
-import { sail } from "../sim/sailing";
+import { type Ship, sail } from "../sim/sailing";
 import { accessOf } from "../sim/waterway";
 import { coastRadius, type Region, type World } from "../sim/world";
 import { neighbours } from "./planets";
@@ -17,7 +17,8 @@ interface Crossing {
 }
 
 /** Outward means gaining difficulty. */
-export function crossings({ regions }: World): Crossing[] {
+export function crossings(world: World): Crossing[] {
+  const regions = world.regions.filter((r) => r.ring !== "stopover");
   const legs: Crossing[] = [];
   for (const [a, b] of neighbours(regions)) {
     let from = regions[a],
@@ -55,8 +56,11 @@ export function secondsAcross(
   if (!start || !end) throw Error("missing shelf");
   const heading = Math.atan2(to.y - from.y, to.x - from.x);
   const offset = polar(heading, coastRadius(start, heading));
-  const ship = {
+  const ship: Ship = {
     ...like,
+    drive: "sail",
+    hold: { ...like.hold, coal: 0 },
+    gear: [],
     kind,
     hands: HULLS[kind].minHands,
     x: from.x + offset.x,
@@ -71,7 +75,10 @@ export function secondsAcross(
     if (rough === 6) ship.drive = "diesel";
     ship.gear = ["strakes"];
   }
-  if (kind === "sloop" && rough === 3) ship.gear = ["strakes"];
+  if (kind === "sloop" && rough >= 3) {
+    ship.gear = ["strakes"];
+    if (rough >= 4) ship.drive = rough === 4 ? "steam" : "diesel";
+  }
   const how = handlingFor(ship, false);
   const draft = accessOf(ship);
   // As for traffic, keep the full soundings but only check nearby coasts.

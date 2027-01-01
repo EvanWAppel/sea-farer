@@ -9,11 +9,13 @@ import { drawChart, prepareChart } from "../../src/render/chart";
 import { setLook, USUAL_LOOK } from "../../src/render/ink";
 import { type Box, islandLabel, islandNames, nameBoxes, twoLines } from "../../src/render/names";
 import { watersOf } from "../../src/sim/depths";
-import { embark } from "../../src/sim/game";
+import { embark, newGame } from "../../src/sim/game";
+import { safeClaim } from "../../src/sim/raids";
+import { blankSea } from "../../src/sim/sea-memory";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { addHazard } from "../helpers/edge";
-import { clearTheSky } from "../helpers/game";
+import { clearTheSky, ordinaryWaters } from "../helpers/game";
 import { hold, islandsIn } from "../helpers/upkeep";
 
 const pen = { font: "", measureText: (s: string) => ({ width: 6.5 * s.length }) as TextMetrics };
@@ -39,7 +41,7 @@ for (const [width, height] of [
         const p = toScreen(camera, i);
         return { ...p, y: p.y - 5, wide: 30, tall: 32 };
       }),
-      ...watersOf(world).crossings.map(({ start, end }) => ({
+      ...watersOf(world).legs.map(({ start, end }) => ({
         ...toScreen(camera, { x: (start.x + end.x) / 2, y: (start.y + end.y) / 2 }),
         wide: 16,
         tall: 16,
@@ -47,7 +49,7 @@ for (const [width, height] of [
       { ...at, wide: 28, tall: 28 },
     ];
     const boxes = nameBoxes(pen, world, camera);
-    expect(boxes.length).toBe(25);
+    expect(boxes.length).toBe(36);
     for (const [i, b] of boxes.entries()) {
       const name = world.regions[i]?.name ?? "";
       expect(b.tall).toBeGreaterThanOrEqual(twoLines(name).length * 14);
@@ -121,7 +123,15 @@ function sailingChart(g = clearTheSky(structuredClone(game)), allSeas = false) {
 }
 
 it("keeps every island name beside the same coast across the frozen planet", () => {
-  const { draw } = sailingChart(undefined, true);
+  const { g, draw } = sailingChart(undefined, true);
+  // Seeing a Kopekiyan coast leaves its name censored until the first anchoring.
+  const shores = g.world.islands.filter((i) => g.world.regions[i.region]?.name === "Kopekiya");
+  const censored = draw(0.06).labels;
+  expect(shores).toHaveLength(9);
+  for (const i of shores) expect(censored.has(i.name)).toBe(false);
+  const visits = blankSea();
+  for (const i of shores) visits.facts[`visit${i.id}`] = true;
+  g.seas.Kopekiya = visits;
   const harbours = new Set(world.ports.map((p) => p.island));
   const sides = new Map<number, string>();
   const failures: string[] = [];
@@ -292,14 +302,17 @@ it("keeps names fixed even if the ship sails across their lettering", () => {
 
 it("counts one player's overlapping pennants without moving the warning off its island", () => {
   vi.stubGlobal("Path2D", FakePath);
-  const g = structuredClone(game);
+  const g = newGame("fit");
+  ordinaryWaters(g.world);
+  for (const island of g.world.islands) island.seen = true;
+  expect(safeClaim(g, g.region)).toBe(false);
   g.domains = [];
   const local = islandsIn(g, g.region);
   for (const id of local) hold(g, id);
   const last = g.holdings.at(-1);
   if (!last) throw Error("no island");
   last.raid = { lands: 10000, strength: 3 };
-  const camera = viewFor(ship, 0.62, 1, 1280, 800);
+  const camera = viewFor(g.ship, 0.62, 1, 1280, 800);
   const { ctx, log } = fakeCanvas();
   drawChart(ctx, prepareChart(g.world), {
     game: g,
@@ -455,8 +468,10 @@ it("places home first when two sea names compete for the same opening", () => {
 it("draws a line from an island to its distant name", () => {
   vi.stubGlobal("Path2D", FakePath);
   const g = structuredClone(game);
-  const far = g.world.islands.find((i) => i.name === "The Grateful Well");
+  const far = g.world.islands.find((i) => i.name === "Stumpage");
   if (!far) throw Error("missing island");
+  // Keep the longer label from before Greenwood to force the distant layout.
+  far.name = "The Grateful Well";
   const camera = viewFor(far, 0.06, 0, 1280, 800);
   const { ctx, log } = fakeCanvas();
   const chart = prepareChart(g.world);

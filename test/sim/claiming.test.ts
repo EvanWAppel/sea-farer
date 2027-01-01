@@ -38,7 +38,7 @@ vi.mock("../../src/content/claiming", async (original) => ({
               ],
             },
             {
-              text: "Hand it over",
+              text: `${"One ".repeat(39)}here. ${"Two ".repeat(29)}there? / ${"Three ".repeat(29)}more! ${"Now ".repeat(17)}hand it over.`,
               where: { island: "Birch Landing" },
               days: 1,
               choices: [
@@ -59,7 +59,21 @@ vi.mock("../../src/content/claiming", async (original) => ({
           island: "Birch Landing",
           keepAsking: true,
           hurt: "contacts/hurt.jpg",
-          steps: [{ text: "Help?", choices: [{ says: "Yes" }] }],
+          steps: [
+            {
+              text: "Help?",
+              choices: [
+                // The next page shows this one, so it acts at once.
+                { says: "Yes", picture: { path: "yes.jpg", description: "A nod." } },
+                {
+                  says: "Pay",
+                  pictureOnly: true,
+                  costs: { coin: 1 },
+                  picture: { path: "coin.jpg", description: "A coin." },
+                },
+              ],
+            },
+          ],
         },
       ],
       conflict: {
@@ -86,6 +100,50 @@ const answer = (game: Game, island: number, step: number | "conflict", choice = 
   obey(game, { type: "respond", island, step, choice });
 const buy = (game: Game) => obey(game, { type: "claim", how: "agreement" });
 const save = (game: Game) => parseSave(writeSave(game));
+
+it("holds a picture alone for Go on, rechecking the price and the exact choice", () => {
+  const { game, id } = visit(BIRCH);
+  game.coin = 0;
+  expect(answer(game, id, 0, 1)).toMatchObject([{ type: "refused", why: "no-coin" }]);
+  expect(game.claims.reply).toBeNull();
+  game.coin = 1;
+  expect(answer(game, id, 0, 1)).toEqual([]);
+  expect(game.coin).toBe(1);
+  expect(game.claims.reply).toEqual({ island: id, step: 0, choice: 1 });
+  const back = save(game);
+  expect(obey(back, { type: "conversation", scene: "close" })).toMatchObject([
+    { type: "refused", why: "engaged" },
+  ]);
+  expect(answer(back, id, 0)).toMatchObject([{ type: "refused", why: "engaged" }]);
+  back.coin = 0;
+  expect(answer(back, id, 0, 1)).toMatchObject([{ type: "refused", why: "no-coin" }]);
+  expect(back.claims.reply).toEqual(game.claims.reply);
+  back.coin = 1;
+  expect(answer(back, id, 0, 1)[0]?.type).toBe("claimed");
+  expect(back.coin).toBe(0);
+  expect(back.claims.reply).toBeNull();
+});
+
+it("saves each turn of a 120-word errand on another island, respecting sentences and the slash", () => {
+  const { game, id } = visit();
+  game.ship.hold.canvas = 2;
+  game.coin = 20;
+  answer(game, id, 0);
+  game.tick += ticksIn(1);
+  anchorBy(game, island(game, BIRCH));
+  const turns = claimCards(game).find((c) => c.island === id)?.card.turns;
+  expect(turns?.map((s) => s.split(" ").length)).toEqual([40, 30, 50]);
+  expect(turns?.map((s) => s.split(" ").at(-1))).toEqual(["here.", "there?", "over."]);
+  let resumed = game;
+  for (const choice of [0, 1, 2]) {
+    expect(obey(resumed, { type: "conversation", scene: "read", island: id, choice })).toEqual([]);
+    resumed = save(resumed);
+    expect(resumed.memory.read).toEqual({ island: id, turn: choice });
+    if (choice < 2) expect(answer(resumed, id, 1)).toMatchObject([{ type: "refused" }]);
+  }
+  expect(answer(resumed, id, 1)).toEqual([]);
+  expect(save(resumed).memory.read).toBeNull();
+});
 
 it("charges for the dearest answer at each step, valuing goods as well as coin", () => {
   const { game } = visit();
@@ -160,7 +218,7 @@ it("leaves the ask alone, charges once, waits for time and place, and settles at
   lost.tick += ticksIn(6);
   lost.coin = purchasePrice(lost, id);
   expect(buy(lost)).toContainEqual({ type: "claimed", island: id, how: "agreement" });
-  expect(lost.captains).toHaveLength(1);
+  expect(lost.captains).toHaveLength(0);
 });
 
 it.each([LIGNITE, BIRCH])("quotes and charges a premium without goodwill at %s", (name) => {
@@ -182,7 +240,7 @@ it.each([LIGNITE, BIRCH])("quotes and charges a premium without goodwill at %s",
   expect(claimCards(copy)).toHaveLength(name === BIRCH ? 1 : 0);
   if (name === BIRCH) {
     expect(answer(copy, id, 0)).toEqual([]);
-    expect(copy.captains).toHaveLength(1);
+    expect(copy.captains).toHaveLength(0);
     expect(claimCards(copy)).toEqual([]);
   }
 });

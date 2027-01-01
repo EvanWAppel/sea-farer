@@ -25,7 +25,7 @@ export const CAPTAIN_WORDS = {
   title: "Your captains",
   close: "Back to sea",
   about:
-    "You give them orders by letter, and they write back, which is more than most captains bother to.",
+    "They sail your other ships. You give them orders by letter, and they write back, which is more than most captains bother to.",
   payroll: (n: number, coin: number) => `Wages come to ${coins(n)} a day. You have ${coins(coin)}.`,
   /** How many there can be, and the level that brings one more. */
   allowed: (have: number, most: number, next: number | null) =>
@@ -35,8 +35,8 @@ export const CAPTAIN_WORDS = {
   /** With nobody hired, or nobody to hire. */
   none: "Nobody sails for you yet.",
   how: [
-    "Captains look for a ship in ports with a market. The tab in the harbour says when somebody does.",
-    "They want a ship to go with it, so have one laid up: build it, or take it from somebody.",
+    "Captains look for work in ports with a market. The tab in the harbour says when there is one.",
+    "They don't bring a ship of their own, so have a spare one laid up: build it, or take it from somebody.",
     "Once hired, they do what they were last told until told otherwise, for a wage.",
   ],
   notYet: `Nobody wants to work for you yet. Hold ${CAPTAINS.islands} islands, and some fool will ask.`,
@@ -53,7 +53,7 @@ export const CAPTAIN_WORDS = {
   mood: "Mood",
   shipOf: (called: string, hull: string) => `${called}, ${hullOf(hull)}`,
   orders: {
-    supply: "Supply run",
+    supply: "Trade route",
     patrol: "Patrol",
     escort: "Escort",
     raid: "Raiding",
@@ -62,14 +62,13 @@ export const CAPTAIN_WORDS = {
   moods: { content: "Content", sour: "Unhappy", "for-sale": "Open to offers" },
   /** On the card, and in the list. */
   fullOrder: {
-    supply: (from: string, to: string) => `Supply run, ${from} to ${to}`,
     patrol: (region: string) => `Patrol, ${region}`,
     escort: () => "Escort, with you",
     raid: (them: string) => `Raiding ${them}`,
   },
   wage: (n: number) => `${coins(n)} a day`,
   owed: (coin: number, behind: number) =>
-    coin < 1 ? "Paid up" : `Owed ${coins(Math.floor(coin))}, which is ${days(behind)} of it`,
+    coin < 1 ? "Paid up" : `Owed ${coins(Math.floor(coin))}, and ${days(behind)} behind`,
 } as const;
 
 /** Where somebody is. */
@@ -148,30 +147,6 @@ export const ORDERING = {
   never: "Never mind",
   /** At sea they finish the crossing first. */
   after: (place: string) => `They get to ${place} first.`,
-  supply: {
-    suggests: (from: string, to: string, lasts: number) =>
-      lasts === Number.POSITIVE_INFINITY
-        ? `${start(from)} to ${to}, for instance`
-        : `${start(to)} needs food most, and has ${lasts < 1 ? "under a day" : days(lasts)} of it`,
-    nowhere: "You hold nothing but home, and it can carry its own.",
-    missing: "Choose at least one good for the outward trip.",
-    from: "Load at",
-    to: "Bring it to",
-    name: (from: string, to: string) => `Carry from ${from} to ${to}`,
-    way: (n: number) => `${start(days(n))} each way.`,
-    first: (place: string, n: number) => `${start(days(n))} to get to ${place} first.`,
-    noFood: (from: string) => `There is no food to spare at ${from}.`,
-    back: "Whatever is made there comes back.",
-    away: (n: number) => `${days(n)} away`,
-    here: "the other end",
-    spare: (goods: string) => `Spare: ${goods || "nothing"}`,
-    lacks: (goods: string) => (goods ? `Short of ${goods}` : "Short of nothing"),
-    homeLacks: "Takes any food, and some of everything",
-    lasts: (n: number) =>
-      n === Number.POSITIVE_INFINITY
-        ? "Feeds itself"
-        : `Food for ${n < 1 ? "under a day" : days(n)}`,
-  },
   patrol: {
     nowhere: "You hold nothing but home, and nobody raids that.",
     about: (region: string) => `Keep watch over ${region}, for instance`,
@@ -193,7 +168,7 @@ export const ORDERING = {
   },
   raid: {
     about: (names: string) => `Go after what ${names} can't guard`,
-    peace: "You are at war with nobody. It has to be somebody.",
+    peace: "You aren't at war with anybody, so there is nobody to raid.",
     name: (them: string) => `Raid ${them}`,
     /** What they would go for, the chances, and the coin in it. */
     cargo: (island: string) => `A cargo off ${island}`,
@@ -207,7 +182,7 @@ export const ORDERING = {
   },
   idle: {
     name: "Nothing for now",
-    says: (n: number) => `They wait in harbour, and think ${short(n)} a day less of you for it.`,
+    says: (n: number) => `They wait in harbour, and their mood drops by ${short(n)} a day.`,
   },
 } as const;
 
@@ -220,13 +195,13 @@ export const COMMAND = {
     `${start(hullOf(hull))}. ${coins(wage)} a day, where it was ${short(was)}.`,
   /** Once, on top of the wage. */
   costs: (coin: number) => `Costs ${coins(coin)}.`,
-  bigger: `They will think ${LOYALTY.promoted} better of you.`,
-  same: "They will hardly notice.",
-  smaller: `It is smaller. They will think ${Math.abs(LOYALTY.demoted)} worse of you.`,
+  bigger: `A bigger ship. Their mood goes up by ${LOYALTY.promoted}.`,
+  same: "The same size, so their mood stays as it is.",
+  smaller: `A smaller ship. Their mood drops by ${Math.abs(LOYALTY.demoted)}.`,
   /** Asked again, of a smaller one. */
   smallerAsk: (name: string, called: string) =>
     `The ${called} is smaller than what ${name} has now, and ${name} can count. ` +
-    `They will think ${Math.abs(LOYALTY.demoted)} worse of you, and giving it back won't undo all of that.`,
+    `Their mood drops by ${Math.abs(LOYALTY.demoted)}, and giving the old ship back won't win all of that back.`,
   smallerKeep: "Leave them where they are",
   smallerSure: "Move them anyway",
   payOff: "Pay them off",
@@ -244,11 +219,11 @@ export const OFFER = {
     `They've offered your captain ${coins(coin)} to come over with the ${called}.`,
   match: "Match it",
   matchSays: (coin: number) =>
-    `Pay ${coins(coin)}. Your captain stays, and thinks ${LOYALTY.matched} better of you.`,
+    `Pay ${coins(coin)}. Your captain stays, and their mood goes up by ${LOYALTY.matched}.`,
   poor: (n: number) => `You have ${coins(n)}.`,
   later: "Put it aside",
   laterSays: (called: string) =>
-    `Unless your captain cheers up, they leave, and take the ${called}.`,
+    `Unless your captain cheers up first, they leave, and take the ${called}.`,
   /** Asked for an answer while the offer is out of sight. */
   hidden: "The offer for your captain still stands. You can match it under Captains (K).",
   waits: (n: number) => `They answer in ${days(n)}`,
@@ -258,13 +233,14 @@ export const OFFER = {
 /** Notices. `many` is for several captains at once, who share one. */
 export const CAPTAIN_NEWS = {
   hired: (name: string, called: string) =>
-    `${name} has the ${called}, and has asked what for. Tell them in Captains (K).`,
+    `${name} has the ${called}, and would like to know what to do with it. Tell them in Captains (K).`,
   ordered: (name: string, order: string) => `${name} has your letter. ${order}.`,
   idle: (name: string) =>
     `${name} has your letter, and will sit on their ass until told something else.`,
   matched: (name: string) =>
     `${name} is staying, and has quit leaving the other offer where you'd see it.`,
-  moved: (name: string, called: string) => `${name} has the ${called} now. The hat came along.`,
+  moved: (name: string, called: string) =>
+    `${name} has the ${called} now, and has spent an hour finding somewhere for the hat.`,
   paidOff: (name: string, called: string, place: string) =>
     `${name} has been paid off, and shook hands with the ship. The ${called} is laid up at ${place}.`,
   /** Why somebody is unhappy, to go after a colon. */
@@ -276,42 +252,42 @@ export const CAPTAIN_NEWS = {
   sour: (name: string, why: string) => `${name} is unhappy: ${why}.`,
   sourMany: (names: string) => `${names} are unhappy. Captains (K) says what about.`,
   lessSour: (names: string, many: boolean) =>
-    `${names} ${isOrAre(many)} only unhappy now. It's a start.`,
+    `${names} ${isOrAre(many)} only unhappy now, and not looking for other offers. It's a start.`,
   forSale: (name: string, why: string) =>
     `${name} would listen to an offer from somebody else: ${why}. See to it before there is one.`,
   forSaleMany: (names: string) =>
     `${names} would listen to offers from somebody else. Captains (K) says why.`,
   content: (names: string, many: boolean) =>
-    `${names} ${isOrAre(many)} content again, and ${hasOrHave(many)} said so to the ship.`,
+    `${names} ${isOrAre(many)} content again, and ${hasOrHave(many)} told everybody but you.`,
   quit: (name: string, called: string, place: string) =>
     `${name} has had enough of your shit, and has gone. The ${called} was left at ${place}, very tidy.`,
   boughtOff: (name: string, them: string, called: string) =>
-    `${name} has gone over to ${them}, and taken the ${called}. They left you a note. It was a pay slip.`,
+    `${name} has gone over to ${them}, and taken the ${called}. They left you a note. It was their last pay slip, with the number underlined.`,
   taken: (name: string, called: string) =>
     `The ${called} was taken in the fight, and ${name} with it.`,
   goneMany: (names: string) => `${names} have left you, one way and another.`,
   sunk: (name: string, called: string) => `The ${called} has gone down, and ${name} went with it.`,
   sunkRaiding: (name: string, called: string, them: string) =>
-    `${name} went for ${them} and was beaten. The ${called} is at the bottom, and so is the hat.`,
+    `${name} raided ${them} and was beaten. The ${called} is at the bottom, and ${name} went down with it, still giving orders.`,
   sunkMany: (names: string) => `${names} have gone down, and their ships with them.`,
   won: (name: string, them: string, coin: number) =>
     `${name} has robbed ${them} blind, and sent home ${coins(coin)}.`,
   wonOne: (name: string, coin: number) => `${name} (${coins(coin)})`,
   wonMany: (names: string) => `Raids that came off: ${names}.`,
   lost: (name: string, them: string) =>
-    `${name} went for ${them}, and got run off like a stray dog. The ship has been told it wasn't its fault.`,
+    `${name} raided ${them}, and got run off like a stray dog. The ship has been told it wasn't its fault.`,
   lostMany: (names: string) => `Raids that didn't come off: ${names}.`,
   /** A crew that has got better at it. Given what it is now, and what there is to say of that. */
   crew: (name: string, standing: string, about: string) =>
     `${name}'s crew counts as ${standing.toLowerCase()} now. ${about}`,
   crewOne: (name: string, standing: string) => `${name}'s (${standing.toLowerCase()})`,
   crewMany: (crews: string) =>
-    `Crews that have got better at it: ${crews}. Every one of them wants a hat.`,
+    `Crews that have got better at it: ${crews}. Every one of them wants a hat for it.`,
   /** One that has lost those who were good at it. Given what is left of it. */
   crewFell: (name: string, standing: string) =>
     `${name}'s crew counts as ${standing.toLowerCase()} again. The ones who knew shit from rope aren't aboard any more.`,
   crewFellMany: (crews: string) =>
-    `Crews that have got worse at it: ${crews}. Nobody's asking for the hat.`,
+    `Crews that have got worse at it: ${crews}. Nobody's asked for a hat.`,
   /** An order that is over by itself. */
   island: (name: string) =>
     `${name} has nothing to do: the island it was about isn't yours any more. Captains (K) has other work.`,
@@ -322,19 +298,17 @@ export const CAPTAIN_NEWS = {
   peaceMany: (names: string) =>
     `${names} have nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
   deep: (name: string) =>
-    `${name} has turned for home: that ship cannot make the crossing. The hat is dry, and means to stay so.`,
+    `${name} has turned for home: that ship cannot make the crossing. They'd rather be laughed at than drowned.`,
   deepMany: (names: string) =>
     `${names} have turned for home: their ships cannot make the crossing. Captains (K) has other work.`,
   /** Once, when the coin for wages is gone. */
   unpaid:
-    "There is no coin to pay your captains. They think less of you for each day they are owed, and more so every day.",
+    "There is no coin to pay your captains. Their mood drops every day they are owed, and by more each day.",
 } as const;
 
 /** On the card of an island, and in the list of them. */
 export const ON_ISLAND = {
   title: "Captains",
-  brings: (name: string, from: string, next: number | null) =>
-    `${name} brings supplies from ${from}${next === null ? "" : `, next in ${days(next)}`}`,
   loads: (name: string, to: string) => `${name} loads here for ${to}`,
   patrols: (name: string, adds: number) =>
     `${name} patrols here, and adds ${short(adds)} to its defence`,
@@ -342,11 +316,6 @@ export const ON_ISLAND = {
   mending: (name: string) => `${name} is to patrol here, once the ship is mended`,
   /** After what an island could put up against a raid. */
   counted: (n: number) => `${short(n)} of that is your patrol.`,
-  /** The forecast is of an island that nothing more is brought to. */
-  left: (n: number) =>
-    n < 1
-      ? "Lost within a day without what your captains bring"
-      : `Lost in ${Math.floor(n)} ${Math.floor(n) === 1 ? "day" : "days"} without what your captains bring`,
 } as const;
 
 /** Meeting one at sea. */
@@ -356,26 +325,26 @@ export const AT_SEA = {
   looks: "On your side",
   greeting: [
     "They salute, and then look to see whether you did.",
-    "They ask if this is an inspection. You say no. They stop standing in front of something.",
+    "They ask if this is an inspection. You say no, so they stop standing in front of the goat. The goat is wearing your flag. You've already said that it isn't an inspection.",
     "They're glad to see you, and gladder that you're not staying.",
-    "They have a list of shit that isn't their fault. It's been kept up to date.",
+    "They have a list of shit that isn't their fault, and they keep it up to date. Number nine is “the other ship”. This is the first you've heard of another ship.",
   ],
   talkAbout: "Ask how it is going",
   talk: {
     content: [
-      "It's going well. They'd like that in writing, so you write it down.",
-      "The ship's sound, the crew's fed, and nobody has asked what the hell they're for.",
-      "They have no complaints. They have looked.",
+      "It's going well. The bosun's had a baby, and they've missed every rock but one. They'd like that in writing. You write it down, and they ask if you could leave out the “but one”.",
+      "The ship's sound and the crew's fed. One night in the spring they all started wondering what the hell they were for, but there was a sail to see to, and it passed.",
+      "They have no complaints. They turned out a whole drawer looking for one, and all they found was a letter to their sister that they'd forgotten to post. Would you mind?",
     ],
     sour: [
-      "\"I've had worse, and I married it.\" That's a line out of a play by Faye. They leave it there, and so do you.",
-      "They say they're fine, twice, with a fuck-you folded into the pause.",
-      "They ask whether you've been getting their letters. You both know that you have.",
+      "You ask how it's going. “I've had worse, and I married it,” they say. That's a line out of a play by Faye. It gets a laugh in the theatre.",
+      "They say they're fine, twice, with a fuck-you folded into the pause. Then they tell you how the gulls are, at some length. The gulls feel that they're taken for granted.",
+      "They ask whether you've been getting their letters. You both know that you have. They say there was one with a pressed flower in it, and they watch your face.",
     ],
     "for-sale": [
-      "They mention, not to you in particular, what other people pay.",
-      "There's a letter on the table, turned over. It has some other bastard's crest on the back.",
-      "They ask what you'd do without them. They seem to want a number.",
+      "They mention what other people pay their captains. They don't say it to you, they say it to the mast. Some people, they tell the mast, even remember to ask about a person's knee.",
+      "There's a letter on the table, face down, with some other bastard's crest on the back. It's been read so often that it's gone soft. They put a cup down on it, slowly, so that you'll see.",
+      "They ask what you'd do without them. You say you'd manage. You hear it come out. They nod, and write it down, and ask you how to spell “manage”.",
     ],
   } satisfies Record<CaptainMood, readonly string[]>,
   orders: "See their orders",
@@ -384,14 +353,14 @@ export const AT_SEA = {
   parted: [
     "They go back to work, like somebody who knows they're being watched.",
     "They wave until you're out of sight, to make damn sure that you are.",
-    "They thank you for coming. It was your sea to begin with.",
+    "They thank you for coming, as if it was their sea.",
   ],
 } as const;
 
 /** What the marks on the chart mean. */
 export const CAPTAIN_LEGEND = {
   captain: "A captain of yours, and where they are bound",
-  route: "A supply run",
+  route: "A trade route",
 } as const;
 
 /** Refusals in words that fit the order. */
@@ -405,7 +374,7 @@ export const CAPTAIN_BARS = {
     "no-coin": "You haven't the coin to sign them on.",
   },
   "order-captain": {
-    "not-now": "That has stopped being possible since you thought of it.",
+    "not-now": "That isn't possible any more.",
     "not-yours": "It has to be somewhere of yours.",
     goodwill: "They have had enough of you, and are only bringing the ship back.",
     "too-deep":

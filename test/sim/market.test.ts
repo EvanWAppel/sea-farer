@@ -19,7 +19,7 @@ import { gameAt, noPowers } from "../helpers/game";
 import { gameInPort, plainPort as plain } from "../helpers/ports";
 import { give } from "../helpers/powers";
 
-const tradable = GOOD_IDS.filter((g) => g !== "bitumen");
+const tradable = GOOD_IDS.filter((g) => g !== "bitumen" && g !== "longBox");
 const SEEDS = Array.from({ length: 40 }, (_, i) => `ports-${i}`);
 const refused = (why: string) => ({ type: "refused", why });
 const buy = (game: Game, good: Good, amount: number) => obey(game, { type: "buy", good, amount });
@@ -66,7 +66,9 @@ describe("where the ports are", () => {
       expect(new Set([...makes, ...lacks]).size).toBe(makes.length + lacks.length);
       expect(stock).toEqual(usual);
       expect(
-        usual.bitumen === 0 &&
+        usual.longBox === 0 &&
+          stock.longBox === 0 &&
+          usual.bitumen === 0 &&
           stock.bitumen === 0 &&
           tradable.every((g) => Number.isInteger(usual[g]) && usual[g] >= (g === "oil" ? 0 : 1)),
       ).toBe(true);

@@ -107,7 +107,7 @@ export const TOGETHER = {
   /** A captain running, and the player, whose captains then have to. */
   runDoes: "Over the edge, and out of it",
   runAll: (percents: string, taken: string) =>
-    "And it is over." +
+    "And the fight is over." +
     (percents ? ` Captains get away: ${percents}.` : "") +
     (taken ? ` Taken for good: the ${taken}.` : ""),
   from: (who: string) => `From there, at the ${who}`,
@@ -132,8 +132,8 @@ export const TOGETHER = {
 
   /** What ends it. Said in the first round. */
   rule: {
-    you: "Lose your own ship and it is over, however your captains are doing.",
-    them: (first: string) => `Beat the ${first} and the rest make for the edge.`,
+    you: "Lose your own ship and the fight is over, however your captains are doing.",
+    them: (first: string) => `Beat the ${first}, and the rest will run for the edge.`,
   },
 
   /** Before there is a fight: who there would be in it. */
@@ -168,7 +168,7 @@ export const TOGETHER = {
       back: (who: string, ship: string) =>
         `${who} gave up the ${ship}, and has it back. Nobody says a damn word.`,
       left: (who: string, ship: string) =>
-        `${who} got the ${ship} away early, and has come slinking back to see.`,
+        `${who} got the ${ship} away early, and has come slinking back to see who won.`,
       away: (who: string, ship: string) => `${who} got the ${ship} away.`,
       taken: (who: string, ship: string) => `The ${ship} is taken, and ${who} with it.`,
       sunk: (who: string, ship: string) => `The ${ship} is sunk, and ${who} with it.`,
@@ -186,7 +186,9 @@ export const TOGETHER = {
 
   /** Several beaten ships, one after the other. */
   more: (n: number) =>
-    n === 1 ? "There is one more to decide about after this." : `There are ${n} more after this.`,
+    n === 1
+      ? "There is one more beaten ship to decide about after this."
+      : `There are ${n} more beaten ships to decide about after this.`,
   /** What came out of the water, from those that didn't give up in time. */
   salvaged: (goods: string) => `You have fished out ${goods}.`,
   /** Who would sail a prize home, if they come off a captain's ship. */

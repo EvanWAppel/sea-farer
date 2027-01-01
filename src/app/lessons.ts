@@ -16,7 +16,7 @@ import {
 import { SETTINGS } from "../content/settings-words";
 import { KEYS } from "../content/text";
 import { HULL, SIGHT } from "../content/tuning";
-import { boardOdds, shotOdds } from "../sim/battle";
+import { boardOdds, volleyFor } from "../sim/battle";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { capacity, cargoWeight } from "../sim/cargo";
 import { sailableAhead } from "../sim/depths";
@@ -194,7 +194,7 @@ const IN_FIGHT: Record<FightLesson, FightRule> = {
     enemies(battle).some((at) => boardOdds(game, battle.turn, at) !== null),
   moving: () => true,
   firing: (game, battle) =>
-    enemies(battle).some((at) => shotOdds(game, battle.turn, at, "crew") !== null),
+    enemies(battle).some((at) => volleyFor(game, battle.turn, at, "rig").length > 0),
 };
 
 // ---- Which one

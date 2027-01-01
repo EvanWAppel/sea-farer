@@ -65,7 +65,8 @@ describe("a crew's standing", () => {
 
   it("is in force on whichever ship it is, for the player and for a captain, and nothing when green", () => {
     const game = newGame("standing");
-    expect(effectsOf(game)).toBe(NO_EFFECTS);
+    expect(effectsOf(game)).toEqual(NO_EFFECTS);
+    expect(effectsOf(game)).not.toBe(NO_EFFECTS); // seas change what they are given
     game.ship.xp = 800;
     expect(effectsOf(game)).toEqual({ ...NO_EFFECTS, ...OLD?.effects });
     expect(effectsAboard({ gear: [], xp: 300 })).toEqual({ ...NO_EFFECTS, ...SEASONED?.effects });
@@ -164,7 +165,7 @@ describe("a crew learns from", () => {
   it("a captain's way, once, when it ends", () => {
     const { game, islands } = archipelago(1);
     const [to] = islands as [number];
-    const order = { kind: "supply", from: game.home, to } as const;
+    const order = { kind: "patrol", region: regionOf(game, to) } as const;
     const captain = commission(game, game.home, { order });
     const far = wayTo(game, game.home, to);
     while (!captain.leg) passFor(game, 0.01);
@@ -404,7 +405,7 @@ describe("a crew's standing belongs to the ship", () => {
   it("and goes down with it", () => {
     const game = newGame("down");
     game.ship.xp = 500;
-    loseShip(game);
+    loseShip(game, "sunk");
     expect(game.ship.xp).toBe(0);
   });
 

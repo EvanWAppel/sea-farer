@@ -7,8 +7,31 @@ async function namePlayer(page: Page, name: string) {
   await page.getByRole("button", { name: TITLE.start }).click();
   const field = page.getByLabel("Character name");
   await field.fill(name);
+  await page.getByRole("radio", { name: "Woman", exact: true }).check();
   await field.press("Enter");
 }
+
+test("a name alone cannot take the player ashore", async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto("/");
+  await page.getByRole("button", { name: TITLE.start }).click();
+  const field = page.getByLabel("Character name");
+  await field.fill("Jo");
+  const choice = page.getByRole("group", { name: "Gender" });
+  await expect(choice.getByRole("radio", { checked: true })).toHaveCount(0);
+  const land = page.getByRole("button", { name: "Go ashore" });
+  await expect(land).toBeDisabled();
+  await field.press("Enter");
+  await expect(field).toBeVisible();
+  await choice.getByRole("radio", { name: "Man", exact: true }).check();
+  await expect(land).toBeEnabled();
+  await land.click();
+  await page.getByRole("button", { name: /^No, thank you/ }).click();
+  await expect(page.getByTestId("status")).toBeVisible();
+  await page.keyboard.press("Escape");
+  await page.getByRole("button", { name: "Settings" }).click();
+  await expect(page.getByRole("radio", { name: "Man", exact: true })).toBeChecked();
+});
 
 test("the declaration and Clara's answer precede the first lesson", async ({ page }) => {
   await namePlayer(page, "  Nell Gull  ");
@@ -20,6 +43,9 @@ test("the declaration and Clara's answer precede the first lesson", async ({ pag
     "Oh, hello. That's going to be fine. Nobody ever wanted to conquer us before. Do you want some help?",
   );
   const portrait = beach.getByRole("img", { name: /Clara/ });
+  expect(await portrait.evaluate((img) => img.getBoundingClientRect().left)).toBeGreaterThan(
+    await beach.locator(".speech").evaluate((el) => el.getBoundingClientRect().right),
+  );
   await expect
     .poll(() => portrait.evaluate((img: HTMLImageElement) => img.naturalWidth))
     .toBeGreaterThan(0);
@@ -74,7 +100,12 @@ test("accepting after an earlier opt-out gives a readable first lesson at double
   const beach = page.getByRole("dialog", { name: /Arcadia/ });
   await expect(beach).toBeVisible();
   await page.screenshot({ path: "shots/arcadia-large.png" });
-  await beach.getByRole("button", { name: /^Yes/ }).click();
+  await page.keyboard.press("Tab");
+  const yes = beach.getByRole("button", { name: /^Yes/ });
+  await expect(yes).toBeFocused();
+  await expect(yes).toBeInViewport({ ratio: 1 });
+  await expect(beach.locator(".islander")).toBeInViewport({ ratio: 1 });
+  await yes.click();
   const card = page.getByTestId("lesson");
   await expect(card).toBeVisible();
   await page.screenshot({ path: "shots/clara-large.png" });

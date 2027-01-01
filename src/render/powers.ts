@@ -4,7 +4,7 @@ import type { PowerId } from "../content/powers";
 import { trackOf } from "../sim/fleets";
 import { dist, type Vec } from "../sim/geometry";
 import { placeOf, powerOf } from "../sim/powers";
-import { landOf } from "../sim/regions";
+import { countsAsSea, landOf } from "../sim/regions";
 import type { Boat, Fleet, Game } from "../sim/state";
 import type { Access } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
@@ -28,6 +28,7 @@ export function realmsSeen(game: Pick<Game, "world" | "domains">): Realms {
     const by = held.get(id);
     if (!seen || !by) continue;
     owners.set(id, by);
+    if (!countsAsSea(game.world.regions[region])) continue;
     const key = `${region} ${by}`;
     const n = (counts.get(key) ?? 0) + 1;
     counts.set(key, n);

@@ -3,13 +3,18 @@ import { EDGE_ART, NO_BOTTOM, SOUNDINGS } from "../content/depth-art";
 import { LOG_DRIFT, RUNOFF } from "../content/drawing";
 import { HULLS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
+import { PORT } from "../content/seas/finders-words";
+import { chart as HOURS } from "../content/seas/small-hours-words";
+import { print as block, HILT } from "../content/seas/up-to-the-hilt";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
 import { CLAY } from "../content/ur-gamesh";
 import { LABEL, VIEW } from "../content/view";
 import { MAPPED } from "../content/weather-art";
-import { depthAt, draftOf, reachedFrom, watersOf } from "../sim/depths";
+import { selectedVessel } from "../sim/convoy";
+import { forecast, reachableWaters } from "../sim/deeps";
+import { depthAt, draftOf, watersOf } from "../sim/depths";
 import { currentAt } from "../sim/fields";
 import { type Game, secondsOf } from "../sim/game";
 import { dist, TAU, type Vec, wrap } from "../sim/geometry";
@@ -22,10 +27,15 @@ import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
 import { ending, isBurned } from "../sim/temples";
-import { accessOf, fitness } from "../sim/waterway";
+import { fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
+import { drawAfterglow, drawBlast } from "./afterglow";
+import { drawAsylum } from "./asylum";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
 import { drawDrift, drawRivers } from "./birch";
+import { drawMarket } from "./bleeding-edge";
+import { drawBlockades, linesOfGuard } from "./blockade";
+import { drawBlueMurder } from "./blue-murder";
 import {
   chartShip,
   drawBoatFlags,
@@ -34,11 +44,25 @@ import {
   drawFlagshipName,
   drawShip,
 } from "./boats";
+import { drawBeam } from "./breathes-out";
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
-import { carving, clayName, clayOf, drawCarving, drawClay, drawTemple } from "./clay";
+import {
+  carving,
+  clayName,
+  clayOf,
+  drawCarving,
+  drawClay,
+  drawPlates,
+  drawTemple,
+  platesOf,
+} from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
+import { drawCompany } from "./finders-keepers";
+import { quilt } from "./fixing-to";
+import { drawBrick } from "./free-frunkle";
+import { drawGreenwood } from "./greenwood";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
 import {
@@ -55,10 +79,13 @@ import { drawHoldings, drawPennant, drawRealm } from "./holdings";
 import { drawHome } from "./home";
 import { drawHubMark } from "./hub";
 import { drawSitePictures } from "./illustrations";
+import { drawVice } from "./inherent-vice";
 import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SPACE } from "./ink";
+import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
 import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { manuscript } from "./much-obliged";
 import {
   type Box,
   firstLine,
@@ -70,14 +97,24 @@ import {
   nameBoxes,
   type SeaName,
 } from "./names";
+import { drawQuays, quarterKey } from "./neighbours";
+import { drawNeon } from "./neon";
+import { drawNetwork } from "./network";
+import { drawMourning, mourningName } from "./not-amused";
+import { drawJoin } from "./over-my-dead-body";
 import { forgetVessels } from "./paint";
+import { drawTender } from "./pleasure";
 import { drawFleets, drawOwners, type Realms, realmsSeen } from "./powers";
 import { drawRunoff, runoffAt } from "./runoff";
 import { scatter } from "./scatter";
 import { drawSeaOrnaments } from "./seaOrnaments";
 import { drawSettlements } from "./settlements";
 import { drawSeals, type Marked } from "./signs";
+import { calendar, lamplight } from "./small-hours";
+import { drawTena, drawVisitors } from "./tena";
+import { chartDepth, poster, soundings, surveyKey } from "./the-united";
 import { clearingsOn, drawThemePictures, landOf, themeOf, washesIn } from "./themes";
+import { drawHilt } from "./up-to-the-hilt";
 import { drawWeather, forgetWeather } from "./weather";
 
 interface IslandArt {
@@ -103,8 +140,10 @@ interface BorderArt {
 /** Shapes that don't change, worked out once per planet. */
 export interface ChartArt {
   world: World;
+  plates: ReturnType<typeof platesOf>;
   clay: ReturnType<typeof clayOf>;
   borders: BorderArt[];
+  blockades: ReturnType<typeof linesOfGuard>;
   /** Where it is how deep. */
   bands: Bands;
   /** The corners of as much of each region as is on the disc, in the order of the planet's regions. */
@@ -127,6 +166,7 @@ export interface Scene {
   camera: Camera;
   /** The ship as drawn this frame, between two ticks. */
   ship: Ship;
+  plotting?: number | null | undefined;
   wake: readonly Vec[];
   /** Other boats in sight, also between two ticks. */
   boats: readonly Boat[];
@@ -185,8 +225,10 @@ export function prepareChart(world: World): ChartArt {
   );
   return {
     world,
+    plates: platesOf(world, cells),
     clay: clayOf(world, cells),
     borders: lines,
+    blockades: linesOfGuard(world, cells),
     bands: bandsOf(world),
     regions: cells.map(cutToDisc),
     islands,
@@ -243,13 +285,23 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ...realms.regions.map((by) => by.join("+")),
   ].join();
   const whole = camera.zoom < VIEW.zoom.regions;
-  const hull = hullOf(game, whole);
+  const captain = game.captains.find((c) => c.id === given.plotting);
+  const vessel = selectedVessel(game, captain);
+  const hull = hullOf(game.world, vessel, whole);
   const reach = art.bands.shelves.map(({ rule }) => Number(hull.reached?.has(rule) ?? true));
   const known = game.world.sites.reduce((n, s) => n + Number(s.known), 0);
-  const seaKey = [key, known, hull.name, hull.fitness, ...reach].join();
+  const seaKey = [
+    key,
+    known,
+    hull.name,
+    hull.fitness,
+    ...reach,
+    quarterKey(game),
+    surveyKey(game),
+  ].join();
   const marks = camera.zoom < MAPPED.full;
   const lines = (to: CanvasRenderingContext2D, cam: Camera) =>
-    drawWaterLines(to, art, cam, inside(cam), game, hull, () =>
+    drawWaterLines(to, art, cam, inside(cam), game, hull, vessel, () =>
       drawRealm(to, art.regions, ours, realms.regions, px),
     );
   art.sea.draw(ctx, seaKey, camera, dpr, (to, cam) => {
@@ -285,36 +337,67 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     const birch = game.world.islands.find((i) => i.name === BIRCH);
     if (birch && inView(camera, birch, birch.reach + LOG_DRIFT.reach)) drawDrift(ctx, birch, show);
   }
+  poster(ctx, game, camera);
   drawWake(ctx, scene.wake, px);
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
   const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
   art.land.draw(ctx, [key, ...game.claims.burned, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
-    drawLand(to, inside(cam), game, cam.zoom);
+    drawLand(
+      to,
+      inside(cam).filter((a) => a.island.name !== PORT),
+      game,
+      cam.zoom,
+    );
   });
   useWorld();
   // Under the night, like the land they stand on, and under every mark and flag.
   drawThemePictures(ctx, game, camera, px);
+  drawHilt(ctx, game, camera);
   drawSitePictures(ctx, game.world, camera, px, (site) => washesIn(game.world, site));
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
+  drawQuays(ctx, game, camera);
+  drawBlueMurder(ctx, game, camera, show);
+  manuscript(ctx, game, camera, show);
   if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
     const result = ending(game);
     for (const { carving, island } of inside(camera))
       if (carving) drawTemple(ctx, island, carving, isBurned(game, island.id), result, show, px);
   }
+  if (camera.zoom >= VIEW.zoom.islands) drawTena(ctx, game, camera, show);
   drawSpots(ctx, inside(camera), game, px);
+  if (camera.zoom >= VIEW.zoom.islands)
+    for (const { island } of inside(camera)) drawBrick(ctx, game, island, px);
   drawPassing(ctx, scene, time, px);
   if (camera.zoom > VIEW.zoom.islands)
     drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
-  drawNight(ctx, time);
+  drawGreenwood(ctx, game, camera);
+  drawTender(ctx, game, camera);
+  drawNight(ctx, time, game);
+  quilt(ctx, art.plates, scene);
+  drawMarket(ctx, art, scene, show);
+  drawVice(ctx, art, scene, show);
+  calendar(ctx, art, game, camera);
+  drawCompany(ctx, art, game, camera);
+  drawForm(ctx, game, art, camera, show);
+  drawBeam(ctx, art, game, camera, show);
 
+  // Lit after dark, beneath every mark, label and ship the player can act on.
+  useScreen();
+  const neon = drawNeon(ctx, game, camera);
   useWorld();
+  drawAfterglow(ctx, scene);
+  drawAsylum(ctx, scene);
+  drawMourning(ctx, art, scene);
   drawRim(ctx, scene, show, px);
+  drawBlockades(ctx, game, camera, art.blockades);
+  soundings(ctx, game, camera);
   drawReach(ctx, scene, px);
   useScreen();
+  drawNetwork(ctx, game, camera);
   const regions = camera.zoom < VIEW.zoom.islands;
   const labelKey = [camera.width, camera.height, camera.x, camera.y, camera.zoom, look.text].join();
   if (regions && art.labels?.key !== labelKey)
@@ -325,8 +408,10 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSites(ctx, scene, time, labels);
   const shown = chartShip(ctx, scene.ship, camera, labels);
   useWorld();
+  drawVisitors(ctx, game, scene.ship, camera);
   drawBoats(ctx, scene.boats, game, camera);
   drawShip(ctx, shown, game, camera.zoom, scene.ship.drive);
+  drawJoin(ctx, art, game, camera);
 
   useScreen();
   if (whole) drawRoutes(ctx, game, camera);
@@ -367,13 +452,14 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
     ctx.arc(at.x, at.y, LABEL.pin, 0, TAU);
     ctx.fill();
   }
-  return { ...off, camera, shown };
+  drawBlast(ctx, scene);
+  return { ...off, camera, shown, neon };
 }
 
 /** What the sea is to the ship: on the whole chart, how far it can get as well. */
-function hullOf({ world, ship }: Game, whole: boolean): Hull {
+function hullOf(world: Game["world"], ship: Ship, whole: boolean): Hull {
   const draft = draftOf(ship);
-  const reached = whole ? reachedFrom(world, ship, accessOf(ship)) : null;
+  const reached = whole ? reachableWaters(world, ship) : null;
   return { fitness: fitness(ship), draft, name: HULLS[ship.kind].name, reached };
 }
 
@@ -381,6 +467,7 @@ function hullOf({ world, ship }: Game, whole: boolean): Hull {
 function drawCrossings(
   ctx: CanvasRenderingContext2D,
   game: Game,
+  vessel: Ship,
   reached: NonNullable<Hull["reached"]>,
   px: number,
 ) {
@@ -389,8 +476,9 @@ function drawCrossings(
   ctx.textBaseline = "middle";
   ctx.textAlign = "center";
   ctx.font = lettering(EDGE_ART.words.size * px);
-  for (const { start, end, from, to, roughness, length } of watersOf(game.world).crossings) {
-    const open = reached.has(from) && reached.has(to) && fitness(game.ship) >= roughness;
+  for (const c of watersOf(game.world).legs) {
+    const { start, end, from, to, roughness, length } = c;
+    const open = reached.has(from) && reached.has(to) && forecast(game.world, vessel, c) !== "back";
     ctx.lineWidth = px * EDGE_ART.deep.wide;
     ctx.globalAlpha = open ? 1 : EDGE_ART.faint.ink;
     ctx.setLineDash(open ? [] : EDGE_ART.faint.dash.map((n) => n * px));
@@ -431,6 +519,7 @@ function drawWater(
   ctx.save();
   drawBands(ctx, art.bands, camera, hull);
   drawClay(ctx, art.clay, camera);
+  drawPlates(ctx, art.plates, camera, game);
   for (const island of game.world.islands) {
     if (runoffAt(island) && inView(camera, island, island.reach + RUNOFF.reach))
       drawRunoff(ctx, island);
@@ -447,6 +536,7 @@ function drawWaterLines(
   near: IslandArt[],
   game: Game,
   hull: Hull,
+  vessel: Ship,
   realm: () => void,
 ): void {
   const px = 1 / camera.zoom;
@@ -455,13 +545,17 @@ function drawWaterLines(
   const ornaments = drawSeaOrnaments(ctx, game.world, camera);
   drawBorders(ctx, art, camera, px);
   drawEdges(ctx, art.bands, camera, hull);
-  if (hull.reached) drawCrossings(ctx, game, hull.reached, px);
+  if (hull.reached) drawCrossings(ctx, game, vessel, hull.reached, px);
   if (showsRim(camera)) {
     ctx.beginPath();
     ctx.arc(0, 0, DISC.radius, 0, TAU);
     ctx.clip();
   }
-  drawDepths(ctx, near, px);
+  drawDepths(
+    ctx,
+    near.filter((a) => a.island.name !== PORT),
+    px,
+  );
   drawSoundings(ctx, { camera, game }, art.bands, px, ornaments);
   ctx.restore();
 }
@@ -637,6 +731,14 @@ function drawLand(
   for (const art of near) {
     const { island, land, coast, speck } = art;
     const shore = isFar ? speck : coast;
+    if (game.world.regions[island.region]?.name === HILT) {
+      ctx.fillStyle = block.land;
+      ctx.fill(shore);
+      ctx.strokeStyle = block.ink;
+      ctx.lineWidth = block.outline * px;
+      ctx.stroke(shore);
+      continue;
+    }
     ctx.fillStyle = art.carving ? CLAY.land : land;
     ctx.fill(shore);
     if (art.carving) {
@@ -757,9 +859,11 @@ function drawSoundings(
       if (islands.some(land)) continue;
       if (ornaments.some((o) => dist(o, at) < o.radius + 30 * px)) continue;
       if (isByEdge(bands, at, EDGE_ART.clear * px)) continue;
-      const noted = scatter(i, j, 14) < 0.09;
+      const measured = chartDepth(game, at);
+      if (measured === "") continue;
+      const noted = !measured && scatter(i, j, 14) < 0.09;
       const depth = depthAt(game.world, at);
-      let text = soundingAt(depth, scatter(i, j, 15));
+      let text = measured ?? soundingAt(depth, scatter(i, j, 15));
       if (noted) {
         const notes = SURVEY[bandOf(regionAt(game.world, at))];
         text = notes[Math.floor(scatter(i, j, 16) * notes.length)] as string;
@@ -786,7 +890,7 @@ function drawLitWater(ctx: CanvasRenderingContext2D, { camera, game }: Scene, ti
 }
 
 /** Dusk, night and dawn, as a wash over the sea. */
-function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
+function drawNight(ctx: CanvasRenderingContext2D, time: number, game: Game): void {
   const FADE = 0.06;
   const share = (time / DAY_SECONDS) % 1;
   // Count a night's small hours as the end of the day before, so it runs from dusk to dawn in one go.
@@ -795,7 +899,9 @@ function drawNight(ctx: CanvasRenderingContext2D, time: number): void {
   // The game starts in daylight, not at the end of a night that never was.
   if (dark <= 0 || time < DAY_SECONDS / 2) return;
   ctx.globalAlpha = dark * 0.34;
-  ctx.fillStyle = NIGHT;
+  ctx.fillStyle = game.ship.gear.includes("bigLamp")
+    ? lamplight(ctx, game, NIGHT, HOURS.lamp)
+    : NIGHT;
   ctx.beginPath();
   ctx.arc(0, 0, DISC.radius, 0, TAU);
   ctx.fill();
@@ -879,6 +985,8 @@ function drawNames(
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   const write = (text: string, x: number, y: number, region: number) => {
+    if (mourningName(ctx, game, text, x, y, region)) return;
+    if (formName(ctx, game, text, x, y, region)) return;
     if (region === art.clay?.sea.id) return clayName(ctx, text, x, y);
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 4;

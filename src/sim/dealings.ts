@@ -10,17 +10,20 @@ import {
   TREATY,
   VIEW,
 } from "../content/powers";
+import { rules as mourning } from "../content/seas/not-amused-words";
 import { TICKS_PER_SECOND } from "../content/tuning";
 import { captainStrength } from "./captains";
 import { callHome, sendFleet } from "./fleets";
 import { dist } from "./geometry";
 import { holdingOn } from "./holdings";
 import { meet, powerOf } from "./powers";
-import { ashoreOn } from "./raids";
+import { ashoreOn, safeClaim } from "./raids";
 import { entersHome } from "./reasonableSea";
 import { controlled, landOf } from "./regions";
 import { makePeace } from "./rivalry";
 import { int, next, pick, seedRng } from "./rng";
+import { opinion } from "./seas/kopekiya";
+import { comic } from "./seas/not-amused";
 import {
   type Demand,
   type Game,
@@ -82,7 +85,7 @@ function drift(game: Game, days: number): void {
   const perk = seaPerk(game);
   for (const power of game.powers) {
     if (power.terms.kind === "unaware") continue;
-    const usual = VIEW.starts[power.id] + (perk?.view[power.id] ?? 0);
+    const usual = VIEW.starts[power.id] + (perk?.view[power.id] ?? 0) + opinion(game, power.id);
     power.view += (usual - power.view) * OPINION.fades * days;
   }
   if (game.holdings.length === 0) return;
@@ -178,7 +181,8 @@ function tributeObjection(game: Game, to: PowerId): ReasonId | null {
   const { fear, friend, bitter } = DEALS.bePaid;
   const { view, coin } = powerOf(game, to);
   const others = game.powers.filter((p) => p.id !== to);
-  if (playersMight(game) < mightOf(game, to) * fear) return "unafraid";
+  if (playersMight(game) * (comic(game) ? mourning.demand : 1) < mightOf(game, to) * fear)
+    return "unafraid";
   if (!isNearPlayer(game, to)) return "far";
   if (others.some((p) => p.terms.tribute?.by === "them")) return "others";
   if (others.some((p) => p.toward[to] >= friend && !isGone(game, p.id))) return "friends";
@@ -460,7 +464,7 @@ export function launchAt(game: Game, id: PowerId, holding: Holding, strength: nu
   const { island, raid, rested } = holding;
   if (raid || game.tick < rested) return [];
   const to = landOf(game, island);
-  if (game.world.regions[to.region]?.difficulty === 0) return [];
+  if (safeClaim(game, to.region)) return [];
   const [from] = islandsOf(game, id)
     .filter((i) => !entersHome(game.world, i, to))
     .sort((a, b) => dist(a, to) - dist(b, to));

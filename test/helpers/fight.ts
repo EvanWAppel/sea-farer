@@ -74,6 +74,7 @@ export function joinBattle(
     moves: 4,
     most: 4,
     acted: false,
+    target: "ship",
     braced: false,
     began: ship.hands,
     out: null,

@@ -32,7 +32,7 @@ export const SITE_KINDS = {
     name: "Reed beds",
     quiet: "Reeds, standing around like they're owed money.",
     noticed: "Every reed is leaning toward the boat. Nosy little shits.",
-    uneasy: "The reeds are humming the song you get before a funeral. Time to go.",
+    uneasy: "The reeds are humming the song people play at funerals. Time to go.",
     closed: "The reeds went back under. They'll be up when they feel like it.",
   },
   ore: {
@@ -40,23 +40,25 @@ export const SITE_KINDS = {
     name: "Ore face",
     quiet: "A hill with its guts showing.",
     noticed: "The hill knows you're here. It's being quiet about it, which is worse.",
-    uneasy: "The hill has started counting. Counting down, the patient son of a bitch.",
+    uneasy:
+      "The hill has started counting down, the patient son of a bitch. Be gone before it gets to one.",
     closed: "The hill is lying down. Leave it the fuck alone.",
   },
   garden: {
     good: "provisions",
     name: "Kept garden",
     quiet: "Rows of vegetables, all freshly watered by nobody at all.",
-    noticed: "Somebody set a table. There is no somebody.",
-    uneasy: "A place set for each of you, and one more. Nobody wants to meet one more.",
+    noticed: "Somebody's laid a table for you. There isn't anybody here.",
+    uneasy:
+      "There's a place laid for each of you, and one more. Nobody wants to stay and meet one more.",
     closed: "The gate's shut. There was never a gate. Don't think about it.",
   },
   fish: {
     good: "provisions",
     name: "Shoal",
     quiet: "Fish, getting on with it.",
-    noticed: "The fish are taking turns. Fish don't do that.",
-    uneasy: "The fish have formed a line and, shit, you're in it.",
+    noticed: "The fish are taking turns to get caught. Fish don't do that.",
+    uneasy: "The fish have formed a line and, shit, you're in it. Go before it's your turn.",
     closed: "The shoal has knocked off for the day.",
   },
   wreck: {
@@ -65,7 +67,7 @@ export const SITE_KINDS = {
     quiet:
       "A ship that's finished. Ebberwick called a wreck a house the sea got tired of renting. Ebberwick drowned.",
     noticed: "There's a light on below decks. Nobody is going down to check.",
-    uneasy: "The wreck wants to know which of you is the replacement. Hell no.",
+    uneasy: "The wreck wants to know which of you is the new captain. Hell no. We're leaving.",
     closed: "The wreck sailed. It left a note saying when it'll be back, the smug bastard.",
   },
   glow: {
@@ -73,7 +75,8 @@ export const SITE_KINDS = {
     name: "Lit water",
     quiet: "Something down there is switched on.",
     noticed: "The light is following the boat around like a bad smell.",
-    uneasy: "The light is now the exact shape of the boat. It's trying you on.",
+    uneasy:
+      "The light is now the exact shape of the boat. It's trying you on. Let's go before it fits.",
     closed: "It's dark here now. On purpose. You can tell.",
   },
   coal: {
@@ -87,9 +90,10 @@ export const SITE_KINDS = {
   bitumen: {
     good: "bitumen",
     name: "Bitumen pit",
-    quiet: "Black stuff under the ashes. Comes up in great sticky slabs.",
-    noticed: "Pulled a sandal out. Little buckle still done up.",
-    uneasy: "Something down there’s got the other end of the fucking shovel.",
+    quiet: "Black stuff under the ashes. It comes up in great sticky slabs, and so do your boots.",
+    noticed: "We've pulled a sandal out of it. The little buckle's still done up.",
+    uneasy:
+      "Something down there’s got the other end of the fucking shovel. Let it keep the shovel.",
     closed: "The pit’s sealed over. The shovel’s still in it.",
   },
   oil: {

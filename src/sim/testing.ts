@@ -3,12 +3,15 @@ import { HULLS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { berth, moor } from "./berth";
+import { givePassage } from "./deep-passage";
 import { tooDeepAt } from "./deeps";
 import { levelOf, TOP_LEVEL, xpFor } from "./experience";
 import { nearEdge } from "./fields";
 import { dist, polar, TAU, wrap } from "./geometry";
 import { freshName, walkOut } from "./people";
+import { onRim } from "./regions";
 import { type Game, type GameEvent, isHeld, refuse, secondsOf } from "./state";
 import { regionAt } from "./world";
 
@@ -45,17 +48,23 @@ export function levelUp(game: Game): GameEvent[] {
   return [{ type: "level", level }];
 }
 
-/** The title offers the rim. A restart can also be farther in, across the ocean. */
+/** The title offers the rim, the whole deep and all inner seas. A restart can be farther in. */
 export function startInSea(game: Game, region: number): void {
   const { world, ship, sky } = game;
   const sea = world.regions[region];
   if (!game.testing || !sea) throw new Error("invalid test sea");
   const { gear, oil, spacing, bearings, limit } = TEST_GAME.voyage;
+  game.memory.quick = sea.name === UR_GAMESH;
   game.region = region;
   game.player = freshName(game);
   game.taught = [...LESSON_IDS];
   game.firstDrive = false;
-  ship.kind = sea.ring === "rim" ? "brig" : "frigate";
+  ship.kind = onRim(sea) ? "brig" : sea.ring === "inner" ? "leviathan" : "frigate";
+  if (sea.ring === "inner") {
+    game.inner.open.push(region);
+    game.inner.launched = true;
+  }
+  if (!onRim(sea)) givePassage(game);
   ship.drive = "diesel";
   ship.gear = [...gear];
   ship.hands = HULLS[ship.kind].maxHands;
@@ -89,7 +98,11 @@ export function testIsland(game: Game, id: number): GameEvent[] {
   if (bar) return refuse(bar);
   const { world, ship } = game;
   const island = world.islands.find((i) => i.id === id);
-  if (!island || island.region !== regionAt(world, ship).id) return refuse("not-now");
+  if (
+    !island ||
+    (island.region !== regionAt(world, ship).id && !(game.memory.quick && id === game.home))
+  )
+    return refuse("not-now");
   const heading = wrap(berth(world, island, secondsOf(game)));
   const events = walkOut(game);
   delete game.course;

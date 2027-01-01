@@ -2,7 +2,7 @@ import { POWER_IDS, POWERS, type PowerId, PURSE, REALM, VIEW } from "../content/
 import { callHome, landFleets, upkeepOf } from "./fleets";
 import { dist } from "./geometry";
 import { domainOn } from "./holdings";
-import { holdsRegion, landOf, outerBand, outerRing } from "./regions";
+import { countsAsSea, holdsRegion, landOf, outerBand, outerRing } from "./regions";
 import { makePeace, passRivalry } from "./rivalry";
 import { int, type Rng, range, seedRng } from "./rng";
 import { think } from "./schemes";
@@ -64,7 +64,7 @@ export function seatPowers(
   const free = new Set(
     world.islands.filter(
       (i) =>
-        world.regions[i.region]?.ring !== "hub" &&
+        countsAsSea(world.regions[i.region]) &&
         dist(i, home) >= REALM.clear &&
         !game.holdings.some((h) => h.island === i.id),
     ),
@@ -162,6 +162,19 @@ function keepSeats(game: Game): GameEvent[] {
     if (!best) events.push(...fall(game, power));
   }
   return events;
+}
+
+/** A written home port can end a power even when it still holds outposts. */
+export function defeat(game: Game, id: PowerId, terms: "keep" | "reset" = "keep"): GameEvent[] {
+  const power = powerOf(game, id);
+  if (terms === "reset") {
+    power.wants = null;
+    power.terms = { kind: "neutral", tribute: null, until: null };
+  }
+  if (power.seat === null) return [];
+  game.domains = game.domains.filter((d) => d.by !== id);
+  power.seat = null;
+  return fall(game, power);
 }
 
 /** There is nothing left of it. Its fleets go home, wherever that is now. */

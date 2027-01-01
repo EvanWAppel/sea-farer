@@ -1,5 +1,7 @@
 import { GOOD_IDS } from "../../src/content/goods";
+import { recordClaim } from "../../src/sim/claiming";
 import type { Game } from "../../src/sim/game";
+import { passHoldings } from "../../src/sim/stability";
 import type { Holding } from "../../src/sim/state";
 import { type Island, islandById } from "../../src/sim/world";
 import { anchorBy, freshGame } from "./game";
@@ -23,8 +25,11 @@ export function emptyIslands(game: Game): Island[] {
 }
 
 /** Make an island the player's, as an outpost with one hand and nothing in it. */
-export const hold = (game: Game, island: number, more: Partial<Holding> = {}): Holding =>
-  holdAny(game, island, { how: "outpost", stability: 65, garrison: 1, ...more });
+export const hold = (game: Game, island: number, more: Partial<Holding> = {}): Holding => {
+  const holding = holdAny(game, island, { how: "outpost", stability: 65, garrison: 1, ...more });
+  recordClaim(game, islandById(game.world, island), holding.how);
+  return holding;
+};
 
 /** A new game at anchor beside an island with nothing on it, with an empty hold. */
 export function gameByEmptyIsland(seed = "outpost"): { game: Game; island: Island } {
@@ -50,4 +55,15 @@ export function bringAlongside(game: Game, id: number, gap: number): void {
     x: game.ship.x + gap + (island.coast[island.coast.length / 2] ?? 0),
     y: game.ship.y,
   });
+}
+
+/** Let one of the required holdings fall after its fair warning. */
+export function revolt(g: Game, island: number) {
+  const h = g.holdings.find((h) => h.island === island);
+  if (!h) throw Error("Missing holding");
+  g.tick += 100000;
+  Object.assign(h, { stability: 0, stage: "unrest", meal: 1, warned: 0 });
+  h.stores.provisions = 0;
+  passHoldings(g, 1 / 480);
+  if (g.holdings.includes(h)) throw Error("The island didn't revolt");
 }

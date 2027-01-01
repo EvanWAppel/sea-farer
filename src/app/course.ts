@@ -4,6 +4,7 @@ import { shipMarks } from "../render/captains";
 import { storeMark } from "../render/chart";
 import { isSailable } from "../sim/depths";
 import { dist, type Vec } from "../sim/geometry";
+import { onRim } from "../sim/regions";
 import { isPassing } from "../sim/sites";
 import type { Boat, Command, Game } from "../sim/state";
 import { accessOf } from "../sim/waterway";
@@ -29,6 +30,7 @@ export function chartClick(
 ): Picked | null {
   const home = islandById(game.world, game.home).region;
   const inside = (p: Vec) => regionAt(game.world, p).id === home;
+  const rim = (p: Vec) => onRim(regionAt(game.world, p));
   const stranded = (id: number | null, at: Vec) => {
     const vessel = id === null ? game.ship : game.captains.find((c) => c.id === id)?.ship;
     return vessel && !isSailable(game.world, at, accessOf(vessel));
@@ -37,9 +39,7 @@ export function chartClick(
   // Count the flagship only once even where the two targets overlap.
   const near = marks
     .map((m) => (m.pin && dist(m.pin, at) < dist(m, at) ? { ...m, ...m.pin } : m))
-    .filter(
-      (m) => dist(m, at) <= VIEW.pick.boat && (inside(m.position) || stranded(m.id, m.position)),
-    )
+    .filter((m) => dist(m, at) <= VIEW.pick.boat && (rim(m.position) || stranded(m.id, m.position)))
     .sort((a, b) => dist(a, at) - dist(b, at));
   const first = near[0];
   if (first && (first.id !== selected || near.length > 1)) {
@@ -55,7 +55,7 @@ export function chartClick(
   if (!inside(to)) {
     if (selected === undefined) return null;
     const mark = marks.find((m) => m.id === selected);
-    if (!mark || !stranded(selected, mark.position)) return { type: "outside" };
+    if (!mark || (!rim(to) && !stranded(selected, mark.position))) return { type: "outside" };
     return { type: "course", id: selected, to, speed: count >= 2 ? 2 : 1 };
   }
   const gap = (p: Vec) => dist(toScreen(camera, p), at);

@@ -380,7 +380,7 @@ describe("an envoy", () => {
         powerOf(game, "bureau").wants = null;
         return [];
       });
-      expect(said(s)[0]?.includes("written that down")).toBe(what === "tribute");
+      expect(said(s)[0]?.includes("hold that against you")).toBe(what === "tribute");
     }
   });
 

@@ -1,18 +1,31 @@
 import { CAPTAIN_LEGEND } from "../../content/captain-words";
 import { CROSSINGS } from "../../content/crossings";
 import { EDGE_ART } from "../../content/depth-art";
+import { NETWORK, TRADE } from "../../content/network";
 import { LEGEND } from "../../content/power-words";
 import { POWER_IDS, POWERS } from "../../content/powers";
 import { LOCAL_WORDS } from "../../content/reasonable";
 import type { Depth } from "../../content/tuning";
 import { GAP, type Holder, LINES } from "../../render/borders";
 import { INK, POWER_INK, RED, SEA_INK } from "../../render/ink";
+import { deepWarning } from "../../sim/deep-passage";
+import { innerWarning } from "../../sim/inner";
+import type { Game } from "../../sim/state";
 import { paper } from "../paper";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
 /** What the flags and lines on the whole chart mean. For one that can go anywhere there is no line on the sea. */
-export function Legend({ captains, draft }: { captains: boolean; draft: Depth }) {
+export function Legend({
+  captains,
+  draft,
+  game,
+}: {
+  captains: boolean;
+  draft: Depth;
+  game?: Game;
+}) {
+  const warning = game && deepWarning(game);
   return (
     <section
       class="card legend"
@@ -22,6 +35,9 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
     >
       <h2>{LEGEND.title}</h2>
       <p>{CROSSINGS.legend}</p>
+      {/* One way in at a time: what an inner sea asks is no use to somebody who can't reach the deep. */}
+      {warning ? <p>{warning}</p> : game && <p>{innerWarning(game)}</p>}
+      {draft !== "ocean" && <p>{CROSSINGS.ocean}</p>}
       <ul>
         <li>
           <svg class="sign" viewBox="-15 -21 16 13" aria-hidden="true">
@@ -46,6 +62,12 @@ export function Legend({ captains, draft }: { captains: boolean; draft: Depth })
             <path d="M4 2 H16" stroke={INK} stroke-width={2} />
           </svg>
           {LOCAL_WORDS.fullest}
+        </li>
+        <li>
+          <svg class="sign" viewBox="0 0 24 10" aria-hidden="true">
+            <path d="M0 5 H24" stroke={SEA_INK} stroke-width={TRADE.width} />
+          </svg>
+          {NETWORK.legend}
         </li>
         <li>
           <svg class="sign" viewBox="-12 -12 24 24" aria-hidden="true">

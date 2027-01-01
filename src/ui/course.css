@@ -10,28 +10,28 @@
   max-height: 48vh;
   overflow-y: auto;
   overflow-wrap: anywhere;
-  padding: 0.65rem 0.9rem;
-  font-size: 0.94rem;
+  padding: var(--s12) var(--s16);
+  font-size: var(--note);
 }
 .course [role="status"] {
   color: var(--glow);
   font-weight: bold;
-  margin: 0.4rem 0 0.3rem;
-  padding-top: 0.4rem;
+  margin: var(--s8) 0 var(--s4);
+  padding-top: var(--s8);
   border-top: 3px double var(--ink);
 }
 .course p {
-  margin: 0.2rem 0;
+  margin: var(--s4) 0;
   line-height: 1.22;
 }
 .course-buttons {
   display: flex;
   flex-wrap: wrap;
-  gap: 0.4rem;
-  margin-top: 0.55rem;
+  gap: var(--s8);
+  margin-top: var(--s8);
 }
 .course-buttons button {
-  padding: 0.25rem 0.45rem;
+  padding: var(--s4) var(--s8);
   flex: 1 1 auto;
 }
 .sea canvas[data-selectable]:not(:active) {
@@ -44,19 +44,19 @@
 }
 .course-route {
   border-block: 1px solid var(--ink);
-  padding: 0.45rem 0;
-  margin-bottom: 0.45rem;
+  padding: var(--s8) 0;
+  margin-bottom: var(--s8);
   line-height: 1.24;
   max-height: 36vh;
   overflow-y: auto;
   overscroll-behavior: contain;
 }
 .course-route ol {
-  padding-left: 1.5rem;
-  margin: 0.35rem 0;
+  padding-left: var(--s24);
+  margin: var(--s4) 0;
 }
 .course-route li + li {
-  margin-top: 0.35rem;
+  margin-top: var(--s4);
 }
 .course-route li::marker,
 .course-route [aria-current] b {
@@ -69,8 +69,8 @@
 }
 
 .course .harvest-order button {
-  padding: 0.3rem 0.55rem;
-  margin-top: 0.45rem;
+  padding: var(--s4) var(--s8);
+  margin-top: var(--s8);
   width: 100%;
 }
 .harvest-alerts {
@@ -88,16 +88,16 @@
 }
 .harvest-alerts .harvest-alert {
   display: grid;
-  gap: 0.3rem;
+  gap: var(--s4);
   text-align: center;
-  padding: 0.6rem 0.9rem;
+  padding: var(--s8) var(--s16);
   background: var(--red);
-  color: var(--paper);
+  color: var(--sheet);
   border: 4px double var(--paper);
   overflow-wrap: anywhere;
 }
 .harvest-alert + .harvest-alert {
-  margin-top: 0.35rem;
+  margin-top: var(--s4);
 }
 .harvest-alert strong {
   text-transform: uppercase;
@@ -106,7 +106,7 @@
 .harvest-alerts .harvest-alert button {
   background: var(--paper);
   color: var(--ink);
-  padding: 0.3rem;
+  padding: var(--s4);
   font-weight: bold;
 }
 @container sea (max-width: 55rem) {

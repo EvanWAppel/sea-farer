@@ -1,10 +1,13 @@
 # The United
 
-**Status: Ready.** Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
+**Status: Done,** built on the night of 2026-12-31 (f0f8bd3, D-175). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md), which it adds to. It also needs leviathans and a way into the inner
 seas (O4).
 
 Evan named the sea and approved the first pass "for now", so expect changes.
+
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The United, in reading order](../the-united-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
 
 ## What the player sees
 

@@ -4,7 +4,6 @@ import { freshGame } from "../../src/app/luck";
 import { HULLS } from "../../src/content/hulls";
 import { SITE_KINDS } from "../../src/content/sites";
 import { HELM } from "../../src/content/tuning";
-import { barToOrder } from "../../src/sim/captains";
 import { bunker, capacity, cargoWeight, roomFor } from "../../src/sim/cargo";
 import { xpFor } from "../../src/sim/experience";
 import { embark, handlingOf, obey, step } from "../../src/sim/game";
@@ -19,9 +18,8 @@ import { founder } from "../../src/sim/wrecks";
 import { addBoat } from "../helpers/fight";
 import { anchorBy, anchorHome } from "../helpers/game";
 import { hold } from "../helpers/holdings";
-import { archipelago, commission, passFor } from "../helpers/routes";
 
-it("offers a single free choice at home and gives steam a known seam", () => {
+it("offers no free engine at home and keeps the known coal seam", () => {
   const g = freshGame("sail", []);
   const coin = g.coin;
   expect(
@@ -29,13 +27,13 @@ it("offers a single free choice at home and gives steam a known seam", () => {
       (s) => s.home && s.island === g.home && s.known && s.kind === "coal" && s.stock >= 1,
     ),
   ).toBe(true);
-  expect(obey(g, { type: "first-drive", drive: "steam" })).toEqual([]);
-  expect(g.ship.drive).toBe("steam");
+  expect(obey(g, { type: "first-drive", drive: "steam" })).toMatchObject([{ type: "refused" }]);
+  expect(g.ship.drive).toBe("sail");
   expect(g.coin).toBe(coin);
-  expect(g.ship.hold.coal).toBeGreaterThan(0);
+  expect(g.ship.hold.coal).toBe(0);
   const back = parseSave(writeSave(g));
   expect(obey(back, { type: "first-drive", drive: "solar" })).toMatchObject([{ type: "refused" }]);
-  expect(back.ship.drive).toBe("steam");
+  expect(back.ship.drive).toBe("sail");
 });
 
 it("shares eight places for coal and timber and charges cargo only for excess", () => {
@@ -97,27 +95,6 @@ it("stops a collector at the warehouse limit, resumes after loading and expands 
   expect(depotOn(parseSave(writeSave(g)), g.home)?.room).toBe(150);
 });
 
-it("carries just the named goods in both directions and earns more slots", () => {
-  const { game: g, holdings } = archipelago(1);
-  const h = holdings[0];
-  if (!h) throw Error("Missing holding");
-  const order = {
-    kind: "supply",
-    from: g.home,
-    to: h.island,
-    cargo: { out: ["timber"], back: ["ore"] },
-  } as const;
-  const captain = commission(g, g.home, { order });
-  Object.assign(g.stores, { provisions: 50, timber: 4, coal: 2 });
-  Object.assign(h.stores, { ore: 5, fibre: 3 });
-  const more = { ...order, cargo: { ...order.cargo, out: ["timber", "coal"] } } as const;
-  expect(barToOrder(g, captain, more)).toBe("not-now");
-  g.xp = xpFor(4);
-  expect(barToOrder(g, captain, more)).toBeNull();
-  passFor(g, 5);
-  expect([h.stores.timber, g.stores.ore, h.stores.coal, g.stores.fibre]).toEqual([4, 5, 0, 0]);
-});
-
 it("opens saved games without replacing an engine or discarding surplus stores", () => {
   const game = embark("legacy", "solar");
   game.stores.ore = 307;
@@ -130,18 +107,20 @@ it("opens saved games without replacing an engine or discarding surplus stores",
   expect(() => step(g, [])).not.toThrow();
 });
 
-it("buys another skiff with its own drive and leaves the first ship in port", () => {
-  const g = embark("Yard");
-  obey(g, { type: "first-drive", drive: "solar" });
+it("buys only a sailing skiff and leaves the first ship in port", () => {
+  const g = embark("Yard", "solar");
+  g.coin = 500;
+  for (const drive of ["steam", "solar"] as const)
+    expect(obey(g, { type: "buy-skiff", drive })).toMatchObject([{ type: "refused" }]);
   const original = g.called;
-  const buy = { type: "buy-skiff", drive: "steam" } as const;
+  const buy = { type: "buy-skiff", drive: "sail" } as const;
   g.coin = 0;
   expect(obey(g, buy)).toMatchObject([{ type: "refused", why: "no-coin" }]);
   g.coin = 500;
   expect(obey(g, buy)).toMatchObject([{ type: "launched" }]);
   expect(g.coin).toBeLessThan(500);
   expect(obey(g, { type: "take-ship", which: 0 })).toEqual([]);
-  expect(g.ship.drive).toBe("steam");
+  expect(g.ship.drive).toBe("sail");
   expect(g.laidUp[0]).toMatchObject({ called: original, ship: { drive: "solar" } });
   expect(parseSave(writeSave(g))).toEqual(g);
 });
@@ -184,34 +163,6 @@ it("keeps drifting wrecks separate from permanent sites and salvages them only a
   expect(h.ship.hold.salvage).toBe(3);
   expect(h.wrecks).toEqual([]);
   expect(h.world.sites.length).toBe(n);
-});
-
-it("shares space between two selected goods and can come back empty", () => {
-  // A skiff cannot cross the deep channel in this fixture. One shelf of timber exceeds a sloop's hold.
-  const { game: g, holdings } = archipelago(1, { buildings: ["storehouse"] });
-  g.xp = xpFor(4);
-  const h = holdings[0];
-  if (!h) throw Error("Missing holding");
-  const captain = commission(
-    g,
-    g.home,
-    {
-      order: {
-        kind: "supply",
-        from: g.home,
-        to: h.island,
-        cargo: { out: ["timber", "ore"], back: [] },
-      },
-    },
-    { kind: "sloop" },
-  );
-  Object.assign(g.stores, { timber: 60, ore: 60, provisions: 30 });
-  h.stores.fibre = 4;
-  passFor(g, 1 / 12);
-  expect(captain.ship.hold.timber).toBeGreaterThan(0);
-  expect(captain.ship.hold.ore).toBeGreaterThan(0);
-  passFor(g, 4);
-  expect(g.stores.fibre).toBe(0);
 });
 
 it("limits momentum even if the helm is already at half ahead", () => {
@@ -257,10 +208,7 @@ it("takes a local collector's output home, then loses the works with the outpost
   if (!depot) throw Error("Missing stores");
   expect(fullness(depot)).toBeCloseTo(4 / 90);
   game.stores.provisions = 45;
-  commission(game, home, {
-    order: { kind: "supply", from: island.id, to: home, cargo: { out: [good], back: [] } },
-  });
-  passFor(game, 5);
+  expect(obey(game, { type: "link", island: island.id, to: home })).toEqual([]);
   expect(game.stores[good]).toBe(4);
   expect(holding.stores[good]).toBe(0);
   obey(game, { type: "abandon", island: island.id });

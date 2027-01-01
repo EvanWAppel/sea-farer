@@ -311,9 +311,9 @@ describe("the market at home", () => {
     for (const good of DEALT) expect(priceOf(market, good)).toEqual(priceOf(port, good));
   });
 
-  it("has no salvage, no glow, oil and bitumen, and wants none: those are found away from home", () => {
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen"]);
-    expect(DEALT).toHaveLength(GOOD_IDS.length - 4);
+  it("has no salvage, no glow, oil, bitumen and long boxes, and wants none: those are found away from home", () => {
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen", "longBox"]);
+    expect(DEALT).toHaveLength(GOOD_IDS.length - 5);
     for (const level of [3, 4, 5]) {
       const game = gameAtHome();
       raiseHome(game, level);

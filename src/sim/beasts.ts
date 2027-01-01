@@ -1,6 +1,7 @@
 import type { Good } from "../content/goods";
 import { HULLS } from "../content/hulls";
 import { BEAST_KINDS, type BeastKind, FOLLOWER, HUSH, RIM_SEA, VISITOR } from "../content/rim";
+import { rules as join } from "../content/seas/over-my-dead-body-words";
 import type { SiteKind } from "../content/sites";
 import { DAY_SECONDS, DAYLIGHT, DISC, SITES, TICKS_PER_SECOND } from "../content/tuning";
 import { roomFor } from "./cargo";
@@ -10,6 +11,7 @@ import { dist, polar, TAU, type Vec, wrap } from "./geometry";
 import { inPort } from "./port";
 import { bandOrHub } from "./regions";
 import { int, next, pick, range } from "./rng";
+import { carved } from "./seas/join";
 import { weighted } from "./sites";
 import { type Beast, type Game, type GameEvent, secondsOf, ticksIn } from "./state";
 import { accessOf } from "./waterway";
@@ -137,7 +139,7 @@ const ACTS: Record<BeastKind, (game: Game, beast: Beast) => GameEvent[]> = {
       ship.hold[good] += 1;
       return [{ type: "beast-brought", beast: "follower", good }];
     }
-    beast.next = tick + ticksIn(range(rng, ...FOLLOWER.eats));
+    beast.next = tick + ticksIn(carved(game) ? join.week : range(rng, ...FOLLOWER.eats));
     const amount = int(rng, ...FOLLOWER.helping);
     ship.hold.provisions -= amount;
     return [{ type: "beast-ate", beast: "follower", good: "provisions", amount }];

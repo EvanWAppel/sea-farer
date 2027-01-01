@@ -52,6 +52,7 @@ export function engineMarks(
   switch (drive) {
     case "sail":
       return { under: [], over: [] };
+    case "horse":
     case "steam": {
       // A wheel on each side in its box, a boiler between them, and funnels that lean aft.
       const [long, wide] = [r * 1.9, 2.6 + small * 2];
@@ -78,7 +79,10 @@ export function engineMarks(
             pen: 0.8,
             alpha: 0.7,
           },
-          { d: box(x, y, r * 2.1, r * 1.25), ...STEEL },
+          {
+            d: box(x, y, r * 2.1, r * 1.25),
+            ...(drive === "horse" ? { fill: "wood" as const, stroke: "ink" as const } : STEEL),
+          },
           {
             d:
               line([x - r * 0.75, -r * 0.62], [x - r * 0.75, r * 0.62]) +

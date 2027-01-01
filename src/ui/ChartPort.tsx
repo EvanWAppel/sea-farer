@@ -11,7 +11,7 @@ import { moor } from "../sim/berth";
 import { whereabouts } from "../sim/convoy";
 import { builtAt } from "../sim/harbour";
 import { depotHere, depotOn, portOn } from "../sim/holdings";
-import { dealsIn, priceOf } from "../sim/market";
+import { dealsIn, priceOf, termsFor } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import type { Command, Game } from "../sim/state";
 import { hasTemple } from "../sim/temples";
@@ -20,6 +20,7 @@ import { Bar } from "./Condition";
 import { Flotilla } from "./Flotilla";
 import { MarketRoute } from "./MarketRoute";
 import { Modal } from "./Modal";
+import { Network } from "./Network";
 import { Picture } from "./port/Picture";
 import { WelcomeAshore } from "./Welcome";
 import "./chart-port.css";
@@ -87,7 +88,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
         </button>
       </header>
       {(depot || port) && <Picture place={place} label={island.name} />}
-      {person && <WelcomeAshore person={person} mood={moodOn(game, id)} />}
+      {person && <WelcomeAshore compact person={person} mood={moodOn(game, id)} />}
       <div class="quay">
         <span>
           {sites.length ? [W.supplies, ...sites.map((g) => GOODS[g].name)].join(" · ") : W.noSites}
@@ -110,6 +111,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
       </div>
       {depot ? (
         <>
+          <Network game={game} island={id} order={order} />
           <section class="port-stores">
             <h3>
               {SHIPPING.stock} <small>{W.stores(depot.room)}</small>
@@ -153,7 +155,7 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
               </thead>
               <tbody>
                 {GOOD_IDS.filter((g) => dealsIn(port, g)).map((g) => {
-                  const price = priceOf(port, g);
+                  const price = priceOf(termsFor(game, port), g);
                   return (
                     <tr key={g}>
                       <th>{GOODS[g].name}</th>

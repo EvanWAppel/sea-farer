@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { useId, useLayoutEffect, useRef, useState } from "preact/hooks";
 import { type BoatLog, boatLog } from "../app/flotilla";
 import { officialName, officialRegion } from "../app/places";
@@ -10,9 +11,11 @@ import { levelOf, progressOf } from "../sim/experience";
 import { regionOf } from "../sim/regions";
 import { rank } from "../sim/roster";
 import type { Game } from "../sim/state";
+import { isLow } from "./Condition";
+import { Icon } from "./Icon";
 import { paper } from "./paper";
 import { FlagshipWatch, ShipDetails } from "./ShipCard";
-import { useScrolls } from "./scrolls";
+import { tighten, useScrolls } from "./scrolls";
 import "./flotilla.css";
 
 interface Props {
@@ -20,6 +23,7 @@ interface Props {
   game: Game;
   selected: number | null | undefined;
   onSelect: (id: number | null) => void;
+  summary?: ComponentChildren;
   wide?: boolean;
 }
 
@@ -130,11 +134,16 @@ function Details({
   );
 }
 
+export function watchGauges(row: BoatLog, fleet: boolean) {
+  return fleet ? row.gauges : row.gauges.filter((g) => g.share !== null);
+}
+
 function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row: BoatLog }) {
   const [expanded, setExpanded] = useState(false);
   const id = useId();
   const { called, progress } = row;
   const select = useRef<HTMLButtonElement>(null);
+  const gauges = watchGauges(row, game.captains.length > 0);
   const active = selected === row.id;
   const flagship = row.id === null ? session : undefined;
   useLayoutEffect(() => {
@@ -144,7 +153,7 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
     if (!wide && active) select.current?.scrollIntoView({ block: "nearest" });
   }, [active, wide]);
   return (
-    <li data-selected={active || undefined}>
+    <li data-selected={active || undefined} data-flagship={!!flagship || undefined}>
       <button
         ref={select}
         type="button"
@@ -166,16 +175,28 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
           </span>
         </span>
         <span class="flotilla-readings" id={`${id}-readings`}>
-          {row.gauges.map(({ spot, name, share, value, alarm, hint }) => (
+          {gauges.map(({ spot, name, share, value, alarm, hint }) => (
             <span
               key={spot}
+              data-low={isLow(spot, share, alarm) || undefined}
               data-spot={flagship && spot}
               data-testid={flagship && spot === "hold" ? "hold" : undefined}
               data-alarm={alarm || undefined}
               title={hint}
             >
-              {name}
+              <Icon
+                name={
+                  spot === "rig"
+                    ? row.sailing
+                      ? "sails"
+                      : "engine"
+                    : spot === "gauge"
+                      ? "fuel"
+                      : spot
+                }
+              />
               <Strip share={share} />
+              <span class="gauge-name">{name}</span>
               <b>{value}</b>
             </span>
           ))}
@@ -217,7 +238,8 @@ function ShipRow({ game, row, onSelect, selected, wide, session }: Props & { row
 export function Flotilla(props: Props) {
   const { game, wide = false } = props;
   const [open, setOpen] = useState(true);
-  const list = useScrolls<HTMLOListElement>();
+  const list = useScrolls<HTMLOListElement>(tighten);
+  const card = useScrolls<HTMLElement>();
   const id = useId();
   const { flotilla, captains } = game;
   const region = officialRegion(game, flotilla?.region ?? regionOf(game, game.home));
@@ -225,11 +247,13 @@ export function Flotilla(props: Props) {
   const { level, share } = rank(xp);
   return (
     <section
+      ref={card}
       data-testid="flotilla"
       class={wide ? "flotilla flotilla-wide" : "card flotilla"}
       aria-label={W.title}
       style={wide ? undefined : paper("flotilla")}
     >
+      {props.summary}
       <button
         type="button"
         class="flotilla-heading"

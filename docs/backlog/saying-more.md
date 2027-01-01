@@ -1,6 +1,6 @@
 # Saying more
 
-**Status: Ready.** Asked for by Evan, 2027-01-01. Build it with or straight after [Ur-Gamesh, again](ur-gamesh-people.md), which
+**Status: Done,** built on the night of 2026-12-31 (34bb679, D-147). Evan still has it to play. Asked for by Evan, 2027-01-01. Build it with or straight after [Ur-Gamesh, again](ur-gamesh-people.md), which
 changes some of the same pages.
 
 ## What the player sees
@@ -31,6 +31,9 @@ No rule changes. The lines follow the writing guide in [People remember](people-
 ## The lines that change
 
 In `src/content/ur-story.ts`. Anything not listed stays as it is.
+
+**Rewritten 2027-01-01 (D-192).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+The table below is the draft before that, kept to compare.
 
 | Who, and when | Now | New |
 |---|---|---|

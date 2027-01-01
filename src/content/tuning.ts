@@ -1,6 +1,8 @@
 /** Every number a playtest might change. Distances are world units, times are game seconds. */
 
 export const TICKS_PER_SECOND = 30;
+/** Slow things, like eating and regrowing, are worked out this often. */
+export const SLOW_TICKS = TICKS_PER_SECOND / 2;
 export const DAY_SECONDS = 240;
 
 /** Longest planet name; anything past it is ignored. */
@@ -66,6 +68,26 @@ export const REGIONS = {
   strait: 2300,
   /** How far from the middle of a region its hazards and relics may be. */
   waters: 2700,
+} as const;
+
+/** Pairs of frozen sea ids, easier first on the rim, turnwise in the inner circle. */
+export const STOPOVERS = {
+  gaps: [
+    [14, 15],
+    [16, 17],
+    [17, 18],
+    [18, 19],
+    [24, 23],
+    [22, 21],
+    [21, 20],
+    [1, 2],
+    [2, 3],
+    [3, 4],
+    [4, 1],
+  ],
+  islands: [3, 4],
+  spread: 675,
+  seed: "Brim Proper:stopovers",
 } as const;
 
 export const ISLANDS = {
@@ -442,8 +464,11 @@ export const DAYLIGHT = 0.6;
 
 /** O2b. Hull lost over a shelf-to-shelf passage at the usual pace. */
 export const ROUGH = {
+  turnDays: 0.5,
+  inset: 100,
+  spared: 1,
   hull: { skiff: 0, cutter: 1, sloop: 2, brig: 3, frigate: 6, leviathan: 6 },
-  drive: { sail: 0, steam: 1, solar: 1, diesel: 2, nuclear: 2 },
+  drive: { horse: 1, sail: 0, steam: 1, solar: 1, diesel: 2, nuclear: 2 },
   strakes: 1,
   speed: [1, 0.8, 0.65, 0.5, 0.35, 0.35, 0.35],
   loss: [0, 55, 110, 200, 320, 480, 640],

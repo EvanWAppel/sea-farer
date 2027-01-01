@@ -8,9 +8,11 @@ import {
 } from "../content/captains";
 import { HULL_IDS } from "../content/hulls";
 import type { PowerId } from "../content/powers";
-import { LOCAL } from "../content/reasonable";
+import { SEA } from "../content/seas/much-obliged-words";
+import { rules as mourning } from "../content/seas/not-amused-words";
+import { TENA } from "../content/seas/tena";
 import { CREW } from "../content/tuning";
-import { isTooDeep, letGo } from "./convoy";
+import { beingPutBack, crossingOnLeg, isTooDeep, letGo } from "./convoy";
 import { levelOf } from "./experience";
 import { roomIn } from "./fittings";
 import { AT_REST, hasBerth, moveOver } from "./fleet";
@@ -18,15 +20,17 @@ import { mostOn } from "./fleets";
 import { dist } from "./geometry";
 import { leastHands } from "./handling";
 import { depotOn, domainOn } from "./holdings";
-import { localIsland } from "./industry";
-import { calls, validRun } from "./itinerary";
+import { validRun } from "./itinerary";
 import { freshName } from "./people";
-import { atHome, noPort, openPortHere, portHere } from "./port";
+import { noPort, openPortHere, portHere } from "./port";
 import { powerOf } from "./powers";
 import { heldIn, landOf } from "./regions";
 import { next, pick, range } from "./rng";
 import { eat, land, sailOn } from "./routes";
 import type { Ship } from "./sailing";
+import { grumble } from "./seas/blue-effects";
+import { wageRate } from "./seas/much-obliged-water";
+import { comic } from "./seas/not-amused";
 import {
   type Applicant,
   type Captain,
@@ -38,7 +42,6 @@ import {
   type Order,
   type Refusal,
   refuse,
-  type Supply,
   ticksIn,
 } from "./state";
 import { strengthOf } from "./strength";
@@ -106,13 +109,20 @@ export const hireFee = (applicant: Applicant, berthed: LaidUp): number =>
 export const mostCaptains = (game: Pick<Game, "xp">): number =>
   CAPTAINS.byLevel[levelOf(game) - 1] ?? CAPTAINS.most;
 
+export function hiredCount(game: Game) {
+  const free = game.seas[TENA]?.facts.sarnai;
+  return game.captains.filter(
+    (c) => !c.islander && c.id !== free && c.id !== game.seas[SEA]?.facts.distress,
+  ).length;
+}
+
 /** What stands in the way of giving this ship to whoever is looking for one here, or null. */
 export function barToHire(game: Game, which: number): Refusal | null {
   if (!openPortHere(game)) return noPort(game);
   const applicant = applicantHere(game);
   if (!applicant) return "no-hands";
-  if (game.captains.filter((c) => !c.islander).length >= CAPTAINS.most) return "crew-full";
-  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
+  if (hiredCount(game) >= CAPTAINS.most) return "crew-full";
+  if (hiredCount(game) >= mostCaptains(game)) return "level";
   const berthed = game.laidUp[which];
   if (berthed?.how !== "kept") return "not-now";
   return game.coin < hireFee(applicant, berthed) ? "no-coin" : null;
@@ -158,52 +168,16 @@ function commission(game: Game, which: number, { name, habit }: Applicant): Game
   return [{ type: "captain-hired", id }];
 }
 
-const localApplicant = { name: "", habit: LOCAL.localHabit };
-export const dispatchFee = (laid: LaidUp) => hireFee(localApplicant, laid);
-export const dispatchWage = (laid: LaidUp) => captainWage(localApplicant, laid.ship);
-
-export function barToDispatch(game: Game, which: number, order: Supply): Refusal | null {
-  if (!atHome(game)) return "not-in-port";
-  const laid = game.laidUp[which];
-  if (laid?.how !== "kept" || laid.island !== game.home) return "not-now";
-  if (game.captains.filter((c) => !c.islander).length >= mostCaptains(game)) return "level";
-  if (game.captains.some((c) => c.local)) return "crew-full";
-  if (!validRun(game, order) || !calls(order).every((id) => localIsland(game, id)))
-    return "not-now";
-  if (game.coin < dispatchFee(laid)) return "no-coin";
-  const candidate: Captain = {
-    ...localApplicant,
-    id: game.nextCaptain,
-    called: laid.called,
-    ship: laid.ship,
-    loyalty: LOYALTY.starts,
-    owed: 0,
-    ready: game.tick,
-    leg: null,
-    order: null,
-    offer: null,
-    island: game.home,
-  };
-  return barToOrder(game, candidate, order);
-}
-
-export function dispatch(game: Game, which: number, order: Supply): GameEvent[] {
-  const bar = barToDispatch(game, which, order);
-  if (bar) return refuse(bar);
-  const events = commission(game, which, { ...localApplicant, name: freshName(game) });
-  const captain = game.captains.at(-1) as Captain;
-  captain.local = true;
-  captain.order = { ...order };
-  return events;
-}
-
 /** The captain an order is about. Null once they are gone, which the screen may not know yet. */
 const captainIn = (game: Game, id: number): Captain | null =>
   game.captains.find((c) => c.id === id) ?? null;
 
 /** Whether they are at rest in a harbour of the player's. */
-const isInHarbour = (game: Game, { leg, island, course }: Captain): boolean =>
-  !course && leg === null && depotOn(game, island)?.harbour === true;
+const isInHarbour = (game: Game, captain: Captain): boolean =>
+  !beingPutBack(game, captain) &&
+  !captain.course &&
+  captain.leg === null &&
+  depotOn(game, captain.island)?.harbour === true;
 
 /** What stands in the way of letting a captain go, or null if nothing does. */
 export function barToPayOff(game: Game, captain: Captain): Refusal | null {
@@ -278,26 +252,13 @@ export function barToOrder(game: Game, captain: Captain, order: Order): Refusal 
 }
 
 function barByRights(game: Game, captain: Captain, order: Order): Refusal | null {
+  if (beingPutBack(game, captain)) return "not-now";
   // They have had enough, and are only bringing the ship back.
   if (captain.loyalty <= 0) return "goodwill";
   switch (order.kind) {
     case "supply": {
       if (!validRun(game, order))
         return depotOn(game, order.from) && depotOn(game, order.to) ? "not-now" : "not-yours";
-      if (order.workshop) {
-        const dest = depotOn(game, order.to);
-        if (dest?.workshop || dest?.holding?.building?.id === "workshop") return "built";
-        if (
-          game.captains.some(
-            (c) =>
-              c !== captain &&
-              c.order?.kind === "supply" &&
-              c.order.workshop &&
-              c.order.to === order.to,
-          )
-        )
-          return "busy";
-      }
       return null;
     }
     case "patrol":
@@ -318,10 +279,6 @@ export function orderCaptain(game: Game, id: number, order: Order | null): GameE
   if (!captain) return refuse("not-now");
   const bar = order && barToOrder(game, captain, order);
   if (bar) return refuse(bar);
-  if (order?.kind === "supply" && order.workshop) {
-    if (captain.order?.kind === "supply" && !captain.order.workshop) captain.after = captain.order;
-  } else delete captain.after;
-  delete captain.pickups;
   captain.order = order && { ...order };
   return [];
 }
@@ -367,7 +324,7 @@ function payday(game: Game, days: number): void {
   for (const captain of game.captains) {
     if (!islandPays(captain)) {
       const wage = captainWage(captain, captain.ship);
-      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days);
+      captain.owed = Math.min(wage * CAPTAINS.owed, captain.owed + wage * days * wageRate(game));
     }
     due ||= captain.owed >= 1;
   }
@@ -444,6 +401,15 @@ const HOUR = ticksIn(1 / 24);
 export function passCaptains(game: Game, days: number): GameEvent[] {
   const events: GameEvent[] = [];
   for (const captain of game.captains) {
+    if (captain.putBack) {
+      if (game.tick < captain.ready) continue;
+      delete captain.putBack;
+    }
+    const crossed = crossingOnLeg(game, captain, ticksIn(days));
+    if (crossed) {
+      events.push(crossed);
+      continue;
+    }
     eat(game, captain, days);
     events.push(...land(game, captain));
   }
@@ -455,12 +421,17 @@ export function passCaptains(game: Game, days: number): GameEvent[] {
   payday(game, passed);
   for (const captain of game.captains) {
     // Whoever has had enough doesn't follow anybody, or fight for them, and pay won't change that.
-    if (captain.loyalty > 0) events.push(...sway(captain, driftOf(captain) * passed));
-    else if (keepsCompany(captain)) captain.order = null;
+    if (captain.loyalty > 0) {
+      const drift = grumble(game, driftOf(captain));
+      events.push(
+        ...sway(captain, drift * passed * (drift > 0 && comic(game) ? mourning.recovery : 1)),
+      );
+    } else if (keepsCompany(captain)) captain.order = null;
     // A raid can have brought on a fight a moment ago. Nobody leaves in the middle of one.
     if (game.battle) continue;
     events.push(...tempt(game, captain, passed));
-    if (game.captains.includes(captain)) events.push(...sailOn(game, captain, passed));
+    if (game.captains.includes(captain) && !beingPutBack(game, captain))
+      events.push(...sailOn(game, captain, passed));
   }
   return events;
 }

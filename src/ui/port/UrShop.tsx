@@ -1,28 +1,59 @@
 import { listGoods } from "../../app/words";
+import { needsLevel } from "../../content/levels";
 import { REFUSED } from "../../content/text";
 import { TAR, UR_PRICES, UR_SHOP as W } from "../../content/ur-goods";
 import { isBurned } from "../../sim/temples";
-import { barToPurchase, offersOn } from "../../sim/ur-goods";
+import { barToPurchase, barToSale, offersOn, purchaseLevel, salesOn } from "../../sim/ur-goods";
+import { heronHere } from "../../sim/ur-people";
 import { Choice } from "../Choice";
+import { Offers } from "../Conversation";
 import type { Section } from "./section";
 
 export function UrShop({ game, order, island }: Section & { island: number }) {
   const offers = offersOn(game, island);
   const pit = isBurned(game, island);
-  if (!pit && !offers.length) return null;
+  const drives = salesOn(game, island);
+  if (!pit && !offers.length && !drives.length) return <Offers game={game} order={order} />;
   return (
     <section>
-      <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>
+      <Offers game={game} order={order} />
+      {(pit || offers.includes("bitumen")) && <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>}
+      {drives.map((w) => {
+        const why = barToSale(game, island, w);
+        return (
+          <Choice
+            key={"drive" in w ? w.drive : w.item}
+            name={w.name}
+            says={[W.costs(W.coin(w.coin)), w.about, why && REFUSED[why]].filter(Boolean).join(" ")}
+            can={!why}
+            onChoose={() => order(w.command)}
+          />
+        );
+      })}
       {pit && <p>{W.dug}</p>}
       <div class="choices one">
         {offers.map((what) => {
-          const why = barToPurchase(game, what);
+          const level = purchaseLevel(game, island, what);
+          const why = barToPurchase(game, island, what);
           const cost = what === "tar" ? listGoods(TAR) : W.coin(UR_PRICES[what]);
+          const about =
+            what === "sloop" && heronHere(game, island)
+              ? W.sloop
+              : what === "frigate" && game.claims.forced.includes(island)
+                ? W.about.brig
+                : W.about[what];
           return (
             <Choice
               key={what}
               name={W.names[what]}
-              says={[W.costs(cost), W.about[what], why && REFUSED[why]].filter(Boolean).join(" ")}
+              says={[
+                W.costs(cost),
+                level && needsLevel(level),
+                about,
+                why && why !== "level" && REFUSED[why],
+              ]
+                .filter(Boolean)
+                .join(" ")}
               can={!why}
               onChoose={() => order({ type: "ur-buy", what })}
             />

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { BATTERY, DRIVE_IDS, DRIVES, DRIVING, type DriveId } from "../../src/content/drives";
 import type { Goods } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
+import { A as AFTERGLOW, SEA } from "../../src/content/seas/afterglow";
 import {
   DAY_SECONDS,
   DAYLIGHT,
@@ -50,6 +51,16 @@ const noon = Math.round((DAYLIGHT / 2) * dayTicks);
 const dusk = Math.ceil(DAYLIGHT * dayTicks);
 const FUEL = { steam: { coal: 5 }, solar: {}, diesel: { oil: 5 }, nuclear: {} } as const;
 
+/** Start from rest at a constant crew speed so the ship never coasts on its earlier thrust. */
+function nuclearCrew(game: Game) {
+  expect(handlingOf(game).thrust).toBe(DRIVES.nuclear.pace);
+  game.ship.sail = 0;
+  run(game, AFTERGLOW.exposure * TICKS_PER_SECOND);
+  expect(game.seas[SEA]?.facts.sick).toBe(game.called);
+  expect(handlingOf(game).thrust).toBe(DRIVES.nuclear.pace * AFTERGLOW.sickness);
+  game.ship.sail = 2;
+}
+
 /** Straight into the wind there is there. */
 const upwind = (() => {
   const game = driven("sail");
@@ -71,6 +82,7 @@ describe("an engine", () => {
   it.each(ENGINES)("goes as fast whichever way the wind blows: %s", (drive) => {
     const speeds = Array.from({ length: 8 }, (_, i) => {
       const game = driven(drive, FUEL[drive], (i / 8) * TAU);
+      if (drive === "nuclear") nuclearCrew(game);
       run(game, 20 * TICKS_PER_SECOND);
       return game.ship.speed;
     });
@@ -78,8 +90,10 @@ describe("an engine", () => {
     const [first = 0] = speeds;
     for (const speed of speeds) expect(speed / first).toBeCloseTo(1, 6);
     const laden = 1 - (FULL_HOLD * 5) / HULLS.skiff.hold;
-    expect(speeds[0]).toBeGreaterThan(TOP * DRIVES[drive].pace * laden * 0.98);
-    expect(speeds[0]).toBeLessThanOrEqual(TOP * DRIVES[drive].pace);
+    // The nuclear crew has caught scrap-sickness by now, even in open water.
+    const top = TOP * DRIVES[drive].pace * (drive === "nuclear" ? AFTERGLOW.sickness : 1);
+    expect(speeds[0]).toBeGreaterThan(top * laden * 0.98);
+    expect(speeds[0]).toBeLessThanOrEqual(top);
   });
 
   it("is slower than the best wind and faster than a poor one, steam and solar both", () => {
@@ -136,9 +150,10 @@ describe("an engine", () => {
   it("goes stopped, half and full ahead by the same helm", () => {
     const at = (sail: Sail) => {
       const game = driven("nuclear");
+      nuclearCrew(game);
       game.ship.sail = sail;
       run(game, 30 * TICKS_PER_SECOND);
-      return game.ship.speed / TOP;
+      return game.ship.speed / (TOP * AFTERGLOW.sickness);
     };
     expect(at(0)).toBe(0);
     expect(at(1)).toBeCloseTo(HELM.sails[1] as number, 3);

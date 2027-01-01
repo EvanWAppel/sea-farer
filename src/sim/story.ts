@@ -90,7 +90,7 @@ function joinedBy(world: Land, at: Vec, from: Region): Region | undefined {
 }
 
 /** A small round island with a few bumps in it. */
-function raiseRock(world: Land, { x, y }: Vec): Island {
+export function raiseRock(world: Land, { x, y }: Vec, preferred?: number): Island {
   const coast = Array.from({ length: ISLANDS.coastPoints }, (_, i) => {
     const angle = (i / ISLANDS.coastPoints) * TAU;
     const bump = 0.86 + 0.09 * Math.sin(3 * angle + 1) + 0.05 * Math.sin(5 * angle);
@@ -98,7 +98,12 @@ function raiseRock(world: Land, { x, y }: Vec): Island {
   });
   const { id: region } = regionAt(world, { x, y });
   const reach = Math.max(...coast);
-  const rock = { id: world.islands.length, region, name: "", nick: "", x, y, coast, reach };
+  // A save can lack an earlier seat but already have a later one. Never move existing islands.
+  const id =
+    preferred !== undefined && !world.islands.some((i) => i.id === preferred)
+      ? preferred
+      : world.islands.reduce((next, i) => Math.max(next, i.id + 1), 0);
+  const rock = { id, region, name: "", nick: "", x, y, coast, reach };
   const island = { ...rock, seen: false };
   // A new list, as what is worked out about the sea is kept by the one it is of.
   world.islands = [...world.islands, island];

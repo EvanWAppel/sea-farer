@@ -10,11 +10,13 @@ import { TAR, UR_PRICES } from "../../src/content/ur-goods";
 import { moor } from "../../src/sim/berth";
 import { addedWeight, bunker, capacity, cargoWeight, freight, noGoods } from "../../src/sim/cargo";
 import { passDrive, secondsLeft } from "../../src/sim/drives";
-import { embark, type Game, obey } from "../../src/sim/game";
+import { levelAtSea, xpFor } from "../../src/sim/experience";
+import { embark, embarkInSea, type Game, obey } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { written } from "../../src/sim/sea-memory";
 import { work } from "../../src/sim/sites";
 import { burnTemple } from "../../src/sim/temples";
-import { offersOn } from "../../src/sim/ur-goods";
+import { barToPurchase, offersOn } from "../../src/sim/ur-goods";
 import { fitness } from "../../src/sim/waterway";
 import { alongside, command } from "../helpers/captains";
 import { layUp } from "../helpers/fleet";
@@ -103,6 +105,7 @@ it("counts both fuels once and burns coal then bitumen before wood", () => {
 
 it("tar travels with the hull and only counts once with strakes", () => {
   const g = embark("tar");
+  g.xp = xpFor(3);
   const tar = () => obey(g, { type: "ur-buy", what: "tar" });
   visit(g, "Qarit");
   expect(tar()[0]?.type).toBe("refused");
@@ -135,6 +138,7 @@ it("tar travels with the hull and only counts once with strakes", () => {
 
 it("provides the test game's tar without requiring a load", () => {
   const g = embark("tar", "sail", true);
+  g.xp = xpFor(3);
   visit(g, "Qarit");
   obey(g, { type: "ur-buy", what: "tar" });
   expect(g.ship.tarred).toBe(true);
@@ -146,10 +150,14 @@ it("migrates old inventories empty and checks the new values in format 25", () =
   layUp(g, "cutter");
   const c = command(g);
   alongside(g, c);
+  // D-167 filled the last unwritten rim sea. Model its earlier chart for this save.
+  const oldSea = g.world.regions.find((r) => r.name === "Blue Murder");
+  if (!oldSea) throw Error("missing rim sea");
+  oldSea.name = "Unwritten";
   // Nobody has written anything about this one, so holding it says nothing of a story.
   const plain = g.world.islands.find((i) => {
     const sea = g.world.regions[i.region];
-    return sea?.ring === "rim" && sea.name !== UR_GAMESH && i.region !== g.region;
+    return sea?.ring === "rim" && !written(g.world, i.region) && i.region !== g.region;
   });
   if (!plain) throw Error("no plain island");
   hold(g, land(g, plain.name));
@@ -159,7 +167,9 @@ it("migrates old inventories empty and checks the new values in format 25", () =
       key === "bitumen" ? undefined : value,
     ),
   );
-  expect(parseSave(JSON.stringify({ ...old, version: 24 }))).toEqual(g);
+  // The trade network gives every island already claimed its boat (D-153).
+  const opened = { ...g, claimedSkiffs: [plain.id] };
+  expect(parseSave(JSON.stringify({ ...old, version: 24 }))).toEqual(opened);
   expect(() => parseSave(JSON.stringify(old))).toThrow(/damaged/);
   const port = g.world.ports[0];
   if (!port) throw Error("no port");
@@ -188,8 +198,25 @@ it("resupplies from a mixed shelf and leaves overflow as freight", () => {
   expect(freight(g.ship).timber).toBe(4);
 });
 
-it.each(HULL_IDS)("Ennan fits %s, charges once and takes no level", (kind) => {
+it("Ennan replaces the test brig's diesel immediately and the shop reports it fitted", () => {
+  const sea = embark("Erubat").world.regions.find((r) => r.name === UR_GAMESH);
+  if (!sea) throw Error("no Ur-Gamesh");
+  const g = embarkInSea("altar", sea.id);
+  const id = visit(g, "Erubat");
+  g.xp = xpFor(2);
+  expect(g.ship.drive).toBe("diesel");
+  expect(obey(g, { type: "ur-buy", what: "steam" })).toContainEqual({
+    type: "refitted",
+    called: g.called,
+    drive: "steam",
+  });
+  expect(barToPurchase(g, id, "steam")).toBe("fitted");
+  expect(parseSave(writeSave(g), true).ship.drive).toBe("steam");
+});
+
+it.each(HULL_IDS)("Ennan fits %s, charges once at level two", (kind) => {
   const g = embark("copper");
+  g.xp = xpFor(3);
   const id = visit(g, "Erubat");
   expect(offersOn(g, id)).toContain("steam");
   g.ship.kind = kind;
@@ -207,6 +234,7 @@ it.each([
   ["steam", "too-heavy"],
 ] as const)("refuses %s when it would overfill the hold", (what, why) => {
   const g = embark("laden");
+  g.xp = xpFor(3);
   visit(g, "Erubat");
   g.coin = UR_PRICES[what];
   // The oil fits only while the diesel engine has its own fuel hold.
@@ -217,6 +245,7 @@ it.each([
 
 it.each(["no-room", "crew-full"] as const)("refuses the sloop for lack of berths (%s)", (why) => {
   const g = embark("berths");
+  g.xp = xpFor(3);
   visit(g, "Qarit");
   g.coin = UR_PRICES.sloop;
   if (why === "no-room") {
@@ -246,6 +275,7 @@ it.each(["bitumen", "tar", "sloop", "steam"] as const)("won't sell %s under way"
 
 it("clears the old course on buying a sloop", () => {
   const g = embark("course");
+  g.xp = xpFor(3);
   visit(g, "Qarit");
   g.coin = UR_PRICES.sloop;
   g.course = { x: 0, y: 0, speed: 2 };
@@ -255,10 +285,41 @@ it("clears the old course on buying a sloop", () => {
 
 it("removes clay when Ennan fits the engine", () => {
   const g = embark("clay");
+  g.xp = xpFor(3);
   visit(g, "Erubat");
   g.coin = UR_PRICES.steam;
   g.ship.clay = 1;
   obey(g, { type: "ur-buy", what: "steam" });
   expect(g.ship.drive).toBe("steam");
   expect(g.ship.clay).toBeUndefined();
+});
+
+it.each([
+  ["tar", 2],
+  ["sloop", 3],
+  ["steam", 2],
+] as const)("checks %s at the counter before taking payment", (what, level) => {
+  const g = embark("level");
+  visit(g, what === "steam" ? "Erubat" : "Qarit");
+  g.coin = UR_PRICES[what];
+  g.ship.hold.bitumen = TAR.bitumen;
+  g.xp = xpFor(level) - 1;
+  expectRefusal(g, { type: "ur-buy", what }, "level");
+  g.xp++;
+  expect(obey(g, { type: "ur-buy", what }).some((e) => e.type === "refused")).toBe(false);
+  expect(g.coin).toBe(0);
+  if (what === "tar") expect(g.ship.tarred).toBe(true);
+  if (what === "sloop") expect(g.ship.kind).toBe("sloop");
+  if (what === "steam") expect(g.ship.drive).toBe("steam");
+});
+
+it("uses the workshop level at every seller except nuclear, and the rim table for seller-only fittings", () => {
+  for (const [i, level] of [2, 3, 5, 5, 6, 7].entries()) {
+    expect(levelAtSea({ gear: "tar" }, i + 1)).toBe(level);
+    expect(levelAtSea({ gear: "strakes" }, i + 1)).toBe(3);
+    expect(levelAtSea({ hull: "brig" }, i + 1)).toBe(5);
+    expect(levelAtSea({ drive: "diesel" }, i + 1)).toBe(5);
+    expect(levelAtSea({ drive: "nuclear" }, i + 1)).toBeNull();
+    expect(levelAtSea({ good: "coal" }, i + 1)).toBeNull();
+  }
 });

@@ -41,10 +41,10 @@ export const EDGE_WORDS = {
   } satisfies Record<Exclude<HazardKind, "light">, Scale> & Record<"light", Record<Works, Scale>>,
   relicSeen: (kind: RelicKind) => `${RELICS[kind].name}. ${RELICS[kind].about}`,
   relicFed: {
-    stiller: "The stiller's been fed. The current around here has damn near stopped.",
+    stiller: "The stiller's been fed. The current in this region has damn near stopped.",
     bellows:
-      "The bellows have been fed. Now the wind blows whichever way you're going, the suck-up.",
-    ear: "The ear's been fed. Whatever it hears around here goes on your chart.",
+      "The bellows have been fed. Now the wind in this region blows whichever way you're going, the suck-up.",
+    ear: "The ear's been fed. Whatever it hears in this region goes on your chart.",
   } satisfies Record<RelicKind, string>,
   relicStopped: {
     stiller: "The stiller's run out of food and quit. The current's back.",
@@ -78,7 +78,8 @@ export const EDGE_CARD = {
   feed: (what: string) => `Feed it ${what}`,
   nothing: "There is nothing here that eats.",
   /** Of the beasts: how things stand, and what it wants. */
-  hungry: (n: number) => `It would like ${n === 1 ? "one more provision" : `${n} provisions`}.`,
+  hungry: (n: number) =>
+    `It would like ${n === 1 ? "one more provision" : `${n} more provisions`}. It's good to people who feed it.`,
   manners: "If nobody offers, it helps itself. A fast boat can lose it.",
   fond: "It's full, and it likes you. It's bringing you things up from the bottom.",
   bored: "It's lost interest in you, and it's leaving, in no kind of hurry.",

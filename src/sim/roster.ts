@@ -1,9 +1,12 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { PEOPLE_NAMES } from "../content/crew";
 import { SERVICE } from "../content/roster";
+import { SEA as ASYLUM } from "../content/seas/asylum-words";
 import { LANDING } from "../content/tuning";
-import { mostHands } from "./fittings";
+import { mostHands, recordedHands } from "./fittings";
 import { pick, seedRng } from "./rng";
 import type { Ship } from "./sailing";
+import { returned } from "./seas/afterglow";
 import type { Captain, Game } from "./state";
 import { atCoast, islandById } from "./world";
 
@@ -41,6 +44,8 @@ function enlist(game: Game, origin: number, n: number): Hand {
   const rng = seedRng(`muster:${game.seed}:${n}`);
   const drawn = `${pick(rng, PEOPLE_NAMES.first)} ${pick(rng, PEOPLE_NAMES.last)}`;
   const taken = (name: string) =>
+    game.seas[ASYLUM]?.facts.hand === name ||
+    returned(game, name) ||
     game.flotilla?.captain.name === name ||
     game.people.some((person) => person.name === name) ||
     game.captains.some((c) => c.name === name) ||
@@ -50,6 +55,7 @@ function enlist(game: Game, origin: number, n: number): Hand {
   let name = drawn;
   let suffix = 2;
   while (taken(name)) name = SERVICE.namesake(drawn, suffix++);
+  for (const sea of SEA_CLAIMS) origin = sea.recruit?.(game, origin, n) ?? origin;
   return { name, origin, xp: 0 };
 }
 
@@ -242,7 +248,7 @@ export function validRoster(game: Game): boolean {
         score(l.standing) &&
         port(l.port) &&
         Array.isArray(l.crew) &&
-        l.crew.length <= mostHands(ship) &&
+        l.crew.length <= (game.seas[ASYLUM] ? recordedHands(ship) : mostHands(ship)) &&
         l.crew.every(person))
     );
   });

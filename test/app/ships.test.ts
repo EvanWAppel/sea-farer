@@ -62,7 +62,7 @@ describe("trying an order out", () => {
     const far = game.world.islands.find((i) => game.world.regions[i.region]?.difficulty === 3);
     if (!far) throw Error("no third crossing");
     hold(game, far.id);
-    const captain = command(game, { kind: "sloop", gear: [], drive: "sail" });
+    const captain = command(game, { kind: "cutter", gear: [], drive: "sail" });
     const id = captain.id;
     const ocean = game.world.islands.find((i) => game.world.regions[i.region]?.ring === "deep");
     if (!ocean) throw Error("no deep sea");
@@ -71,14 +71,11 @@ describe("trying an order out", () => {
       barWords(game, {
         type: "order-captain",
         id,
-        order: { kind: "supply", from: game.home, to: ocean.id },
+        order: { kind: "patrol", region: ocean.region },
       }),
     ).toBe("The ocean is too deep. Needs a frigate.");
     const needs = "Crossing 3. Needs a brig, or a sloop with an engine or iron strakes.";
-    for (const order of [
-      { kind: "supply", from: game.home, to: far.id },
-      { kind: "patrol", region: far.region },
-    ] as const)
+    for (const order of [{ kind: "patrol", region: far.region }] as const)
       expect(barWords(game, { type: "order-captain", id, order })).toBe(needs);
     expect(barWords(game, { type: "course", id, to: far, speed: 1 })).toBe(needs);
     Object.assign(game.ship, { x: far.x, y: far.y });
@@ -271,7 +268,7 @@ describe("changing ship", () => {
     game.ship.xp = 20;
     expect(changing(game, 0).says).toContain("as green in this one, and as seasoned in that one.");
     // Ninety-nine and none are both green.
-    expect(changing(game, 1).says).toMatch(/stays here\.( It wants .*)?$/);
+    expect(changing(game, 1).says).toMatch(/stays here\.( You need .*)?$/);
   });
 
   it("has a line on it in the table, for a ship that has been sailed and not for a new hull", () => {
@@ -308,7 +305,7 @@ describe("changing ship", () => {
     Object.assign(game.ship, { hands: 3 });
     layUp(game, "cutter");
     expect(changing(game, 0).says).toMatch(
-      /stays here\. It wants 4 hands to sail worth a damn, and would have 3\.$/,
+      /stays here\. You need 4 hands to sail it worth a damn, and it would have 3\.$/,
     );
     game.people = [ada()];
     expect(changing(game, 0).says).toMatch(/stays here\.$/);
@@ -330,11 +327,13 @@ describe("changing ship", () => {
       const { can, says } = changing(game, 0);
       expect(can).toBe(true);
       // What stays behind comes after it.
-      expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
+      if (at[0] === "deep")
+        expect(says).toMatch(/^This ship is one step short\. It will be battered\. .*\bhere\b/);
+      else expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
       return [says.split(".")[0], officialName(game, game.home)];
     };
-    const [cutter, home] = says("deep", "sloop", "cutter");
-    expect(cutter).toBe(`It can't cross to ${home}`);
+    const [cutter] = says("deep", "sloop", "cutter");
+    expect(cutter).toBe("This ship is one step short");
     const [sloop, port] = says("ocean", "frigate", "sloop");
     expect(sloop).toBe(`It can't cross the ocean to ${port}`);
     expect(says("ocean", "frigate", "skiff")[0]).toBe(`It can't cross the deep water to ${port}`);

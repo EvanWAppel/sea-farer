@@ -1,8 +1,11 @@
 import type { BoatKind } from "../content/boats";
+import type { Guard, Seller } from "../content/breaking-in";
 import type { HabitId } from "../content/captains";
 import type { RoleId, TraitId } from "../content/crew";
+import type { Giver } from "../content/deep";
 import type { DriveId, StarterId } from "../content/drives";
 import type { EventId } from "../content/events";
+import type { Gender } from "../content/gender";
 import type { Gear, Good, Goods, RecipeId } from "../content/goods";
 import type { BuildingId, Stage } from "../content/holdings";
 import type { AnswerId } from "../content/hub";
@@ -12,16 +15,21 @@ import type { PerkId } from "../content/perks";
 import type { Errand, NewsId, PowerId, TermsKind } from "../content/powers";
 import type { Product } from "../content/reasonable";
 import type { BeastKind } from "../content/rim";
+import { SEA as divided, rules as join } from "../content/seas/over-my-dead-body-words";
+import { sea as smallHours } from "../content/seas/small-hours-words";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
 import type { UrPurchase } from "../content/ur-goods";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
+import type { Neon } from "./neon";
 import type { Rng } from "./rng";
 import type { Flotilla } from "./roster";
 import type { Rudder, Sail, Ship } from "./sailing";
+import type { SeaMemory } from "./sea-memory";
 import type { Sky } from "./sky";
+import type { ConversationCommand, Memory } from "./ur-people";
 import type { World } from "./world";
 
 export type Source = { site: number } | { good: Product };
@@ -30,7 +38,33 @@ export type Collector = Source & { next: number };
 /** The whole game. Plain data, so it can be saved as it stands. */
 export interface Game {
   flotilla?: Flotilla;
+  /** The islands that have had their boat, including older claims with a fleet skiff. */
   claimedSkiffs?: number[];
+  /** The existing conversation cursor and Ur-Gamesh API. Saved under Ur-Gamesh with the other seas. */
+  memory: Memory;
+  seas: Record<string, SeaMemory>;
+  inner: {
+    guards: Record<number, Guard>;
+    open: number[];
+    broken: number[];
+    sellers: Seller[];
+    /** Bev or Dunmore has sold an engine, but neither has sold a bigger ship yet. */
+    dieselOnly?: true;
+    launched: boolean;
+    yard?: "Temmet" | "Batu";
+    launch?: { island: number; called: string };
+    ram?: { side: number; foe: number; progress: number; from: Vec; to: Vec };
+  };
+  deep: {
+    order: Giver[];
+    legacy: boolean;
+    sent: boolean;
+    lost: boolean;
+    shore: number | null;
+    quay?: number;
+    /** First arrival in the deep with a pilot. */
+    entered?: number;
+  };
   claims: {
     /** Null step means settled. A purchase or assault can claim the island without settling it. */
     problems: { island: number; step: number | null; since: number; claimed: boolean }[];
@@ -50,7 +84,9 @@ export interface Game {
   seed: string;
   /** Games begun without the beach scene may have no named player. */
   player: string | null;
+  gender: Gender;
   rng: Rng;
+  neon: Neon;
   tick: number;
   world: World;
   home: number;
@@ -58,14 +94,15 @@ export interface Game {
   course?: Course;
   /** The region the ship is in. */
   region: number;
-  /** What drove the first ship, and drives whatever the player washes up in. */
+  /** What drove the first ship. */
   started: StarterId;
+  /** Old saves and commands retain the field, but the free refit has lapsed. */
   firstDrive: boolean;
   industry: { island: number; warehouses: number; collectors: Collector[] }[];
   wrecks: (Vec & { id: number; name: string; until: number; salvage: number })[];
   /** Ships lost so far. */
   losses: number;
-  /** What is kept at the home port. */
+  /** The shared stock, including home. */
   stores: Goods;
   /**
    * Home's queue: what the workshop, the slip and the builders have been asked for, in the order
@@ -240,10 +277,6 @@ export interface Captain {
   islander?: true;
   local?: true;
   course?: Course;
-  /** The loop suspended by a workshop delivery. */
-  after?: Supply;
-  /** Present from loading to return. These pickups are reserved for the source. */
-  pickups?: Partial<Goods>;
   id: number;
   name: string;
   habit: HabitId;
@@ -259,6 +292,8 @@ export interface Captain {
   leg: Leg | null;
   /** The tick they are ready to sail again. */
   ready: number;
+  /** Unlike a stop to trade, the return from a refused crossing cannot be interrupted. */
+  putBack?: true;
   /** What to do until told otherwise, or null if nobody has said. */
   order: Order | null;
   /** What a power has offered them to leave, and take the ship. */
@@ -269,32 +304,21 @@ export interface Captain {
 export type Leg = Pick<Fleet, "from" | "left" | "lands"> & {
   /** World units per day at departure, before eating into the cargo. */
   pace?: number;
+  /** An unguided frigate follows the rim for this whole leg. */
+  rim?: true;
   /** The cargo's origin, if a diversion brought the ship to another island. */
   loaded?: number;
 };
 
-export interface Manifest {
-  out: readonly Good[];
-  back: readonly Good[];
-}
-export interface Drop {
-  island: number;
-  good: Good;
-  amount: number;
-  target: boolean;
-  pickup?: { good: Good; amount: number };
-}
+/** Selling voyage. The saved kind stays compatible with earlier voyages. */
 export interface Supply {
-  market?: { sell: Good; buy?: Good; budget: number };
+  market: { sell: Good; buy?: Good; budget: number };
   kind: "supply";
   from: number;
   to: number;
-  cargo?: Manifest;
-  stops?: Drop[];
-  workshop?: true;
 }
 export type Order =
-  /** Carry what `to` is short of there from `from`, and go back for more. */
+  /** Sell at a visited market. */
   | Supply
   /** Keep raiders off every island the player has in a region. */
   | { kind: "patrol"; region: number }
@@ -412,6 +436,9 @@ export type Job =
 
 /** An island that is yours for as long as you look after it. */
 export interface Holding {
+  /** The island this boat trades with. Null while waiting for a link. */
+  link: number | null;
+  linkedAt: number | null;
   island: number;
   how: "agreement" | "outpost" | "force";
   /** The tick it was taken. */
@@ -485,6 +512,7 @@ export type Side = "you" | "them";
 export type Part = "hull" | "rig";
 /** What muskets are pointed at. */
 export type Aim = "hull" | "rig" | "crew";
+export type Target = "ship" | "rig" | "hold";
 export type Weapon = "muskets" | "guns" | "chaser";
 
 /** A ship in a fight. Its hull, rig and hands are the real ship's, and stay changed afterwards. */
@@ -499,6 +527,10 @@ export interface Fighter {
   most: number;
   /** Whether it has taken its one action this turn. */
   acted: boolean;
+  /** Standing firing orders, kept until changed for this ship. */
+  target: Target;
+  /** The enemy picked on the map, by place in the fight. */
+  enemy?: number;
   /** Braced until its next turn. */
   braced: boolean;
   /** Hands aboard when the fight began. */
@@ -542,6 +574,7 @@ export interface Works {
 /** The ship behind a fighter, and who sails it. Null for the player. */
 export interface Entrant {
   ship: Ship;
+  painted?: boolean;
   boat: Pick<Boat, "name" | "kind"> | null;
 }
 
@@ -578,13 +611,17 @@ export type Step = "ahead" | "port" | "starboard";
 
 export type BattleAct =
   | { do: "sail"; path: Step[] }
-  /** With muskets, if `by` is left out. */
-  | { do: "fire"; at: number; aim: Aim; by?: Weapon }
+  | { do: "aim"; target: Target }
+  | { do: "aim"; at: number }
+  /** Fire everything. A specific weapon or part also requires that shot to be legal. */
+  | { do: "fire"; at: number; aim: Aim | "ship"; by?: Weapon }
   | { do: "brace" }
   | { do: "mend"; part: Part }
   | { do: "board"; at: number }
   /** Work on the machine, from beside it. */
   | { do: "tend" }
+  /** Let the rest of a beaten pirate pack go. */
+  | { do: "stop" }
   /** Leave over the edge of the map. */
   | { do: "flee" }
   /** Let a captain do as they think best with what is left of this turn, or of the whole fight. */
@@ -609,6 +646,10 @@ export interface ClaimResponse {
   choice: number;
 }
 export type Command =
+  | ConversationCommand
+  | { type: "submarine"; action: "dive" | "fire" | "return" }
+  | { type: "sea-buy"; drive: DriveId }
+  | { type: "sea-buy"; item: string }
   | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
@@ -616,8 +657,7 @@ export type Command =
   | { type: "work"; on: boolean }
   | { type: "patch" }
   | { type: "jettison"; good: Good; amount: number }
-  | { type: "store"; good: Good; amount: number }
-  | { type: "load"; good: Good; amount: number }
+  | { type: "store" | "load"; good: Good; amount: number }
   /** The whole hold into the stores in reach, from the deck. */
   | { type: "stow" }
   /** These three put an item on the queue of the place the ship is at: craft, build-ship and improve. */
@@ -633,8 +673,7 @@ export type Command =
   | { type: "hire" }
   | { type: "settle"; trade: TradeId }
   /** In any port. */
-  | { type: "buy"; good: Good; amount: number }
-  | { type: "sell"; good: Good; amount: number }
+  | { type: "buy" | "sell"; good: Good; amount: number }
   /** At sea, with another boat. */
   | { type: "hail"; boat: number }
   | { type: "talk" }
@@ -643,23 +682,26 @@ export type Command =
   | { type: "barter"; way: "buy" | "sell"; good: Good; amount: number }
   | { type: "attack" }
   | { type: "part" }
+  | { type: "thanks" }
   | { type: "battle"; act: BattleAct }
   /** `take` is cargo to bring along: from their hold when looting, from your old one when commandeering. */
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
+  /** Choose a trade link from anywhere. */
+  | { type: "link"; island: number; to: number }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
   | ({ type: "respond" } & ClaimResponse)
   | { type: "assault" }
   | { type: "station"; hands: number }
-  | { type: "build"; building: BuildingId }
-  /** At anchor at home: put the step up to its next level on the queue. */
+  | { type: "build"; island?: number; building: BuildingId }
+  /** At a connected depot: put the step up to its next level on the queue. */
   | { type: "improve" }
   /** In a harbour of yours. `which` is a place in the list of ships laid up. */
   | { type: "build-ship"; hull: HullId }
   | { type: "buy-skiff"; drive: StarterId }
   | { type: "first-drive"; drive: StarterId }
-  | { type: "warehouse" }
-  | ({ type: "collector" } & Source)
+  | { type: "warehouse"; island?: number }
+  | ({ type: "collector"; island?: number } & Source)
   | { type: "salvage"; wreck: number }
   | { type: "refit"; drive: DriveId }
   | { type: "take-ship"; which: number }
@@ -679,7 +721,6 @@ export type Command =
   | { type: "answer"; to: PowerId; yes: boolean }
   | { type: "declare"; on: PowerId }
   /** At a port with somebody looking for a ship. `which` is a place in the list of ships laid up. */
-  | { type: "dispatch"; which: number; order: Supply }
   | { type: "course"; id: number | null; to: Vec; speed: 1 | 2; site?: number; chase?: number }
   | { type: "work"; on: false; id: number | null }
   | { type: "resume"; id: number | null }
@@ -777,6 +818,7 @@ export type GameEvent =
   | { type: "foundered" }
   | { type: "deep-ahead" }
   | { type: "too-deep"; depth: Depth }
+  | { type: "turned-back" }
   | { type: "deep-left" }
   | { type: "holed" }
   | { type: "hungry" }
@@ -923,18 +965,36 @@ export function secondsOf(game: Pick<Game, "tick">): number {
 
 const daysOf = (game: Pick<Game, "tick">) => secondsOf(game) / DAY_SECONDS;
 
-export function dayOf(game: Pick<Game, "tick">): number {
-  return Math.floor(daysOf(game)) + 1;
+export function dayOf(game: Pick<Game, "tick"> & Partial<Pick<Game, "seas">>): number {
+  const skipped = Object.values(game.seas ?? {}).reduce(
+    (days, m) => days + Number(m.facts.calendarDays ?? 0),
+    0,
+  );
+  return Math.floor(daysOf(game)) + 1 + skipped;
 }
 
-export function isNight(game: Pick<Game, "tick">): boolean {
-  return daysOf(game) % 1 >= DAYLIGHT;
+export function longNight(game: Partial<Pick<Game, "seas">>, region: string | undefined) {
+  if (region !== smallHours) return false;
+  const end = game.seas?.[smallHours]?.facts.ending;
+  return !end || end === "goat";
+}
+export function isNight(
+  game: Pick<Game, "tick"> & Partial<Pick<Game, "seas" | "region" | "world" | "ship">>,
+): boolean {
+  const region = game.region === undefined ? undefined : game.world?.regions[game.region];
+  if (region?.name === divided && game.ship) return game.ship.x < region.x + join.offset;
+  return (
+    daysOf(game) % 1 >= DAYLIGHT ||
+    (game.region !== undefined && longNight(game, game.world?.regions[game.region]?.name))
+  );
 }
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */
 export const isHeld = (
-  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims">,
+  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims" | "memory">,
 ): boolean =>
+  game.memory.active !== null ||
+  game.memory.read !== null ||
   game.claims.reply !== null ||
   game.claims.altar !== null ||
   game.meeting !== null ||

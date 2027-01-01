@@ -1,6 +1,6 @@
 # LOOSI IS A GREAT RIDE
 
-**Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md) and before
+**Status: Done,** built on the night of 2026-12-31 (b918953, D-152), but for the higher rate, which waits for The Bleeding Edge. Evan still has it to play. Interviewed 2026-12-31. Build it after [the new disc](new-disc.md) and before
 [The Bleeding Edge](bleeding-edge.md), which explains it, as far as anything does.
 
 ## What the player sees

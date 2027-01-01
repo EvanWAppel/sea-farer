@@ -1,11 +1,19 @@
 import { BONUS_IDS, BONUSES, type BonusId, REGION } from "../content/holdings";
 import type { PowerId } from "../content/powers";
-import { type Band, DIFFICULTY, REGIONS } from "../content/tuning";
+import { type Band, DIFFICULTY, REGIONS, SHELF } from "../content/tuning";
 import type { Game } from "./state";
+import { bearingOf, sector } from "./waterway";
 import { type Island, islandById, type Region, type Ring } from "./world";
 
 /** Rim ids are consecutive in turnwise order, starting with the spring. */
 export function withDifficulty(region: Omit<Region, "difficulty">, homeRegion: number): Region {
+  if (region.ring === "stopover") {
+    const difficulty =
+      Math.hypot(region.x, region.y) > SHELF.ocean.outer
+        ? Math.ceil(Math.abs(bearingOf(region)) / sector)
+        : DIFFICULTY.inner;
+    return { ...region, difficulty };
+  }
   const steps = Math.abs(region.id - homeRegion);
   const difficulty =
     region.ring === "rim"
@@ -13,6 +21,22 @@ export function withDifficulty(region: Omit<Region, "difficulty">, homeRegion: n
       : DIFFICULTY[region.ring];
   return { ...region, difficulty };
 }
+
+/** A stop shares the sailing rules of its circle, but never counts as a sea. */
+export function onRim(region: Region): boolean {
+  switch (region.ring) {
+    case "rim":
+      return true;
+    case "stopover":
+      return region.difficulty < DIFFICULTY.deep;
+    case "hub":
+    case "inner":
+    case "deep":
+      return false;
+  }
+}
+export const countsAsSea = (region: Region | undefined) =>
+  region !== undefined && region.ring !== "hub" && region.ring !== "stopover";
 
 export function bandOf({ difficulty }: Pick<Region, "difficulty">): Band {
   if (difficulty <= DIFFICULTY.easyThrough) return "easy";
@@ -38,7 +62,7 @@ export function bonusOf(region: number): BonusId {
   return BONUS_IDS[region % BONUS_IDS.length] as BonusId;
 }
 
-/** An island by its id, which on every real planet is its place in the list, so look there first. */
+/** Try the original position first. Combining shores can leave gaps in the IDs. */
 export function landOf({ world }: Pick<Game, "world">, id: number): Island {
   const likely = world.islands[id];
   return likely?.id === id ? likely : islandById(world, id);
@@ -78,11 +102,12 @@ export function controlled(game: Held): boolean[] {
   };
   count(game.home);
   for (const { island, stage } of game.holdings) if (stage !== "unrest") count(island);
-  return steady.map((n) => n >= REGION.hold);
+  return steady.map((n, i) => n >= REGION.hold && countsAsSea(game.world.regions[i]));
 }
 
 /** Whether the player controls a region. An island in unrest doesn't count. */
 export function controls(game: Held, region: number): boolean {
+  if (!countsAsSea(game.world.regions[region])) return false;
   // Asked every tick, so it makes nothing and stops as soon as it knows.
   let wanted: number = REGION.hold;
   if (regionOf(game, game.home) === region) wanted--;
@@ -99,6 +124,7 @@ export function holdsRegion(
   id: PowerId,
   region: number,
 ): boolean {
+  if (!countsAsSea(game.world.regions[region])) return false;
   const theirs = game.domains.filter((d) => d.by === id && regionOf(game, d.island) === region);
   return theirs.length >= REGION.hold;
 }

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  answerIndex,
   canMove,
   isFixed,
   isMoved,
@@ -21,6 +22,16 @@ import { AT_WORKS } from "../../src/content/hub-words";
 import { ACTIONS } from "../../src/content/settings-words";
 import { KEYS } from "../../src/content/text";
 import { STEPS } from "../../src/ui/battle/Orders";
+
+it("counts answers from one on either row, only as far as the last answer", () => {
+  expect(answerIndex("Digit1", 3)).toBe(0);
+  expect(answerIndex("Numpad4", 4)).toBe(3);
+  expect(answerIndex("Digit4", 3)).toBe(-1);
+  expect(answerIndex("Digit5", 5)).toBe(4);
+  expect(answerIndex("Digit0", 10)).toBe(9);
+  expect(answerIndex("Numpad0", 10)).toBe(9);
+  for (const code of ["Digit0", "KeyA", "Numpad0"]) expect(answerIndex(code, 4)).toBe(-1);
+});
 
 /** E and R have changed places, and then E's work and that of 1. */
 const MOVED = swap(swap({}, "KeyE", "KeyR"), "KeyE", "Digit1");

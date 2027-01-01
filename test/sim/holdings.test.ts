@@ -136,9 +136,29 @@ describe("a depot", () => {
 describe("ways to claim an island", () => {
   const ways = (game: Game) => claimsHere(game).map((c) => c.how);
 
-  it("are agreement or force at a port, and an outpost anywhere else", () => {
+  it("include force alongside an agreement or an outpost", () => {
     expect(ways(gameInPort().game)).toEqual(["agreement", "force"]);
-    expect(ways(gameByEmptyIsland().game)).toEqual(["outpost"]);
+    const { game, island } = gameByEmptyIsland();
+    expect(ways(game)).toEqual(["outpost", "force"]);
+    game.ship.gear = [];
+    expectRefusal(game, { type: "assault" }, "unarmed");
+    game.ship.gear = ["muskets"];
+    const port = game.world.ports.find(
+      (p) => islandById(game.world, p.island).region === island.region,
+    );
+    if (!port) throw Error("no neighbour");
+    port.goodwill = 90;
+    expect(obey(game, { type: "assault" })).toContainEqual({
+      type: "claimed",
+      island: island.id,
+      how: "force",
+    });
+    expect(port.goodwill).toBe(90 + CLAIM.force);
+    expect(holdingOn(game, island.id)).toMatchObject({
+      garrison: 0,
+      stability: STABILITY.start.force,
+    });
+    expect(game.battle).toBeNull();
   });
 
   it("are none at sea, under way, at home, at the hub, or where it is yours already", () => {
@@ -180,7 +200,11 @@ describe("ways to claim an island", () => {
     const other = emptyIslands(game)[1];
     if (!other) throw new Error("too few islands");
     bringAlongside(game, other.id, 100);
-    expect(claimsHere(game).map((c) => c.island)).toEqual([island.id, other.id]);
+    expect(claimsHere(game).map(({ island, how }) => [island, how])).toEqual([
+      [island.id, "outpost"],
+      [island.id, "force"],
+      [other.id, "outpost"],
+    ]);
     bringAlongside(game, other.id, 10);
     obey(game, settleIn);
     expect(game.holdings.map((h) => h.island)).toEqual([other.id]);
@@ -258,6 +282,8 @@ describe("an outpost", () => {
     expect(game.holdings).toEqual([
       {
         island: island.id,
+        link: null,
+        linkedAt: null,
         how: "outpost",
         since: 900,
         stores: noGoods(),

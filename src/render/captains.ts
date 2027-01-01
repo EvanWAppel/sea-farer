@@ -1,10 +1,8 @@
 import { VIEW } from "../content/view";
-import { whereabouts } from "../sim/convoy";
+import { routeAccess, whereabouts } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
-import { calls } from "../sim/itinerary";
-import type { Boat, Captain, Course, Game, Supply } from "../sim/state";
+import type { Boat, Captain, Course, Game } from "../sim/state";
 import type { Access } from "../sim/waterway";
-import { accessOf } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { label } from "./holdings";
 import { GLOW, INK, PAPER, RED } from "./ink";
@@ -60,16 +58,6 @@ function drawSmall(ctx: CanvasRenderingContext2D, spots: readonly Spot[]): void 
   }
 }
 
-/** Each adjacent pair including the homeward leg, counted just once on a two-port run. */
-function legs(order: Supply) {
-  const ports = calls(order);
-  const pairs = ports.map((port, i) => {
-    const other = ports[(i + 1) % ports.length] as number;
-    return { from: Math.min(port, other), to: Math.max(port, other) };
-  });
-  return pairs.length === 2 ? pairs.slice(0, 1) : pairs;
-}
-
 /** Their courses, and where on them they are. */
 export function drawCaptains(
   ctx: CanvasRenderingContext2D,
@@ -85,18 +73,17 @@ export function drawCaptains(
   for (const { id, leg, island, order, course, ship } of game.captains) {
     // An escort who is in sight is only ever on the way to the player.
     if (!leg || course || (order?.kind === "escort" && met.has(id))) continue;
-    const points = courseOf(game, { ...leg, to: island }, accessOf(ship)).map((at) =>
+    const points = courseOf(game, { ...leg, to: island }, routeAccess(game, ship, leg)).map((at) =>
       toScreen(camera, at),
     );
     ctx.strokeStyle = RED;
     ctx.lineWidth = 2;
-    // The line of a supply run is there already, on the whole chart, and dashes take long to draw.
+    // The line of a selling voyage is there already, on the whole chart, and dashes take long to draw.
     const drawn =
       whole &&
       order?.kind === "supply" &&
-      legs(order).some(
-        ({ from, to }) => from === Math.min(leg.from, island) && to === Math.max(leg.from, island),
-      );
+      ((order.from === leg.from && order.to === island) ||
+        (order.to === leg.from && order.from === island));
     if (!drawn) {
       ctx.setLineDash(DASHES);
       ctx.beginPath();
@@ -163,15 +150,15 @@ function drawMark(ctx: CanvasRenderingContext2D, x: number, y: number, size: num
 /** Half the length of a stroke across a route. */
 const RUNG = 3.5;
 
-/** Every supply run as a line between its two ends, crossed all the way along like a ladder. One for each pair. */
+/** Every selling voyage as a line between its two ends, crossed all the way along like a ladder. One for each pair. */
 export function drawRoutes(ctx: CanvasRenderingContext2D, game: Game, camera: Camera): void {
   const { world } = game;
   const runs = new Map<string, { from: number; to: number; draft: Access }>();
   for (const { order, ship } of game.captains)
     if (order?.kind === "supply") {
-      const draft = accessOf(ship);
-      for (const leg of legs(order))
-        runs.set([leg.from, leg.to, JSON.stringify(draft)].join(" "), { ...leg, draft });
+      const draft = routeAccess(game, ship);
+      const leg = { from: Math.min(order.from, order.to), to: Math.max(order.from, order.to) };
+      runs.set([leg.from, leg.to, JSON.stringify(draft)].join(" "), { ...leg, draft });
     }
   if (runs.size === 0) return;
   ctx.strokeStyle = RED;

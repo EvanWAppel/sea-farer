@@ -22,7 +22,7 @@ import { CrewName } from "../CrewName";
 import { Ashore } from "../empire/Ashore";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
-import { WelcomeAshore } from "../Welcome";
+import { GreetingPage, Topics } from "../Welcome";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
@@ -73,11 +73,13 @@ export function Port(props: Props) {
     <Modal class="visit" label={island.name} onClose={props.onLeave}>
       <h2>{island.name}</h2>
       <CrewName says={crewCallsIt(game, island.id)} />
-      <WelcomeAshore person={person} mood={moodOn(game, island.id)} />
-      <UrShop game={game} order={props.order} island={island.id} />
-      <button type="button" class="primary" data-first onClick={props.onLeave}>
-        {PORT.leave} <Key of="F" />
-      </button>
+      <GreetingPage game={game} island={island.id} person={person} mood={moodOn(game, island.id)}>
+        <Topics game={game} island={island.id} name={person.name} />
+        <UrShop game={game} order={props.order} island={island.id} />
+        <button type="button" class="primary" data-first onClick={props.onLeave}>
+          {PORT.leave} <Key of="F" />
+        </button>
+      </GreetingPage>
     </Modal>
   );
 }
@@ -112,7 +114,12 @@ function Home({ session, order, onLeave }: Props) {
           {page === "workshop" && (
             <Workshop {...at} say={(text) => session.tell(text)} kind={kind} onKind={setKind} />
           )}
-          {page === "market" && market && <Market {...at} port={market} />}
+          {page === "market" && market && (
+            <>
+              <Market {...at} port={market} />
+              <UrShop {...at} island={game.home} />
+            </>
+          )}
         </>
       )}
     </Shore>

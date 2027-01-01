@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 25 without a switch for all-shallow seas", () => {
+  it("writes the current version without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(25);
+    expect(file.version).toBe(SAVE_VERSION);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 
@@ -62,6 +62,39 @@ describe("the first saves on the redrawn disc", () => {
 
 describe("saved games", () => {
   const savedAtSea = writeSave(richGame());
+
+  it("opens a game from before the beach choice as neither, keeping all progress", () => {
+    const file = JSON.parse(savedAtSea);
+    file.version = 26;
+    file.game.player = "Nell";
+    delete file.game.gender;
+    const game = parseSave(JSON.stringify(file));
+    // D-153 gives each island already claimed its boat.
+    // D-178. The older fleet already holds land beyond the rim.
+    expect(
+      file.game.holdings.some(({ island }: { island: number }) => {
+        const i = game.world.islands.find((i) => i.id === island);
+        return i && ["deep", "inner"].includes(game.world.regions[i.region]?.ring ?? "");
+      }),
+    ).toBe(true);
+    file.game.deep.legacy = true;
+    // D-179. The older fleet has already been into two inner seas.
+    file.game.inner.open = [1, 4];
+    file.game.claimedSkiffs = file.game.holdings.map((h: { island: number }) => h.island);
+    expect(game).toEqual({ ...file.game, gender: "neither" });
+    for (const gender of ["man", "woman", "neither"] as const) {
+      game.gender = gender;
+      expect(parseSave(writeSave(game))).toEqual({ ...file.game, gender });
+    }
+  });
+
+  it("rejects missing and unknown genders in current saves", () => {
+    const file = JSON.parse(savedAtSea);
+    for (const gender of [undefined, null, "", "toString", "other"]) {
+      file.game.gender = gender;
+      expect(() => parseSave(JSON.stringify(file))).toThrow(/gender/);
+    }
+  });
 
   it("keeps the rim out of reach of a skiff", () => {
     const { world, home, ship } = parseSave(writeSave(newGame("rich")));
@@ -593,12 +626,12 @@ describe("a rich game", () => {
     }
   });
 
-  it("may have a market at home with anything in it but salvage, glow, oil and bitumen, which it never has", () => {
+  it("may have a market at home with anything in it but salvage, glow, oil, bitumen and long boxes, which it never has", () => {
     const game = richGame();
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
       GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
     );
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen", "longBox"]);
     Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
     expect(parseSave(writeSave(game))).toEqual(game);
   });
@@ -1114,8 +1147,26 @@ const AT_SEA: Damage[] = [
   ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],
   ["captains", (g) => (g.captains[0].order = "supply")],
   ["captains", (g) => (g.captains[0].order.kind = "sulk")],
-  ["captains", (g) => (g.captains[0].order.to = g.home)],
-  ["captains", (g) => (g.captains[0].order.from = -1)],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: g.home,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
+  [
+    "captains",
+    (g) =>
+      (g.captains[0].order = {
+        kind: "supply",
+        from: -1,
+        to: g.home,
+        market: { sell: "ore", budget: 0 },
+      }),
+  ],
   ["captains", (g) => (g.captains[0].order = { kind: "patrol", region: 999 })],
   ["captains", (g) => (g.captains[0].order = { kind: "raid", on: "nobody" })],
   ["captains", (g) => (g.captains[0].offer.by = "nobody")],

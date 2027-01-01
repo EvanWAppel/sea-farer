@@ -1,6 +1,6 @@
 # Ur-Gamesh, again
 
-**Status: Ready.** Agreed with Evan 2027-01-01. Build it after [Ur-Gamesh](ur-gamesh.md), which it adds to, and before
+**Status: Done,** built on the night of 2026-12-31 (ee4ac2f, D-146). Evan still has it to play. Agreed with Evan 2027-01-01. Build it after [Ur-Gamesh](ur-gamesh.md), which it adds to, and before
 the next sea. It is the test of [People remember](people-remember.md).
 
 ## What the player sees
@@ -43,6 +43,9 @@ built, so it is where that can be tried.
 | A few days after the answer, or on nearing Arcadia if that is sooner | Her second letter |
 | The next landing at Arcadia | Somebody from Ur-Gamesh is in the back room |
 | Any landing in Ur-Gamesh after that | The second conversations |
+
+**Rewritten 2027-01-01 (D-192).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+The lines below are the first draft, kept to compare.
 
 Scenes are in *italics*. A slash marks a new turn, where the player presses **Go on**.
 

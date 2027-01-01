@@ -1,8 +1,10 @@
-import { MONUMENT } from "../content/contacts";
+import { CONTACTS, MONUMENT } from "../content/contacts";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
 import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
 import { landOf } from "../sim/regions";
+import { written } from "../sim/sea-memory";
+import { plinth } from "../sim/seas/reasonable";
 import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
@@ -298,7 +300,13 @@ export function drawLandmarks(
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
     const { x, y } = toScreen(camera, land);
-    const { name, note } = MARKS[id];
+    const { name: mark, note } = MARKS[id];
+    const share = written(game.world, land.region)?.combineShores;
+    const name =
+      (share && "landmark" in share && share.landmark === id) ||
+      CONTACTS.some((c) => c.former === mark && c.island === land.name)
+        ? land.name
+        : mark;
     if (!isSmall(id)) {
       if (whole && names?.length === 0) continue;
       const wide = land.reach * camera.zoom;
@@ -329,7 +337,7 @@ export function drawLandmarks(
     const size = whole ? 0.55 : Math.min(1.9, Math.max(0.8, camera.zoom * 2.4));
     const draw = (at: number) =>
       name === MONUMENT
-        ? drawMonument(ctx, x, at, whole ? 0.34 : size)
+        ? drawMonument(ctx, x, at, whole ? 0.34 : size, plinth(game))
         : drawPlace(ctx, id, x, at, size);
     if (whole) {
       draw(y);

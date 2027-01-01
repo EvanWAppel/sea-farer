@@ -228,7 +228,7 @@ describe("what is heard of a fight", () => {
     const session = fight();
     const first = heard(session, () => session.order({ type: "battle", act: { do: "end" } }));
     expect(session.pending.length).toBeGreaterThan(0);
-    expect(first).toEqual([]);
+    expect(first).toContain("musket");
     const all: SoundId[] = [];
     while (session.pending.length > 0) {
       const [next] = session.pending;

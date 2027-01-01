@@ -26,7 +26,7 @@ const paid = (game: Game, command: Parameters<typeof obey>[1]) => {
 };
 
 describe("what the market page promises", () => {
-  const traded = GOOD_IDS.filter((g) => g !== "bitumen");
+  const traded = GOOD_IDS.filter((g) => g !== "bitumen" && g !== "longBox");
   it.each(traded)("is what buying and selling as much %s as possible comes to", (good) => {
     const at = gameInPort();
     // Not every port has any oil. Those that do have this much.
@@ -63,7 +63,7 @@ describe("what the market page promises", () => {
     expect(rowOf(at, "ore")).toMatchObject({ buys: 0, mostToBuy: 0 });
   });
 
-  it("lists what home's market deals in, which is none of salvage, glow, oil and bitumen", () => {
+  it("lists what home's market deals in, which is none of salvage, glow, oil, bitumen and long boxes", () => {
     const game = newGame("home");
     anchorHome(game);
     setHome(game, 3);
@@ -72,11 +72,16 @@ describe("what the market page promises", () => {
     const market = homeMarket(game);
     if (!market) throw new Error("no market at home");
     const rows = marketRows(game, market);
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen", "longBox"]);
     // Even with some aboard to sell: there is no row to sell it on.
     expect(rows.map((r) => r.good)).toEqual(
       GOOD_IDS.filter(
-        (good) => good !== "salvage" && good !== "glow" && good !== "oil" && good !== "bitumen",
+        (good) =>
+          good !== "salvage" &&
+          good !== "glow" &&
+          good !== "oil" &&
+          good !== "bitumen" &&
+          good !== "longBox",
       ),
     );
     for (const row of rows) {
@@ -94,7 +99,9 @@ describe("what the market page promises", () => {
       at.port.usual.oil = usual;
       const listed = marketRows(at.game, at.port).map((r) => r.good);
       expect(listed).toEqual(
-        GOOD_IDS.filter((good) => good !== "bitumen" && (good !== "oil" || usual > 0)),
+        GOOD_IDS.filter(
+          (good) => good !== "bitumen" && good !== "longBox" && (good !== "oil" || usual > 0),
+        ),
       );
     }
   });

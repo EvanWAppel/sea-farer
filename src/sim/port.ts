@@ -1,3 +1,4 @@
+import { SEA_CLAIMS } from "../content/claiming";
 import { DRIVES } from "../content/drives";
 import {
   GOOD_IDS,
@@ -10,6 +11,7 @@ import {
 import { HULLS } from "../content/hulls";
 import { PORTS } from "../content/ports";
 import { LOCAL } from "../content/reasonable";
+import { RULES } from "../content/seas/kopekiya";
 import { TEST_GAME } from "../content/test-games";
 import { TRADES, type Trade, type TradeId } from "../content/trades";
 import { CREW, HULL, RIG } from "../content/tuning";
@@ -19,17 +21,22 @@ import { type Depot, depotHere, domainOn, inReach, shelve } from "./holdings";
 import type { Port } from "./market";
 import { powerOf } from "./powers";
 import { barToQueue, enqueue } from "./queue";
+import { closed, dayOff } from "./seas/blue-effects";
+import { firebrand } from "./seas/kopekiya-water";
 import { type Game, type GameEvent, type Refusal, refuse } from "./state";
 import { effectsOf, endTrade } from "./trades";
 import { atCoast, islandById } from "./world";
 
 /** At anchor beside home, where the stores and the workshop are. */
 export function atHome(game: Game): boolean {
-  return game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship);
+  return (
+    !dayOff(game) && game.ship.anchored && atCoast(islandById(game.world, game.home), game.ship)
+  );
 }
 
-/** Whether an island belongs to somebody the player is at war with. No port there does anything. */
+/** Harbours close during war with their owner or on our day off. */
 export function isShut(game: Game, island: number): boolean {
+  if (closed(game, island)) return true;
   const theirs = domainOn(game, island);
   return theirs !== null && powerOf(game, theirs.by).terms.kind === "war";
 }
@@ -54,7 +61,11 @@ export const noPort = (game: Game): Refusal => (portHere(game) ? "at-war" : "not
 
 /** At anchor in any harbour that will have you. */
 export function inPort(game: Game): boolean {
-  return depotHere(game)?.harbour === true || openPortHere(game) !== null;
+  return (
+    depotHere(game)?.harbour === true ||
+    openPortHere(game) !== null ||
+    SEA_CLAIMS.some((sea) => sea.sheltered?.(game))
+  );
 }
 
 /** Whether the sea is coming in through the hull. In port, somebody else's pump sees to it. */
@@ -257,8 +268,9 @@ export const hasSomeOf = (game: Game, goods: Partial<Goods>): boolean =>
 
 /** What one more hand costs here. */
 export function hireBill(game: Game): HireBill {
-  const goods = { provisions: CREW.signOn };
-  return chargesCoin(game, goods) ? { coin: PORTS.signOn } : goods;
+  const rate = firebrand(game) ? RULES.hire : 1;
+  const goods = { provisions: Math.ceil(CREW.signOn * rate) };
+  return chargesCoin(game, goods) ? { coin: Math.ceil(PORTS.signOn * rate) } : goods;
 }
 
 /** Mend the hull, then the sails or the works, as far as the goods or the coin go. */

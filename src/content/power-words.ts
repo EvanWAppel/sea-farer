@@ -43,7 +43,7 @@ export const POWER_WORDS = {
   open: "Powers",
   title: "The other powers",
   about:
-    "They write to each other about you, like you can't read. Here's what shows through the envelope.",
+    "The four other powers on the disc write to each other about you. This is what we got by holding the envelopes up to a lamp.",
   close: "Back to sea",
   pages: { powers: "Who they are", news: "What has happened" },
   coin: (n: number) => `You have ${coins(n)}.`,
@@ -52,7 +52,7 @@ export const POWER_WORDS = {
   /** and on the button that opens all this, once that has been put aside. */
   envoy: "Powers: envoy waiting",
   gone: "Nothing left of them",
-  goneAbout: "They hold nothing any more. The stationery is still in use.",
+  goneAbout: "They've lost every island they had. Somebody's using up the stationery.",
   strength: "Strength",
   holds: "Hold",
   holding: (islands: number, regions: number) =>
@@ -68,25 +68,26 @@ export const POWER_WORDS = {
     [0, "Mostly letterhead"],
   ],
   wars: "At war with",
-  noWars: "Nobody, among themselves",
+  noWars: "Nobody at the moment",
   you: "you",
   paper: "Between you",
   view: "Think of you",
-  outOf: (n: number) => `${signed(n)} on a scale that stops at ${VIEW.most}`,
+  outOf: (n: number) =>
+    `${signed(n)}, on a scale from ${signed(-VIEW.most)} to ${signed(VIEW.most)}`,
   /** By the least opinion that earns the words. */
   views: [
     [60, "Fond of you, and embarrassed about it"],
     [40, "Think well of you"],
     [15, "Friendly"],
-    [-15, "Have no opinion they would sign"],
+    [-15, "Have no opinion of you that they would sign"],
     [-40, "Cool"],
     [-70, "Hostile"],
-    [-VIEW.most, "Would like you to have never been built"],
+    [-VIEW.most, "Wish you had never been born"],
   ],
   why: "Why",
   signed,
   crowd: (regions: number, perDay: number) =>
-    `You control ${count(regions, "region")}. All of them think it is a lot, and like you ${perDay.toFixed(1)} less for it each day.`,
+    `You control ${count(regions, "region")}. All four powers say that is too many, and think ${perDay.toFixed(1)} points less of you for it each day.`,
   /** How things stand on paper, in the list and in full. */
   terms: {
     unaware: "Unaware",
@@ -100,12 +101,13 @@ export const POWER_WORDS = {
     unaware: () =>
       "They’ve never heard of you. Call at one of their islands, hail a ship under their flag or write to them.",
     neutral: () => "They know who you are. Nobody has signed anything.",
-    peace: () => "You’ve signed a peace treaty. Both copies are legible.",
+    peace: () => "You’ve signed a peace treaty. Each side thinks it got the better copy.",
     truce: (left: number) =>
       `A truce for another ${days(left)}, and peace after that, if nobody spoils it.`,
     pact: () =>
-      "A pact. Neither attacks the other, and their islands are on your chart. It lasts until they sour on you.",
-    war: () => "War. Their ports are shut to you, and your islands are somewhere for them to go.",
+      "A pact. Neither side attacks the other, and their islands are on your chart. It lasts until they sour on you.",
+    war: () =>
+      "War. Their ports are shut to you, and they can attack your islands. They've been meaning to get out more.",
   },
   tribute: {
     you: (coin: number, left: number) =>
@@ -140,7 +142,7 @@ export const DEALING = {
     peace: () => "They would sign. A pact is safer if you’re worried about raids.",
     truce: () => `They would agree. No attacks for ${days(TREATY.truce)}, then peace.`,
     pact: () =>
-      "They would agree. No attacks, for as long as they like you, and a look at their charts.",
+      "They would agree. Neither side attacks the other for as long as they like you, and their islands go on your chart.",
     pay: (coin: number, war: boolean) =>
       `They would agree, for ${coins(coin)} a day over ${days(TREATY.tribute)}, the first of it now.` +
       (war ? " It ends the war." : ""),
@@ -151,7 +153,7 @@ export const DEALING = {
   /** What it means if they won't, before their reason. */
   no: (reason: string) => `They would refuse. ${reason}`,
   /** When it is something else that is agreed, and there is no asking for this as well. */
-  arranged: "Another arrangement is in force between you.",
+  arranged: "You have another agreement with them, and it rules this one out.",
   war: "Declare war",
   /** Said when asking again. */
   warAbout: (them: string, ports: number, less: number, breaks: Broken | null, tribute: boolean) =>
@@ -192,15 +194,15 @@ export const DEEDS = {
   declared: "War, which you declared",
   squeezed: "Being made to pay you",
   chosen: "Something you were seen to do",
-  refused: "What you told their envoy",
-  ignored: "What you didn't tell their envoy",
+  refused: "Turning down their envoy",
+  ignored: "Leaving their envoy without an answer",
   unpaid: "Tribute you didn't pay",
   friends: "Your kindness to their enemies",
   foes: "Your trouble with their enemies",
 } as const;
 export type DeedId = keyof typeof DEEDS;
 
-export const BEGAN = "How they think of anybody";
+export const BEGAN = "What they think of any stranger";
 export const BEFORE = "Everything else, and time";
 
 /** Said on the chart, on cards, and in notices. */
@@ -208,7 +210,7 @@ export const OWNED = {
   /** On an island's card. */
   island: (them: string) => `${start(them)} ${holds(them)} this.`,
   port: (them: string) =>
-    `${start(them)} ${holds(them)} this. It has a harbour, a price for most things, and an opinion of your boat.`,
+    `${start(them)} ${holds(them)} this. It has a harbour, a market, and a harbourmaster with opinions about your boat.`,
   /** A port that does nothing for the player. */
   shut: (them: string) =>
     `${start(them)} ${holds(them)} this, and you are at war. The harbour is shut to you until that is settled.`,
@@ -216,7 +218,7 @@ export const OWNED = {
   brief: (them: string, shut: boolean) => (shut ? `${start(them)}. Shut: war` : start(them)),
   /** When asked to go ashore there. */
   refused: (them: string) =>
-    `You are at war with ${them}, and this port is theirs. They have put a chair across it.`,
+    `You are at war with ${them}, and this is their port, so it is shut to you. A man on the jetty is pointing at the sign.`,
   claim: "You could take it, which means war.",
   claimAtWar: "You could take it.",
   anchor: "Anchor beside it if you have business.",
@@ -227,7 +229,7 @@ export const FLAG = {
   sails: (them: string) => `It sails for ${them}.`,
   war: (them: string) => `It sails for ${them}, and you are at war.`,
   /** One of a fleet on its way to the player's. */
-  coming: (them: string) => `It sails for ${them}, to an island of yours, and means to keep it.`,
+  coming: (them: string) => `It sails for ${them}. It is on its way to take an island of yours.`,
   cost: (them: string, n: number) => `${start(them)} will think ${points(n)} less of you`,
   /** The same, of what only counts if it works. */
   costIf: (them: string, n: number) => `If they do, ${them} will think ${points(n)} less of you`,
@@ -264,7 +266,7 @@ export const ATTACK = {
   one: (island: string, them: string, n: number, strength: number, percent: number) =>
     `${island} (${them}, ${days(n)}, ${short(strength)} strong, ${percent}% it holds)`,
   lost: (island: string, them: string) =>
-    `${start(them)} ${has(them)} taken ${island}, and everything on it. They have asked for the keys, as a courtesy.`,
+    `${start(them)} ${has(them)} taken ${island}, and everything on it. They've asked you to have your post sent somewhere else.`,
   lostMany: (names: string, them: string) =>
     `${start(them)} ${has(them)} taken ${names}, and everything on them.`,
   close: (them: string, n: number) => `${start(them)} in ${days(n)}`,
@@ -273,11 +275,11 @@ export const ATTACK = {
     `${short(strength)} strong, ${percent}% it holds`,
   /** Said as the fight begins, by who sent the ship. */
   meets: (them: string) =>
-    `This is ${them}, come for the island. You are between them and it, and they have a form for that.`,
+    `${start(them)} ${has(them)} sent this ship to take the island. It has to get past you first.`,
   guards: (them: string) => `${start(them)} ${has(them)} sent out whoever was guarding the place.`,
   /** A patrol in a war, which doesn't stop to talk. */
   patrol: (them: string) =>
-    `This is a patrol of ${whose(them)}. You are at war with ${them}, and it saves everybody a conversation.`,
+    `This is one of ${whose(them)} patrols. You are at war, so nobody's going to waste time on hello.`,
 } as const;
 
 /** News of the powers' own doings. */
@@ -297,15 +299,15 @@ export const RUMOURS = {
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */
-  none: "Nothing has reached you since you sat down. News keeps like fish, says Mother Pell, and none of it is saved.",
-  about: "As far as anybody told you, newest first. None of it is written down when you leave.",
+  none: "No news has reached you since you started this sitting, and the old news isn't saved. News keeps like fish, says Mother Pell.",
+  about: "Everything you've been told, newest first. It isn't saved when you leave the game.",
   day: (n: number) => `Day ${n}`,
 } as const;
 
 /** What has changed between the player and a power without the player asking. */
 export const NOTIFIED = {
   war: (them: string) =>
-    `${start(them)} ${has(them)} declared war on you. Their ports are shut to you, and your islands should expect visitors. Well, shit.`,
+    `${start(them)} ${has(them)} declared war on you. Their ports are shut to you, and they can attack your islands. Well, shit.`,
   warYours: (them: string) => `You are at war with ${them}. Their ports are shut to you.`,
   truceOver: (them: string) =>
     `The truce with ${them} has run out. It is peace now, which has less paperwork.`,
@@ -313,7 +315,7 @@ export const NOTIFIED = {
   trucesOver: (them: string) =>
     `The truces with ${them} have run out. It is peace now, for as long as anybody can stand it.`,
   pactOver: (them: string) =>
-    `${start(them)} ${has(them)} soured on you, and ended the pact. They were very polite. Assholes usually are.`,
+    `${start(them)} ${has(them)} soured on you, and ended the pact. They were very polite about it. Assholes usually are.`,
   tributeDone: {
     /** With a truce or a pact as well, they still can't attack. */
     you: (them: string, open: boolean) =>
@@ -328,7 +330,7 @@ export const NOTIFIED = {
   envoy: (them: string) => `An envoy from ${them} is alongside.`,
   /** Only somebody who wanted money holds it against the player. */
   envoyGone: (them: string, minds: boolean) =>
-    `The envoy from ${them} has gone home without an answer${minds ? ", and has written that down" : ". It won't be held against you"}.`,
+    `The envoy from ${them} has gone home without an answer${minds ? ", and they'll hold that against you" : ". It won't be held against you"}.`,
 } as const;
 
 /** An envoy, wherever one is waiting. */
@@ -338,7 +340,7 @@ export const ENVOY = {
   yes: "Agree",
   no: "Refuse",
   later: "Put it aside",
-  poor: (n: number) => `You have ${n}`,
+  poor: (n: number) => `You have only ${n} coin.`,
   means: {
     tribute: {
       yes: (coin: number) =>
@@ -348,7 +350,7 @@ export const ENVOY = {
     },
     truce: {
       yes: () => `No attacks for ${days(TREATY.truce)}, then peace. Their ports open.`,
-      no: () => "The war goes on. They won't hold it against you more than they do.",
+      no: () => "The war goes on. They won't think any less of you than they do already.",
     },
     pact: {
       yes: () => "Neither attacks the other, and their islands go on your chart.",
@@ -356,7 +358,7 @@ export const ENVOY = {
     },
   },
   refused: (them: string) => `You have turned down ${them}.`,
-  nobody: "Nobody is waiting for an answer. It passes.",
+  nobody: "Nobody is waiting for an answer. Enjoy it.",
   /** Asked for an answer while the envoy is out of sight. */
   hidden: (them: string) =>
     `The envoy from ${them} is still waiting. You can answer under Powers (O).`,
@@ -378,49 +380,58 @@ export const VOICES = {
   bureau: {
     asks: {
       tribute:
-        "Your islands have been found to be on the sea, which is ours to measure. There is a fee.",
-      truce: "The war is over its allotted time. Please initial here.",
-      pact: "You have been assessed, and come out level. We propose to stay that way together.",
+        "We measure the sea, and your islands have been found in it. Measuring round them takes us an additional afternoon every day, for which there is a daily fee. Once it is paid, we shall have no reason to remove them.",
+      truce:
+        "Our war with you was entered in the diary as nine days, and it has run over. The man who lent us the boats has asked for them back. We propose to stop. Nobody need have won. Please initial here, and here, where it says “weather”.",
+      pact: "You have been measured, and have come out level. This is uncommon, so we sent for a second man, and he got the same. We propose a pact, under which neither of us attacks the other. There would be a plaque, of modest size.",
     },
     thanks: "Received, counted, and entered under Sundries.",
     agrees: "Approved. Keep the pink copy.",
-    refuses: "Your letter has been returned for lack of a box to put it in.",
-    declares: "Form enclosed. You needn't fill in anything.",
+    refuses: "Refused. There was no box on the form for what you want, and we are not drawing one.",
+    declares:
+      "We are at war with you. The form is enclosed. You needn't fill in anything. We have taken the liberty of putting down that you were surprised.",
   },
   salvage: {
     asks: {
       tribute:
-        "We noticed your islands, and nobody was noticing them back. We could go on not taking them.",
-      truce: "This war is costing more than it fetches. We would like to write it off.",
-      pact: "You have become a going concern. We prefer those with a contract.",
+        "We noticed your islands, and that nobody was watching them. We stood on one for most of a morning, and were offered nothing but tea. We could go on not taking them. It is a service, and it is billed by the day.",
+      truce:
+        "This war is costing more than it fetches. We have put it up for sale twice, and the one offer was from a man who wanted the drums. We should like to stop. Sign beneath, and we can both put it down as breakages.",
+      pact: "We had you down as wreckage, and had cleared a shelf for you. It appears that you are a going concern, so we should prefer a pact. Keep somebody standing next to your things, and we shall keep our hands in our pockets.",
     },
     thanks: "We found this unattended in your hand. Much obliged.",
-    agrees: "Signed. Mind the back page.",
-    refuses: "We have had the offer valued. It was brief.",
-    declares: "You have been declared abandoned.",
+    agrees: "Signed. Do read the back page. Nobody ever does.",
+    refuses: "No. We have had your offer valued. It did not take long.",
+    declares:
+      "You have been declared abandoned, which makes you ours. We did knock. Please leave everything where it is.",
   },
   unmoored: {
     asks: {
       tribute:
-        "You keep going on about islands. We don't know what the fuck those are, but we could quit landing on them.",
-      truce: "We're fresh out of people to hit. Give us a few days.",
-      pact: "You float. We respect the shit out of that.",
+        "You keep going on about islands. We don't know what the fuck those are. Every time we come over to say hello there's a bump, and everybody's shouting. We could steer round them from now on. But steering's thirsty work, and you'd be buying the drinks.",
+      truce:
+        "We're fresh out of people to hit, so we've had to start on the ones we like. Old Brannoch's got two black eyes, and he's on our side. Let's stop for a few days, until everybody can see.",
+      pact: "You float. We've been watching. You went to sleep, and in the morning you were still floating. We respect the shit out of that. Let's not hit each other. Come alongside some time, and bring your mum, if she floats.",
     },
-    thanks: "It's heavy. We'll take it. It keeps the hat on.",
+    thanks: "It's good and heavy. We'll keep it in the captain's hat, so the hat stays on.",
     agrees: "Aye. Nobody wrote it down, so no bastard can lose it.",
-    refuses: "The captain read your letter out loud. We laughed our asses off.",
+    refuses: "No. The captain read your letter out loud, and we laughed our asses off.",
     declares: "We're coming over. Don't get up.",
   },
   attendants: {
     asks: {
-      tribute: "The machine has mentioned you. We could mention, in reply, that you are generous.",
-      truce: "It was resolved to stop. One abstention, from under the floor.",
-      pact: "The machine hums when you go by. We are told this is good.",
+      tribute:
+        "The machine has mentioned you. It was between two other noises, but eleven of us heard it, and one has had to lie down. We should like to tell it that you are generous. A little coin each day would make that true, and we do not like to lie to it.",
+      truce:
+        "It was moved on Monday that we stop fighting you. Somebody asked what the war had been about, and we read back the minutes, and they do not say. The motion for a truce was carried. There was one abstention, from under the floor.",
+      pact: "The machine hums when you go by. It is a fourth higher than the usual hum, and it goes on for a little after you have gone. We are told this is good. We should like you to go by more often, and we should like not to sink you while you do.",
     },
-    thanks: "Your gift was noted, seconded, and put where the hum is.",
+    thanks: "Your gift was noted, seconded, and left where the machine can hear it.",
     agrees: "Carried. The minutes will show that you were kind about it.",
-    refuses: "The matter was raised, and has been put back down.",
-    declares: "It was moved that you should stop. The motion carried, and so did we.",
+    refuses:
+      "Your proposal was raised, and everybody had a look at it, and it has been put back down.",
+    declares:
+      "It was moved that we go to war with you, and the motion was carried. We asked for the minutes to show that we were sorry.",
   },
 } as const satisfies Record<PowerId, Voice>;
 

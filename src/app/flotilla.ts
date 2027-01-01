@@ -11,12 +11,15 @@ import { bunker, capacity, cargoWeight, diesel, freight } from "../sim/cargo";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import type { Ship } from "../sim/sailing";
+import { crewName } from "../sim/seas/afterglow";
+import { crewState } from "../sim/seas/mai-tai-town";
 import type { Captain, Game } from "../sim/state";
 import { effectsAboard, effectsOf } from "../sim/trades";
 import { orderWords, whereWords } from "./captains";
 import { gaugeOf, goesBy, helmWords } from "./drives";
 import { harvestStatus } from "./harvest";
 import { officialName } from "./places";
+import { official, remoteShip } from "./the-united";
 import { listGoods } from "./words";
 
 /** The current crossing only. A diverted ship has no running port clock. */
@@ -76,7 +79,10 @@ function fuel(ship: Ship): Reading {
     name,
     alarm,
     hint,
-    value: ship.drive === "solar" ? W.percent(ship.charge) : String(ship.hold.oil),
+    value:
+      ship.drive === "solar"
+        ? W.percent(ship.charge)
+        : String(ship.drive === "horse" ? ship.hold.provisions : ship.hold.oil),
     share: gauge.share,
   };
 }
@@ -141,6 +147,8 @@ function activity(game: Game, captain?: Captain): string {
 export function boatLog(game: Game, captain?: Captain) {
   const { ship, called } = captain ?? game;
   const { logbook } = ship;
+  const report =
+    captain && remoteShip(game, captain) ? official(ship.hungry ? "food" : "well") : null;
   const skipper = captain ?? game.flotilla?.captain;
   const route = captain?.order ? orderWords(game, captain.order) : null;
   return {
@@ -148,15 +156,20 @@ export function boatLog(game: Game, captain?: Captain) {
     called,
     hull: HULLS[ship.kind].name,
     drive: DRIVES[ship.drive].name,
-    gauges: readings(game, captain),
-    activity: activity(game, captain),
-    progress: captain ? legProgress(game, captain) : null,
+    sailing: ship.drive === "sail",
+    gauges: report ? [] : readings(game, captain),
+    activity:
+      report ?? [activity(game, captain), !captain && crewState(game)].filter(Boolean).join(" · "),
+    progress: captain && !report ? legProgress(game, captain) : null,
     orders: route && captain?.course ? [SHIPPING.paused, route].join(" · ") : route,
     port: officialName(game, logbook?.port ?? captain?.island ?? game.home),
-    xp: logbook?.xp ?? 0,
-    captain: skipper ? { name: skipper.name, xp: skipper.xp ?? 0, origin: skipper.origin } : null,
-    crew: logbook?.crew ?? [],
-    cargo: listGoods(freight(ship)) || SHIP.empty,
+    xp: report ? 0 : (logbook?.xp ?? 0),
+    captain:
+      skipper && !report
+        ? { name: skipper.name, xp: skipper.xp ?? 0, origin: skipper.origin }
+        : null,
+    crew: report ? [] : (logbook?.crew.map((h) => ({ ...h, name: crewName(game, h.name) })) ?? []),
+    cargo: report ?? (listGoods(freight(ship)) || SHIP.empty),
   };
 }
 export type BoatLog = ReturnType<typeof boatLog>;

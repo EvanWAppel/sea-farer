@@ -8,15 +8,18 @@ import {
   RIVALRY,
   VIEW,
 } from "../content/powers";
-import { DAY_SECONDS, SHELF } from "../content/tuning";
+import { DAY_SECONDS, RADIUS, SHELF } from "../content/tuning";
 import { dist, polar, type Vec } from "./geometry";
 import { domainOn, holdingOn, portOn } from "./holdings";
+import { inside } from "./inner";
 import { powerOf } from "./powers";
 import { holdOdds, militiaOf } from "./raids";
 import { landOf, outerBand, regionOf } from "./regions";
 import { next } from "./rng";
+import { nobleShore } from "./seas/much-obliged-water";
 import { type Domain, type Fleet, type Game, type GameEvent, type Power, ticksIn } from "./state";
-import { type Access, extent, turnBetween } from "./waterway";
+import { type Access, highest, turnBetween } from "./waterway";
+import { regionAt, type World } from "./world";
 
 /** What the powers have at sea: only numbers in a list, until the player is near enough to look. */
 
@@ -27,28 +30,59 @@ interface Course {
   at: (gone: number) => Vec;
 }
 
-function courseFrom(game: Pick<Game, "world">, from: number, to: number, draft: Access): Course {
+function courseFrom(
+  game: Pick<Game, "world">,
+  from: number,
+  to: number,
+  draft: Access,
+  legacy = false,
+): Course {
   const a = landOf(game, from);
   const b = landOf(game, to);
+  // Powers sail on the ocean draft alone. An ocean captain has to approach
+  // an inner harbour from its own side, even when the shorter chord cuts across another.
+  if (typeof draft !== "string" && draft.draft === "ocean") return guidedCourse(game.world, a, b);
+  const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
+  // Even a sailing skiff can be coming home from anywhere on the rim.
+  // Use the pilot's offing, so the chart's chords also clear the boundary.
+  const { outer, short } = SHELF.ocean;
+  const radius =
+    draft !== "ocean" && draft !== "shallow" && Math.min(ra, rb) >= outer
+      ? Math.min(ra, rb, outer + short)
+      : REALM.hub;
+  // Both ways out of the farthest rim sea lead home, even for a weak ship.
+  const sea = game.world.regions[a.region];
+  const eitherWay = !legacy && sea?.ring === "rim" && sea.difficulty === highest;
+  const turn = turnBetween(
+    a,
+    b,
+    eitherWay || a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
+  );
+  return roundCircle(a, b, radius, turn);
+}
+
+/** Keep the track independent of later breaches. Approach the open side radially. */
+export function guidedCourse(world: World, a: Vec, b: Vec): Course {
+  if (inside(regionAt(world, a))) return roundCircle(a, b, REALM.hub);
+  const radius = Math.min(RADIUS.deep, Math.hypot(a.x, a.y));
+  if (!inside(regionAt(world, b))) return roundCircle(a, b, Math.min(radius, Math.hypot(b.x, b.y)));
+  const off = polar(Math.atan2(b.y, b.x), radius);
+  const first = roundCircle(a, off, radius);
+  const last = roundCircle(off, b, REALM.hub);
+  return {
+    length: first.length + last.length,
+    at: (gone) => (gone < first.length ? first.at(gone) : last.at(gone - first.length)),
+  };
+}
+
+function roundCircle(a: Vec, b: Vec, radius: number, turn = turnBetween(a, b, "ocean")): Course {
+  const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
+  const start = Math.atan2(a.y, a.x);
   const straight = dist(a, b);
   const along = (from: Vec, to: Vec, share: number): Vec => ({
     x: from.x + (to.x - from.x) * share,
     y: from.y + (to.y - from.y) * share,
   });
-  const [ra, rb] = [Math.hypot(a.x, a.y), Math.hypot(b.x, b.y)];
-  // Only a rim-to-rim voyage in a deep-draft ship has to skirt the ocean.
-  // Use the pilot's offing, so the chart's chords also clear the boundary.
-  const { outer, short } = SHELF.ocean;
-  const radius =
-    draft !== "ocean" && extent(draft) > 0 && Math.min(ra, rb) >= outer
-      ? Math.min(ra, rb, outer + short)
-      : REALM.hub;
-  const start = Math.atan2(a.y, a.x);
-  const turn = turnBetween(
-    a,
-    b,
-    a.region === b.region || Math.min(ra, rb) < outer ? "ocean" : draft,
-  );
   // Seen from the hub, how far round each tangent point is from its end of the way.
   const [out, back] = [Math.acos(Math.min(1, radius / ra)), Math.acos(Math.min(1, radius / rb))];
   const round = Math.abs(turn) - out - back;
@@ -73,6 +107,10 @@ export const wayTo = (
   to: number,
   draft: Access = "ocean",
 ): number => courseFrom(game, from, to, draft).length;
+
+/** Only for checking arrival dates saved before both routes home were open. */
+export const oldWayTo = (game: Pick<Game, "world">, from: number, to: number, draft: Access) =>
+  courseFrom(game, from, to, draft, true).length;
 
 type Voyage = Pick<Fleet, "from" | "to" | "left" | "lands">;
 
@@ -200,7 +238,10 @@ export function landFleets(game: Game): GameEvent[] {
 
 /** Nobody's, and no harbour, whose people would have something to say about it. */
 export const isFree = (game: Game, island: number): boolean =>
-  !domainOn(game, island) && !holdingOn(game, island) && !portOn(game, island);
+  !domainOn(game, island) &&
+  !holdingOn(game, island) &&
+  !portOn(game, island) &&
+  !nobleShore(game, island);
 
 /** A cargo is worth nothing in a port that is an enemy's by now, whoever that is. */
 function unloadCargo(game: Game, { by, from, to }: Fleet): void {
@@ -217,6 +258,7 @@ export const cargoWorth = (game: Game, by: PowerId, from: number, to: number): n
 
 /** An attack meets whatever is there now, which may be nobody, or somebody it has no quarrel with. */
 function storm(game: Game, fleet: Fleet): GameEvent[] {
+  if (nobleShore(game, fleet.to)) return [];
   const { by, to, strength } = fleet;
   const theirs = domainOn(game, to);
   const power = powerOf(game, by);

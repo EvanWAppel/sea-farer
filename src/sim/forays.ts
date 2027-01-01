@@ -4,10 +4,19 @@ import { OPINION, type PowerId } from "../content/powers";
 import { HULL } from "../content/tuning";
 import { captainRoom, captainStrength, feel, keepsCompany } from "./captains";
 import { fitsOn } from "./cargo";
-import { boatOfCaptain, endLeg, goHome, isTooDeep, letGo, nearestIsland, setOut } from "./convoy";
+import {
+  boatOfCaptain,
+  canRoute,
+  endLeg,
+  goHome,
+  isTooDeep,
+  letGo,
+  nearestIsland,
+  routeAccess,
+  setOut,
+} from "./convoy";
 import { hasFought } from "./crews";
 import { offend } from "./dealings";
-import { canReach } from "./depths";
 import { disband, guardedBy, wayTo } from "./fleets";
 import { type Depot, depotOn, domainOn } from "./holdings";
 import { powerOf } from "./powers";
@@ -17,7 +26,6 @@ import { next } from "./rng";
 import { mealsFor, putAshore } from "./routes";
 import { appetiteOf } from "./stability";
 import type { Captain, Domain, Fleet, Game, GameEvent } from "./state";
-import { accessOf } from "./waterway";
 
 /**
  * Captains with orders to escort or to raid, when nobody is near enough to see: how they follow, whom
@@ -55,8 +63,6 @@ function harbourOf(game: Game, { leg, island }: Captain): Depot | null {
 
 /** They can't go where the player has gone, or where they were told to, and make for home instead. */
 export function turnBack(game: Game, captain: Captain): GameEvent[] {
-  delete captain.after;
-  delete captain.pickups;
   captain.order = null;
   if (!harbourOf(game, captain)) goHome(game, captain);
   return [{ type: "captain-idle", id: captain.id, why: "deep" }];
@@ -109,12 +115,11 @@ function quarryAt(game: Game, captain: Captain, on: PowerId, island: number): Qu
 export function quarryFor(game: Game, captain: Captain, on: PowerId): Quarry | null {
   const here = captain.leg ? null : captain.island;
   const from = landOf(game, captain.island);
-  const canGet = (id: number) =>
-    canReach(game.world, from, landOf(game, id), accessOf(captain.ship));
+  const canGet = (id: number) => canRoute(game, captain.ship, from, landOf(game, id));
   const all = game.domains
     .filter((d) => d.island !== here && canGet(d.island))
     .flatMap((d) => quarryAt(game, captain, on, d.island) ?? []);
-  const far = (q: Quarry) => wayTo(game, captain.island, q.island, accessOf(captain.ship));
+  const far = (q: Quarry) => wayTo(game, captain.island, q.island, routeAccess(game, captain.ship));
   return all.sort((a, b) => a.strength - b.strength || far(a) - far(b))[0] ?? null;
 }
 

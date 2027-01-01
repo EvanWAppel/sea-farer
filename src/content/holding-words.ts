@@ -32,7 +32,7 @@ export const TROUBLES = {
   },
   resentful: {
     label: "Taken by force",
-    wrong: "they remember how you got it",
+    wrong: "you took it by force, and they remember",
     fix: "Keep it fed, guarded and visited until they stop bringing it up",
   },
   stretched: {
@@ -68,14 +68,14 @@ const WORSE = {
         "They'd like it known they're not upset. They are upset as hell.",
       ],
       middling: [
-        "The complaints are numbered. The numbers don't start at one.",
-        "Every chair on the island now faces the sea. Petty as fuck.",
-        "They've written to you. They addressed it to the boat.",
+        "They've numbered their complaints, and sent you number forty first. They're saving the others.",
+        "They've turned every chair on the island so its back is to your flag. Petty as fuck.",
+        "They've written to complain. They addressed it to the boat, because they like the boat.",
       ],
       hard: [
         "The grumbling is coming from under the floor. The people have joined in to be polite.",
         "They're grumbling in shifts now, so it never lets up.",
-        "The echo was the first to complain.",
+        "The echo started complaining before anybody else did.",
       ],
     },
   },
@@ -85,17 +85,17 @@ const WORSE = {
       easy: [
         "There are boats offshore, counting your windows. Out loud.",
         "Some asshole's been asking what time the harbour shuts.",
-        "Two strangers have been seen admiring the storehouse door.",
+        "Two strangers stopped to admire the storehouse door. They asked how thick it was.",
       ],
       middling: [
         "The lookout reports sails, and wants to quit being the lookout. Smart.",
-        "Raiders have sent a card. It has a space for the date.",
+        "Raiders have sent a card to say they're coming. They've left the date blank.",
         "The dogs are all barking at the same bit of horizon. Dogs know.",
       ],
       hard: [
-        "Lights have been seen offshore. They are getting on with something.",
+        "There are lights offshore at night. They seem to be taking measurements.",
         "The raiders have been practising. You can hear the goddamn applause.",
-        "Tomorrow's tide has brought in footprints.",
+        "Footprints came in on the tide this morning. Nobody was standing in them.",
       ],
     },
   },
@@ -103,19 +103,19 @@ const WORSE = {
     head: (island: string) => `${island} is in open unrest and will soon be lost`,
     asides: {
       easy: [
-        "They took the flag in for washing. Bullshit they did.",
+        "They say they've only taken your flag down to wash it. Bullshit they have.",
         "They've elected somebody. It sure as shit wasn't you.",
         "Your portrait has been turned to the wall, for its own good.",
       ],
       middling: [
-        "They quit saying your name. Now they spell it. Slowly.",
-        "The bell is being rung from both ends.",
+        "Nobody says your name there any more. They spell it, so the children won't pick it up.",
+        "Two crowds are fighting over who gets to ring the alarm bell. It's ringing either way.",
         "Everyone has gone indoors, including some who don't live there.",
       ],
       hard: [
         "The island's facing the other way now. Well, fuck you too.",
-        "They've cut you out of the Wet Hymnal, oldest songs first. It took one evening.",
-        "The shadows have already left.",
+        "They went through the Wet Hymnal and cut out every line about you. It took one evening, and there was singing.",
+        "Everybody's shadow has packed up and left already.",
       ],
     },
   },
@@ -132,9 +132,9 @@ const BETTER = {
         "The meeting's adjourned. Nobody could find a damn thing to be mad about.",
       ],
       middling: [
-        "The chairs face inland again. Nobody's mentioning it.",
+        "They've turned all the chairs back round. Nobody's mentioning it.",
         "They've apologised. To the boat.",
-        "The complaints have been let go. Some of them flew.",
+        "They've burned your complaints, all but number seven. They won't say what number seven is.",
       ],
       hard: [
         "The floor's gone quiet. It wants thanking. Nobody's thanking a floor.",
@@ -147,19 +147,19 @@ const BETTER = {
     head: (island: string) => `${island} is safer, but still grumbling. Keep looking after it.`,
     asides: {
       easy: [
-        "The boats offshore have lost interest, or count.",
+        "The boats offshore have given up counting your windows.",
         "The strangers have gone. They left the door a good review.",
-        "The list is in order of size now. Around here that's progress.",
+        "There's still a list of complaints, but you're not at the top of it. Around here that's progress.",
       ],
       middling: [
         "The raiders wrote to cancel. Polite sons of bitches.",
         "The lookout's agreed to stay the lookout. Under protest.",
-        "The dogs have been told, and have accepted it.",
+        "The dogs have stopped barking, except one, and he's just like that.",
       ],
       hard: [
         "The lights offshore have gone in for the night.",
-        "The footprints have walked back out.",
-        "There was applause, then coats.",
+        "The footprints have walked back into the sea.",
+        "The raiders offshore took a bow and went home.",
       ],
     },
   },
@@ -173,14 +173,14 @@ const BETTER = {
         "Your portrait faces the room again. It looks like it heard every damn word.",
       ],
       middling: [
-        "Your name is back in use, in lower case.",
-        "Only one end of the bell is being rung.",
+        "They're saying your name again. Not nicely, but all the letters are there.",
+        "They've stopped ringing the alarm bell. Somebody's arms gave out.",
         "People have come out of doors. The count is nearly right.",
       ],
       hard: [
         "The island has turned back around. Mind the corners.",
         "You're back in the songs. A bit part in The Bosun's Other Leg.",
-        "Most of the shadows have come home.",
+        "Most of the shadows have come home, and they aren't saying where they've been.",
       ],
     },
   },
@@ -225,13 +225,13 @@ export function stageNotice({
 
 const HUNGRY = {
   easy: "They're eyeing the seagulls. The seagulls are eyeing them right back.",
-  middling: "Dinner's being described instead. Grim as hell.",
+  middling: "At dinner time somebody stands up and describes a dinner. Grim as hell.",
   hard: "They have laid the table anyway. Something has sat down.",
 } as const satisfies Record<Band, string>;
 
 const REVOLT = {
   easy: "They asked for the keys back and thanked you for your interest. Thanked you.",
-  middling: "The paperwork says you left them. Slick fuckers.",
+  middling: "They've put it in writing that you left them. Slick fuckers.",
   hard: "They say you were never there, and they've got the tide to back them up.",
 } as const satisfies Record<Band, string>;
 
@@ -259,11 +259,11 @@ export const HOLDING_NOTICE = {
     `You no longer control ${region}, and have lost its gift: ${BONUSES[bonus].name.toLowerCase()}. ` +
     `Hold ${REGION.hold} islands there, none of them in open unrest, to have it back.`,
   officeOpen: (region: string) =>
-    `The office in ${region} is open. The islands there feed each other, and have been introduced to your hat.`,
+    `The office in ${region} is open. The islands there feed each other, and a clerk goes round them in your hat, which counts as a visit.`,
   officeShut: (region: string, why: keyof typeof SHUT) =>
     `The office in ${region} ${SHUT[why]} The islands there are back on their own stores, and will want visits again.`,
   /** Given how long there is coin for, in words. */
   officePay: (days: string) =>
     `There is coin to pay your offices for ${days}. After that they shut, and every island there wants food and visits again. ` +
-    "The clerks have started saying good morning.",
+    "The clerks have started bringing you tea, and they look worried.",
 } as const;

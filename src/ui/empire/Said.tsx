@@ -3,11 +3,13 @@ import { useId } from "preact/hooks";
 import { fleetOnly } from "../../app/edition";
 import type { Notice } from "../../app/session";
 import { ISLAND_NEWS } from "../../content/empire-words";
-import { HUD } from "../../content/text";
+import { HUD, NOTICE } from "../../content/text";
+import { Icon } from "../Icon";
 import { Key, Says } from "../keys";
 import { paper } from "../paper";
 
 interface TagProps {
+  noticeId?: number;
   text: string;
   kind?: "raiders" | "sky" | "alarm" | undefined;
   urgent?: boolean;
@@ -16,18 +18,35 @@ interface TagProps {
 }
 
 /** The words are a label for the close button. Actions on the paper are separate controls. */
-export function NoticeTag({ text, kind, urgent, dismiss, children }: TagProps) {
+export function NoticeTag({ noticeId, text, kind, urgent, dismiss, children }: TagProps) {
   const id = useId();
   const message = useId();
+  const icon =
+    urgent || kind === "raiders"
+      ? "warn"
+      : text === NOTICE.start || kind === "sky"
+        ? "tip"
+        : "news";
   const style = urgent ? "alarm" : kind === "raiders" ? "raiders" : "";
   if (fleetOnly)
     return (
-      <p class={`paper ${style}`} style={paper(kind ?? text)} data-testid={kind}>
+      <p
+        class={`paper ${style}`}
+        style={paper(kind ?? text)}
+        data-testid={kind}
+        data-notice={noticeId}
+      >
         <Says text={text} /> {children}
       </p>
     );
   return (
-    <p class={`notice-tag paper ${style}`} style={paper(kind ?? text)}>
+    <p
+      data-notice={noticeId}
+      data-icon={icon}
+      class={`notice-tag paper ${style}`}
+      style={paper(kind ?? text)}
+    >
+      <Icon name={icon} />
       <span data-testid={kind}>
         <label id={message} for={id}>
           <Says text={text} />
@@ -57,9 +76,15 @@ export function Said({
   onShow: (islands: number[]) => void;
   dismiss: () => void;
 }) {
-  const { text, show } = notice;
+  const { text, show, urgent } = notice;
   return (
-    <NoticeTag text={text} kind={show ? "raiders" : undefined} dismiss={dismiss}>
+    <NoticeTag
+      noticeId={notice.id}
+      urgent={!!urgent}
+      text={text}
+      kind={show ? "raiders" : undefined}
+      dismiss={dismiss}
+    >
       {show && (
         <button type="button" onClick={() => onShow(show)}>
           {ISLAND_NEWS.show} <Key of="V" />

@@ -12,7 +12,6 @@ export const PRODUCTS = Object.keys(INDUSTRIES) as Product[];
 
 /** Reasonable Sea playtest values. Storage is per good, fuel is counted in whole units. */
 export const LOCAL = {
-  localHabit: "loyal",
   arrival: 42,
   interval: 8,
   skiff: { sail: 60, steam: 120, solar: 150 },
@@ -24,7 +23,6 @@ export const LOCAL = {
   perDay: 4,
   facility: 60,
   daily: 1,
-  slots: [1, 4, 7],
   wreckDays: 2,
   salvage: 3,
   wreckLimit: 200,
@@ -33,9 +31,8 @@ export const LOCAL = {
 export const LOCAL_WORDS = {
   unload: "Make room in the cargo hold for the fuel before changing engines.",
   sale: "Buy a skiff for coin",
-  ready: "Change ships on the Ship page. A steamer needs fuel before it can make way.",
+  ready: "Change ships on the Ship page.",
   buy: (drive: string, price: number) => `Buy ${drive.toLowerCase()} skiff · ${price} coin`,
-  first: "First drive free at home",
   bunker: "Fuel hold",
   full: "Full",
   fullest: "Fullest shelf · top bar when full",
@@ -50,10 +47,6 @@ export const LOCAL_WORDS = {
     `Build ${INDUSTRIES[product].toLowerCase()} · ${LOCAL.facility} coin`,
   output: (product: string) => `${product} · ${LOCAL.daily} a day`,
   working: "In production",
-  route: "Choose cargo",
-  legs: { out: "Outward", back: "Return" },
-  none: "Empty",
-  later: `More cargo slots at levels ${LOCAL.slots[1]} and ${LOCAL.slots[2]}.`,
   wreck: "Fresh wreck",
   salvage: (n: number) => `Take salvage (${n})`,
   hours: (n: number) => `${n} h left`,

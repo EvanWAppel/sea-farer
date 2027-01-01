@@ -1,3 +1,5 @@
+import { RESORT, TOWN } from "../content/seas/mai-tai-words";
+import { SEA as divided, rules as join } from "../content/seas/over-my-dead-body-words";
 import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
 import { UR_GAMESH } from "../content/ur-gamesh";
@@ -8,7 +10,7 @@ import { reasonable } from "./reasonableSea";
 import { bandOrHub } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { weighted } from "./sites";
-import { type Game, ticksIn } from "./state";
+import { type Game, longNight, ticksIn } from "./state";
 import { inUr } from "./temples";
 import { islandById, regionAt } from "./world";
 
@@ -120,6 +122,13 @@ export function weatherAt(
   at: Vec,
 ): Overhead {
   const over: Overhead = { cloud: 0, strength: 0, force: 0 };
+  const time = tick % ticksIn(1);
+  if (
+    time >= ticksIn(RESORT.squall) &&
+    time < ticksIn(RESORT.clears) &&
+    regionAt(world, at).name === TOWN
+  )
+    return { cloud: 1, strength: RESORT.strength, force: 1 };
   for (const system of nearbyWeather(sky.systems, at)) {
     const felt = feltAt(system, at, tick);
     if (felt === 0) continue;
@@ -147,8 +156,13 @@ export function sunAt(tick: number): number {
 }
 
 /** Sunlight at a place now, from 0 to 1. */
-export function lightAt(game: Pick<Game, "sky" | "tick" | "world">, at: Vec): number {
-  const sun = sunAt(game.tick);
+export function lightAt(
+  game: Pick<Game, "sky" | "tick" | "world"> & Partial<Pick<Game, "seas">>,
+  at: Vec,
+): number {
+  const region = regionAt(game.world, at);
+  if (longNight(game, region.name)) return 0;
+  const sun = region.name === divided ? Number(at.x >= region.x + join.offset) : sunAt(game.tick);
   if (sun === 0) return 0;
   const { cloud, force } = weatherAt(game, at);
   return sun * (1 - Math.max(SUN.dims.cloud * cloud, SUN.dims.storm * force));

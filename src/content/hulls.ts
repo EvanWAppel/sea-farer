@@ -36,7 +36,7 @@ export interface HullClass {
   days: number;
   /**
    * The level the player must have reached to build one, and the spaces it takes on a queue. One
-   * that is captured or bought asks for no level.
+   * that is captured asks for no level.
    */
   level: number;
   spaces: number;
@@ -90,7 +90,8 @@ export const HULLS = {
   },
   sloop: {
     name: "Sloop",
-    about: "Built to be somewhere else. It leans when you mention harbours.",
+    about:
+      "The quickest hull there is, and it'll take deep water. Tie it up in harbour and it leans on the rope, like a dog that's seen its lead.",
     speed: 146,
     turn: 1.05,
     radius: 20,

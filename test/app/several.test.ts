@@ -32,6 +32,8 @@ import { lenderFor } from "../../src/app/ships";
 import { COMPANY } from "../../src/content/company";
 import { TELLING, TOGETHER } from "../../src/content/company-words";
 import { BATTLE, SPOILS_WORDS } from "../../src/content/fight-words";
+import { obey } from "../../src/sim/game";
+import { parseSave, writeSave } from "../../src/sim/save";
 import type { Battle, BattleAct, Game } from "../../src/sim/state";
 import { alongside, command } from "../helpers/captains";
 import { crowd, type Entry } from "../helpers/company";
@@ -55,6 +57,55 @@ const one = (): Game => {
 };
 
 describe("whose orders they are", () => {
+  it("lets the player stop after taking the pirate leader, even with the action spent", () => {
+    const game = two([{ fighter: { out: "struck" } }, {}], [], { fighter: { acted: true } });
+    const session = new Session(game);
+    const stop = ordersFor(game, sceneOf(game)).find((o) => o.id === "stop");
+    expect(stop?.can).toBe(true);
+    if (!stop) throw Error("missing order");
+    act(session, stop.act);
+    expect(game.battle?.stage).toBe("spoils");
+    expect(game.battle?.fighters.map((f) => f.out)).toEqual([null, "struck", "fled"]);
+    expect(session.scene?.stage).toBe("spoils");
+  });
+  it("keeps earlier prizes when the pirate leader sinks and sends only the rest away", () => {
+    const game = two(
+      [{ ship: { hull: 0 }, fighter: { out: "sunk" } }, { fighter: { out: "struck" } }, {}],
+      [],
+    );
+    const events = obey(game, { type: "battle", act: { do: "stop" } });
+    expect(events).toContainEqual({ type: "battle-over", how: "won" });
+    const saved = parseSave(writeSave(game));
+    expect(saved.battle?.stage).toBe("spoils");
+    expect(saved.battle?.fighters.map((f) => f.out)).toEqual([null, "sunk", "struck", "fled"]);
+    obey(saved, { type: "spoils", choose: "release", take: {} });
+    expect(saved.battle).toBeNull();
+  });
+
+  it("allows the chase to continue and refuses a premature stop or one against patrols", () => {
+    const game = two([{}, {}], []);
+    const session = new Session(game);
+    const stop = () => act(session, { do: "stop" });
+    expect(ids(game)).not.toContain("stop");
+    stop();
+    expect(game.battle?.stage).toBe("fight");
+    const leader = game.boats[0];
+    const fighter = game.battle?.fighters[1];
+    if (!leader || !fighter) throw Error("no leader");
+    fighter.out = "sunk";
+    leader.kind = "patrol";
+    expect(ids(game)).not.toContain("stop");
+    stop();
+    expect(game.battle?.stage).toBe("fight");
+    leader.kind = "pirate";
+    expect(ids(game)).toContain("stop");
+    act(session, { do: "brace" });
+    expect(game.battle?.stage).toBe("fight");
+    stop();
+    expect(game.battle).toBeNull();
+    expect(session.ended).toBe("they-sank");
+  });
+
   it("gives a captain's ship its own reach, arms and chances", () => {
     const game = two([{}, {}], [{ ship: { kind: "brig", hands: 20, gear: ["guns"] } }]);
     expect(armsFor(game, sceneOf(game)).map((a) => a.by)).toEqual(["muskets"]);
@@ -111,7 +162,7 @@ describe("whose orders they are", () => {
     const hurt = { ship: { hull: 40 } };
     const mends = (theirs: Entry[]) => {
       const game = two(theirs, [{}], hurt);
-      return ordersFor(game, sceneOf(game), "muskets", 1).find((o) => o.id === "mend-hull")?.says;
+      return ordersFor(game, sceneOf(game), 1).find((o) => o.id === "mend-hull")?.says;
     };
     const guns: Entry = { ship: { gear: ["guns"] } };
     expect(mends([{}, {}])).toContain(BATTLE.hullSafe);
@@ -176,8 +227,7 @@ describe("who is aimed at", () => {
       fighter: { at: { q: 0, r: 0 }, facing: 0 },
     });
     const scene = sceneOf(game);
-    const canFire = (at: number) =>
-      ordersFor(game, scene, "guns", at).find((o) => o.id === "rig")?.can;
+    const canFire = (at: number) => ordersFor(game, scene, at).find((o) => o.id === "rig")?.can;
     const bears = [1, 2].map(canFire);
     expect(bears).toEqual([false, true]);
     expect(firstTarget(game, scene)).toBe(2);
@@ -215,7 +265,7 @@ describe("who is aimed at", () => {
 
   it("fires at the one that was picked", () => {
     const game = two();
-    const fire = ordersFor(game, sceneOf(game), "muskets", 2).find((o) => o.id === "crew");
+    const fire = ordersFor(game, sceneOf(game), 2).find((o) => o.id === "ship");
     expect(fire?.act).toMatchObject({ do: "fire", at: 2 });
   });
 });

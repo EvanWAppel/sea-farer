@@ -2,6 +2,9 @@ import { DRIVING } from "../content/drives";
 import { BONUSES } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
+import { rules as breath } from "../content/seas/breathes-out";
+import { GREEN } from "../content/seas/greenwood";
+import { EDEN } from "../content/seas/reasonable";
 import type { Effects } from "../content/trades";
 import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, ROUGH, TOO_DEEP } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
@@ -15,6 +18,12 @@ import { following } from "./reasonableSea";
 import { hasBonus } from "./regions";
 import { currentShare, windIn } from "./relics";
 import type { Handling, Ship } from "./sailing";
+import { pace } from "./seas/afterglow";
+import { asleep } from "./seas/asylum-water";
+import { handling as breathHandling, shoved } from "./seas/breathes-out-water";
+import { marketHandling } from "./seas/edge-water";
+import { swamped, wearing } from "./seas/greenwood";
+import { pace as resortPace } from "./seas/mai-tai-town";
 import { weatherAt } from "./sky";
 import { type Game, isNight, secondsOf } from "./state";
 import { tollOf } from "./storm";
@@ -46,7 +55,7 @@ export function handlingFor(
   ship: Ship,
   night: boolean,
   effects: Effects = effectsAboard(ship),
-  pace: number = paceOf(ship),
+  pace: number = ship.drive === "horse" ? paceNow(ship) : paceOf(ship),
 ): Handling {
   const laden = 1 - FULL_HOLD * loadOf(ship, effects, night);
   const crew = (ship.hungry ? CREW.hungry : 1) * handsShare(ship, effects);
@@ -95,6 +104,7 @@ function localCalm(game: Game, at: Vec) {
 export function windOver(game: Game, at: Vec): Wind {
   const heading =
     "heading" in at && typeof at.heading === "number" ? at.heading : game.ship.heading;
+  if (shoved(game)) return { to: heading, strength: breath.wind };
   const { to, strength } = windIn(game.world, at, secondsOf(game), heading);
   return { to, strength: strength * localCalm(game, at) };
 }
@@ -108,13 +118,25 @@ export function handlingOf(game: Game, at: Vec = game.ship): Handling {
   const { ship } = game;
   const own = handlingFor(ship, isNight(game), effectsOf(game), paceNow(ship));
   const handling = handlingIn(game, at, own);
+  marketHandling(game, at, handling);
+  breathHandling(game, at, ship, handling);
   if (hasBonus(game, game.region, "pilots"))
     handling[isSailing(ship) ? "speed" : "thrust"] *= BONUSES.pilots.speed;
   // Out of its depth it wallows, whether it is sails or an engine that drives it.
   const short = shortAt(game.world, at, accessOf(ship));
   const share =
     short === 0 ? 1 : ((crossingAt(game.world, at) ? ROUGH : TOO_DEEP).speed[short] as number);
-  handling.speed *= share;
-  handling.thrust *= share;
+  if (game.claims.things.includes(EDEN.necklace)) {
+    handling.speed *= EDEN.speed;
+    handling.thrust *= EDEN.speed;
+  }
+  if (wearing(game)) {
+    handling.speed *= GREEN.speed;
+    handling.thrust *= GREEN.speed;
+  }
+  const speed = share * pace(game) * resortPace(game);
+  handling.speed *= speed;
+  handling.thrust *= speed;
+  if (swamped(game) || asleep(game)) return { ...handling, speed: 0, thrust: 0 };
   return stormed(game, at, ship, handling);
 }

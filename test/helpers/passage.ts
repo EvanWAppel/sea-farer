@@ -1,7 +1,7 @@
 import { HULLS, type HullId } from "../../src/content/hulls";
 import { CROSSING, DISC, HULL, TICKS_PER_SECOND as S } from "../../src/content/tuning";
 import { moor } from "../../src/sim/berth";
-import { passDepth, tooDeepAt } from "../../src/sim/deeps";
+import { passDepth, passLeak, returningHome, sailingAccess, tooDeepAt } from "../../src/sim/deeps";
 import { type Crossing, isWithin, sameWaters } from "../../src/sim/depths";
 import type { Game } from "../../src/sim/game";
 import { dist, polar, type Vec } from "../../src/sim/geometry";
@@ -25,13 +25,14 @@ function underway(game: Game, kind: HullId, at: Vec, heading: number, tick: numb
   return { ...game, ship, tick, world: { ...game.world } };
 }
 
-/** Leave the ship afloat even below zero to measure the bill for a whole passage. */
+/** Measure the whole passage, stopping on a refusal just as the helm does. */
 export function passage(
   game: Game,
   kind: HullId,
   tick: number,
   leg: Crossing | [number, number],
   reverse = false,
+  timeout: number = CROSSING.timeoutSeconds,
 ) {
   const { world } = game;
   const islands = Array.isArray(leg);
@@ -45,10 +46,11 @@ export function passage(
       : leg.start;
   const g = underway(game, kind, start, heading, tick);
   const { ship } = g;
-  const draft = accessOf(ship);
+  if (!islands) g.course = { x: to.x, y: to.y, speed: 2 };
+  const draft = islands ? accessOf(ship) : sailingAccess(g.world, ship);
   let exposed = 0;
   let loss = 0;
-  for (let i = 0; i < CROSSING.timeoutSeconds * S; i++, g.tick++) {
+  for (let i = 0; i < timeout * S; i++, g.tick++) {
     if (i % (S * CROSSING.refreshSeconds) === 0) {
       g.world.islands = world.islands.filter(
         (a) => a.reach >= LARGE || dist(a, ship) < CROSSING.nearby + a.reach,
@@ -61,13 +63,14 @@ export function passage(
       Object.assign(ship, steerFor({ world: g.world, ship, time, how, draft, leads: true }, to));
     const before = { x: ship.x, y: ship.y };
     sail(ship, g.world, time, how);
-    if (tooDeepAt(g)) {
-      exposed++;
-      const hull = ship.hull;
-      passDepth(g, "in", before);
-      loss += hull - ship.hull;
-    }
-    if (ship.hull < HULL.holed) ship.hull -= HULL.leak / 60 / S;
+    const spare = ship.hull < HULL.holed && returningHome(g, before);
+    if (tooDeepAt(g)) exposed++;
+    const hull = ship.hull;
+    if (passDepth(g, "in", before).some((e) => e.type === "turned-back"))
+      return { seconds: exposed / S, loss, total: 100 - ship.hull, back: true };
+    loss += hull - ship.hull;
+    if (ship.hull < HULL.holed) passLeak(ship, spare);
+    if (ship.hull <= 0) throw Error(`sunk on tick ${i} from ${from.region} to ${to.region}`);
     if (islands ? dist(ship, to) < to.reach + 300 : isWithin(to, ship.x, ship.y))
       return { seconds: exposed / S, loss, total: 100 - ship.hull };
   }

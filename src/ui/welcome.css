@@ -1,3 +1,5 @@
+@import "../content/portraits.css";
+
 .islander {
   position: relative;
   display: block;
@@ -21,8 +23,8 @@
   display: grid;
   grid-template-columns: clamp(3.25rem, 8vh, 5rem) minmax(0, 1fr);
   align-items: center;
-  gap: 1rem;
-  padding: 0.4rem;
+  gap: var(--s16);
+  padding: var(--s8);
   line-height: 1.2;
 }
 .welcome-ashore .islander {
@@ -30,34 +32,200 @@
 }
 .welcome-ashore strong {
   color: var(--glow);
-  font-size: 1.1rem;
+  font-size: var(--reading);
 }
 .welcome-ashore p {
-  margin: 0.15rem 0 0;
-  font-style: italic;
+  margin: var(--s4) 0 0;
 }
 
-/* Share the existing harbour illustration strip so tabs and work stay in reach. */
-.port-scene {
+/* Only the chart keeps the small round portrait. Measure the rest in the player's type. */
+.modal:has(.exchange) {
+  container: portraits / inline-size;
+}
+.modal:is(.with-contact, .visit, .beach):has(.exchange) {
+  width: min(var(--spread), calc(100% - 2rem));
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.plate {
+  background: var(--plate);
+  color: var(--plate-words);
+}
+.plate .aka {
+  color: inherit;
+}
+.plate :focus-visible {
+  outline-color: var(--plate-words);
+}
+.exchange {
   display: grid;
-  grid-template-columns: minmax(0, 1.7fr) minmax(18rem, 1fr);
-  gap: 1rem;
-  align-items: center;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s24);
+  overflow-wrap: anywhere;
+  font-size: var(--speech);
+  line-height: 1.5;
 }
-.port-scene > .picture {
-  position: static;
-  display: block;
+.exchange:has(> figure :where(.islander)) {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+.exchange figure {
+  grid-area: 1 / 2;
+  padding: var(--s12);
+  max-width: 100%;
+}
+.exchange:not(:has(> figure)) {
+  gap: var(--s8);
+}
+.exchange > #outcome {
   width: 100%;
-  height: var(--picture);
-  border: 1px solid var(--ink);
+  max-height: var(--room);
+  object-fit: contain;
 }
-@media (max-width: 46rem) {
-  .port-scene {
+.exchange .place {
+  padding: var(--s8) var(--s12);
+}
+.story-line {
+  display: block;
+}
+.story-line > strong {
+  margin-inline-end: 0.35em;
+  color: var(--soft);
+  font-style: normal;
+  font-weight: 700;
+}
+.exchange .islander {
+  margin: auto;
+  max-width: min(var(--portrait), var(--room) - 4rem);
+  border-color: var(--plate-words);
+  outline: 0;
+}
+.exchange figcaption,
+.exchange .place {
+  margin-top: var(--s8);
+  font-family: var(--sans);
+  font-size: var(--note);
+  line-height: 1.35;
+}
+.exchange figcaption strong,
+.exchange .place strong {
+  display: block;
+  font-family: var(--serif);
+  font-size: var(--heading);
+  line-height: 1.15;
+}
+.speech,
+.speech #request,
+.responses {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  gap: var(--s8);
+}
+.speech {
+  padding: 6px;
+  max-height: var(--room);
+  overflow: auto;
+}
+.exchange > figure + .speech:has(> .responses) {
+  height: var(--room);
+  grid-template-rows: auto minmax(3rem, 1fr) auto;
+}
+.speech .turn-body,
+.speech .responses {
+  min-height: 0;
+  overflow: auto;
+  padding: 6px;
+  margin: -6px;
+}
+.speech .responses {
+  max-height: calc(var(--room) * 0.58);
+}
+.speech button {
+  min-height: 2.75rem;
+}
+.speech .speaker,
+.greeting .speaker {
+  display: block;
+  padding-right: 2.75rem;
+  padding-bottom: var(--s8);
+  margin-bottom: var(--s4);
+  border-bottom: 1px solid var(--rule);
+}
+.speech .speaker :is(h2, h3, strong) {
+  font-size: var(--heading);
+  line-height: 1.15;
+  font-weight: 700;
+  display: block;
+}
+.speaker small {
+  display: block;
+  color: var(--soft);
+  font-family: var(--sans);
+}
+.speech p {
+  max-width: 60ch;
+  line-height: 1.5;
+}
+.speech p + p {
+  margin-top: var(--s8);
+}
+.speech .previous,
+.speech .scene,
+.speech #turn em {
+  font-size: var(--reading);
+  color: var(--soft);
+  line-height: 1.4;
+}
+.speech .scene,
+.speech #turn em {
+  font-style: italic;
+}
+.speech .previous {
+  margin-bottom: var(--s8);
+}
+.visit .choices.one {
+  grid-template-columns: minmax(0, 1fr);
+}
+.port .page:has(.exchange) {
+  container: portraits / size;
+}
+.port .exchange {
+  padding: 5px;
+}
+@container portraits (width < 54rem) {
+  .exchange:has(> figure :where(.islander)) {
     grid-template-columns: minmax(0, 1fr);
-    gap: 0.25rem;
+    gap: var(--s8);
   }
-  .port-scene > .picture {
-    height: 4rem;
+  .exchange > figure {
+    grid-area: 1 / 1;
+    display: flex;
+    align-items: center;
+    gap: var(--s8);
+    padding: var(--s4);
+  }
+  .exchange .islander {
+    width: min(var(--small-portrait), 40%);
+    flex: none;
+    margin: 0;
+  }
+  .exchange figcaption {
+    margin: 0;
+    font-size: var(--label);
+  }
+  .exchange figcaption strong {
+    font-size: var(--note);
+  }
+  .exchange > figure + .speech {
+    --room: max(11rem, 100dvh - var(--small-portrait) - 9rem);
+  }
+}
+@container portraits (width < 20rem) {
+  .exchange > figure {
+    flex-wrap: wrap;
+  }
+  .exchange > figure + .speech {
+    --room: 55dvh;
   }
 }
 .islander.bruised::before,
@@ -76,4 +244,28 @@
   background: linear-gradient(to right, #f1bd86 30%, #fff0cf 30% 70%, #f1bd86 70%);
   border: 1px solid var(--ink);
   border-radius: 24%;
+}
+
+.islander.dust::after,
+.islander.sleeve::after {
+  content: "";
+  position: absolute;
+  inset: 73% 5% 12% 76%;
+  background: var(--paper);
+  clip-path: polygon(0 20%, 47% 43%, 100% 0, 69% 50%, 92% 90%, 55% 61%, 36% 100%, 40% 56%);
+  transform: rotate(16deg);
+}
+.islander.dust::after {
+  inset: 43% 34% 45% 55%;
+  clip-path: none;
+  border-radius: 45%;
+  background: radial-gradient(ellipse, #ffd9ab99, transparent 72%);
+  mix-blend-mode: screen;
+}
+
+/* Welcome's television. A still grain leaves the words and the blank legible. */
+.turn-body[data-speaker="shit"] {
+  white-space: pre-wrap;
+  border-inline-start: var(--s16) solid transparent;
+  border-image: repeating-conic-gradient(var(--paper) 0 25%, var(--ink) 0 50%) 8 repeat;
 }

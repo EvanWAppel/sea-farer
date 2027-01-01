@@ -4,10 +4,19 @@ import type { Gear, Good, Goods } from "./goods";
  * What drives a ship (PRD §6, D-072, D-073). Any hull takes any of them, one at a time. "Power" is
  * already a word for a faction here, so these are drives. Numbers are *start values*.
  */
-export const DRIVE_IDS = ["sail", "steam", "solar", "diesel", "nuclear"] as const;
+export const REFIT_IDS = ["sail", "steam", "solar", "diesel", "nuclear"] as const;
+export const DRIVE_IDS = [...REFIT_IDS, "horse"] as const;
 export type DriveId = (typeof DRIVE_IDS)[number];
 
-/** The ones a new game can begin with, and wash up in again after losing a ship. */
+export const DRIVE_DISTANCE = {
+  sail: 0,
+  horse: 1,
+  steam: 1,
+  solar: 2,
+  diesel: 1,
+  nuclear: 1,
+} as const;
+/** Starting drives in older games and simulations. */
 export const STARTERS = ["sail", "steam", "solar"] as const satisfies readonly DriveId[];
 export type StarterId = (typeof STARTERS)[number];
 
@@ -42,6 +51,14 @@ export const DRIVES = {
     pace: null,
     burns: null,
     mends: "canvas",
+  },
+  horse: {
+    name: "Horse paddles",
+    about:
+      "Horses on a treadmill turn the paddles. They eat provisions and stop in a storm. When the food's gone, the crew gets on the treadmill instead.",
+    pace: 0.7,
+    burns: { lasts: 60, fuels: [{ good: "provisions", worth: 1 }] },
+    mends: "metal",
   },
   steam: {
     name: "Steam",
@@ -117,6 +134,8 @@ export interface Refit {
 
 /** *Start values.* What it was driven by before is worth nothing to anybody. */
 export const REFITS = {
+  // Sold ready to fit only at Boroo. No harbour job.
+  horse: { needs: {}, days: 0, level: 1, spaces: 0, yard: false, part: null },
   sail: { needs: { canvas: 6, planks: 4 }, days: 1, level: 1, spaces: 2, yard: false, part: null },
   steam: {
     needs: { metal: 6, planks: 4 },

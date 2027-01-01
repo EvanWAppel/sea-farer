@@ -8,6 +8,7 @@ import { holdingOn } from "../../src/sim/holdings";
 import { localIsland } from "../../src/sim/industry";
 import { validRun } from "../../src/sim/itinerary";
 import { priceOf, quote } from "../../src/sim/market";
+import { link } from "../../src/sim/network";
 import { land, sailOn } from "../../src/sim/routes";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Captain, Game, Supply } from "../../src/sim/state";
@@ -247,4 +248,42 @@ it("doesn't spend a second budget after a diversion during the market turnround"
   sail(game, c, order.from);
   dock(game, c);
   expect(game.stores.ore).toBe(2);
+});
+
+it("loads a sale at a linked port from shared stock and refuses retired orders", () => {
+  const { game, a, c, order, port } = voyage();
+  for (const extra of [
+    {},
+    { workshop: true },
+    { cargo: { out: ["ore"], back: [] } },
+    { stops: [{ island: a.island, amount: 1, good: "ore", target: false }] },
+  ]) {
+    const old = { kind: "supply", from: game.home, to: a.island, ...extra } as Supply;
+    expect(orderCaptain(game, c.id, old)).toMatchObject([{ type: "refused" }]);
+  }
+  link(game, a.island, game.home);
+  game.stores.timber = 5;
+  expect(orderCaptain(game, c.id, { ...order, from: a.island })).toEqual([]);
+  sail(game, c, a.island);
+  dock(game, c);
+  sail(game, c, port.island);
+  expect(c.ship.hold.timber).toBe(5);
+  expect(game.stores.timber).toBe(0);
+});
+
+it("unloads old cargo and feeds a hungry crew before departing from linked shelves", () => {
+  const { game, c, a, order } = voyage();
+  link(game, a.island, game.home);
+  c.island = a.island;
+  c.order = { ...order, from: a.island };
+  c.ship.hold.ore = 2;
+  c.ship.hungry = true;
+  c.ship.meal = 1;
+  const before = game.stores.provisions;
+  sail(game, c, order.to);
+  expect(game.stores.ore).toBe(2);
+  expect(c.ship.hold.ore).toBe(0);
+  expect(c.ship.hungry).toBe(false);
+  expect(c.ship.meal).toBe(0);
+  expect(game.stores.provisions + c.ship.hold.provisions).toBe(before - 1);
 });

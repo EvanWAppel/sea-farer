@@ -7,16 +7,21 @@ import { fleetOnly } from "../app/edition";
 import { boatLog, legProgress } from "../app/flotilla";
 import type { Session } from "../app/session";
 import { placeName } from "../app/ships";
+import { outOfReach } from "../app/words";
 import { COURSE } from "../content/course";
 import { FLOTILLA } from "../content/flotilla";
 import { HARVEST_ORDER } from "../content/harvest";
+import { NEON } from "../content/neon";
 import { SHIPPING } from "../content/shipping-words";
 import { VIEW } from "../content/view";
 import { drawCourses } from "../render/captains";
 import { type ChartArt, drawChart, forgetPictures, prepareChart } from "../render/chart";
 import { look, setLook } from "../render/ink";
+import { neonView } from "../render/neon";
 import { cameraOf, canDrag, dragBy, isWhole, pass, type View, zoomBy } from "../render/view";
+import { selectedVessel } from "../sim/convoy";
 import type { Vec } from "../sim/geometry";
+import { diver } from "../sim/seas/dive";
 import { Bar } from "./Condition";
 import { paper } from "./paper";
 import "./reasonable.css";
@@ -53,6 +58,11 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
   const captain = game.captains.find((c) => c.id === focus?.id);
   const shipUnderOrders = focus?.id === null ? game : captain;
   const course = shipUnderOrders?.course;
+  const selectedShip = selectedVessel(game, captain);
+  const warning =
+    course && !course.arrived && !course.harvest && course.chase === undefined
+      ? outOfReach({ world: game.world, ship: selectedShip }, course)
+      : null;
   const route = captain ? routeDetails(game, captain) : null;
   const progress = captain ? legProgress(game, captain) : null;
   const busy = !!(session.held || session.page || session.card || session.levelled || game.meeting);
@@ -61,6 +71,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
     if (focus && !shipUnderOrders) setFocus(null);
   }, [focus, shipUnderOrders]);
   const canvas = useRef<HTMLCanvasElement>(null);
+  const sign = useRef<HTMLSpanElement>(null);
   const each = useRef(onFrame);
   const covered = useRef(false);
   covered.current = coveredByOrders;
@@ -110,11 +121,12 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
         // As large as the page's own words are, by the player's wish here or in the browser.
         const { fontSize } = getComputedStyle(document.documentElement);
         setLook({ text: Number.parseFloat(fontSize) / USUAL_TEXT });
-        const camera = { ...cameraOf(v, ship), width: wide, height: tall };
+        const camera = { ...cameraOf(v, diver(session.game) ?? ship), width: wide, height: tall };
         const boats = session.boatsNow();
         const off = drawChart(ctx, art, {
           camera,
           ship,
+          plotting: chosen.current,
           wake: session.wake,
           boats,
           game: session.game,
@@ -122,6 +134,10 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
           dpr,
           speed: session.speed,
         });
+        session.watched = neonView(off.camera);
+        const words = off.neon ? NEON.sign : "";
+        if (sign.current && sign.current.textContent !== words) sign.current.textContent = words;
+        if (off.neon) session.readNeon();
         shown.current = off.shown === ship ? undefined : off.shown;
         drawCourses(ctx, session.game, off.camera, ship, boats, chosen.current, off.shown);
         el.style.transform = `translate(${off.x}px, ${off.y}px)`;
@@ -219,6 +235,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
         onPointerUp={letGo}
         onPointerCancel={letGo}
       />
+      <span class="unseen" ref={sign} aria-live="polite" />
       {!busy && <HarvestWarnings session={session} />}
       {focus && !focus.folded && shipUnderOrders && !busy && (
         <section
@@ -247,6 +264,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
                         : COURSE.half}
             </div>
           )}
+          {warning && <p>{warning}</p>}
           {route && (
             <div class="course-route">
               <strong>{route.title}</strong>
@@ -271,7 +289,6 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
                 ))}
               </ol>
               <p>{route.finish}</p>
-              {route.after && <p>{route.after}</p>}
             </div>
           )}
           {!course?.harvest && (
@@ -302,6 +319,7 @@ export function Chart({ session, view, onFrame, coveredByOrders, focus, setFocus
       {pointer && view.current && (
         <Hover
           game={session.game}
+          vessel={selectedShip}
           camera={cameraOf(view.current, session.shipNow())}
           at={pointer}
         />
