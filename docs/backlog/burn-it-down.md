@@ -53,6 +53,7 @@ plain.
 | [Pleasure](pleasure.md) | SCRUM MEETING | It lasts six hours. The Order are mortified that they never thought of it. It settles nothing. |
 | [Fixing To](fixing-to.md) | HOLD MY DRINK | The player drills a second hole to let the water out. It gets a standing ovation. It settles nothing, and a man turns up in later seas still holding the drink. |
 | [Not Amused](not-amused.md) | LET OFF THE OTHER ONE | The late King's spare goes off for eleven seconds. Everybody stands up, and it becomes the national anthem. It settles nothing. |
+| [Up to the Hilt](up-to-the-hilt.md) | DRAW! | Two armies draw two thousand bamboo swords, all with their eyes shut. Nobody finds out. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

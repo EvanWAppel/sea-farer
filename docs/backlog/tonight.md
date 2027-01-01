@@ -89,6 +89,6 @@ first, and how to get to it; each question that waits for Evan, with the recomme
 - **The rest of how the player progresses round the map.** Step 5 is the only part that is settled. Evan is still being
   interviewed about prices, who sells what, things and people that travel between seas, and the hub.
 - **[A leviathan in eight parts](leviathan-parts.md)** is a Draft. Leviathans are built as they are today.
-- **The fifteen new cultures.** They wait for Evan to play step 1, like the seas. [Not Amused](not-amused.md) is Ready and can
-  follow then, after step 8 and BURN IT DOWN. [Up to the Hilt](up-to-the-hilt.md) is a Draft, and the rest aren't written.
+- **The fifteen new cultures.** They wait for Evan to play step 1, like the seas. [Not Amused](not-amused.md) and
+  [Up to the Hilt](up-to-the-hilt.md) are Ready and can follow then, after step 8 and BURN IT DOWN. The rest are Drafts or aren't written.
 - Anything in `IDEAS.md`, and any open question in `BLOCKED.md`.
