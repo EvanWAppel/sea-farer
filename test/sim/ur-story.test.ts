@@ -2,8 +2,9 @@ import { expect, it } from "vitest";
 import { answersFor, askAshore, contactOn } from "../../src/app/contact";
 import { recordReport } from "../../src/app/record";
 import { Session } from "../../src/app/session";
+import { VIEW } from "../../src/content/powers";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
-import { VOICES } from "../../src/content/ur-story";
+import { SEA_PERKS, VOICES } from "../../src/content/ur-story";
 import { claimCards, passClaims } from "../../src/sim/claiming";
 import { passTerms } from "../../src/sim/dealings";
 import { watersOf } from "../../src/sim/depths";
@@ -12,8 +13,12 @@ import { claimsHere, holdingOn, takeIsland } from "../../src/sim/holdings";
 import { loseShip } from "../../src/sim/loss";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
-import { addBoat } from "../helpers/fight";
+import { burnTemple } from "../../src/sim/temples";
+import { levelUp, testIsland } from "../../src/sim/testing";
+import { addBeast, siteBy } from "../helpers/edge";
+import { addBoat, joinBattle, meet } from "../helpers/fight";
 import { anchorBy } from "../helpers/game";
+import { expectRefusal } from "../helpers/harbour";
 
 function land(g: Game, name: string) {
   const at = g.world.islands.find((i) => i.name === name);
@@ -406,4 +411,103 @@ it("lets go of the shopping once its island is bought", () => {
   expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("claimed");
   expect(g.claims.things).toEqual([]);
   expect(() => save(g)).not.toThrow();
+});
+
+it("keeps Gamesh off the market while the king waits", () => {
+  const { g } = summoned();
+  expect(ask(g, "Gamesh").step).toBe("conflict");
+  g.coin = 99999;
+  expectRefusal(g, { type: "claim", how: "agreement" }, "not-now");
+});
+
+it.each(["burned", "kept"] as const)("bounds every power's view after %s", (result) => {
+  const { g } = summoned();
+  choose(g, "Gamesh");
+  for (const p of g.powers) p.view = Math.sign(SEA_PERKS[result].view[p.id]) * VIEW.most;
+  choose(g, "Gamesh", result === "burned" ? 1 : 0);
+  if (result === "kept") choose(g, "Gamesh");
+  expect(g.claims.conflicts[0]?.result).toBe(result);
+  for (const p of g.powers) expect(Math.abs(p.view)).toBeLessThanOrEqual(VIEW.most);
+});
+
+it.each(["altar", "reply"] as const)("stops the clock from the first tick of the %s", (held) => {
+  const g = held === "altar" ? embark("altar") : begun();
+  const island = visit(g, "Qarit");
+  const { tick } = g;
+  step(g, [{ type: "respond", island, step: ask(g, "Qarit").step, choice: 1 }]);
+  expect(g.claims[held]).not.toBeNull();
+  step(g, []);
+  expect(g.tick).toBe(tick);
+});
+
+it("lets Pirrig leave without claiming a bought Abna twice", () => {
+  const g = begun();
+  const island = visit(g, "Abna");
+  choose(g, "Abna");
+  g.coin = 99999;
+  expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("claimed");
+  crossing(g);
+  const events = step(g, []);
+  expect(events).toContainEqual(expect.objectContaining({ type: "claim-log" }));
+  expect(events.some((e) => e.type === "claimed")).toBe(false);
+  expect(g.claims.problems).toMatchObject([{ island, step: null, claimed: true }]);
+});
+
+it.each(["Qarit", "Gamesh"])("cannot hand over a wary %s", (name) => {
+  const g = name === "Gamesh" ? summoned().g : begun();
+  const island = visit(g, name);
+  if (name === "Gamesh") choose(g, name);
+  g.wary.push({ island, until: g.tick + 1 });
+  expectRefusal(g, { type: "respond", island, step: ask(g, name).step, choice: 1 }, "on-guard");
+});
+
+it("keeps the visitor last and moves the work with it when a pit opens", () => {
+  const g = embark("visitor");
+  const site = { ...siteBy(g), id: g.world.sites.length };
+  g.world.sites.push(site);
+  const visitor = addBeast(g, "visitor", site.x - g.ship.x, { site: site.id });
+  obey(g, { type: "work", on: true });
+  expect(g.work?.site).toBe(site.id);
+  burnTemple(g, land(g, "Gamesh").id);
+  expect(visitor.site).toBe(site.id + 1);
+  expect(g.world.sites.at(-1)).toEqual({ ...site, id: visitor.site });
+  expect(save(g).work?.site).toBe(visitor.site);
+});
+
+it.each(["held", "begun"])("rejects a save with Abna %s before the fire", (state) => {
+  const g = embark("early");
+  const island = land(g, "Abna").id;
+  if (state === "held") takeIsland(g, island, "agreement");
+  else g.claims.problems.push({ island, step: 1, since: g.tick, claimed: false });
+  expect(() => save(g)).toThrow(/before the fire/);
+});
+
+it("rejects a holding without its claim record", () => {
+  const g = begun();
+  takeIsland(g, land(g, "Abna").id, "agreement");
+  g.claims.problems = [];
+  expect(() => save(g)).toThrow(/\(claim\)/);
+});
+
+it.each(["battle", "tale", "meeting"])("rejects a reply waiting during a %s", (held) => {
+  const g = begun();
+  const island = visit(g, "Abna");
+  obey(g, { type: "respond", island, step: 0, choice: 0 });
+  if (held === "tale") g.tale = { id: "bottle" };
+  else if (held === "battle") joinBattle(g, addBoat(g, "trader"));
+  else meet(g, addBoat(g, "trader"));
+  expect(() => save(g)).toThrow(/reply/);
+});
+
+it("refuses both test shortcuts at the altar", () => {
+  const g = embark("shortcuts", "sail", true);
+  visit(g, "Gamesh");
+  choose(g, "Gamesh", 1);
+  const island = land(g, "Qarit").id;
+  expectRefusal(g, { type: "test-level" }, "engaged");
+  expectRefusal(g, { type: "test-island", island }, "engaged");
+  // The order dispatcher also blocks these before they reach the shortcuts.
+  const refused = [{ type: "refused", why: "engaged" }];
+  expect(levelUp(g)).toEqual(refused);
+  expect(testIsland(g, island)).toEqual(refused);
 });

@@ -120,3 +120,34 @@ it("takes an easy passing trader while the player is left in peace", () => {
   expect(game.boats).not.toContain(prey);
   expect(game.meeting).toBeNull();
 });
+
+it.each(["patrol", "armed trader", "fleet trader"])("spares a passing %s", (kind) => {
+  const { game, boat } = crossing();
+  game.quiet = game.tick + TRAFFIC.think * 2;
+  const other = addBoat(game, kind === "patrol" ? "patrol" : "trader", {
+    x: game.ship.x + 120,
+    y: game.ship.y,
+    gear: kind === "armed trader" ? ["muskets"] : [],
+  });
+  if (kind === "fleet trader") other.fleet = 1;
+  think(game, boat, 100);
+  expect(game.boats).toContain(boat);
+  expect(game.boats).toContain(other);
+});
+
+it("holds a visible Gatherer inside the border while the player stays in Ur-Gamesh", () => {
+  const { game, boat } = crossing();
+  const from = game.world.regions[game.region],
+    to = game.world.regions[game.region + 1];
+  if (!from || !to) throw Error("missing border");
+  const heading = Math.atan2(to.y - from.y, to.x - from.x);
+  // Just inside the line halfway between the two centres, sailing straight out.
+  const x = (from.x + to.x) / 2 - Math.cos(heading);
+  const y = (from.y + to.y) / 2 - Math.sin(heading);
+  Object.assign(game.ship, { x, y });
+  Object.assign(boat.ship, { x, y, heading, speed: 120 });
+  game.tick = 1;
+  passBoats(game);
+  expect(game.boats).toContain(boat);
+  expect(inUr(game.world, boat.ship)).toBe(true);
+});
