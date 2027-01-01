@@ -40,6 +40,10 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   island has a character and a contact, written one sea at a time. *(Evan, 2026-12-30)*
 - **G3c. Three to five minutes from one sea to the next,** at normal speed. Coming home upstream takes
   longer. *(Evan agreed, 2026-12-30)*
+- **G3d. Stopovers.** Small clusters of three or four islands stand in some of the gaps on the rim and in the
+  inner circle. Each has a culture, a look and a conflict of its own. They don't count toward the twelve seas, the
+  blessings, the deep seas or the factions, and a player can sail past. There are none beside Arcadia and none in
+  the deep. *(Evan agreed, 2026-12-31)*
 - **G4. The rim seas.** The Reasonable Sea is one of them, and the player starts there. Difficulty goes
   by distance from it, the same both ways round, and the sea directly opposite is the most difficult.
   *(Evan, 2026-12-30)*
