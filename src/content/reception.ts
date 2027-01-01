@@ -16,7 +16,7 @@ export const GREETINGS: Record<string, Greetings> = {
     column: 0,
     wary: "Wipe your boots on the way in. We’ve got quite enough of your muck here already.",
     neutral: "Mind that bucket. We’re using it to hold the roof up.",
-    warm: "I’ve saved you a seat by the stove. It’s out, obviously.",
+    warm: "I’ve saved you a seat by the stove. We never light it, obviously.",
   },
   Beth: {
     sheet: 1,
@@ -36,7 +36,8 @@ export const GREETINGS: Record<string, Greetings> = {
     sheet: 1,
     column: 3,
     wary: "I’ve asked the harbourmaster to count the piers when you leave.",
-    neutral: "Do admire the harbour. You can see all the way to the inferior one.",
+    neutral:
+      "Do admire the harbour. On a clear day you can see all the way to Arcadia’s, which is smaller.",
     warm: "I’ve put your ship on the cover of our prospectus. It makes the port look busy.",
   },
   George: {

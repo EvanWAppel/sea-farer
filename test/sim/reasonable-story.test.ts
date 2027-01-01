@@ -242,7 +242,7 @@ it("settles for each inscription once, with a permanent price and a short sulk",
   answer(
     g,
     monument,
-    choices?.findIndex((a) => a.says === "LONG ANDERS"),
+    choices?.findIndex((a) => a.says === "LONG ANDERS (Beth)"),
   );
   const other = land(g, mine).id;
   expect(moodOn(g, other)).toBe("wary");
@@ -255,7 +255,8 @@ it("settles for each inscription once, with a permanent price and a short sulk",
 it("uses the full name on the plinth and abroad and remembers a declined button", () => {
   const g = start();
   holdAll(g);
-  const cmd = { type: "conversation", scene: "read" } as const;
+  const cmd = { type: "conversation", scene: "read", choice: 1 } as const;
+  expect(obey(g, { type: "conversation", scene: "read" })).toEqual([]);
   expect(obey(g, cmd)).toEqual([]);
   const active = save(g);
   const index = claimCards(active)[0]?.card.choices.findIndex(

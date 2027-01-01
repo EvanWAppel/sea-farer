@@ -2709,3 +2709,16 @@ from `picture` for what came of a choice.
 Ship them as 820 × 820 JPEGs of about 300 KB, loaded one at a time when a page
 opens. All 275 pictures in the game come to 86 MB in the repository. Keep the
 prompts beside each other in [docs/portraits](docs/portraits).
+
+## D-189 · 2027-01-01 · The Reasonable Sea in plainer words *(Evan asked for the polish, wording drafted)*
+
+Evan found the writing “a little muddy and nonsensical” and asked for the dialogue and text to be polished
+with the plot left alone. Have each speaker say who or what they mean, what they want and what the player gets
+for it, then make one joke about that. This costs some of the sideways humour of the first draft.
+
+Keep Evan's own lines as they were. Read the whole sea in [one page](docs/reasonable-sea-words.md).
+The game still reads `src/content/seas/reasonable.ts`. The page is a copy and can fall behind.
+
+Give the Docent's offer a turn of its own, so the names fit under a short question. Put the speaker of each
+story beside its name on the button and only the name on the stone. Say why the necklace comes back before the
+player drops it too close. Have the Docent answer the choice before the page names the perk.

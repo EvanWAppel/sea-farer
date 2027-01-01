@@ -91,6 +91,9 @@ Each problem wins its island, except Clara's.
 
 ### Drafted lines, for Evan's edit
 
+**Rewritten 2027-01-01 (D-189).** The words in the game now are in [The Reasonable Sea, in reading order](../reasonable-sea-words.md).
+The lines below are the first draft, kept to compare.
+
 The tree's first line and Clara's "Isn't that Brian?" are Evan's, and so are both of Lewis's answers. The Docent is an
 official and stays deadpan, so he doesn't swear. The present greetings stay for ordinary visits.
 
