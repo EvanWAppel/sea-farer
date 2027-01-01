@@ -3,6 +3,9 @@
 **Status: Done,** built on the night of 2026-12-31 (d48d113, D-166). Evan still has it to play. Interviewed 2027-01-01. Build it after [the new disc](new-disc.md), which made the map it stands on,
 [claiming an island](claiming.md), and [BURN IT DOWN](burn-it-down.md), which it adds to.
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The Place It Breathes Out, in reading order](../breathes-out-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Directly opposite Arcadia, as far down the disc as the water goes, the chart is solid black with white scratches on it. One

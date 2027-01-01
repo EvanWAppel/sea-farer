@@ -535,7 +535,7 @@ it("hears the whole word and the answer from the rim even after BOO and a lost f
   obey(g, { type: "spoils", choose: "release", take: {} });
   expect(card(copy(g), "Bated")?.card.turns?.slice(-2)).toEqual([
     "Hel... *hic*... lo?",
-    "...ello?",
+    "In every sea along the rim, people look up from what they're doing. '...ello?'",
   ]);
   answer(g, "Bated");
   expect(copy(g).seas[sea]?.facts.end).toBe("word");

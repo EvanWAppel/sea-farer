@@ -176,7 +176,7 @@ it.each(["hunt", "bureaucrat"] as const)("carries %s through the warlords' terms
   for (let i = 0; i < 3; i++) respondAt(h, "Flue", 2);
   expect(offer(h, "Flue").choices[2]?.says).toBe("Grug do it again if chimney nice.");
   visitIsland(h, "Bated");
-  expect(visitTalk(h)?.speech.lines.join(" ")).toContain("Another ship. A longer tow.");
+  expect(visitTalk(h)?.speech.lines.join(" ")).toContain("Another ship will join me if we fight");
 });
 
 it.each(["Handrail", "Bureaucrat"])(
@@ -283,8 +283,11 @@ it.each([0, 1] as const)("brings the outcome of the Ride to Agnes (%i)", (choice
   const h = load(g);
   visitIsland(h, "Bated");
   const lines = visitTalk(h)?.speech.lines;
-  expect(lines).toContain(choice === 1 ? "hm" : "Another ship. A longer tow.");
-  expect(lines).not.toContain(choice === 1 ? "Another ship. A longer tow." : "hm");
+  const hm = "It says here that you go racing along the edge of the disc. Hm.";
+  const hard =
+    "People have written to me about you. Another ship will join me if we fight. If we don't, it will be a longer tow.";
+  expect(lines).toContain(choice === 1 ? hm : hard);
+  expect(lines).not.toContain(choice === 1 ? hard : hm);
 });
 
 it("finds Ogdo's unopened declaration after the mandate and the capture of Datum", () => {
@@ -328,6 +331,6 @@ it("puts a visit to Room 6 on the roll at the lighthouse", () => {
   const h = load(g);
   visitIsland(h, "The Light");
   expect(visitTalk(h)?.speech.lines.join(" ")).toContain(
-    "The bed. I don't want to talk about it. It was *lovely*, and I don't want to talk about it.",
+    "The bed, in Greenwood. I don't want to talk about it. It was *lovely*, and I don't want to talk about it.",
   );
 });

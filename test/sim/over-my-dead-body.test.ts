@@ -196,7 +196,7 @@ it("allows a change of mind and counts a fatal check just once before confirmati
   expect(g.ship.kind).toBe("skiff");
   visit(g, "The Light");
   expect(visitTalk(copy(g))?.speech.lines).toContain(
-    "They *checked*. I said that I couldn't, and they checked.",
+    "They *checked*. I said at dinner that I couldn't die, and they checked.",
   );
   visit(g, "Glare");
   expect(dinner(copy(g))?.button).toBeUndefined();

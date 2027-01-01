@@ -60,7 +60,7 @@ for (const press of [true, false])
     const boo = panel.getByRole("button", { name: "BOO", exact: true });
     const offer = async () => {
       await expect(panel).toContainText("You hold eight islands");
-      for (let turn = 0; turn < 4; turn++) await next.click();
+      for (let turn = 0; turn < 5; turn++) await next.click();
       await expect(panel).toContainText("Once the Light goes in");
       expect(await panel.evaluate((e) => e.scrollWidth <= e.clientWidth + 1)).toBe(true);
     };
