@@ -121,7 +121,7 @@ The player can't get this wrong for good, and there is a clever way and a stupid
 | The clever question, asked of either | He sighs. He points. He has been pointing like that for a very long time. |
 | The treasure door, opened | A shelf. On the shelf there is a clean square in the dust, the size of some treasure. |
 | The other door, opened | A hook, and a receipt: "1 x CERTAIN DEATH. RECEIVED WITH THANKS." |
-| Frank, once he has been found out | "We were watching you lot. Every time. Some prick would come up and start with 'what would *he* say', and we'd both be looking at him." |
+| Frank, once he has been found out | "We were watching you lot. Every time. Some prick would come up and start with 'what would *he* say', and you could see them being pleased with themselves, and we'd both be looking at him. And behind us there'd be a sort of dragging noise." |
 | The other one, once he has | "I've never felt better about anything." |
 | "Is it raining?", to Frank | "No. ...Nobody's ever asked me about the *weather*." |
 | "Is it raining?", to the other one | "Pissing down." |
@@ -180,9 +180,9 @@ rest is Claude's, and Evan can overrule any of it.
 
 | When | Maud's line |
 |---|---|
-| Selling one | "It's a chair with a fan on. I won't dress it up. It's the best fucking thing in the world." |
-| Asked about storms | "Little ones, go over the top and piss on them. Big ones, get *down*. Find an island, sit on it, and hold the stick." |
-| Asked about the ship | "Who's minding your ship? You're up there with me. So who's minding your *ship?*" |
+| Selling one | "It's a chair with a fan on. I won't dress it up. The seat's off a pram and the fan's off a laundry. You go up, and it all gets small, and nobody's got their hand in your pocket. It's the best fucking thing in the world." |
+| Asked about storms | "Little ones, go over the top and piss on them. Big ones, get *down*. You'll think, I can just nip round it. Everybody thinks that. I knew a man who nipped. Find an island, sit on it, and hold the stick." |
+| Asked about the ship | "Who's minding your ship? You're up there with me. You're having a lovely time. Have you got a captain? Did you leave anybody with a *stick?* So who's minding your *ship?*" |
 | If one is lost | "You got out, didn't you? To stretch your *legs*." |
 
 ## Drafted lines, for Evan's edit
@@ -191,16 +191,16 @@ The Receiver, Mr. Nett and the raiders are at work, so they don't swear.
 
 | Contact | Greeting | Lost and Found | Losers Weepers | After "WHAT'S THAT BEHIND YOU?" |
 |---|---|---|---|---|
-| The Receiver | "You stopped. I saw it from here. It was four seconds. I have taken nothing. I would like you to know that I could have." | "She has asked me to wear a scarf. I have eleven hundred raiders. I am wearing the scarf." | "You keep good books. I had wondered who would have it after me. I had assumed that nobody would want it." | "I have been robbed. I have sent myself the invoice. I have also, it appears, acquired your cook." |
-| Bartle | "Can't shake hands. Don't touch the door. Don't *look* at the door. Have you got a minute? Have you got about *ten?*" | "They brought the house back! They put it round the *door!* It's a foot to the left. I don't give a shit. It's a *house!*" | "Still got the door. You'd not take the door. Would you? That's your label. Why've you got a fucking *label* in your hand?" | "I've got the door, I've *got* the... this is a spike. I'm holding a fucking *spike*." |
+| The Receiver | "You stopped. I saw it from here. It was four seconds. I have taken nothing. I would like you to know that I could have." | "She has asked me to wear a scarf. It is yellow. I have eleven hundred raiders, and they have all been told that it is a very nice scarf. I am wearing the scarf." | "You keep good books. I have been through them twice, and I found one error, and it was mine. I had wondered who would have it after me. I had assumed that nobody would want it." | "I have been robbed. It was very neatly done. I have sent myself the invoice, and I have queried it. I have also, it appears, acquired your cook." |
+| Bartle | "Can't shake hands. Don't touch the door. Don't *look* at the door. Have you got a minute? Have you got about *ten?*" | "They brought the house back! Four of them, with the stairs! They put it round the *door!* I was still holding it! It's a foot to the left, and the bath's in the kitchen. I don't give a shit. It's a *house!*" | "Still got the door. You'd not take the door. You held it for me. I had a bath, and you *held* it. Would you? That's your label. Why've you got a fucking *label* in your hand?" | "I've got the door, I've *got* the... I only looked for a second. It doesn't turn. There's no keyhole. This is a spike. I'm holding a fucking *spike*." |
 | Frank | "I'm Frank. I don't like you yet, but I like your hat." | "The treasure's back. So's the certain death. We've had two in already. It's lovely to be busy." | "I can see a label in your pocket. I've seen you looking at my hat. Good morning." | "That's somebody's front door. That's three doors. I'm not paid for three fucking doors." |
 | The other one | "I'm Frank. I love visitors. Stay as long as you like." | "Nothing's come back, and it's *not* raining, and I'm *not* crying." | "You're honest, and I trust you with my life." | "Nobody's touched my trousers." |
-| Maud | "DON'T STOP THERE, THEY'LL HAVE YOU! WHAT? I CAN'T HEAR YOU! I'VE GOT A FUCKING *FAN* ON MY HEAD!" | "I parked. I got out, I had a piss and a pie, and I came back, and it was *there*. I had a little cry on the seat." | "I see it's you that's taking them now. I'm not coming down. I was *down*. I liked it down there." | "I looked round, and my goggles had gone, and there's a sign on my tail says CERTAIN DEATH. Well, it's not *wrong*." |
-| Mr. Bidwell | "Going! Going! ...Going. Still going. Do sit down. We're on the first lot. We've been on it since my hair was brown." | "They brought the word back. 'Gone.' It's very small, isn't it? I've kept yours. Yours gets a fucking *laugh*." | "Busy? I've never been so busy. Don't ask where it comes from. You *know* where it comes from, it's got your name on." | "Who's got my hammer? I've sold six things with a pair of *goggles*." |
-| Hester | "Does that look like rain to you? No. That's a gull. I got all excited about a fucking *gull*." | "It's RAINING! It's raining on my beans! It's raining on my *head!* Everything I own is ruined! *Look* at it!" | "I've got my cloud on a rope. I take it in at night. I don't say that it's you I'm worried about. I just look at you while I'm tying the knot." | "I put the umbrella down for one second, and now I've got a hammer. What am I meant to do? *Hit* the sky?" |
-| Gristle | "COME NO CLOSER! I mean it, love, you'll have your eye out. I did that to the postman. I felt *awful*." | "They gave me back a teddy. He's called Colin. I'd said I lost him in a *war*." | "I used to do your job. It's all right, the money's good. Nobody hugs you, mind. Get some corks in now." | "I've got no spikes! I've got an *umbrella!* I feel... hang on. I feel fucking *lovely*." |
-| Roz | "I'm not moving. He's not moving. I was here *first*. What year is it? Don't tell me, he'll hear." | "Everybody's got their own bit of road back. There's nobody in *front* of me. It's horrible. I've got nothing to shout at." | "You can have any of this lot but mine. I'm *in* mine. I sleep in it. I sleep with my *foot down*." | "I've won a race, lost a horn, and now I'm driving a fucking *pram*." |
-| Mrs. Tuppence | "I won't come and say hello, dear, if you don't mind. I said I'd be back, and I am back, and I'm staying here until she is." | "She runs a *business*, you know. She's got an island. It *goes*. I said, have you eaten?" | "Any news, dear? No? Well. It's only been sixty-one years." | "Somebody's left me a horn. Who'd take an old pram? I only turned round because you *said*." |
+| Maud | "DON'T STOP THERE, THEY'LL HAVE YOU! WHAT? I CAN'T HEAR YOU! I'VE GOT A FUCKING *FAN* ON MY HEAD!" | "I parked. I got out. I had a piss, and a pie, and I walked all the way round a tree, just because it was there. And I came back, and it was *there*. I had a little cry on the seat." | "I see it's you that's taking them now. I saw you from up here. You put your hand flat on it first, like they do. I'm not coming down. I was *down*. I liked it down there." | "I looked round, and my goggles had gone, and there's a sign on my tail says CERTAIN DEATH. Well, it's not *wrong*." |
+| Mr. Bidwell | "Going! Going! ...Going. Still going. Do sit down. We're on the first lot. We've been on it since my hair was brown." | "They brought the word back. 'Gone.' In a little box. It's very small, isn't it? I said it once, to an empty room, and I put it away again. I've kept yours. Yours gets a fucking *laugh*." | "Busy? I've never been so busy. There was a rowing boat this morning, still warm. Don't ask where it comes from. You *know* where it comes from, it's got your name on." | "Who's got my hammer? I've sold six things with a pair of *goggles*." |
+| Hester | "Does that look like rain to you? No. That's a gull. I got all excited about a fucking *gull*." | "It's RAINING! It's raining on my beans! It's raining on my *head!* I had a hole in the roof I'd never even met! Everything I own is ruined! *Look* at it!" | "I've got my cloud on a rope. I take it in at night. I don't say that it's you I'm worried about. I just look at you while I'm tying the knot." | "I put the umbrella down for one second, and now I've got a hammer. What am I meant to do? *Hit* the sky?" |
+| Gristle | "COME NO CLOSER! I mean it, love, you'll have your eye out. I did that to the postman. I felt *awful*." | "They gave me back a teddy. He's called Colin. I'd told everybody I lost him in a *war*. He's only got the one eye, and he looked at me, and I thought, well, you've not changed. I've made him a little cork hat." | "I used to do your job. It's all right, the money's good. You get a barge, and they shout your name. Nobody hugs you, mind. You don't notice till about the ninth year. Get some corks in now." | "I've got no spikes! I've got an *umbrella!* I feel... hang on. I feel fucking *lovely*." |
+| Roz | "I'm not moving. He's not moving. I was here *first*. What year is it? Don't tell me, he'll hear." | "Everybody's got their own bit of road back. I went out on mine yesterday. I went up it, and I came back down it. There's nobody in *front* of me. It's horrible. I've got nothing to shout at." | "You can have any of this lot but mine. I'm *in* mine. I sleep in it. I sleep with my *foot down*." | "I've won a race, I've lost a horn, and I put my foot down just now and something went *squeak*. I'm driving a fucking *pram*. It corners beautifully." |
+| Mrs. Tuppence | "I won't come and say hello, dear, if you don't mind. I said I'd be back, and I am back, and I'm staying here until she is." | "She runs a *business*, you know. She's got an island. It *goes*. All those big lads say 'ma'am' to her. I said, have you eaten? And she had to look it up." | "Any news, dear? No? Well. It's only been sixty-one years." | "Somebody's left me a horn. Who'd take an old pram? I only turned round because you *said*." |
 
 If an island was never settled, its contact's other lines stand, except where they say something that didn't happen.
 
@@ -221,15 +221,15 @@ Asking for help:
 
 | Contact | Line |
 |---|---|
-| Bartle | "Six years. I've not let go *once*. They had the walls. They had the stairs. They had the fucking *toilet*, and that's the one I want to talk to you about." |
-| Frank, once he has been found out | "There's an audit. They want it in writing that it's all still there. It isn't all still there." |
+| Bartle | "Six years. I've not let go *once*. I sleep standing up. They had the walls. They had the stairs, I heard them go down the stairs *with* the stairs. They had the fucking *toilet*, and that's the one I want to talk to you about. You've got a hand. It only wants one hand. I'll be as quick as I can, and I won't be quick." |
+| Frank, once he has been found out | "There's an audit. They want it in writing that it's all still there. It isn't all still there. I can't write down a thing that isn't so, I've tried, my hand cramps. And he can't write down a thing that is. One of us will do. I'd rather you didn't ask me which I'd prefer, because I'd tell you." |
 | The other one, once he has | "I'm not worried." |
-| Maud, by basket, on a scrap of paper | "CAN'T LAND. LANDED IS PARKED. SEND UP A SANDWICH, AND A PLAN." |
-| Mr. Bidwell | "I had a slow week, and a gentleman offered me forty for the word. I thought, it's one *word*. I've got *thousands*." |
-| Hester | "It was only a little one. I'd had it since it was mist. They said it was *loitering*." |
-| Gristle | "It's nineteen years since anybody gave me a cuddle. She had to have *stitches*." |
-| Roz | "It's very simple. I go first. They *all* say that. They're all wrong, and I've been explaining it with the horn." |
-| Mrs. Tuppence | "I only went for a bun. I left a note. 'Back in five minutes.' And I *was*. And there was the pram, and there was the pin, and there wasn't any note." |
+| Maud, by basket, on a scrap of paper | "CAN'T LAND. LANDED IS PARKED. PARKED IS THEIRS. BEEN UP SINCE THE SPRING. CAN'T FEEL MY ARSE. SEND UP A SANDWICH, AND A PLAN. NOT EGG." |
+| Mr. Bidwell | "I had a slow week, and a gentleman offered me forty for the word. I thought, it's one *word*. I've got *thousands*. And I sat down the next morning with a nice chest of drawers, and I said 'going', and I said 'going', and I opened my mouth, and there was just this *draught*. That was nine years ago. Those people can't go home. They've *bid*. Have you got one I could borrow?" |
+| Hester | "It was only a little one. I'd had it since it was mist. It used to follow me up and down the rows. They came with a net, and they said it was *loitering*. I said, it's a cloud, that's all they *do*. It's Lot 12. I can't go myself. If I saw it up there on a table, with a ticket on, I'd only do something with a fork." |
+| Gristle | "It's nineteen years since anybody gave me a cuddle. She had to have *stitches*. She was very brave about it. I thought, I'll get them off, then, and I can't *reach*, I go to undo one and I've got my sleeve on another. I do my own pillow every night. I've a whole drawer of pillows. You've got sailors. Sailors have bottles. What's in the top of a bottle?" |
+| Roz | "It's very simple. I go first. They *all* say that. They're all wrong, and I've been explaining it with the horn. That's Lionel, in front. I've been looking at the back of his fucking head for eleven years. I was at his wedding. He can't back up, because *she* can't back up, because then he'll have *won*. I'm not asking you to take sides. I'm asking you to say it's me." |
+| Mrs. Tuppence | "I only went for a bun. I left a note. 'Back in five minutes.' And I *was*. I ran, I had it in my hand. And there was the pram, and there was the pin, and there wasn't any note. So I thought, well, she'll know where to find me. I've not liked to go far. You get about, dear. Would you take this, and just ask?" |
 
 While it is being settled:
 
@@ -237,21 +237,21 @@ While it is being settled:
 |---|---|
 | The player, holding the doorknob | You are holding a door. There is nothing on the other side of it. You can see him walking away across the field, and then he starts to run. |
 | An hour later | You are still holding the door. Four raiders have come by. You nod to them. They nod to you. One of them writes you down. |
-| Bartle, coming back | "I've had a *bath*. I've been to see my *sister*. I'm a new fucking man." |
+| Bartle, coming back | "I've had a *bath*. I've been to see my *sister*. She's got grandchildren! She didn't have *children!* I'm a new fucking man. Give me my door." |
 | Maud, coming in over the rail | "Keep going! Don't slow down! Are we moving? We're *moving!* Then it's not parked! It's *cargo!*" |
-| Maud, standing on the deck | "My legs have forgotten what they're for. Hold me up. No, don't look at it, it's *fine*, somebody look at it!" |
+| Maud, standing on the deck | "My legs have forgotten what they're for. Hold me up. Oh, look at that, that's a *floor*. No, don't look at it, it's *fine*, somebody look at it! Talk about a chair! Say something about a chair!" |
 | The player, to Mr. Bidwell | "Does it have to be 'gone'?" |
 | Mr. Bidwell | "Going. Going. ...*Fucked off!*" |
 | The room | There is a silence. Then the hammer comes down, for the first time in nine years, and somebody at the back bursts into tears. |
 | The man who won the first lot | "I've changed my mind." |
 | The bidding for Lot 12, one cloud | A raider bids against you. He stops, looks it up, and sits down again. Clouds have been written down to nothing since the spring. |
 | The cloud, on a rope | It follows you back to the ship. It rains on the cook all the way. |
-| Hester, getting it back | "There you are. There you *are*. You've lost *weight*." |
+| Hester, getting it back | "There you are. There you *are*. Did they put you in a cupboard? They did, didn't they, you've gone all square. You've lost *weight*." |
 | The crew, told that Gristle needs three hundred corks | They look at the corks. They look at what the corks are in. They have never volunteered so fast for anything. |
 | Gristle, corked | "Go on, then. Gently. Oh. Oh, that's... who taught you to do *that?* Don't stop. Mind the big one, it's loose." |
 | The player, to the forty drivers | "Gentlemen! Ladies! It's a race! Last one *backwards* out of here is a coward!" |
 | The forty drivers | There is a terrible noise of gears. In four minutes the sea is empty, for the first time in living memory. |
-| Roz | "Did I win? I *won!* I went backwards faster than any of those bastards!" |
+| Roz | "Did I win? I *won!* Eleven years I've been pushing that pedal, and it was the *other* one! I went backwards faster than any of those bastards!" |
 | Mrs. Tuppence, with the mitten | "There were two. I knitted them myself. I did her name, half on each, so they'd have to stay together. This one's only got the end of it." |
 | The mitten | It is very small. Somebody has stitched TIE on it, in yellow. |
 
@@ -259,7 +259,7 @@ The chase, and the choice:
 
 | When | Line |
 |---|---|
-| The Receiver, at eight islands | "You have eight islands and one pair of eyes. I have done the sum. You have been declared abandoned. Please remain where you are." |
+| The Receiver, at eight islands | "You have eight islands and one pair of eyes. I have done the sum. You were not looking at six of them when I passed. You have been declared abandoned. Please remain where you are." |
 | Refused, or put off | "You may have until the end of the quarter. I do not say which quarter." |
 | The crew, seeing it on the horizon | "Is that an island?" "Yes." "Is it getting *bigger?*" "...*Full sail! Full fucking everything!*" |
 | Her raiders, all at once | "ITEMIIIIIIIIIZE!" |
