@@ -344,7 +344,7 @@ it("preserves the local sales pitches and checks existing drives in the seller's
     ["Kotel", "steam", "The boiler's spare engine. Burns coal, bitumen or timber."],
     ["Stumpage", "diesel", "Level 5. Burns oil."],
     ["The Pile", "nuclear", undefined],
-    ["Tick", undefined, "Needs level 5. Keeps out scrap-sickness. A little slower."],
+    ["Tick", undefined, "Needs level 5. Keeps out scrap-sickness in any sea. Makes the ship a little slower."],
   ] as const) {
     const land = g.world.islands.find((i) => i.name === island);
     if (!land) throw Error(island);

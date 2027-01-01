@@ -1043,7 +1043,7 @@ it("retires Belet's whisper under the floor when Pirrig can shout at Open House"
     if (i.region === h.region && i.id !== id) takeIsland(h, i.id, "agreement");
   answer(h, "Observation", 0);
   answer(h, "Observation", 0);
-  expect(contactOn(h, id)?.opening).toContain("Pirrig is here");
+  expect(contactOn(h, id)?.opening).toContain("Pirrig has come all the way from Abna");
   const v = save(h);
   const abna = visit(v, "Abna");
   expect(atLanding(v)).not.toBe("second");
