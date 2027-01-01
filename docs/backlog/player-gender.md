@@ -1,6 +1,6 @@
 # The player's gender
 
-**Status: Ready.** Interviewed 2026-12-31. Build it before [Tena](tena.md), which needs it.
+**Status: Done,** built on the night of 2026-12-31 (c5b7792, D-149). Evan still has it to play. Interviewed 2026-12-31. Build it before [Tena](tena.md), which needs it.
 
 ## What the player sees
 

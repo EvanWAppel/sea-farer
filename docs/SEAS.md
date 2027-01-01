@@ -15,6 +15,10 @@
 | `conflict`, `all`, `perks` | Reserve the ruler’s island, or set `all` for a host with an ordinary problem. Give each ending a stable `as` key. Key perks by ending, with `name` and `does`. |
 | `button` | Set `at` to `"conflict"` or `{ island, step }`, plus `says` and `result` (works, refused, kills). A working button with `as` settles. Without it, use `onAnswer` for the side effect. Set `untilWon` only when specified. |
 | `memories` | Key by contact name. Give `topics`, `bought`, `force`, `grudge`, `amends` (label including cost, costs and lines), recalled `answers` by index, and `greetings` and `second` by ending. |
+| `boughtOnlyWhileOpen` | Set this beside `bought` if the speech assumes the problem is still open. Otherwise the contact can say it on a later purchase. |
+| Gifts | Buying an island back keeps gifts collected for amends. Use `onTalk` to take them when the player makes amends. |
+| Names | Write `[character name]` in `Speech.lines` or an answer's `reply`. The game splits the turns before inserting the name, so a slash in the name stays there. |
+| First page | Keep the opening and greeting short. They get their own page if the first turn would take the total past 62 words. |
 | `people` | Key by ending. Supply `why` and `letter` speeches with three answers each, then `replies` by letter answer. Speech takes `lines`, optional `scene`, `speaker` and answers with `label` and `reply`. |
 | `wares`, `plate` | Key sales by island. Drive offers take drive ID, level, coin, name and description (`about`). A plate uses wash and ink colours and small SVG paths in `motifs`. Omit for the usual chart. |
 | Hooks | `canOffer` gates a step. `onClaim`, `onTalk`, `onAnswer` and `onTick` run in the sim. Keep extra scalar facts under `game.seas[sea].facts` and check them with `valid`. `home`, `peaceful` and `localTerms` are Arcadia’s exceptions. |
