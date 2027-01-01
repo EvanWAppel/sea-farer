@@ -51,12 +51,12 @@ export const LANDMARKS = {
         says: "Take the clerk's chair",
         costs: { goods: { provisions: 3 } },
         after:
-          "You're there till dusk. Eleven people show up to bitch about the sea, and you tell nine of them they're right. There's a day's pay in the drawer, in an envelope.",
+          "You're there till dusk. Eleven people show up to bitch about the sea, and you tell nine of them they're right. There's an envelope in the drawer with a day's pay in it, so you take it.",
         gives: { coin: 40 },
       },
       {
         says: "Leave",
-        after: "You leave. There's nobody on that beach, and behind you somebody says “Next”.",
+        after: "You leave. There's nobody else on that beach. Behind you, somebody says “Next”.",
       },
     ],
   },
@@ -70,8 +70,7 @@ export const LANDMARKS = {
     choices: [
       {
         says: "Ring it",
-        after:
-          "Nothing, for a while. Then a crate comes up from below, fast, like somebody threw it.",
+        after: "Nobody comes. Then a crate does, up from below, fast, like somebody threw it.",
         gives: { goods: { salvage: 3 } },
         or: {
           chance: 0.3,
@@ -84,7 +83,7 @@ export const LANDMARKS = {
         says: "Take the rope",
         promised: true,
         after:
-          "It's good rope. The bell swings a little without it, like it was about to say something.",
+          "It's good rope, so you untie it and take it with you. The bell swings a little without it, like it was about to say something.",
         gives: { goods: { fibre: 6 } },
       },
       {
@@ -98,20 +97,20 @@ export const LANDMARKS = {
     note: "lit, days only",
     band: "easy",
     title: "The Day Light",
-    text: "It's a lighthouse, and it's lit at high noon. The keeper puts it out every night, to save oil. Nobody's had the heart to say anything.",
+    text: "It's a lighthouse, and it's lit at high noon. The keeper puts it out every night, to save oil. Nobody's had the heart to say anything about it.",
     choices: [
       {
         says: "Go up and look",
         promised: true,
         after:
-          "You can see for miles up there. The keeper has written the name of every island on the glass, right where you see it.",
+          "You can see for miles up there. The keeper has written the name of every island on the glass, right where you see it, so you copy them all down.",
         gives: { charts: true },
       },
       {
         says: "Cook the keeper supper",
         costs: { goods: { provisions: 4 } },
         after:
-          "The keeper gets paid every month and has nowhere to spend it, so you get told to take some of the damn money. You go up and look at the view, too.",
+          "The keeper gets paid every month and has nowhere to spend it, so you're told to take some of the damn money. Then you get shown the view, which has the name of every island written on the glass.",
         gives: { coin: 20, charts: true },
       },
       {
@@ -125,7 +124,7 @@ export const LANDMARKS = {
     note: "1 : 200",
     band: "easy",
     title: "The Scale Model",
-    text: "Somebody built a model of this island, on this island. There's a little boat at anchor next to it, and it's your boat, down to the patches.",
+    text: "Somebody has built a model of this island, on this island. There's a little boat at anchor next to it. It's your boat, right down to the patches.",
     choices: [
       {
         says: "Fix the little boat",
@@ -139,7 +138,7 @@ export const LANDMARKS = {
         says: "Leave some coin on the little dock",
         costs: { coin: 5 },
         after:
-          "In the morning there's one gigantic coin on the real beach. It takes all of you to roll it aboard, and somebody a whole day to make change for the goddamn thing.",
+          "You leave it there overnight. In the morning there's one gigantic coin on the real beach. It takes all of you to roll it aboard, and somebody a whole day to make change for the goddamn thing.",
         gives: { coin: 35 },
       },
       {
@@ -150,7 +149,7 @@ export const LANDMARKS = {
         or: {
           chance: 0.4,
           after:
-            "The real one goes up with it. You put the little one down as fast as you can, and the real one comes down hard.",
+            "Your real boat goes up in the air with it. You put the little one down as fast as you can, and the real one comes down hard.",
           gives: { hull: -10, rig: -10 },
         },
       },
@@ -179,7 +178,7 @@ export const LANDMARKS = {
       {
         says: "Go all the way down",
         after:
-          "There's a door at the bottom, propped open with a piece of old machinery that's way too good for a doorstop. You take it, and leave them a wedge.",
+          "There's a door at the bottom, propped open with a piece of old machinery that's way too good for a doorstop. You take it, and leave them a bit of wood.",
         gives: { gadget: true },
         or: {
           chance: 0.35,
@@ -188,7 +187,7 @@ export const LANDMARKS = {
           gives: { hands: -1 },
         },
       },
-      { says: "Leave them", after: "You leave them alone. They were here first." },
+      { says: "Leave them", after: "You leave the stairs alone. They were here first." },
     ],
   },
   orchard: {
@@ -196,7 +195,7 @@ export const LANDMARKS = {
     note: "in season",
     band: "middling",
     title: "The Dated Orchard",
-    text: "Fruit trees in rows, and every tree has a year on its label. This year's tree is ripe. So is next year's, which is a little early.",
+    text: "Fruit trees in rows, and every tree has a year on its label. The fruit on this year's tree is ripe. So is next year's, which is a little early.",
     choices: [
       {
         says: "Pick this year's",
@@ -207,12 +206,12 @@ export const LANDMARKS = {
       {
         says: "Pick next year's",
         after:
-          "The fruit's warm, and lit up from inside. You won't get any next year. That's next year's problem.",
+          "The fruit's warm, and lit up from inside, and you pick the tree clean. There won't be any next year. That's next year's problem.",
         gives: { goods: { glow: 6 } },
         or: {
           chance: 0.4,
           after:
-            "It isn't ready, because it hasn't happened yet. You get tomorrow all over your hands, and it won't wash off.",
+            "It isn't ready, because it hasn't happened yet. You get tomorrow all over your hands, and then all over the ship's log, and it won't come off.",
           gives: { trade: "log" },
         },
       },
@@ -234,7 +233,7 @@ export const LANDMARKS = {
       {
         says: "Collect your pile",
         after:
-          "It's all there, right down to the change out of your pockets. Some of it you haven't even lost yet.",
+          "It's all there, everything you ever dropped, right down to the change out of your pockets. Some of it you haven't even lost yet.",
         gives: { goods: { salvage: 3 }, coin: 20 },
       },
       {
@@ -264,7 +263,7 @@ export const LANDMARKS = {
     band: "middling",
     coast: LONG,
     title: "The Long Loom",
-    text: "There's a loom as long as the beach, weaving away with nobody running it. It's making a picture of everything that happens at sea. It's up to last week.",
+    text: "There's a loom as long as the beach, weaving away with nobody running it. It's making a picture of everything that ever happened at sea. So far it's up to last week.",
     choices: [
       {
         says: "Cut yourself a piece",
@@ -276,10 +275,13 @@ export const LANDMARKS = {
         says: "Feed it some fibre",
         costs: { goods: { fibre: 12 } },
         after:
-          "The loom speeds up. It runs you off a big pile of canvas, and fixes your {works} while it's at it.",
+          "The loom likes that. It runs you off a big pile of canvas, and fixes your {works} while it's at it.",
         gives: { goods: { canvas: 18 }, rig: 40 },
       },
-      { says: "Leave it alone", after: "You go. The loom puts in a little boat, leaving." },
+      {
+        says: "Leave it alone",
+        after: "You go. When you look back, the loom has put in a little boat, leaving.",
+      },
     ],
   },
   bridge: {
@@ -290,13 +292,13 @@ export const LANDMARKS = {
       1, 0.86, 0.68, 0.56, 0.52, 0.56, 0.6, 0.62, 0.62, 0.62, 0.6, 0.56, 0.52, 0.56, 0.68, 0.86,
     ],
     title: "The Rest of the Bridge",
-    text: "Half a bridge goes out from the beach, and quits. There's just fog where the other half should be. There's a box for the toll, though. Of course there is.",
+    text: "Half a bridge goes out from the beach, and quits. Where the other half should be there's just fog. There's a box for the toll, though.",
     choices: [
       {
         says: "Pay the toll and walk across",
         costs: { coin: 30 },
         after:
-          "You run out of bridge, and your feet keep going. There's a far side after all, and over there they pay you to cross. You come back a lot richer.",
+          "You run out of bridge, and your feet keep going. There's a far side after all, and the toll over there works the other way around. They pay you to cross, and you come back a lot richer.",
         gives: { coin: 95 },
         or: {
           chance: 0.3,
@@ -314,7 +316,7 @@ export const LANDMARKS = {
       {
         says: "Stay on this side",
         after:
-          "You stay put. Somewhere out in the fog there's probably some other asshole doing the same.",
+          "You stay put. Somewhere on the far side of that fog there's probably some other asshole doing the same.",
       },
     ],
   },
@@ -345,13 +347,13 @@ export const LANDMARKS = {
         costs: { goods: { provisions: 6 } },
         promised: true,
         after:
-          "You wait all day, and nobody calls you. But when you give up and leave, somebody has fixed the boat.",
+          "You wait all day, and nobody calls you. But when you give up and go back to the boat, somebody has fixed it.",
         gives: { hull: 60, rig: 60 },
       },
       {
         says: "Leave your number for somebody else",
         after:
-          "There's nobody else here. You leave it on a chair. On your way out they call it again, softer.",
+          "There's nobody else here, so you leave the number on a chair. On your way out they call it again, softer.",
       },
     ],
   },
@@ -365,7 +367,7 @@ export const LANDMARKS = {
       {
         says: "Put the plug in",
         after:
-          "The sea quits draining, and you hear for the first time how loud it was. Everything that was on its way down is just floating around.",
+          "The sea quits draining, and you hear for the first time how loud it was. Everything that was on its way down the hole is just floating around now, so you pick it up.",
         gives: { goods: { salvage: 14 } },
         or: {
           chance: 0.25,
@@ -407,13 +409,13 @@ export const LANDMARKS = {
         says: "Dust them off",
         costs: { goods: { canvas: 4 } },
         after:
-          "Every one of them has a light at the back of its throat, and some are loose, so you help yourself. The Attendants hear that somebody dusted the choir, and are moved.",
+          "Every one of them has a light at the back of its throat. Some of the lights are loose, so you take a few. The Attendants hear that somebody dusted the choir, and are moved.",
         gives: { goods: { glow: 6 }, view: { attendants: 5 } },
       },
       {
         says: "Listen",
         after:
-          "They're not quite silent. They're whispering names, very slowly, and everybody who sails for you is on the list, pronounced right for once. Word of that gets around.",
+          "They're not quite silent. They're whispering names, very slowly. Everybody who sails for you is on the list, captains and all, and every name's pronounced right for once. Word of that gets around.",
         gives: { loyalty: 10 },
       },
       {
@@ -427,7 +429,7 @@ export const LANDMARKS = {
     note: "closes at five",
     band: "hard",
     title: "The Museum of Today",
-    text: "Everything in here is from this morning. In the last room there's a glass case the size of your boat. The label already has your boat's name on it.",
+    text: "Everything on show in here is from this morning. In the last room there's an empty glass case the size of your boat. The label already has your boat's name on it.",
     choices: [
       {
         says: "Donate some salvage",
@@ -439,7 +441,7 @@ export const LANDMARKS = {
       {
         says: "Sneak into tomorrow's room",
         after:
-          "They're still setting up in there. There's a piece of old machinery lying around that nobody'll miss till noon.",
+          "They're still setting tomorrow up. There's a piece of old machinery lying around that nobody'll miss till noon, so you take it.",
         gives: { gadget: true },
         or: {
           chance: 0.35,
@@ -452,7 +454,8 @@ export const LANDMARKS = {
         says: "Buy the guide",
         costs: { coin: 6 },
         promised: true,
-        after: "The guide has a floor plan. The floor is the sea, for about a day's sail around.",
+        after:
+          "The guide has a floor plan in it. The floor turns out to be the sea, with everything that's in it for about a day's sail around.",
         gives: { charts: true },
       },
       {
@@ -508,7 +511,7 @@ export const LANDMARKS = {
         says: "Walk to the front of the line",
         costs: { goods: { provisions: 8 } },
         after:
-          "You walk for two days and meet the front of the line, coming back. They say it isn't worth it, and give you the stuff they'd been saving for when they got there.",
+          "You walk for two days and meet the front of the line, coming back. They say it isn't worth it. They give you all the stuff they'd been saving for when they got there.",
         gives: { goods: { glow: 4, salvage: 4 } },
       },
       {
@@ -518,7 +521,10 @@ export const LANDMARKS = {
           "Two of them are. They've been in that line since they were kids, and they'd like to try the sea.",
         gives: { hands: 2 },
       },
-      { says: "Take its word for it", after: "You take the sign's word for it. It's big. Fine." },
+      {
+        says: "Take its word for it",
+        after: "You take the sign's word for it that it's big. Fine. It's big.",
+      },
     ],
   },
   overdue: {
@@ -532,19 +538,19 @@ export const LANDMARKS = {
       0.97, 0.9, 0.78, 0.64, 0.5, 0.41, 0.36, 0.34,
     ],
     title: "The Overdue Country",
-    text: "This whole country is on loan. A label on the beach gives the date it was due back, which was before there were dates. The fine's been building up ever since.",
+    text: "Somebody borrowed this whole country and never took it back. There's a label on the beach with the date it was due, which was before there were dates. The fine's been building up ever since.",
     choices: [
       {
         says: "Pay something toward the fine",
         costs: { coin: 40 },
         after:
-          "You barely make a dent. But it was everybody's fine, so everybody gets a receipt with your name on it.",
+          "It barely makes a dent. But everybody on the disc owed a share of that fine, so everybody gets a receipt with your name on it.",
         gives: { view: { all: 4 } },
       },
       {
         says: "Cut down a few trees",
         after:
-          "Nobody's asked for the place back so far. The trees here have lights in them, and don't seem to mind.",
+          "You help yourself to some trees, since nobody's asked for the place back so far. They have lights in them, and don't seem to mind.",
         gives: { goods: { timber: 8, glow: 8 } },
         or: {
           chance: 0.3,
@@ -573,17 +579,18 @@ export const LANDMARKS = {
         says: "Bring them a bucket of sea, and lunch",
         costs: { goods: { provisions: 5 } },
         after:
-          "They pass the bucket around. Somebody tastes it. They've got a museum of things nobody can explain, and they tell you to take whatever you want out of it, and go.",
+          "They pass the bucket around, and somebody tastes it. It goes straight into their museum of things nobody can explain. They tell you to take whatever you want out of there, and go.",
         gives: { goods: { glow: 7, salvage: 3 } },
       },
       {
         says: "Agree that there's no sea",
         after:
-          "It's a weight off, honestly. They give you a house's worth of planks for your new life on land, and you carry them out to the boat you don't have.",
+          "It's a weight off, honestly. They give you enough planks to build a house, for your new life on land. You thank them, and carry the planks out to the boat you don't have.",
         gives: { goods: { planks: 16 } },
         or: {
           chance: 0.25,
-          after: "One of your crew has been thinking the same thing for a while, and stays.",
+          after:
+            "One of your crew has been thinking the same thing for a while, that there's no sea, and decides to stay.",
           gives: { hands: -1 },
         },
       },
