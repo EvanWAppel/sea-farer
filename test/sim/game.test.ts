@@ -151,7 +151,7 @@ describe("replay and saves", () => {
     expect(game.tick).toBe(ticks);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
     const { claims, ...before } = game;
-    expect(claims).toEqual({ problems: [], things: [], forced: [], conflicts: [] });
+    expect(claims).toEqual({ problems: [], things: [], forced: [], conflicts: [], burned: [] });
     expect(createHash("sha256").update(JSON.stringify(before)).digest("hex")).toBe(expected);
   });
 

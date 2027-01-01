@@ -37,6 +37,8 @@ export interface Game {
     forced: number[];
     /** Null while open, true for an unnamed outcome. */
     conflicts: { island: number; result: null | true | string }[];
+    /** Islands in Ur-Gamesh whose temple has burned. */
+    burned: number[];
   };
   /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
   visitedMarkets: number[];

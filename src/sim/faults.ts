@@ -73,6 +73,7 @@ import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
+import { hasTemple } from "./temples";
 import { accessOf } from "./waterway";
 
 /**
@@ -279,8 +280,8 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
 /** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
 function faultInClaims(game: Rec): Fault {
   const { claims } = game;
-  if (!isRecord(claims) || Object.keys(claims).length !== 4) return "claims";
-  const { problems, things, forced, conflicts } = claims;
+  if (!isRecord(claims) || Object.keys(claims).length !== 5) return "claims";
+  const { problems, things, forced, conflicts, burned } = claims;
   const { world, home, tick, holdings } = game as unknown as Game;
   const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
   const ids = world.islands
@@ -293,6 +294,8 @@ function faultInClaims(game: Rec): Fault {
       value.map((p) => p.island),
       ids,
     );
+  const temples = world.islands.filter((i) => hasTemple(world, i.id)).map((i) => i.id);
+  if (!distinct(burned, temples)) return "burned";
   if (!entries(problems, 4)) return "problems";
   const names: string[] = [];
   for (const { island, step, since, claimed } of problems) {

@@ -161,7 +161,7 @@ function begin(
     battle: null,
     stake: null,
     holdings: [],
-    claims: { problems: [], things: [], forced: [], conflicts: [] },
+    claims: { problems: [], things: [], forced: [], conflicts: [], burned: [] },
     offices: { home: null, open: [] },
     wary: [],
     called: christen(seed),
