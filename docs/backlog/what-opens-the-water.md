@@ -40,7 +40,7 @@ Small gaps Claude filled. Evan can overrule any of them. Every number is provisi
 
 - **Outward only.** Outward is away from Arcadia, into the harder of the two seas. The sea opposite Arcadia is the harder end of both its
   crossings.
-- **The way home is never refused,** however weak the ship. She is battered, but that battering stops short of sinking her. Storms, rocks and guns
+- **The way home is never refused,** however weak the ship (Evan agreed, 2027-01-01). She is battered, but that battering stops short of sinking her. Storms, rocks and guns
   still can. Without this, somebody who loses a good ship far out and washes up in a skiff could never leave.
 - **What it costs.** She is put in safe water off the shore she left, facing it, with the hull no worse than when she entered the rough water. It takes
   half a day. Nothing and nobody aboard is lost.
@@ -122,10 +122,11 @@ From reading the code on 2027-01-01, not from trying it.
 
 ## Out of scope
 
-- New sellers of brigs, diesel, frigates or anything else, and any change of price.
-- How the deep is reached: the four blessings, whoever guides the player in, and where a frigate comes from.
+- New sellers. Bev in [Greenwood](greenwood.md) and Dunmore in [The Bleeding Edge](bleeding-edge.md) sell brigs, diesel and frigates when those seas are built.
+- Any change of price.
+- [How the deep is reached](reaching-the-deep.md), and the inner seas after it.
 - The [leviathan in eight parts](leviathan-parts.md).
-- Things from one sea that work in another, people who turn up again, and the hub. Evan is still being interviewed.
+- [Things from one sea that work in another](things-between-seas.md), people who turn up again, and the hub.
 - Rides on other people's boats.
 
 ## Done when

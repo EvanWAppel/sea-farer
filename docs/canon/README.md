@@ -52,7 +52,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **G5. The deep seas.** Mostly open deep water, with a few strange islands. *(Evan, 2026-12-30)*
 - **G5a. Nobody finds the way in the deep alone.** It has no shores or landmarks to steer by, so a ship
   without a guide gets lost and drifts back to the rim. The warlords' blessing (O3) comes with a pilot
-  who knows the way. *(Evan agreed, 2026-12-30)*
+  who knows the way. The fourth warlord to give one sends one of their own people, who stays aboard.
+  *(Evan agreed, 2026-12-30. Whose, and staying: 2027-01-01.)*
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
   and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
@@ -85,10 +86,11 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   battered for it. A ship two or more steps short is put back where she started. The way home, toward Arcadia,
   is never refused, and the battering on it can't sink her. A claimed island's boat on its trade route is
   exempt: its crew are locals who know the water. *(Evan agreed, 2026-12-30. The numbers are start values. The
-  exemption: 2026-12-31. Put back: 2027-01-01. The way home is Claude's, so that nobody is stranded, for Evan to
-  confirm.)*
+  exemption: 2026-12-31. Put back, and the way home: 2027-01-01.)*
 - **O2c. Levels at sea.** Everything sold at sea needs a level. The nuclear engine is the one exception. A
   ship won in a fight needs none. *(Evan agreed, 2027-01-01)*
+- **O2d. Things from other seas.** Something carried from one sea to another always helps, and is never
+  required to go on. The leviathan's parts are the exception. *(Evan agreed, 2027-01-01)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
