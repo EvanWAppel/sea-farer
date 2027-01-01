@@ -13,6 +13,7 @@ How to read it:
 - **Nobody here is from our world**, and nothing is quoted from it.
 - **Winks at real literature are a theme.** A line may nod at a real book, as Abai's mariner with a
   bird round his neck does. It never names the book or its writer, and never quotes it word for word.
+  Evan has made one exception, for the words "some watery bint" in Much Obliged (2027-01-01).
 - A line goes in only after Evan has reviewed it.
 
 ## Bo Falswand
@@ -56,9 +57,9 @@ How to read it:
 
 - **Bio:** Not the smartest warlord on the rim, but highly successful. Loosi has a taste for noodles
   served with a kelp sauce, which many chefs have described as inedible. *(Written by: Evan)*
-- **Seat:** warlord of The Audible Edge, a rim region from `names.ts`. *(Written by: Claude; Evan
-  asked for a rim region the game already has.)* A planet has 10 rim regions and 14 names to draw
-  from, so the region is not on every map.
+- **Seat:** warlord of The Bleeding Edge, the third sea widdershins of Arcadia. *(Written by: Evan, who renamed
+  it on 2026-12-31. It was The Audible Edge.)*
+- **She** is a woman, and extremely lucky. *(Evan, 2026-12-31)*
 - **Works:** none known. Loosi is quoted, not read.
 
 ### Lines
@@ -140,6 +141,7 @@ How to read it:
 
 - **Bio:** An insane and bloodthirsty pirate captain who only wants plunder, but has a sensitive side
   for poetry. *(Written by: Evan)*
+- **Seat:** warlord of The Small Hours, the fifth sea turnwise of Arcadia. *(Proposed by Claude; Evan agreed, 2026-12-31.)*
 - **Works:** none known. Grug is quoted, not read.
 
 ### Lines
@@ -156,6 +158,9 @@ How to read it:
 
 - **Bio:** A noble from the middle of the disc, notably inbred and deformed. He simply wants to
   control as much of the disc as possible. *(Written by: Evan)*
+- **Seat:** High Dudgeon, in Much Obliged, one of the inner seas. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
+- **His secret:** he is immortal, and has been his own heir for nine hundred years. Everybody calls him inbred because every High
+  Lord has had the same enormous chin. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Ribbersheath is quoted, not read.
 
 ### Lines
@@ -190,6 +195,7 @@ How to read it:
 
 - **Bio:** A tinkerer from a rim island, considered the greatest on the rim. Deeply sad.
   Occasionally forgetful. *(Written by: Evan)*
+- **Home:** the Pile, in The Afterglow, looking after the old machine there. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Wibble is quoted, not read.
 
 ### Lines
@@ -214,6 +220,8 @@ How to read it:
 
 - **Bio:** Less relentless than the name would suggest. Maybe the most cowardly of cowards on the
   rim. *(Written by: Evan)*
+- **Seat:** warlord of The Afterglow, the fourth sea turnwise of Arcadia. He died of the gaff and got up again, with it still in
+  him. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Plongar is quoted, not read.
 
 ### Lines
@@ -241,17 +249,17 @@ its source goes; the rest is open.
 | The New Year Festival | A festival people buy gifts for. | Finchfall, *Guide to Rim-Side Museums Worth Seeing* |
 | Rim-side museums | There are enough of them, some worth seeing, to fill a guide. They sell gifts. | Finchfall's title and line |
 | Riding the edge | The greatest thing a sailor can do, for as long as their balls can take it. Loosi claims to manage a full lap, round to New Year. | Loosi Fatwad, spoken |
-| Rim warlords | There are several. Loosi Fatwad is not the smartest of them, and holds The Audible Edge. | Loosi's bio and seat |
+| Rim warlords | There are several. Loosi Fatwad is not the smartest of them, and holds The Bleeding Edge. | Loosi's bio and seat |
 | Kelp-sauce noodles | Loosi's favourite. Many chefs call the sauce inedible. | Loosi's bio |
 | A talking cat | Abaa speaks. Even experienced mariners are unsettled by it. | Abaa's bio |
 | The hub's rats | Excellent, and fierce. Fiercer than the humans on the hub islands. | Abaa the Cat, spoken |
 | The bird on a chain | Rumour has Clerky Abai carrying one round his neck. He is sensitive about it. | Abai's bio |
-| Warlord Grug | A pirate captain, insane and bloodthirsty, after plunder only. Has a sensitive side for poetry. | Grug's bio |
-| High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. | Ribbersheath's bio |
+| Warlord Grug | A pirate captain, insane and bloodthirsty, after plunder only. Has a sensitive side for poetry. Holds The Small Hours. | Grug's bio and seat |
+| High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. Secretly immortal, and his own heir. Holds Much Obliged. | Ribbersheath's bio, seat and secret |
 | Nobles and money | The disc has nobles, inherited wealth and interest payments. By one noble's account, that is how you get ahead. | Ribbersheath, spoken |
-| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. | Wibble's bio and line |
-| The scrap-sickness | Something Wibble is afraid of catching. Words only for now: Evan says it is not a real thing in the game yet, and may become one later. | Wibble, spoken |
+| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. Lives on the Pile, in The Afterglow. | Wibble's bio, home and line |
+| The scrap-sickness | Something Wibble is afraid of catching. Real since 2027-01-01 (Evan): it makes people glow and feel awful until they rest, and never kills. | Wibble, spoken |
 | Suing | People on the disc can be sued, or threatened with it. | Wibble, spoken |
-| Plongar the Relentless | Maybe the most cowardly of cowards on the rim. Last heard mid-sentence, getting the gaff. | Plongar's bio and line |
+| Plongar the Relentless | Maybe the most cowardly of cowards on the rim. Last heard mid-sentence, getting the gaff. Dead, up again, and holds The Afterglow. | Plongar's bio, seat and line |
 | Forebood's luck | Sea-farers believe Rinky Forebood's company is bad luck. He abandons ship at any chance. | Forebood's bio |
 | A captain, unnamed | Defied a light squall from the foredeck and was killed by the jib boom. Forebood was there. | Forebood, *Tales of a Young Mariner* |

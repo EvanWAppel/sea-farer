@@ -19,6 +19,15 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 11 | [Free Frunkle](free-frunkle.md), after Mai Tai Town | Ready |
 | 12 | [Greenwood](greenwood.md), after claiming an island and BURN IT DOWN | Ready |
 | 13 | [The Reasonable Sea](reasonable-sea.md), after claiming an island and BURN IT DOWN | Ready |
+| 14 | [LOOSI IS A GREAT RIDE](great-ride.md), after the new disc | Ready |
+| 15 | [The Bleeding Edge](bleeding-edge.md), after claiming an island, BURN IT DOWN and LOOSI IS A GREAT RIDE | Ready |
+| 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Ready |
+| 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Ready |
+| 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
+| 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
+| 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
+| 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
+| 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

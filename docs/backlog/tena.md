@@ -61,6 +61,8 @@ thing. His sea asks early what sort of conqueror the player means to be.
   and she takes no captain's place, but she draws ordinary wages. A player can change to Neither in Settings and
   go to meet her, and once she has joined she stays, whatever they change to. Gants is still claimed the usual
   way.
+- **Throat singing.** Chimeg teaches the player to sing two notes at once, which begins as gargling. They need it in
+  [Blue Murder](blue-murder.md), four seas on (Evan, 2027-01-01).
 - **The look.** The felt chart is for this sea only. As in Ur-Gamesh, contacts keep the present portrait style
   with the clothes and backdrop of the place, and buttons and gauges stay where they are.
 
@@ -140,6 +142,18 @@ Asking for help:
 | Tuya | "Take them out. Anywhere. I don't mind if you hit something." |
 | Sarnai | "The men have stopped complaining. All of them, all at once. Somebody is going to fucking die." |
 
+Chimeg's singing lesson:
+
+| When | Line |
+|---|---|
+| Offering | "You've got a singing neck. Do you want to sing? You can't do it sober. I mean *I* can't. I've never fucking tried." |
+| How it is done | "Take a big mouthful. Don't swallow. Now gargle. Now sing. Now forget about the milk." |
+| The first try | It goes up your nose. A horse leaves the room. |
+| The second try | Two notes come out. One of them is yours. |
+| Chimeg | "There! That's the kettle, and that's the wind, and that's... no, that one's you being sick. Lovely tone, though." |
+| Chimeg, asked what it is for | "For? It's for when you're on your own with a horse and you want there to be three of you." |
+| The crew, that evening | "Captain, that's very good. Both of it. Please fucking stop." |
+
 "I AM TENGIS", and after:
 
 | Who | Line |
@@ -172,6 +186,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The Bureau and the Company never answer Ogdo's letter.
 - The raiders take one good from the hold, never the last of the provisions and never anything fitted.
 - Nobody explains Sarnai's prophecy.
+- Chimeg offers the lesson from the first visit to Suun, however the island was claimed or if it wasn't. It is free, can be learned once at any time, and can't be failed for
+  good. Nothing in Tena needs it. Afterwards the player can sing whenever they like, and horses come closer to listen.
 - "I AM TENGIS" costs nothing but the sons, and can be pressed once.
 - The sons come now and then, in a boat of their own, and never in the middle of a fight. They ask for a little. Refused, they
   sulk alongside for a while and go. They never do any harm, and they can't be sunk.
@@ -184,7 +200,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - The negotiating horse settles for a night indoors in exchange for carrots, or a night outdoors itself in exchange for more.
 - If Sarnai has sailed with the player before her problem is settled, Oyuna has the same one, and it is her birthday.
 - A player who doesn't take Sarnai on at once can come back for her. As a captain she can be lost like any other.
-- The nobles aren't a power yet, so their half of the mandate waits until they are.
+- The nobles aren't a power yet, so their half of the mandate waits until they are. They are in [Much Obliged](much-obliged.md).
 - Prices, the size of each effect and how long is "too long" are start values, in `src/content`.
 
 ## Out of scope
@@ -210,6 +226,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Only a player who is neither can take her on. She brings her own ship, costs no fee and no captain's place, and
   stays after a change in Settings. Oyuna then speaks for Gants.
 - Each problem can be settled, and settling it claims the island.
+- The player can learn throat singing from Chimeg at any time, before or after the choice, and keeps it.
 - "I AM TENGIS" convinces the nine sons and nobody else, whatever the statue looks like. The choice is still open
   afterwards, and the sons turn up in other seas to ask for money.
 - A player who posed for Nomi gets the finished statue, and the lines to match.

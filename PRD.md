@@ -63,7 +63,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 
 - **Difficulty** starts at zero in the Reasonable Sea. Count seas from Arcadia either way round
   the rim. The first two are easy, the third and fourth middling and the last two hard. The
-  Audible Edge is three seas widdershins. The Place It Breathes Out, directly opposite, is
+  Bleeding Edge is three seas widdershins. The Place It Breathes Out, directly opposite, is
   the hardest at six. You can turn back and try the other way at any point. The deep and
   inner seas have difficulties seven and eight and both use the hard tables. The hub is
   nine, with rules of its own and a machine under the island.
@@ -305,7 +305,7 @@ Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need
 | Steam | Coal and bitumen burn equally long. Timber goes half as far | Available from the first harbour |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Earned: a level (below) and a shipyard |
-| Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
+| Nuclear | Nothing, once fitted | Bought in The Afterglow, or earned: a level, and a part from a relic or the hub |
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that
@@ -472,8 +472,8 @@ any building. Names are for Evan's edit; the order and the costs are *start valu
   holdings outside the Reasonable Sea. A power that loses its seat moves to its strongest
   remaining island. It falls when it loses its last one.
 - **In canon** (G6, P5, P6, H5), the Unmoored are seven warlords in the seven rim seas
-  farthest from Arcadia. Loosi Fatwad holds The Audible Edge. The nobles under High Lord
-  Ribbersheath take the fourth inner sea. The four inner factions contend for the hub.
+  farthest from Arcadia. Loosi Fatwad holds The Bleeding Edge. The nobles under High Lord
+  Ribbersheath take the fourth inner sea, Much Obliged. The four inner factions contend for the hub.
   Wear a faction down and take its home port to defeat it. Beating a warlord does not count.
 - Each starts **Unaware** of the player. Making contact or meeting a power at its
   border establishes **Neutral** relations. **Peace** requires negotiation. Attacks can
@@ -555,7 +555,7 @@ Pratchett's terms (G1).
   | Wreck shoals | Sandbars with the ribs of old hulls | Salvage, fish |
   | Lit ruins | Old machinery, half buried and still on | Glow |
 
-  Lit ruins occur in hard seas. Pinewood and gardens are most common in easy ones.
+  Lit ruins occur in hard seas, and in The Afterglow, four seas turnwise. Pinewood and gardens are most common in easy ones.
 - **Settlements are drawn.** A landing is a hut and a plank. A great port is quays, sheds, a slip and
   a light. Each building on an island you hold has its own drawing, and so does one half built. The
   harbour screen opens with a larger picture of the same place, which changes with every level and

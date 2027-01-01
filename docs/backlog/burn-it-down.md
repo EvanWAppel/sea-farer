@@ -38,6 +38,13 @@ plain.
 | [Kopekiya](kopekiya.md) | BURN IT DOWN | Refused, with the stamp above |
 | [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
 | [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |
+| [The Bleeding Edge](bleeding-edge.md) | YOUR SAUCE SUCKS | It works. The warlord attacks, and beating her is one way to win the sea. |
+| [The Small Hours](small-hours.md) | BURN THE GOAT | It works, and wins the sea. Morning never comes, and the monsters hunt the player in later seas. |
+| [The Afterglow](afterglow.md) | YOU CAN DO IT, NORMAN | The bomb goes off. Nobody in the sea has eyebrows any more. It settles nothing. |
+| [The Neighbours](neighbours.md) | YOU'RE ALL THE SAME | A sea-wide brawl, which becomes a yearly holiday. It settles nothing. |
+| [The Place It Breathes Out](breathes-out.md) | BOO | The thing in the water has hiccups, for good. It settles nothing. |
+| [Blue Murder](blue-murder.md) | YOU AND WHOSE ARMY? | The tide comes back with one. It is crabs. It settles nothing. |
+| [Much Obliged](much-obliged.md) | THROW THE SNAIL | The castle is a giant, and terrified of it. It runs to the other end of the island. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 
@@ -48,7 +55,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - In Kopekiya it shows when the player hands back the folder that defines shoes.
 - Where it is refused, pressing it costs nothing and changes nothing. Where it kills the player, it costs what dying costs
   anywhere. Either way the ordinary choices stay open.
-- Each appearance comes once in a game, pressed or not.
+- Each appearance comes once in a game, pressed or not. In The Bleeding Edge it stays until the sea is won.
 - It pulses gently, as in Ur-Gamesh, and holds still when motion is off.
 
 ## Out of scope
