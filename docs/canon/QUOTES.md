@@ -191,6 +191,7 @@ How to read it:
 
 - **Bio:** A tinkerer from a rim island, considered the greatest on the rim. Deeply sad.
   Occasionally forgetful. *(Written by: Evan)*
+- **Home:** the Pile, in The Afterglow, looking after the old machine there. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Wibble is quoted, not read.
 
 ### Lines
@@ -215,6 +216,8 @@ How to read it:
 
 - **Bio:** Less relentless than the name would suggest. Maybe the most cowardly of cowards on the
   rim. *(Written by: Evan)*
+- **Seat:** warlord of The Afterglow, the fourth sea turnwise of Arcadia. He died of the gaff and got up again, with it still in
+  him. *(Proposed by Claude; Evan agreed, 2027-01-01.)*
 - **Works:** none known. Plongar is quoted, not read.
 
 ### Lines
@@ -250,9 +253,9 @@ its source goes; the rest is open.
 | Warlord Grug | A pirate captain, insane and bloodthirsty, after plunder only. Has a sensitive side for poetry. Holds The Small Hours. | Grug's bio and seat |
 | High Lord Ribbersheath | A noble from the middle of the disc, inbred and deformed, who wants to control as much of the disc as he can. | Ribbersheath's bio |
 | Nobles and money | The disc has nobles, inherited wealth and interest payments. By one noble's account, that is how you get ahead. | Ribbersheath, spoken |
-| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. | Wibble's bio and line |
-| The scrap-sickness | Something Wibble is afraid of catching. Words only for now: Evan says it is not a real thing in the game yet, and may become one later. | Wibble, spoken |
+| Teen Wibble | The greatest tinkerer on the rim, from a rim island. Builds useful things from scrap. Deeply sad, occasionally forgetful. Lives on the Pile, in The Afterglow. | Wibble's bio, home and line |
+| The scrap-sickness | Something Wibble is afraid of catching. Real since 2027-01-01 (Evan): it makes people glow and feel awful until they rest, and never kills. | Wibble, spoken |
 | Suing | People on the disc can be sued, or threatened with it. | Wibble, spoken |
-| Plongar the Relentless | Maybe the most cowardly of cowards on the rim. Last heard mid-sentence, getting the gaff. | Plongar's bio and line |
+| Plongar the Relentless | Maybe the most cowardly of cowards on the rim. Last heard mid-sentence, getting the gaff. Dead, up again, and holds The Afterglow. | Plongar's bio, seat and line |
 | Forebood's luck | Sea-farers believe Rinky Forebood's company is bad luck. He abandons ship at any chance. | Forebood's bio |
 | A captain, unnamed | Defied a light squall from the foredeck and was killed by the jib boom. Forebood was there. | Forebood, *Tales of a Young Mariner* |
