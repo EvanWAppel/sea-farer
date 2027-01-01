@@ -6,6 +6,9 @@ seas (O4).
 
 Evan named the sea and approved the first pass "for now", so expect changes.
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [The United, in reading order](../the-united-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 In one of the four inner seas the chart turns into a propaganda poster. Every island is drawn far too big, with sunbeams coming out of it. Each

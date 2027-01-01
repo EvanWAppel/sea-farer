@@ -22,7 +22,7 @@ test("the inner sea, a short round of applause and Nadia at 200%", async ({ page
   await expect(menu).toBeHidden();
   await page.keyboard.press("KeyE");
   const panel = page.getByRole("dialog");
-  await expect(panel).toContainText("Everybody is clapping");
+  await expect(panel).toContainText("everybody is clapping");
   await expect(panel.getByRole("img")).toHaveAttribute("src", /contacts\/the-united\/girl\.jpg$/);
   await panel.getByRole("button", { name: "Skip applause" }).click();
   await page.keyboard.press("KeyF");

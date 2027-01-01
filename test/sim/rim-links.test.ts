@@ -146,7 +146,9 @@ it("brings the Firebrand to the motel, Corm, the Bureau and Lucky", () => {
   visitIsland(g, "Datum");
   expect(obey(g, { type: "conversation", scene: "ashore" })).toEqual([]);
   expect(obey(g, { type: "conversation", scene: "next", choice: 0 })).toEqual([]);
-  expect(conversation(g)?.text).toContain("They clap a little longer.");
+  expect(conversation(g)?.text).toContain(
+    "They’ve heard about you. They clap a little longer, out of nerves.",
+  );
   expect(wall(g).join(" ")).toContain("SHOES DEFINED");
 });
 
@@ -320,7 +322,7 @@ it("finds Ogdo's unopened declaration after the mandate and the capture of Datum
   expect(offer(h, "Datum").choices[0].says).toBe("Go to the office");
   respondAt(h, "Datum");
   expect(visitTalk(load(h))?.speech.lines.join(" ")).toContain(
-    "Ogdo’s declaration of war. Unopened.",
+    "Ogdo’s declaration of war is in Drab’s tray. Nobody has opened it.",
   );
 });
 
