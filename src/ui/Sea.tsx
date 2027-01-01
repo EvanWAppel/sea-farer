@@ -36,6 +36,7 @@ import { Keys } from "./keys";
 import { isScrolling } from "./scrolls";
 import { useSettle } from "./settle";
 import { Tale } from "./Tale";
+import { TestVoyage } from "./TestVoyage";
 import "./captains/captains.css";
 import { Chart } from "./Chart";
 import { ChartPort } from "./ChartPort";
@@ -120,10 +121,11 @@ const MOVED = {
 interface Props {
   game: Game;
   keeper: Keeper;
+  onRestart: () => void;
   onLeave: () => void;
 }
 
-export function Sea({ game, keeper, onLeave }: Props) {
+export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
   const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
@@ -596,6 +598,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
             if (problem || save()) onLeave();
           }}
         >
+          <TestVoyage
+            game={game}
+            onVisit={(island) => {
+              order({ type: "test-island", island });
+              select(null);
+              backToShip();
+              show(null);
+            }}
+            onRestart={onRestart}
+          />
           {!fighting && !meeting && !card && !page && !levelled && (
             <SeaControls
               session={session}

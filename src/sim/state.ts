@@ -33,7 +33,7 @@ export interface Game {
   /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
   visitedMarkets: number[];
   seed: string;
-  /** Test games and games begun without the beach scene have no named player. */
+  /** Games begun without the beach scene may have no named player. */
   player: string | null;
   rng: Rng;
   tick: number;
@@ -680,7 +680,8 @@ export type Command =
   /** At anchor beside old machinery. */
   | { type: "feed"; relic: number }
   /** Go up a level, for the asking. Refused in any game but a test game. */
-  | { type: "test-level" };
+  | { type: "test-level" }
+  | { type: "test-island"; island: number };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
 export type Proposal = "peace" | "truce" | "pact" | "pay" | "be-paid";

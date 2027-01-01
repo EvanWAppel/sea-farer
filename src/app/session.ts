@@ -1278,6 +1278,11 @@ export class Session {
     this.#lender = lenderOn(this.game, command);
     this.#cutOff = cutOffBy(this.game, command);
     const events = obey(this.game, command);
+    if (command.type === "test-island" && events[0]?.type !== "refused") {
+      this.#before = null;
+      this.wake = [];
+      this.point = null;
+    }
     if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
     // Being answered is not an event.

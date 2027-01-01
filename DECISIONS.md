@@ -923,3 +923,9 @@ Evan put it three seas widdershins, past Kopekiya, which leaves the third
 turnwise for Greenwood (P6). The planet is frozen again from the same seed.
 Six of the rim's names change place. No shore, island or wind does, so
 the crossing times stand.
+
+## D-141 · 2026-12-31 · Starting a sea again in a test game *(for review)*
+
+Start fresh in the sea the ship is in, even if she sailed there from another.
+Draw new luck for the weather and boats. That gives up an exact replay, but
+lets the writer try the same first landing under different conditions.

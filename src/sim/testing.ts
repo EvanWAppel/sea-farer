@@ -1,7 +1,16 @@
 import { GOOD_IDS } from "../content/goods";
+import { HULLS } from "../content/hulls";
+import { LESSON_IDS } from "../content/lessons";
+import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
+import { berth, moor } from "./berth";
+import { tooDeepAt } from "./deeps";
 import { levelOf, TOP_LEVEL, xpFor } from "./experience";
-import { type Game, type GameEvent, refuse } from "./state";
+import { nearEdge } from "./fields";
+import { dist, polar, TAU, wrap } from "./geometry";
+import { freshName, walkOut } from "./people";
+import { type Game, type GameEvent, isHeld, refuse, secondsOf } from "./state";
+import { regionAt } from "./world";
 
 /**
  * Test games (D-080): for trying things out without earning them first. A game is one from the
@@ -20,11 +29,80 @@ export function topUp(game: Game): void {
   for (const good of GOOD_IDS) game.stores[good] = Math.max(game.stores[good], TEST_GAME.goods);
 }
 
+/** What stands in the way of any shortcut a test game has. */
+export function testBar(game: Game) {
+  if (!game.testing) return "not-a-test";
+  return isHeld(game) ? "engaged" : null;
+}
+
 /** Go up one level, to where it begins. Only a test game can, as its queue goes by the level too. */
 export function levelUp(game: Game): GameEvent[] {
-  if (!game.testing) return refuse("not-a-test");
+  const bar = testBar(game);
+  if (bar) return refuse(bar);
   const level = levelOf(game) + 1;
   if (level > TOP_LEVEL) return refuse("top-level");
   game.xp = xpFor(level);
   return [{ type: "level", level }];
+}
+
+/** The title offers the rim. A restart can also be farther in, across the ocean. */
+export function startInSea(game: Game, region: number): void {
+  const { world, ship, sky } = game;
+  const sea = world.regions[region];
+  if (!game.testing || !sea) throw new Error("invalid test sea");
+  const { gear, oil, spacing, bearings, limit } = TEST_GAME.voyage;
+  game.region = region;
+  game.player = freshName(game);
+  game.taught = [...LESSON_IDS];
+  game.firstDrive = false;
+  ship.kind = sea.ring === "rim" ? "brig" : "frigate";
+  ship.drive = "diesel";
+  ship.gear = [...gear];
+  ship.hands = HULLS[ship.kind].maxHands;
+  ship.hold.provisions = LOCAL.provisions;
+  ship.hold.oil = oil;
+  ship.anchored = false;
+  for (const island of world.islands) if (island.region === region) island.seen = true;
+
+  // Give a gathering storm its full reach. Don't move it or change the forecast.
+  const avoid = [
+    ...world.islands,
+    ...world.hazards,
+    ...sky.systems.filter((s) => s.kind === "storm"),
+  ];
+  for (let far = 0; far <= limit; far += spacing) {
+    for (let n = 0; n < (far ? bearings : 1); n++) {
+      const offset = polar((n * TAU) / bearings, far);
+      const at = { x: sea.x + offset.x, y: sea.y + offset.y };
+      if (nearEdge(at) || regionAt(world, at).id !== region) continue;
+      if (avoid.some((p) => dist(p, at) <= p.reach + spacing) || tooDeepAt(game, at)) continue;
+      Object.assign(ship, at);
+      return;
+    }
+  }
+  throw new Error(`no clear water in sea ${region}`);
+}
+
+/** Move only the ship. Dropping anchor, and whatever that begins, is still the player's order. */
+export function testIsland(game: Game, id: number): GameEvent[] {
+  const bar = testBar(game);
+  if (bar) return refuse(bar);
+  const { world, ship } = game;
+  const island = world.islands.find((i) => i.id === id);
+  if (!island || island.region !== regionAt(world, ship).id) return refuse("not-now");
+  const heading = wrap(berth(world, island, secondsOf(game)));
+  const events = walkOut(game);
+  delete game.course;
+  delete ship.rounding;
+  game.work = null;
+  Object.assign(ship, moor(island, heading, ship.kind), {
+    heading,
+    anchored: false,
+    aground: null,
+    sail: 0,
+    speed: 0,
+    turn: 0,
+    rudder: 0,
+  });
+  return events;
 }

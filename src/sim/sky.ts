@@ -188,7 +188,8 @@ function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
     strength,
     ...at,
     reach: Math.round(range(rng, reach[0], reach[1])),
-    since: tick,
+    // The opening sky is already formed, even when a test game begins at noon.
+    since: fromTheStart ? 0 : tick,
     until: tick + (fromTheStart ? Math.ceil(whole * range(rng, 0.2, 1)) : whole),
     told: false,
     ridden: 0,
