@@ -94,6 +94,7 @@ For every line from now on, in new seas and old.
 - **Long the first time and short after.** A greeting stays under 25 words. Asking for help, or living with what the
   player did, takes 50 to 120, broken into turns. A shout in a fight takes under ten.
 - **Write for the ear.** Each sentence can be said in one breath, and the joke works without seeing the italics.
+- **Turns.** No more than about 60 words show at once. See [Saying more](saying-more.md).
 - **A line that already works stays.** Mrs. Tuppence's "I got you a bun." is long enough. Evan's own lines stay word
   for word.
 

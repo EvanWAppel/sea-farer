@@ -127,38 +127,38 @@ Wick's note is Evan's. Mrs. Ottershaw keeps a respectable house, so she doesn't 
 
 | Contact | Greeting | The rail | The Ride kept |
 |---|---|---|---|
-| Loosi | "Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling." | "I leaned on your rail. It broke. I landed on a whale. The whale was *delighted*." | "Same time tomorrow? Bring somebody you don't like." |
-| Pim | "Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain." | "They come for the food now. The *food*. Do you know what you've fucking done to me?" | "Riders don't care what it tastes like. They only want something to throw up. We're a perfect match." |
+| Loosi | "Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling." | "I leaned on your rail. I thought, I'll just see what it's like, being safe. It broke. I went right over, and I landed on a whale. The whale was *delighted*. He'd been having a terrible day." | "Same time tomorrow? I'm going round on one leg. Bring somebody you don't like." |
+| Pim | "Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain." | "They come for the food now. The *food*. They sit down. They ask me what's in it. A man sent a compliment to the kitchen last night, and we all hid. Do you know what you've fucking done to me?" | "Riders don't care what it tastes like. They only want something to throw up. And I thought, Pim, thirty years you've been looking for people like that. We're a perfect match." |
 | Wick, before the pencil | (He is shouting. You can see right down his throat. You can't hear a word.) | | |
 | Wick, after it | (He writes) "THE CRICKET WANTS ITS OWN DRESSING ROOM." | (He writes) "QUIETER OUT THERE NOW. FUCKING HORRIBLE." | (He writes) "THEY COME IN AFTER THE RIDE. THEY SHAKE SO MUCH THEY THINK THEY'RE DANCING." |
-| Mrs. Ottershaw | "Welcome to Hush. That's four coins. You breathed." | "One can hear so much more now. The gentleman in Six has a *knee*." | "They come to me the night before. They don't want to sleep. They want to hear themselves think, once." |
-| Bettany | "Hold still. How many Ts? I like to get ahead." | "I've put the brushes away. I got them out again. I'm doing birds. They're shit, but nobody's dead." | "Four this month. I do the capitals nicely. It's all anybody can fucking do." |
-| Tully | "I'll give you nine to one you're lying. About what? That's eleven to one." | "Nobody goes over. Do you know what the odds are on a certainty? There aren't any! I'm taking bets on the fucking rain!" | "Put you down for a ride? I'll not say what I think. My eye says it. Don't look at my eye." |
-| Fizz | "It's meant to say RIDER. The R went. Has she seen it? Don't tell me if she's seen it. Oh, fuck, has she seen it?" | "She wants one for the rail. MIND THE EDGE. I've done it four times and it keeps coming out filthy." | "Another forty. I've run out of pink. I've run out of *pink*, and I still can't look my mother in the eye." |
-| Old Marrow | "She doesn't usually take to people. She hasn't, either. It's your anchor she's after." | "Calmer water. She's put on eleven foot. She's thinking of going back to school." | "When one of them goes over, she reaches. She's never once caught anybody. She's got such short fucking arms." |
-| Dunmore | "Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully." | "Nobody needs a keel to lean on a rail. Good job I do soup." | "Sold nine keels. Got two back. The customers weren't attached." |
+| Mrs. Ottershaw | "Welcome to Hush. That's four coins. You breathed." | "One can hear so much more now. The gentleman in Six has a *knee*. Eight is thinking about leaving his wife. I have had to ask him to think about it in the garden." | "They come to me the night before. They don't want to sleep. They sit on the edge of the bed with their boots on. They want to hear themselves think, once. I don't charge them for breathing." |
+| Bettany | "Hold still. How many Ts? I like to get ahead." | "I've put the brushes away. I got them out again. I had a whole yard of wall primed, and nobody to put on it. I'm doing birds. They're shit, but nobody's dead." | "Four this month. One of them waved at me on the way past, and I was already on his surname. I do the capitals nicely. It's all anybody can fucking do." |
+| Tully | "I'll give you nine to one you're lying. About what? That's eleven to one." | "Nobody goes over. Do you know what the odds are on a certainty? There aren't any! It's just a *sentence!* I had a man in here last night trying to put ten on Tuesday. I'm taking bets on the fucking rain!" | "Put you down for a ride? I'll not say what I think. I like you, and I've got a book to run, and those are two separate drawers. My eye says it. Don't look at my eye." |
+| Fizz | "It's meant to say RIDER. The R went. Has she seen it? Don't tell me if she's seen it. Oh, fuck, has she seen it?" | "She wants one for the rail. MIND THE EDGE. That's all. Three words. I've done it four times and it keeps coming out filthy. I don't know what my hands are *doing*." | "Another forty. She wants one on a cow. I've run out of pink. I've run out of *pink*, and I still can't look my mother in the eye. She's got one. She's got one in the *hall*." |
+| Old Marrow | "She doesn't usually take to people. She hasn't, either. It's your anchor she's after." | "Calmer water. She's put on eleven foot. Some nights she doesn't wave at all, she just has a think. She's been asking about going back to school." | "When one of them goes over, she reaches. Every time. She starts reaching before I've even heard them. She's never once caught anybody. She's got such short fucking arms." |
+| Dunmore | "Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully." | "Nobody needs a keel to lean on a rail. I've forty of them out the back. My wife's made one into a bench. Good job I do soup." | "Sold nine keels. Got two back. The customers weren't attached. I gave them a rub down and put them in the window again. You've got to, haven't you? One of them's in front of you." |
 
 Asking for help:
 
 | Contact | Line |
 |---|---|
-| Pim | "The taster's gone. Out the window, and there's no fucking window. You've got a face. Can you keep it still?" |
-| Mrs. Ottershaw | "We don't let Room 9. The last gentleman was in there an hour. He's a lamp now. He's very firm about it." |
-| Bettany | "It's nothing personal. I just get a name in my head, and then there's a splash." |
-| Tully | "Biggest bet I've ever taken, and it's her, against her! If she loses, I'm ruined. If I don't find out who I'm ruined *for*, I'll go fucking mad." |
-| Fizz | "You tell her. You've got a boat. I've only got legs." |
-| Old Marrow | "She's written it a poem. It's mostly bubbles. You'll have to say something, it's a fucking anchor." |
-| Dunmore | "Soup's on the house. Try not to listen to it." |
+| Pim | "The taster's gone. Out the window, and there's no fucking window. She's sat down, she's got her napkin in, and she won't start till somebody's tasted it and looked pleased. I've got eleven cooks back there, and not one of them can do *pleased*. You've got a face. Can you keep it still?" |
+| Mrs. Ottershaw | "We don't let Room 9. There is a guest in there already, and it is a cricket. The last gentleman was in there an hour. He's a lamp now. He's very firm about it. He asks to be turned off at ten. I need somebody to go in and find out what it wants, and I need them to have no plans." |
+| Bettany | "It's nothing personal. I just get a name in my head, and then there's a splash. I had yours on Tuesday. I've done it ever so nicely, it's the best capital I've ever done. And now here you are, and you've wiped your feet, and I feel terrible." |
+| Tully | "Biggest bet I've ever taken, and it's her, against her! She came in herself, she was giggling. She's never lost a thing in her life. If she loses, I'm ruined. It's all to go to somebody, and there's no name on the slip, and she only went red. If I don't find out who I'm ruined *for*, I'll go fucking mad." |
+| Fizz | "You tell her. It's been up there eleven weeks. People come on *tours*. She goes past it every night and she waves at it, and I get under the bench. I can't do it. You've got a boat. I've only got legs." |
+| Old Marrow | "She's been up all night. She's got a float caught in your chain, and she won't let me see to it. She's written it a poem. It's mostly bubbles. I've never seen her like this, not even with the buoy. You'll have to say something, it's a fucking anchor." |
+| Dunmore | "Soup's on the house. It's a new batch of noodles, and they've come out a bit lively. I can't serve it and I can't tip it away, I've *met* them. You do it. I'll be in the back with the saw going. Try not to listen to it." |
 
 While it is being settled:
 
 | When | Line |
 |---|---|
-| Loosi, watching the player taste the sauce | "Well? *Well?* You're crying. I cry too. It's the kelp, it goes right to the heart." |
+| Loosi, watching the player taste the sauce | "Well? *Well?* Don't rush it. There's a bit at the end like being hit by a door. You're crying. I cry too. It's the kelp, it goes right to the heart." |
 | Room 9, by morning | It's a tune. It was always a tune. It needs a spotlight. |
 | The cricket, opening night | (You can't hear it. Nobody can hear it. They are throwing their underwear.) |
-| Bettany, talked round | "One T, then. Some poor fucker with one T is in for a surprise." |
-| Tully, told who it is | "The *painter*? She's never even said hello to her! She just walks up, goes red and buys a fucking brush!" |
+| Bettany, talked round | "One T, then. I'll paint it out tonight. I've never got one wrong before. It feels like leaving the stove on. Some poor fucker with one T is in for a surprise." |
+| Tully, told who it is | "The *painter*? She's never even said hello to her! I've watched her do it! She walks all the way up the beach, she's got it ready, you can see her lips moving, and then she just goes red and buys a fucking brush!" |
 | Loosi, told what the sign says | "I know what it says. Make more." |
 | The kelp, let down kindly | It lets go, one frond at a time. The last one pats the anchor twice. |
 | The kelp, let down cruelly | It goes very still. Then every float on it pops, slowly, one after another, while looking at you. |
@@ -171,21 +171,21 @@ At dinner, and after:
 
 | When | Line |
 |---|---|
-| Loosi, daring the player | "Eight islands! I haven't got eight of anything. Come and ride with me. First one to turn in is a coward, and gets to say what happens next. No. The other one does." |
+| Loosi, daring the player | "Eight islands! I haven't got eight of anything. I had eight chairs, and I had a feeling about one of them. Come and ride with me. Right along the edge, as close as you like. First one to turn in is a coward, and gets to say what happens next. No. The other one does." |
 | After "YOUR SAUCE SUCKS" | The music stops. The rain stops. For the first time anybody can remember, there is no sound from the edge at all. |
 | Loosi, in the quiet | "Say that again. I don't think the *planet* heard you." |
-| Pim, from the kitchen | "Great fucking Brian. Somebody said it." |
-| Loosi, during the Ride | "Isn't it lovely? You can see right down its skirt!" |
+| Pim, from the kitchen | "Great fucking Brian. Somebody said it. Thirty years. Put the lid on, everybody, and come out here and look at who it was." |
+| Loosi, during the Ride | "Isn't it lovely? Lean out! Lean *out!* You can see right down its skirt!" |
 | The noodles, if they were freed, alongside | "That's them!" "That's the one who didn't eat us!" "Hold on, you beautiful bastard!" |
-| The player turns in first | "You did well! You lasted nearly as long as my hat." |
+| The player turns in first | "You did well! I could see you thinking, though. That's what does it. You lasted nearly as long as my hat." |
 | Loosi turns in first | "I lost? I *lost!* Oh, that's horrible. Oh, I love it. Does everybody feel like this? Do it again. No, don't. Tully! TULLY!" |
-| Tully, paying up | "I'm ruined. Best night of my fucking life." |
-| Bettany, with the money | "A whole fortune, and no name on it. Just a drawing of a bowl. I might go over there and ask her what she's fucking playing at." |
-| Bettany, later | "She asked me to dinner. It took her an hour and she fell in the harbour. I said yes before anyone warned me about the sauce." |
-| Loosi, beaten in the fight | "You sank the last barrel. There's no more sauce. There's no more sauce *in the world*. What's everybody cheering for?" |
-| Loosi, a day after the fight | "I've made a new batch. It's worse. I'm so lucky." |
-| Bettany, if the bet never paid out | "That warlord was in again. Bought nine brushes. I don't think she paints." |
-| Loosi, giving the blessing | "Take my blessing. Take a pilot. Take that one, he's never drowned. Well, once." |
+| Tully, paying up | "I'm ruined. That's the boat, the house and the eye. I've counted it out three times, and my hands won't stop shaking. Best night of my fucking life." |
+| Bettany, with the money | "A whole fortune, and no name on it. Just a drawing of a bowl. With steam. Somebody's tried to do the steam about six times. I've had flowers off that hand every morning for two years. I might go over there and ask her what she's fucking playing at." |
+| Bettany, later | "She asked me to dinner. It took her an hour, and she fell in the harbour, and she came up with a lobster, and she gave me the lobster. I said yes before anyone warned me about the sauce." |
+| Loosi, beaten in the fight | "You sank the last barrel. That was my nan's recipe, and she never wrote it down, because nobody ever asked. There's no more sauce. There's no more sauce *in the world*. What's everybody cheering for?" |
+| Loosi, a day after the fight | "I've made a new batch. I couldn't remember any of it, so I shut my eyes and threw things. It's worse. It's so much worse. I'm so lucky." |
+| Bettany, if the bet never paid out | "That warlord was in again. Bought nine brushes, all the same. She picked one up, and looked at me, and said, 'Bristles', and left. I don't think she paints." |
+| Loosi, giving the blessing | "Take my blessing. It's under something. Take a pilot. Not him, he can see where he's going, it's no use to anybody. Take that one, he's never drowned. Well, once." |
 
 ## Settled while drafting
 

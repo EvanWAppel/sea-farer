@@ -87,14 +87,14 @@ Lenny's greeting is Evan's. Mr. Pell is an official and stays deadpan, so he doe
 
 | Contact | Greeting | Served | Poured out |
 |---|---|---|---|
-| Delphine | "Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night." | "So that's what it tastes like. Huh. Go on, everybody. We're closed." | "No, you're right. It needs something. It always needs some fucking thing." |
-| Lenny | "Some people say that there's a woman to blame, but I know it's some undersea abomination." | "Home? I live on a towel, mate. Where the fuck's home?" | "Best news I've had in years. Or since lunch. One of those." |
-| Mr. Pell | "Welcome. Here is your wristband. It does not come off." | "Everyone has checked out. I had to look up how." | "Your stay has been extended. So has everybody's." |
-| Posy | "Mind the little ones, they're drying. Mind that one especially, he bites." | "Four hundred umbrellas and not one bastard drink to put them in." | "Another thousand by Friday, she says. My thumbs have gone fucking paper." |
-| Old Marguerite | "Shut up, Frunkle, you fat wet bastard! Sorry, love. It's for the flavour. Taste?" | "Nobody left to drink it. I still swear at the vat. It's company." | "Double shifts. I've run out of names to call it. Got any?" |
-| Bram | "That's not a lime, that's Mr. Lime. He was here before the hotel, and he tips." | "Quiet, isn't it? You can hear the fruit thinking. It's mostly shit." | "They want wedges. Wedges! I knew that fruit's father." |
-| Sister Prudence | "Welcome. Kindly don't enjoy the view." | "They have all gone home miserable. It is the best day we have ever had. We shall say no more about it." | "They are still laughing over there. I have asked God to do something about it, and I was fairly fucking specific." |
-| Duke Wahoo | "This one's called 'Another One'. It's the only one." | "I played it to an empty beach. Tough crowd. Better than the last lot." | "They want an encore. They always want a fucking encore. It's the same song!" |
+| Delphine | "Yours is dark rum, two limes and an apology. Sit down. I never get it wrong, except the once, every fucking night." | "So that's what it tastes like. Huh. I thought there'd be more of it. Forty years I've been getting that wrong, and it's just a drink. It's a fucking good drink. Go on, everybody. We're closed." | "No, you're right. I saw your face. It was the lime, or the ice, or I was thinking about my mother when I stirred it. It needs something. It always needs some fucking thing." |
+| Lenny | "Some people say that there's a woman to blame, but I know it's some undersea abomination." | "Home? People keep asking if I've got a lift home. I live on a towel, mate. I know all my neighbours, and they're towels. Where the fuck's home?" | "Best news I've had in years. Or since lunch. One of those. I'd a bag half packed, you know. There was nothing in it, but I'd got it open." |
+| Mr. Pell | "Welcome. Here is your wristband. It does not come off." | "Everyone has checked out. I had to look up how. There is a page for it in the manual, and it had never been cut. I have four hundred wristbands in a drawer. They do not come off, and yet there they are." | "Your stay has been extended. So has everybody's. A gentleman asked me until when, and I turned to the page, and it is a picture of a sunset." |
+| Posy | "Mind the little ones, they're drying. Mind that one especially, he bites." | "Four hundred umbrellas and not one bastard drink to put them in. I've been putting them out on the sand at night. In the morning some of them have moved. So that's nice, somebody's using them." | "Another thousand by Friday, she says. I shook a man's hand yesterday and he said I'd given him a cut. My thumbs have gone fucking paper." |
+| Old Marguerite | "Shut up, Frunkle, you fat wet bastard! Sorry, love. It's for the flavour. Taste?" | "Nobody left to drink it. I still do my two hours in the morning. I told him he was a bloated sack of eels, and it just sort of hung there. I still swear at the vat. It's company." | "Double shifts. I've done his weight, his mother, his breath and his tentacles. Yesterday I called him 'inconsiderate', and he went ever so quiet. I've run out of names to call it. Got any?" |
+| Bram | "That's not a lime, that's Mr. Lime. He was here before the hotel, and he tips." | "Quiet, isn't it? No music, no one being sick in the lemons. You can hear the fruit thinking. I used to wonder what about. It's mostly shit." | "They want wedges. Wedges! She sent a boy over with a *knife* and a *list*. I said, that one's called Peter. I said, I knew that fruit's father." |
+| Sister Prudence | "Welcome. Kindly don't enjoy the view." | "They have all gone home miserable. One of them wept on the jetty and said that it would never be the same. It is the best day we have ever had. We shall say no more about it." | "They are still laughing over there. It carries, over water. Sister Agatha has started to tap her foot, and I have had to have the foot moved. I have asked God to do something about it, and I was fairly fucking specific." |
+| Duke Wahoo | "This one's called 'Another One'. It's the only one." | "I played it to an empty beach. All nineteen verses. There was a crab, and he left at the key change. Tough crowd. Better than the last lot." | "They want an encore. Thirty years they've been shouting for another one, and I say, that's what it's called, and they all cheer. They always want a fucking encore. It's the same song!" |
 | Hildy and Gert | "Guess how old we are." "Go on." "Guess." "He's scared, Gert." | "We went home." "It was gone." "The whole fucking town." "Lovely pool here, though." | "Forever young." "Forever by the pool." "My arse is stuck to this chair, Hildy." |
 
 Other lines:
@@ -102,20 +102,20 @@ Other lines:
 | When | Line |
 |---|---|
 | Lenny, as the player leaves the forest | "There you are! You were in there a dozen years." |
-| Lenny, if he was joking | "Nah, I'm fucking with you. I've not even finished this drink." |
-| Lenny, if he wasn't | "No, really. I've been through a lot of towels. Look at the beard on that one." |
-| One of the player's islands, after twelve real years | "Twelve years. Not a letter. We're fine. We kept your chair, that's all." |
-| The dead guest | "Bit stiff this morning. It's the mattress. Did I tell you about my boat?" |
-| Mr. Pell, about him | "The gentleman is paid up until spring. We have not liked to say anything." |
-| Big Desmond, opening | "I'll have your ship. No? Then a barstool. That's my final offer and I'll cut your fucking ankles." |
+| Lenny, if he was joking | "Nah, I'm fucking with you. You were gone about as long as a piss. I've not even finished this drink. You should see your face, though, you'd gone all grateful." |
+| Lenny, if he wasn't | "No, really. We had a service. I said a few words, and I got your name wrong. I've been through a lot of towels. Look at the beard on that one." |
+| One of the player's islands, after twelve real years | "Twelve years. Not a letter. We're fine. The baby's twelve. We kept your chair, that's all. Nobody sat in it. Somebody did once, and we had a word." |
+| The dead guest | "Bit stiff this morning. I can't get warm, and then I can't get up, and nobody's brought the tea since I don't know when. It's the mattress. Did I tell you about my boat?" |
+| Mr. Pell, about him | "The gentleman is paid up until spring. He has complained about the cold, the flies and the silence of the staff. We have not liked to say anything." |
+| Big Desmond, opening | "Step away from the umbrella. I've killed bigger than you, and I've done it from *underneath*. I'll have your ship. No? Then your hat. No? Then a barstool. I'm sick of looking at knees. That's my final offer and I'll cut your fucking ankles." |
 | Hildy and Gert, taking the grapefruit | "I feel younger already." "You look like shit, Hildy." "Younger shit, though." |
-| Marguerite, once Frunkle is free | "Tastes like a boot. You've broken my rum and you've broken my heart, and I miss the fat wet bastard." |
+| Marguerite, once Frunkle is free | "Tastes like a boot. Forty-six years I called him every name there is, and he'd blow a little bubble, like he was saying good morning. You've broken my rum and you've broken my heart, and I miss the fat wet bastard." |
 | Anybody, asked if Frunkle is the abomination | "Lovely weather." |
 | A party boat, after ramming the player | "Sorry! Sorry! Was that your boat? Get on, we're doing a conga!" |
 | The log, after "DRINK IT MYSELF" | "Drank it myself. It was perfect. Then I died." |
 | Delphine, when the player comes back | "There's one left in the shaker. Touch it and I'll fucking kill you again." |
-| Admiral Delphine, first sighted | "I found a drop on the bar. It was perfect. It was fucking perfect, and you looked me in the eye." |
-| Admiral Delphine, given the drink | "You've still got the wrists for it. Fine. Fuck off, we're even." |
+| Admiral Delphine, first sighted | "I found a drop on the bar. You'd missed it with the cloth. It was perfect. Forty years I'd been waiting to find out, and it was fucking perfect, and you'd looked me in the eye." |
+| Admiral Delphine, given the drink | "You've still got the wrists for it. I was going to hang you off that mast by them. I'd picked the rope. Fine. Fuck off, we're even." |
 
 ## Settled while drafting
 

@@ -125,15 +125,15 @@ Doreen's line about the shanty is Evan's. Mr. Quill and Reg are at work, so they
 
 | Contact | Greeting | The machine off | The machine on | After Norman |
 |---|---|---|---|---|
-| Plongar | "Who's that? Is it sharp? Are *you* sharp? Stand over there. Further. There's a second fucking bunker, stand in that." | "I could die of anything now. *Soup*. I had soup this morning and I held the rail the whole time." | "Nothing can get me! I went outside! I saw a bird, and I came straight back in." | "I felt that in the *inner* bunker. Was it for me? Has it gone? Where are my fucking eyebrows?" |
-| Wibble | "I can build an engine out of a bucket. I can't find one switch. Don't help. You've got the face of somebody who helps." | "Hear that? No. Nor do I. Eleven years of that hum, and now it's just me in here. Fuck." | "Still on. I know where the switch is now. I look at it. It looks at me. I hung my coat somewhere else." | "You set that off on purpose? I've just *swept*. Idiot." |
+| Plongar | "Who's that? Is it sharp? Are *you* sharp? Stand over there. Further. There's a second fucking bunker, stand in that." | "I could die of anything now. Stairs. A *cough*. They've got a thing called choking, have you heard about this? *Soup*. I had soup this morning and I held the rail the whole time." | "Nothing can get me! I went outside! I stood there with my arms out, and I said, go on, then! And I saw a bird, and I came straight back in." | "I felt that in the *inner* bunker. The good bunker. I'd just got my feet up. Was it for me? Has it gone? Is there another one? Where are my fucking eyebrows?" |
+| Wibble | "I can build an engine out of a bucket. I can't find one switch. Don't help. You've got the face of somebody who helps." | "Hear that? No. Nor do I. Eleven years of that hum, and I hated every minute, and last night I caught myself doing it. Out loud. Same note. Now it's just me in here. Fuck." | "Still on. I know where the switch is now. That's worse. I look at it. It looks at me. I hung my coat somewhere else, and now I can't find the coat." | "You set that off on purpose? I've just *swept*. Idiot." |
 | Dr. Fennimore, left and right | "Welcome to my laboratory." "*My* laboratory. He's a growth." "I'm a growth? I had the hat first, you prick." | "We predicted this." "*I* predicted this. He predicted a flood." | "A control group at last!" "We're the control group." "Then who the fuck is in control?" | "Fascinating. Total loss of brow." "Yours went first. Write that down." |
-| Nev | "Three of these are mine. That one just turned up. Don't lend it money." | "I've planted beans. That's three of us planting, and one digging them up to fucking look." | "It's taken up the fiddle. I've not. So I hold the fiddle." | "It's been feeling round my face for an hour. It's *grieving*. It liked the left one." |
-| Mr. Quill | "Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten." | "I understand that I may now retire. I have asked for the form. I am the person who issues the form." | "Nineteen years and four days. There is talk of a clock." | "We felt a slight draught. The eyebrows have been entered under sundries." |
-| Doreen | "Password! There isn't one! That's how I know you're a fucking liar!" | "There's a *daisy*. I went down for thirty years, and it's doing fine without me, the smug little shit." | "It's fucking horrible out here. I've put a chair out." | "I go outside for *one week*." |
-| Reg | "Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom." | "People may now die! I've sold eleven policies since lunch. Forgive me, I'm a little moved." | "Another year without a claim that counts. I do worry that I'm a confidence trick." | "I never had eyebrows. I don't like to say anything. But I have noticed who's asking *me* for advice." |
-| Ida | "Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it!" | "Nothing's dangerous. I've gone round and checked. I've put up signs that say FINE." | "That bit glows, that bit glows, and don't lick that. Otherwise, lovely. It's ten past four." | "It was bang on three. I wrote it down. Best bang we've ever had, and I was on the fucking toilet." |
-| Norman | "Oh, God, people. Hello. I'm a bomb. I had that written down, and it still came out wrong." | "It's nice and quiet. Good room, this. You could really *fill* a room like this." | "I do a bit in the evenings now. I just say 'boom'. They're very kind about it." | "Did you SEE me? Did you fucking SEE me? Was I loud? I felt loud. I want to go again!" |
+| Nev | "Three of these are mine. That one just turned up. Don't lend it money." | "I've planted beans. It's good soil now, it's hardly blue at all. That's three of us planting, and one digging them up to fucking look." | "It's taken up the fiddle. I've not. So I hold the fiddle. It did a slow one last night, and I had to ask it for the handkerchief, and it *passed* it to me. I don't know what we are any more." | "It's been feeling round my face for an hour. I said, they're gone, mate. It went back and looked again. It's *grieving*. It liked the left one." |
+| Mr. Quill | "Good morning. Please take a number. I'm afraid I'm dead, but I can see you at ten." | "I understand that I may now retire. I have asked for the form. I am the person who issues the form. I have told myself that it will be six to eight weeks, and I must say that I took it rather badly." | "Nineteen years and four days. There is talk of a clock. They asked me what I would like engraved on it, and I said that the time would be sufficient." | "We felt a slight draught. The eyebrows have been entered under sundries." |
+| Doreen | "Password! There isn't one! That's how I know you're a fucking liar!" | "There's a *daisy*. Right by the hatch. I'd got tins down there with daisies on, so I'd remember. I went down for thirty years, and it's doing fine without me, the smug little shit." | "It's fucking horrible out here. It's raining, and the rain's warm, and there's a dead man in my garden who says he's my postman. I've put a chair out." | "I go outside for *one week*." |
+| Reg | "Have you considered what would become of your crew if you died? Here, nothing. They'd see you at breakfast. Sign at the bottom." | "People may now die! I've sold eleven policies since lunch. A gentleman shook my hand, and then another of my hands. My father sold door to door here for forty years and never once had a claim. Forgive me, I'm a little moved." | "Another year without a claim that counts. I go round and I tell them that it could happen to anybody, and they look at me so kindly. I do worry that I'm a confidence trick." | "I never had eyebrows. I don't like to say anything. But I have noticed who's asking *me* for advice." |
+| Ida | "Don't move! It's ticking! It was ticking before you came! It's been ticking since I fucking got it!" | "Nothing's dangerous. I've gone round and checked. I licked a bit. I've put up signs that say FINE. I don't know what to do with my shoulders." | "That bit glows, that bit glows, and don't lick that. But that's all right, you can see it, it's just sat there glowing. It's the ticking I couldn't stand. Otherwise, lovely. It's ten past four." | "It was bang on three. I've got a *clock*, I know that now. I wrote it down. Best bang we've ever had, everybody says so, and I was on the fucking toilet." |
+| Norman | "Oh, God, people. Hello. I'm a bomb. I had that written down, and it still came out wrong." | "It's nice and quiet. They've got a blackbird in. Good room, this. I lie here and I think about the acoustics. You could really *fill* a room like this." | "I do a bit in the evenings now. I just say 'boom'. There's a lady at the front who always puts her hands over her ears. They're very kind about it." | "Did you SEE me? Did you fucking SEE me? Was I loud? I felt loud. I want to go again!" |
 
 On the first landing:
 
@@ -142,7 +142,7 @@ On the first landing:
 | The horde, coming out of the haze | "Wuuuuuh. Wuuuuuuuuh." |
 | The crew | "There's hundreds of the bastards! And they're doing about one mile an hour!" |
 | The horde, if the player waits | "Wuuuuuh... welcome. Sorry. It's a long word." |
-| One at the front, holding out a dish | "It's a casserole. Don't ask what's in it. We don't know either. It's been lovely not knowing." |
+| One at the front, holding out a dish | "It's a casserole. We saw your sail on Monday, so we put it on. Don't ask what's in it. We don't know either. It's been lovely not knowing." |
 | One at the back, two hours later | "Wuuuuuuh." |
 | If the player runs | Behind you, without any hurry at all, they walk into the sea. |
 | A contact, on the player's next visit | "You just missed them. They were ever so nice. They dripped on everything." |
@@ -152,32 +152,32 @@ Asking for help:
 
 | Contact | Line |
 |---|---|
-| Wibble | "It's a switch. It turns things off. I made a *map* to it. Guess what I can't fucking find." |
+| Wibble | "It's a switch. It turns things off. I put it there. I can strip this machine down with my eyes shut, I've had it in nine hundred bits, I've *labelled* them, and I've had the whole north side of the island up. I made a *map* to it. Guess what I can't fucking find." |
 | Dr. Fennimore, left and right | "Read mine first." "His has a drawing of me in it. It's not a kind drawing." |
-| Nev | "It wants something. It's been writing me notes. It's got lovely handwriting, the shit." |
-| Mr. Quill | "I have sent nineteen invitations. Everyone replied that they would see me at work." |
-| Doreen | "I'm not coming out till I hear the all-clear! How does it go? How should *I* know how it fucking goes?" |
-| Reg | "Box nine, last words. He began some. I can't submit half a sentence. I've asked him, and he goes a funny colour." |
-| Ida | "It's never stopped. Not once. Wherever I go, there's something terrible *right there*." |
-| Norman | "All my brothers went off first time. I got as far as the ground, and everybody was looking." |
+| Nev | "It wants something. I woke up, and it was sat up in bed without me. It's been writing me notes, and leaving them in the *other* glove. It's got lovely handwriting, the shit. I can't talk to it, it goes limp. You have a word. I'll look the other way. I'll hum." |
+| Mr. Quill | "I have sent nineteen invitations, one for each year. Everyone replied that they would see me at work. And they did, and they said good morning, and nobody brought a flower. I do not want a fuss. I should like somebody to say that I was punctual, and I should like to be there." |
+| Doreen | "I'm not coming out till I hear the all-clear! They said, go down, shut the lid, and you'll hear the tune! Well, I've got tins till Thursday, and I've read the book, and he did it, it was the vicar! How does it go? How should *I* know how it fucking goes? You've got a mouth! Try some!" |
+| Reg | "I have been selling life insurance here for twenty-six years, and I have had one claim. One! And it's him, and he sent it in *himself*. Is he dead? He's got a gaff through him. He offered me a biscuit. And then there's box nine, last words. He began some. I can't submit half a sentence. I've asked him, and he goes a funny colour." |
+| Ida | "It's never stopped. Not once. I got it for my birthday, and it was ticking in the box. I've moved house fourteen times. I've moved *towards* things, to see. Wherever I go, there's something terrible *right there*. You're not from here. Would you look at it for me? I daren't turn it over." |
+| Norman | "All my brothers went off first time. Big lads. You should have heard them, you could hear them from *here*. I got as far as the ground, and everybody was looking, and I thought, what do I do with my face? I've been lying here ever since, with a stage round me. They built it to be nice. I just want to do it once in front of people and not be sick." |
 
 While it is being settled:
 
 | When | Line |
 |---|---|
-| Wibble, shown the switch | "That's my coat. That's my coat *hook*. Eleven years. Don't say anything. If you say anything I'll sue you." |
+| Wibble, shown the switch | "That's my coat. That's my coat *hook*. I put it there so I'd remember. Eleven years. I've been *cold*. Don't say anything. If you say anything I'll sue you." |
 | Dr. Fennimore, left and right, both rejected | "'Unconvincing'? *Unconvincing?*" "Who is this arsehole?" "I've never agreed with you more." "Get the big pen." |
 | If the player accepts only one | "I demand an appeal!" "He's always been like this. I was there." |
 | The fourth arm, by note | "SUNDAYS OFF. ONE GLOVE, GOOD ONE. HE STOPS CALLING ME 'THAT'." |
-| Nev, once they have shaken on it | "You shook its hand? It's never let *me* shake its hand." |
-| Mr. Quill, at his own funeral | "I shall be brief. I was born, I was prompt, and I have prepared some slides." |
+| Nev, once they have shaken on it | "You shook its hand? It let you? Nineteen years we've shared a shoulder. It's never let *me* shake its hand." |
+| Mr. Quill, at his own funeral | "I shall be brief. I was born, I was prompt, and I have prepared some slides. This is my desk. This is my desk from the side. There will be time for questions, as none of us has anywhere to be." |
 | One of the mourners, in the fourth hour | "He's got a lot to say, for a dead man. I'm dead as well, and I'm fucking *exhausted*." |
 | Doreen, at a wrong tune | "That's a hymn! That's what they'd *want* me to think!" |
 | Doreen, at the shanty | "This was always my favorite drinking song as a kid!" |
-| Doreen, looking round outside | "Well, this is shit. Who's had my shed?" |
-| Reg, given the dash | "A dash. Of course. It's so *respectful*." |
+| Doreen, looking round outside | "Well, this is shit. It was all lawn, this. Who's that? Is he dead? He's *waving*. Who's had my shed?" |
+| Reg, given the dash | "A dash. Of course. It doesn't say that he's finished, and it doesn't say that he hasn't. It's so *respectful*. I shall be using it for everybody." |
 | Ida, told that it's a clock | "So when it goes off every morning at seven... nobody was fucking dying?" |
-| Ida, if the player just winds it | "It's gone louder! What did you do? ...I feel better, actually. I don't know why." |
+| Ida, if the player just winds it | "It's gone louder! What did you do? It sounds ever so *sure* of itself. ...I feel better, actually. I don't know why." |
 | Norman, too calm | (He is snoring. It is a large, metallic snore.) |
 | Norman, not calm enough | "Oh, I'm ticking. Am I ticking? Is that Ida? Tell me that's Ida." |
 | Norman, just right | "Hello. I'm Norman. I'm a bomb. ...That was it! That was the whole fucking thing! I did it!" |
@@ -186,14 +186,14 @@ The ending:
 
 | When | Line |
 |---|---|
-| Wibble, at eight islands | "Right. It goes up for on and down for off. I'm not touching it. I only came in here to get out of the rain." |
+| Wibble, at eight islands | "Right. It goes up for on and down for off. That's the whole of it. Any idiot could do it, and I've been stood next to it for eleven years. I'm not touching it. I only came in here to get out of the rain." |
 | Plongar, through two doors | "Don't you touch that switch! I've died once! It was *shit*! I didn't even get to finish my—" |
 | The machine goes off | The hum stops. Nobody had noticed that it was a hum. Somewhere a door bangs, twice, and then a boat starts. |
-| Plongar, being chased | "I'm not running! This is just how fast I fucking live!" |
+| Plongar, being chased | "I'm not running! I've got somewhere to be! It's *away!* This is just how fast I fucking live!" |
 | Plongar, throwing things overboard | "Have the chairs! Have the anchor! Have the *cook*! No, sorry, he's good, give him back!" |
 | If he gets away | By the time you have turned round he is back in the bunker, and both doors are shut. |
-| Plongar, caught | "All right! All right. Take the blessing. Take the pilot. Mind the gaff, it's load-bearing." |
-| The machine left on | "You'd do that? For me? Nobody's ever not killed me before." |
+| Plongar, caught | "All right! All right. I'm puffed. I've not been puffed since I was alive, it's fucking awful. Take the blessing. Take the pilot. Mind the gaff, it's load-bearing." |
+| The machine left on | "You'd do that? For me? You had your hand on it. I could see you through the keyhole, I've got a keyhole for it. Nobody's ever not killed me before." |
 | Plongar, giving the blessing | "Here's your blessing. Here's a pilot. He's dead too, but he's got a fucking *wonderful* sense of direction." |
 | After "YOU CAN DO IT, NORMAN" | It is the most beautiful thing that anybody here has ever seen. Then the dust settles, and it all looks exactly the same. |
 | The crew, feeling their faces | "Has anybody else... oh, you as well. Oh, that's not a good look on you, Captain." |

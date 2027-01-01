@@ -98,50 +98,50 @@ Lyuda's first two lines are Evan's. Officials stay deadpan, so Odarka, Fenya and
 
 | Contact | Before the shoes return | After | Organized | Forged |
 |---|---|---|---|---|
-| Odarka | "The top floor will see you when it is found." | "Shoes are reinstated. The department thanks you, and has opened a file on you." | "Everything is where it should be. I am still cold, but I am cold alphabetically." | "The order appears to be in order. I signed for my own filing cabinet. It was very warm." |
-| Fenya | "I had it in my hand. Then I had only my hand." | "I had looked everywhere except the sea." | "There is nothing left to lose. I come in every day and check." | "I was about to report them all missing. Then somebody gave me soup, and it was hot." |
-| Tolko | "Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter." | "Look at them! Left one, right one, the whole bastard concept!" | "Every boot's got a number now. My toes are blue, but they've got numbers as well." | "First time in my life I've taken my boots off because I fucking wanted to." |
-| Grisha | "Approved. Next. Was that your hand? Approved." | "Shoes? Didn't read it. Approved." | "It comes in the right order now. Approved. Approved. Great Brian. Approved." | "Did I approve that? I approve fucking everything. Is that why it's warm?" |
-| Lyuda | "Maybe we're waiting for shoes." | "I know it's important." | "It moved! No. No, somebody sat down." | "They've put a stove in the queue. I've not lost my place." |
+| Odarka | "The top floor will see you when it is found." | "Shoes are reinstated, as of nine o'clock. Anybody who was wearing them before nine should come forward. The department thanks you, and has opened a file on you. It is a slim one. They always are, at first." | "Everything is where it should be. I asked for a pencil this morning, and there was a pencil. I had to sit down. I am still cold, but I am cold alphabetically." | "The order appears to be in order. It has three signatures, and one of them is mine, and I do not remember it. I signed for my own filing cabinet. We had been together for twenty-six years. It was very warm." |
+| Fenya | "I had it in my hand. Then I had only my hand." | "I had looked everywhere except the sea. I had filled in a form to say that I had looked in the sea. I should like that form back, if you come across it." | "There is nothing left to lose. I come in every day and check. Yesterday I put my gloves down somewhere on purpose, and by lunch they had been returned to me, with a number." | "I was about to report them all missing. I had the form, and no desk to fill it in on, because we had burned the desk. Then somebody gave me soup, and it was hot. I had forgotten that about soup." |
+| Tolko | "Forty thousand boots a year, this place made. Now I make forty thousand of fuck all, and I've got a splinter." | "Look at them! Come here, look at them! Left one, right one, left one, right one, the whole bastard concept! I walked to the end of the yard and back and I didn't say 'ow' once." | "Every boot's got a number now. I've got a boot for every man on this island, and he can have it in spring, when it's been counted. My toes are blue, but they've got numbers as well." | "First time in my life I've taken my boots off because I fucking wanted to. I sat there by the boiler and I looked at my own feet. They're not bad feet. Nobody's ever said." |
+| Grisha | "Approved. Next. Was that your hand? Approved." | "Shoes? Didn't read it. Approved." | "It comes in the right order now. I used to get a divorce and then a goat and then a bridge. It gave the day a shape. Approved. Approved. Great Brian. Approved." | "Did I approve that? Somebody said it was me. I approve fucking everything. I've approved floods. Is that why it's warm? I did a warm one?" |
+| Lyuda | "Maybe we're waiting for shoes." | "I know it's important." | "It moved! I'd got my foot up and everything. Forty years, and I thought, here we go, Lyuda, this is it. No. No, somebody sat down." | "They've put a stove in the queue. He's behind me. He's very quiet, he's very good company, and he lets people warm their hands. I've not lost my place." |
 | Osip, Osip and Osip | "Welcome." "Welcome." "Welcome. Sign all three of us." | "Two shoes." "Two shoes." "Two shoes. We checked each other." | "We have been consolidated." "We have been consolidated." "Nobody's told me." | "Warm." "Warm." "Fucking roasting, actually." |
-| Marfa | "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel." | "Shoes are good. You know what else is good? Fire. So I've heard." | "Approved for spring, it says. What the fuck do I want with a boiler in spring?" | "Listen to her go! Thirty years I've waited to get this fucking filthy!" |
-| Yegor | "You said 'It's cold.' You said it twice. I've put you down as a complainer." | "When your shoes came back you said a word. I had to look it up." | "We've got an index now. You're under B, for boring." | "They burned my notes. Eleven years of other people's conversations. So how are you? No, really, I've no fucking idea." |
-| Zoya | "I died in spring, it's in the file. Best thing that ever happened to me. Tea?" | "The dead don't get shoes. I had to forge the left one." | "You found my file while you were tidying. I'm alive again, you tit. I owe eleven years' tax." | "They burned my death certificate with the rest. I went up a treat." |
+| Marfa | "Thirty years a stoker and never stoked. Go on, hold the shovel. Everyone likes the shovel." | "Shoes are good. I'm not saying a word against shoes. I've got them both on. You know what else is good? Fire. So I've heard." | "Approved for spring, it says. Stamped and everything. I've read it to the boiler. Thirty winters, and they've given me a day when the birds are out. What the fuck do I want with a boiler in spring?" | "Listen to her go! She coughed, and she spat a bird out, and then she *went!* My mum was a stoker, and she never lit it, and her mum was, and she never. Thirty years I've waited to get this fucking filthy!" |
+| Yegor | "You said 'It's cold.' You said it twice. I've put you down as a complainer." | "When your shoes came back you said a word. I had to look it up. Then I had to ask my sister, and now she isn't speaking to me. It's the best thing I've written down since autumn." | "We've got an index now. I can find anything anybody ever said about a cabbage. You're under B, for boring. I did try you under other letters." | "They burned my notes. Eleven years of other people's conversations. I knew what everybody had for supper, and I never once got asked. So how are you? No, really, I've no fucking idea." |
+| Zoya | "I died in spring, it's in the file. Best thing that ever happened to me. Tea?" | "The dead don't get shoes. It's in the definition now, they've put it in, it was that bitch in Annexes. I had to forge the left one. It's very good. It squeaks and everything." | "You found my file while you were tidying. Lovely job. Straight edges. I'm alive again, you tit. I owe eleven years' tax, and there's a man I married in my second year of being dead, and he's going to be fucking furious." | "They burned my death certificate with the rest. I stood and watched, I held my hands out to it. Best work I ever did, that. I went up a treat." |
 
 Asking for help. Fenya's is her scene on the first landing.
 
 | Contact | Line |
 |---|---|
-| Tolko | "Forty thousand left boots. I asked about the right ones. They said there was no call for them. No fucking *call* for them!" |
-| Grisha | "I'm under arrest. I approved it. I can't stop you, I can't stop me. Next." |
-| Lyuda | "Stand here. Don't move. If it moves, you move. If anybody asks, you're me." |
+| Tolko | "Forty thousand left boots. Here's the order. Stamped. So I made them, I'm a professional. And I thought, well, the right ones'll be on the next sheet, and there wasn't a next sheet. I walked to Blankograd, hopping, and I asked. They said there was no call for them. No fucking *call* for them! Get me a correction, and get it past Grisha, and I'll give you the whole fucking factory." |
+| Grisha | "I'm under arrest. It was in the pile. There was a name on it, and I thought, poor bastard, and then I'd stamped it. Two men came round. I approved them as well. I can't stop you, I can't stop me. Somebody would have to write one that says to let me go, and I can't say anything about that, because I haven't read it. Next." |
+| Lyuda | "Stand here. Don't move. If it moves, you move. That one'll tell you he's only asking a question, and he isn't. That one's got a cousin. I've not sat down since I was nineteen, and I only want ten minutes, I want to go and look round the corner. If anybody asks, you're me." |
 | Osip, Osip, Osip and Osip | "There are four of us." "There are three of us." "One of us is lying." "It's him." |
-| Marfa | "Coal, I've got. Boiler, I've got. All I want is a fucking light." |
-| Yegor | "It's all weather and knees. Eleven years of weather and knees. Say something filthy, I'm begging you." |
-| Zoya | "It's only a small funeral. You'll say a few words. You never met me, so keep it nice." |
+| Marfa | "Coal, I've got. Look at it. Boiler, I've got. Shovel, name on the handle. And every time I get a match anywhere near her, out it goes. I've tried it with my back to her. I've tried it pretending I wasn't going to. All I want is a fucking light." |
+| Yegor | "It's all weather and knees. That's what nobody tells you, when you go in for listening. You think it'll be plots. Eleven years of weather and knees. There's a man on the corner says 'mustn't grumble', and then he grumbles, and I have to write down both. Say something filthy, I'm begging you." |
+| Zoya | "It's only a small funeral. There's an inspection on, and it says here that nobody came to the first one, and they think that's suspicious. I've got a box, and some onions for the crying. You'll say a few words. You never met me, so keep it nice." |
 
 While it is being settled:
 
 | When | Line |
 |---|---|
-| The light goes out at Kotel | "That's never the draught. Draughts don't fucking giggle." |
-| Marfa, once it has gone | "It took a suitcase. Did you see? It had a suitcase packed." |
+| The light goes out at Kotel | "That's never the draught. I know that draught, I've known it thirty years. Draughts don't fucking giggle." |
+| Marfa, once it has gone | "It took a suitcase. Did you see? It had a suitcase packed. It was all ready by the door. So that's what *it's* been lying there thinking about, all this time. Well, now I feel bad." |
 | Zoya, during the eulogy | "Louder! They can't hear you at the back, and I'm at the front, and I'm fucking dead!" |
 
 Zoya, and the resume:
 
 | When | Line |
 |---|---|
-| Offering | "You've got the look of somebody who's going to be asked for paperwork. Sit down. What have you done? Not what you'll *say* you've done." |
-| Writing it | "And this is all *true?* All of it? I've never done a real one. I feel fucking *dirty*." |
-| Handing it over | "There. It's got your name on it, and it's the right name. Don't tell anybody I did this." |
+| Offering | "You've got the look of somebody who's going to be asked for paperwork. By somebody with a big chair. Sit down. What have you done? Not what you'll *say* you've done. I get enough of that from me." |
+| Writing it | "And this is all *true?* All of it? You did that, and then you did *that?* And you're not going to change the dates? I've never done a real one. I feel fucking *dirty*." |
+| Handing it over | "There. It's got your name on it, and it's the right name. I checked it twice and I hated every minute. I've a reputation. Don't tell anybody I did this." |
 
 Other lines:
 
 | When | Line |
 |---|---|
-| Fenya, on the first landing | "Please do not be alarmed. The document that defines shoes has been lost. Until it is found, there are no shoes. Kindly look at your feet." |
-| Odarka, at eight islands | "There are more files than there is building. Yesterday I opened a drawer and there was a corridor in it. Please help me." |
+| Fenya, on the first landing | "Please do not be alarmed. The document that defines shoes has been lost. I had it on Monday. Until it is found there are no shoes, and there is some doubt about Monday. Kindly look at your feet." |
+| Odarka, at eight islands | "There are more files than there is building. Yesterday I opened a drawer and there was a corridor in it. I went along it for some time. There was a desk, and a woman at it, and she asked me whether I had come about the heating. Please help me." |
 | The forged document | "By order of the relevant authority, all files are reclassified as heating fuel, effective immediately, including this one." |
 | An inspector | "Papers. Not those papers." |
 | An inspector, to a player who is neither | "The form has two boxes. You are in neither. Therefore I have not stopped you. Good day." |

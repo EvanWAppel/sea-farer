@@ -126,24 +126,24 @@ Ossel is a holy man and doesn't swear. Ebba speaks for Highwater whenever Skathe
 
 | Contact | Greeting | Skathe's holiday | Skathe beaten | After the crabs |
 |---|---|---|---|---|
-| Skathe | "You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something." | See below. | "I went away. Three days. There was nothing there, and it was *wonderful*. Hit me again some time. Not today, I've a tide." | "Ranks! It had *ranks!* One of them saluted me! I've waited thirty-one fucking years for that bastard to bring some friends." |
-| Ebba | "She's asleep standing up. Don't wake her. She does her best killing like that." | "We sat on the beach. It came in. It looked at us, and it went out again. Nobody says a fucking *word* to her. Swear it. Swear on your axe." | "She was out three days, and it went out on its own, six times. We've told her we held it. There's a monument. Don't read it too closely." | "I've been bitten on both feet by the same crab. He's very well trained. I've written to his commanding officer." |
-| Ossel | "Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass." | "We have discovered that the stones also have a shady side. Nine hundred years, and nobody had thought to go round and look." | "The stones foretold that she would fall at noon. They say noon every day. They are bound to be right sooner or later." | "A crab has sat on the bench. We have met to discuss it. It is a better druid than some of us." |
+| Skathe | "You're dry. Why are you dry? There's a *war* on. I've a curse behind the eyes and a tide at six, so talk while I sharpen something." | See below. | "I went away. Three days. There was nothing there, and nobody in it, and I didn't have to hit it, and it was *wonderful*. What do you call that? Hit me again some time. Not today, I've a tide." | "Ranks! It had *ranks!* They wheeled left! One of them saluted me, and I thought, oh, you lovely little sod. I've waited thirty-one fucking years for that bastard to bring some friends." |
+| Ebba | "She's asleep standing up. Don't wake her. She does her best killing like that." | "We sat on the beach. Four hundred of us, in a row, with our boots off. It came in. It looked at us, and it went out again. It's been doing it on its *own*. Nobody says a fucking *word* to her. Swear it. Swear on your axe." | "She was out three days, and it went out on its own, six times. I counted. I made everybody else look at the wall. We've told her we held it. There's a monument. Don't read it too closely, we did it in a hurry." | "I've been bitten on both feet by the same crab. He did the left, he waited for the order, and then he did the right. He's very well trained. I've written to his commanding officer." |
+| Ossel | "Welcome to the circle. It is perfect. It is complete. Kindly don't look behind you, there is nothing in the grass." | "We have discovered that the stones also have a shady side. Nine hundred years, and nobody had thought to go round and look. Brother Alder has been there since Tuesday. We believe he is happy. We are waiting for him to wake up, so that we can ask." | "The stones foretold that she would fall at noon. They say noon every day. I have announced it every day for twenty years, and I want you to know that it was a very good feeling, being right." | "A crab has sat on the bench. We have met to discuss it. It is a better druid than some of us." |
 | The witches | "Who's that?" "Is it the eighteenth already?" "It's not *for* you, Griss. Nothing's for you." | "She's gone *away?*" "Where's away?" "Do they do a Thursday?" | "We saw it in the cauldron." "We saw it out the window." "We saw fuck all, Griss was stood in front." | "We didn't do that." "We might have done that." "Somebody left the lid off, and I'm saying nothing, *Maudlin*." |
-| Edda | "Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!*" | "He goes down at two now, and so do I, and so does the whole fucking hall. You could rob us blind. Please don't wake him." | "He cried when she went down. Then he asked if he could go down next. I said after your nap, love." | "He's brought one home. It's in his bed. He's called it Colin. I'm not having it at the table." |
-| Peat | "Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in?" | "I had a queen in here once. She stayed four hundred years. Lovely skin. Hardly said a fucking word." | "Somebody shouted, and then somebody stopped. I liked the second bit." | "Something's got hold of my toe. No, leave him. He's not doing any harm. He's holding on quite *nicely*." |
-| Dulcie | "He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain." | "I've got my feet up, and he's coming down lovely. He's only what you'd call *pleased to see you*." | "She fell down, he's coming down. It's been a funny old week for standing up." | "They went straight up him in formation. All the way up. They've put a little *flag* on it." |
-| Corm | "Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it." | "I've had nine orders for hampers. Nine! Nobody wants a big man with no door in him. I can't think what we were fucking *doing*." | "I had a lovely view of it from up in the head. I went up on purpose. I can get out whenever I like now. Look. Out. In. Out." | "They're inside. They've *all* got inside. They can't get out either, and do you know, I've not said anything." |
-| Cuthwin | "I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...'" (He is asleep.) | "I've a new one. It's about a duck. Nobody dies. They made me do it *four fucking times*." | "'And then a stranger knocked her down.' It's the first new line in thirty years. I had to have a little sit before I sang it." | "'And then there were *crabs*.' It writes itself! I've had to buy more harp!" |
+| Edda | "Mind the hole. That's him going out. The other hole's him coming back. *OSWIN! WIPE YOUR FEET!*" | "He goes down at two now, and so do I, and so does the whole fucking hall. Somebody came to burn us last Wednesday, and he tiptoed back out. You could rob us blind. Please don't wake him." | "He cried when she went down. He'd never seen anybody lie down and not be dead. Then he asked if he could go down next. I said after your nap, love." | "He's brought one home. It's in his bed, with the blanket up. He's called it Colin. It bit the priest. I said it can stay, but I'm not having it at the table." |
+| Peat | "Is it morning? Don't tell me. Which century? Don't tell me that either. Could you let a bit more of the warm in?" | "I had a queen in here once. She only came in to hide. She stayed four hundred years. Lovely skin. Hardly said a fucking word. I think about her every day, when I think." | "Somebody shouted, and then somebody stopped. I liked the second bit. There's been more of that lately. I might open an eye for it. Not this one." | "Something's got hold of my toe. No, leave him. He's not doing any harm. He's holding on quite *nicely*." |
+| Dulcie | "He was only a little fella when I started. I just neaten him. You can see him from Arcadia now. They've written to complain." | "I've got my feet up, and he's coming down lovely. Thirty years I've been up that hill with a blade on a stick, thinking he needed me. He's only what you'd call *pleased to see you*." | "She fell down, he's coming down. It's been a funny old week for standing up." | "They went straight up him in formation. All the way up. I shouted, mind the edges! And they *did*, they were ever so careful. They've put a little *flag* on it." |
+| Corm | "Hello! No, I'm fine in here. I live in here. I like it. What's the weather like? I can only see a bit of it." | "I've had nine orders for hampers. Nine! With a strap! Six storeys I built that fella, and I never once asked what he was for. Nobody wants a big man with no door in him. I can't think what we were fucking *doing*." | "I had a lovely view of it from up in the head. I went up on purpose. With a cushion. I can get out whenever I like now. Look. Out. In. Out." | "They're inside. They've *all* got inside. They marched in with their heads up, and now they're going round and round, and they've started saying that they like it. They can't get out either, and do you know, I've not said anything." |
+| Cuthwin | "I'll sing you the First Battle of the Beach. 'The sea came in, and she struck it, and...'" (He is asleep.) | "I've a new one. It's about a duck. It goes on a pond, and then it gets off the pond. Nobody dies. There were big men crying. They made me do it *four fucking times*." | "'And then a stranger knocked her down.' It's the first new line in thirty years. I'd forgotten that I had to think of them. I had to have a little sit before I sang it." | "'And then there were *crabs*.' It writes itself! I've had to buy more harp!" |
 
 Skathe, once she has been on holiday:
 
 | When | Line |
 |---|---|
-| Home, after Last Orders | "I lay down. Nothing came. I lay down *again*. I've brought you a stick with the name of the town all the way through it. I don't know how they get it in. Witches." |
-| Home, seeing the sea | "You've held it? All of you? Without me? ...You're good lads. I'll take mornings. It can have the evenings off." |
-| At Last Call, after On the House | "I've taken the bar. It was undefended. Everybody here dances in a line with their hands on the next man, and not one of them's fallen out. I could take the *disc* with these people." |
-| At Last Call, asked when she is coming home | "I've got the wristband. It doesn't come off. I've checked. I'm *fucking delighted*." |
+| Home, after Last Orders | "I lay down. Nothing came. I got up and checked, and I lay down *again*. A boy brought me a drink with a hat on it. I've brought you a stick with the name of the town all the way through it. I don't know how they get it in. Witches." |
+| Home, seeing the sea | "You've held it? All of you? Without me? Every tide? ...You're good lads. I thought if I stopped it'd all come in. I'll take mornings. It can have the evenings off." |
+| At Last Call, after On the House | "I've taken the bar. It was undefended. They gave me a cheer and a little paper tree. Everybody here dances in a line with their hands on the next man, and not one of them's fallen out. I could take the *disc* with these people." |
+| At Last Call, asked when she is coming home | "I've got the wristband. It doesn't come off. I've tried teeth. I've had thirty-one years of something I had to do at six, and there's nothing here at six. I'm *fucking delighted*." |
 
 On the way in, and the first landing:
 
@@ -160,13 +160,13 @@ Asking for help:
 
 | Contact | Line |
 |---|---|
-| Ossel | "My grandfather's grandfather's grandfather followed the plan. There is one left over. There is always one left over. We have begun to suspect the plan." |
+| Ossel | "My grandfather's grandfather's grandfather followed the plan. Nine hundred years, and two hundred men with bad backs. There is one left over. We have taken the circle down and put it up again, twice, and there is always one left over. It is lying in the grass, and we walk round it, and nobody says. We have begun to suspect the plan." |
 | The witches | "We three ought to meet again." "We said that last time." "When was last time?" "That was *your* fucking wedding, Hepzie." |
-| Edda | "He's not had a wink since the lambs came. He says he's not tired. He's just headbutted a cow and burst into tears." |
-| Peat | "They're very respectful about it. They wash me. They sing. And then I'm in a fucking *box*, and I've to walk all the way back." |
-| Dulcie | "I only take off the scruffy bits. But he's got to have an edge, hasn't he? By spring he'll be in the shipping lane." |
-| Corm | "I'm making the most of it. Since Tuesday. I did think of a door. I thought of it on Wednesday." |
-| Cuthwin | "It's the *tune*. It gets to the ninth battle and my own fucking voice tucks me in. I've never heard how it ends. Nobody has." |
+| Edda | "He's not had a wink since the lambs came. They all say, ooh, the rage is on him, and they give him a wide road. I'm his mother. I know that face. He had that face when he was three. He says he's not tired. He's just headbutted a cow and burst into tears. I can't get near him. Get him lying down, and get somebody to sing him something *dull*." |
+| Peat | "They're very respectful about it. They find a hand, and there's a shout, and out I come. They wash me. They sing. They say that I was somebody. And then I'm in a fucking *box*, and I've to walk all the way back, in the dark, in a nightie. I only got in for ten minutes. Could you tell them that there's someone in?" |
+| Dulcie | "I only take off the scruffy bits. I go up on a Friday with the shears, and I just go round him. But he's got to have an edge, hasn't he? So each week it's an inch further out. I can't leave him, I've tried, I get as far as the gate. By spring he'll be in the shipping lane. You'd have to take them off me. I might bite." |
+| Corm | "I'm making the most of it. Since Tuesday. You start at the feet, and you get a rhythm going, over, under, over, under, and it's ever so soothing. And then you do the last one, and you think, oh. I did think of a door. I thought of it on Wednesday. Have you got any food on you? I'm not asking for a reason." |
+| Cuthwin | "It's the *tune*. She wants all twenty-two thousand, in order, every feast. I start off with a good heart. It gets to the ninth battle and my own fucking voice tucks me in. I've never heard how it ends. Nobody has. They've all gone home by then, and somebody's put a blanket on me." |
 
 While it is being settled:
 
@@ -181,7 +181,7 @@ While it is being settled:
 | A pilgrim, at the sign | "'Engaged.' Oh, I *beg* your pardon. We'll come back in a thousand years." |
 | Dulcie, without her shears | "I could just do the one blade. With my teeth. No. No, you're right. Take me home." |
 | The giant, a week later | A few sheep have settled in the long grass, just there. It is hard to say whether he minds. |
-| The player, at the foot of the wicker man | "That's the finest picnic basket I've ever seen." |
+| The player, at the foot of the wicker man | "Good morning. I was just passing, and I couldn't help noticing. That's the finest picnic basket I've ever seen." |
 | Corm, after a silence | "...Yes. Yes! That's what it is! And what a basket wants is a *lid*. Could you cut one? About as wide as, say, me?" |
 | Corm, out, with a sandwich | "We never speak of it. Is there mustard?" |
 | Cuthwin, if the player can't throat sing | "There was a sailor through here who said he'd heard a woman sing two notes at once. Out Tena way. Drunk as fuck, he said, and never once dropped off." |
@@ -193,9 +193,9 @@ The choice, and the ending:
 
 | When | Line |
 |---|---|
-| Skathe, at seven islands | "You've got the lot of them, and they're *smiling*. I don't like it. My own druids are bent in the middle. What have you done, and does it hurt?" |
-| Skathe, about the curse | "It sits behind the eyes. It comes on after the second battle. Ossel's looked. He says it's the year. I've had that since I was nineteen." |
-| The postcard on her wall | "'WISH YOU WERE HERE.' No name. No army. Just that. I've had it up nine years. Whoever sent it, I'd like to fucking *oblige* them." |
+| Skathe, at seven islands | "You've got the lot of them, and they're *smiling*. I went to see my own druids, and they're bent in the middle. Edda's lad said 'good afternoon' to me. There's no such thing as a good afternoon. I don't like it. What have you done, and does it hurt?" |
+| Skathe, about the curse | "It sits behind the eyes. It comes on after the second battle, like somebody leaning on a door. Ossel's looked. He says it's the year. I've had that since I was nineteen. I killed a man once who said I looked tired." |
+| The postcard on her wall | "Look at it. 'WISH YOU WERE HERE.' No name. No army. Just that. I've had it up nine years, and I look at it every night before the second tide. Nobody's ever wished that. Whoever sent it, I'd like to fucking *oblige* them." |
 | If the player doesn't have Mai Tai Town | "You've never been there either? Then stop looking at it. It's mine. I found it, and I'll die finding out who wrote it." |
 | Shown the player's own wristband | "That's their mark? And you went in there and came *out?* Right. Somebody hold my axe. No. I'm bringing my axe." |
 | Skathe, who has heard from Admiral Delphine | "There's a woman in a fast ship says it's a trap. She says nobody leaves. Nobody leaves *here*, and nobody's given me a fucking bracelet." |
@@ -206,13 +206,13 @@ The choice, and the ending:
 | Lenny | "First time? You want to get some oil on that. You've gone blue." |
 | Mr. Pell | "Welcome, madam. Nine axes. Will that be a double room?" |
 | Skathe, sitting in a deckchair | It folds up. She wins. She sits in another one. Nobody breathes. |
-| Skathe, giving the blessing | "Is this it? I just... stay like this? Take the blessing. Take a pilot. Take the fucking *axes*. Shh. I'm doing it." |
+| Skathe, giving the blessing | "Is this it? I just... stay like this? And it's all still there? Nobody's *doing* it, and it's all still there. Take the blessing. Take a pilot. Take the fucking *axes*. Shh. I'm doing it." |
 | Refused, or challenged | "You want me? You'll have to be quick, I've got the sea at six." |
 | During the fight | "Hold still! You're *worse* than the tide! It comes back where you left it!" |
 | If the player loses | "You fought well! You were very wet! Come back tomorrow, I can do a quarter to three." |
 | Skathe, beaten | "Oh. I'm... going over. Oh, that's... it's *soft* down here. Why did nobody say it was..." |
 | The crew | "Is she dead?" "She's snoring." "Get her a blanket." "You get her a fucking blanket." |
-| Skathe, giving the blessing | "Three days! Who held the sea? *They* did? Good lads. Take the blessing, take a pilot. Get off my beach, I'm late." |
+| Skathe, giving the blessing | "Three days! Who held the sea? *They* did? All six? Look at them, they can't look at me, they're that proud. Good lads. Take the blessing, take a pilot. Get off my beach, I'm late." |
 | After "YOU AND WHOSE ARMY?" | The tide goes out. It keeps going out. You can see things that nobody was meant to see. Then, a long way off, there is a clicking. |
 | A little later | It is crabs. They are in ranks. The one at the front has a very small flag. |
 
