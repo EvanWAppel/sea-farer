@@ -124,7 +124,7 @@ test("a ship in a bad way, with strange company, by night", async ({ page }) => 
   await expect(page.getByTestId("hull")).toHaveText("Holed: taking on water");
   await expect(page.getByTestId("day")).toContainText("night");
   await page.getByText("A debt to a hill").click();
-  await expect(page.getByText("Settle in any port for 6 ore.")).toBeVisible();
+  await expect(page.getByText("Pay it off in any port with 6 ore.")).toBeVisible();
   await page.screenshot({ path: "shots/trouble.png" });
   await page.keyboard.press("KeyP");
   await showFlagship(page);

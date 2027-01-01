@@ -55,7 +55,7 @@ export const DRIVES = {
   horse: {
     name: "Horse paddles",
     about:
-      "Horses turn the paddles. They eat provisions and stop in a storm. Out of food, the crew walks.",
+      "Horses on a treadmill turn the paddles. They eat provisions and stop in a storm. When the food's gone, the crew gets on the treadmill instead.",
     pace: 0.7,
     burns: { lasts: 60, fuels: [{ good: "provisions", worth: 1 }] },
     mends: "metal",

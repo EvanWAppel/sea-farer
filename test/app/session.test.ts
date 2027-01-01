@@ -310,7 +310,7 @@ describe("Session", () => {
     if (!trade) throw new Error(`no trade in: ${struck.said}`);
     expect(trade.band).toBe("easy");
     for (const words of [trade.gift, trade.cost, closed]) expect(struck.said).toContain(words);
-    expect(struck.said).toMatch(/Anchor beside it|Settle in any port|Will pass/);
+    expect(struck.said).toMatch(/Anchor beside it|Pay it off in any port|Will pass/);
     expect(struck.speed).toBe(1);
 
     const s = new Session(newGame("refused"));

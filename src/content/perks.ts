@@ -20,7 +20,8 @@ export const PERKS = {
   hands: {
     name: "Quick hands",
     does: "The crew gathers 10% faster.",
-    remark: "They found out that the sooner it's done, the sooner they can go back to doing shit.",
+    remark:
+      "They found out that the sooner it's done, the sooner they can go back to doing fuck all.",
     effects: { gather: 1.1 },
   },
   rations: {
@@ -33,7 +34,7 @@ export const PERKS = {
   lookout: {
     name: "Long sight",
     does: "You see islands from 15% farther off.",
-    remark: "There's always somebody up on the roof now. We think it started as a punishment.",
+    remark: "There's always somebody up the mast now. We think it started as a punishment.",
     effects: { sight: 1.15 },
   },
   tread: {
