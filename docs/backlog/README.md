@@ -24,6 +24,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Ready |
 | 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Ready |
 | 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
+| 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
