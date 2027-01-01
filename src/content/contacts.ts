@@ -1,3 +1,5 @@
+import { UR_CONTACTS } from "./ur-gamesh";
+
 export const BIRCH = "Birch Landing";
 export const LIGNITE = "Lignite Mountain";
 export const MONUMENT = "Monument Island";
@@ -6,6 +8,7 @@ export const OLD_MAN = "Island of the Old Man";
 export interface Contact {
   island: string;
   former?: string;
+  nick?: string;
   scene?: string;
   name: string;
   portrait: string;
@@ -14,7 +17,7 @@ export interface Contact {
   accepted?: string;
 }
 
-export const CONTACTS: readonly Contact[] = [
+export const HOME_CONTACTS: readonly Contact[] = [
   {
     island: LIGNITE,
     former: "Nearer Umbrage",
@@ -83,6 +86,8 @@ export const CONTACTS: readonly Contact[] = [
       "This stuff looks so pretty, but it'll make you sink like a stone. We just can't seem to get rid of it fast enough.",
   },
 ];
+
+export const CONTACTS: readonly Contact[] = [...HOME_CONTACTS, ...UR_CONTACTS];
 
 export const HANDOVER = {
   confirm: "Confirm claim",

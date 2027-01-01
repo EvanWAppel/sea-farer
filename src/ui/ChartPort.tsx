@@ -1,4 +1,4 @@
-import { contactOn, moodOn } from "../app/contact";
+import { contactOn, moodOn, visitHere } from "../app/contact";
 import { offersHere } from "../app/empire";
 import { officialRegion } from "../app/places";
 import { GOOD_IDS, GOODS } from "../content/goods";
@@ -37,7 +37,10 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
   const depot = depotOn(game, id);
   const port = portOn(game, id);
   const home = id === game.home;
-  const here = depotHere(game)?.island === id || openPortHere(game)?.island === id;
+  const here =
+    depotHere(game)?.island === id ||
+    openPortHere(game)?.island === id ||
+    visitHere(game)?.island.id === id;
   const person =
     depot || here || game.visitedMarkets.includes(id) || game.claims.forced.includes(id)
       ? contactOn(game, id)

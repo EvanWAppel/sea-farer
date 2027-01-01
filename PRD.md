@@ -80,8 +80,12 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
   Resuming or importing a game goes straight back to play.
-- **Island contacts** (D-122, D-133). In the Reasonable Sea, going ashore brings a portrait and a greeting.
-  Elsewhere you can sail, trade, gather and fight. Each sea's contacts and conflict are still to come.
+- **Ur-Gamesh** (D-142). One sea turnwise of Arcadia, the chart turns to wet clay edged in glazed
+  brick. Each of its [nine islands](docs/backlog/ur-gamesh.md#the-islands) has its own drawing and
+  contact. Even on a shore without a market or a holding, the player can anchor and go ashore
+  to meet them. Older games keep The Last Dry Thought and its island names.
+- **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
+  Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings
   without a market. Clara always welcomes the player warmly at home. With the flagship

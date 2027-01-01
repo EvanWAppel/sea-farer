@@ -6,12 +6,24 @@ import { CLAIM, STABILITY } from "../content/holdings";
 import type { Welcome } from "../content/reception";
 import { TALE_WORDS } from "../content/tales";
 import { REFUSED } from "../content/text";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { barToAnswer, type ClaimCard, claimCards, storyOn } from "../sim/claiming";
 import { holdingOn, portOn } from "../sim/holdings";
 import type { Game } from "../sim/state";
 import { atCoast, islandById } from "../sim/world";
 import { purse } from "./tales";
 import { listed } from "./words";
+
+/** A visit without a market or a settlement. No stores or harbour services come with it. */
+export function visitHere(game: Game) {
+  if (!game.ship.anchored) return null;
+  const island = game.world.islands.find(
+    (i) => game.world.regions[i.region]?.name === UR_GAMESH && atCoast(i, game.ship),
+  );
+  if (!island || portOn(game, island.id) || holdingOn(game, island.id)) return null;
+  const person = contactOn(game, island.id);
+  return person && { island, person };
+}
 
 export function contactOn(game: Game, island: number) {
   const { name } = islandById(game.world, island);

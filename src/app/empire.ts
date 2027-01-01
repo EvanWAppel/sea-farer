@@ -63,6 +63,7 @@ import type { Game, Holding } from "../sim/state";
 import { strengthNow } from "../sim/strength";
 import { callersAt, isSupplied } from "./callers";
 import { joinersAgainst } from "./company";
+import { visitHere } from "./contact";
 import { asPercent } from "./orders";
 import { officialName, officialRegion } from "./places";
 import { broken, ownerOf, shortOf, warWords } from "./powers";
@@ -72,9 +73,9 @@ import { daysUntil, listed, listGoods, namesOf, wordsFor } from "./words";
 const portOn = ({ world }: Pick<Game, "world">, island: number): Port | null =>
   world.ports.find((p) => p.island === island) ?? null;
 
-/** Whether there is anything to go ashore for: a harbour that will have you, or an island that is yours. */
+/** A harbour, a holding or a visit to a contact on an open shore. */
 export const canLand = (game: Game): boolean =>
-  depotHere(game) !== null || openPortHere(game) !== null;
+  depotHere(game) !== null || openPortHere(game) !== null || visitHere(game) !== null;
 
 /** How many hands it would take for an island to feel safe, walls included. */
 export function handsWanted(game: Game, { island, buildings }: Holding): number {

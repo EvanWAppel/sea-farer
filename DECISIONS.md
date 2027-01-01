@@ -945,3 +945,12 @@ last even after a change of hands.
 Start fresh in the sea the ship is in, even if she sailed there from another.
 Draw new luck for the weather and boats. That gives up an exact replay, but
 lets the writer try the same first landing under different conditions.
+
+## D-142 · 2026-12-31 · Ur-Gamesh on the frozen chart *(for review)*
+
+Rename the nine islands when opening the frozen planet for a new game. Give Gamesh the
+largest port and Erubat the one selling ore. Qarit keeps a timber shore so no market moves.
+Allow visits on the seven shores without markets, with no harbour services. Paint clay on
+the cached chart layers inside the sea's own border. This keeps the generator and old saves
+intact. Comparing the same start before and after changed only the name of region 14 and
+the names and nicknames of islands 58 through 66.
