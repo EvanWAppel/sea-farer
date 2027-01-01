@@ -2793,3 +2793,18 @@ The game still reads `src/content/seas/reasonable.ts`. The page is a copy and ca
 Give the Docent's offer a turn of its own, so the names fit under a short question. Put the speaker of each
 story beside its name on the button and only the name on the stone. Say why the necklace comes back before the
 player drops it too close. Have the Docent answer the choice before the page names the perk.
+
+## D-194 · 2027-01-01 · Cards that fit, and old fights that can't be won *(Evan asked for the cards, details drafted)*
+
+Evan asked for the HUD to manage without scroll bars, and for any that are needed to match it. When the cards on the
+left don't all fit, set them closer: each gauge's picture goes beside its number without its name, the flagship
+leaves out what the compass card says, and a captain's ship takes one line unless it is selected or in trouble.
+A short window with several captains still has one bar, drawn like the gauges.
+
+**Rejected:** the tight layout for everybody, which loses the names of the gauges where there is room for them; hiding
+the bars, which hides that there is more.
+
+A save can be in the middle of a fight for an island that has since been given a story, or is in a sea where nobody
+fights. Open it with the fight called off: both sides go home and the island stays as it was.
+
+**Rejected:** letting the fight go on, because winning would take an island past its story.
