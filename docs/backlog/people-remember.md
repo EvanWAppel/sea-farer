@@ -81,7 +81,9 @@ written with their seas.
 | "Back in five minutes" | The note on Moll's beach is sixty-one years old. It can be handed to the Receiver, in Finders Keepers. The mitten is still enough without it. |
 | Ogdo's war | His declaration is in Drab's tray, unopened. Whoever takes Datum can answer it. |
 | The warlords talk | From the second blessing on, each has heard from the last. Plongar: "Loosi wrote to say I'd like you. She said that about the sauce." |
-| Four blessings | The four who gave them come to see the player off into the deep. It needs an entry of its own. |
+| Four blessings | The four who gave them come to see the player off into the deep. Written in [The way into the deep](reaching-the-deep.md). |
+| Whoever sold it to you | The people who sell the player ships and engines turn up again, at the yard for the next ship and at the leviathan's launch (Evan, 2027-01-01). Written in [The way into the inner seas](breaking-in.md). |
+| The quay | Everybody the player helped twice comes to see them off to the hub. For somebody who was killed, or whose island was taken by force, someone else comes and says why they didn't (Evan, 2027-01-01). It waits for the hub. |
 
 ## Writing for people
 

@@ -124,7 +124,7 @@ From reading the code on 2027-01-01, not from trying it.
 
 - New sellers. Bev in [Greenwood](greenwood.md) and Dunmore in [The Bleeding Edge](bleeding-edge.md) sell brigs, diesel and frigates when those seas are built.
 - Any change of price.
-- [How the deep is reached](reaching-the-deep.md), and the inner seas after it.
+- [How the deep is reached](reaching-the-deep.md), and [the inner seas](breaking-in.md) after it.
 - The [leviathan in eight parts](leviathan-parts.md).
 - [Things from one sea that work in another](things-between-seas.md), people who turn up again, and the hub.
 - Rides on other people's boats.
