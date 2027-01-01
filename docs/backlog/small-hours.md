@@ -128,15 +128,15 @@ Mrs. Tidy keeps a respectable house, so she doesn't swear. Bertram is a log and 
 
 | Contact | Greeting | Grug handed over | Grug forgiven | The goat burned |
 |---|---|---|---|---|
-| Grug | "Who there? Grug not home. Grug up chimney. Chimney not home." | "They all take turn. Eleven brothers take turn. Grug sore. Grug feel seen." | "Grug use door now. Door strange. Door just let Grug in. Grug cried on mat." | "You burn goat. Grug only ever take spoons. Grug look up to you." |
-| Peg | "I had a verse ready. I had *nine* verses ready. They said 'come in, love' and took my fucking sheet." | "I did him forty verses in one sitting. He asked me to stop. Nobody's ever asked me to *stop*." | "'Sorry' doesn't rhyme with 'took'. I let it through. I've not been well since." | "What rhymes with 'goat'? Everything! Boat, throat, moat! I'm coming round, you beautiful bastard!" |
-| Mittens | "You smell new. They all smell new. Have you got anything with a hole in it?" | "I had him in my mouth for an hour. He tasted of chimney. Best day I've had in years." | "He sends me his old socks. I eat them slowly. It's nearly a person." | "I don't care what you're wearing any more. Isn't that freeing?" |
-| Mr. Switch | "I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion." | "I'd forgotten the noise it makes! I've got a list now. I've bought a new fucking pen." | "I've been told I can just be disappointed in people. I tried it on the baker. He wept. It's very good." | "Stay there. No, run. No, stay. Oh, I don't know where to *start* with you." |
-| Ma Grumble | "Eleven sons, and not one of them married. The youngest is forty. He licks the windows." | "They've got jobs! They go out at night, they come home filthy. I've never been so fucking proud." | "He came to say sorry for the spoons. He brought some of the spoons." | "My boys are coming to see you. All of them. Feed them, would you? I've done my share." |
-| Bertram | "Hello. I'm a log. Don't worry about the stick just yet." | "Mr. Switch came by. Very firm wrist. I did a whole bicycle." | "Mr. Grug only pats me now. I've done him a small pair of gloves." | "It's very warm tonight. What's burning? Is it a friend of mine?" |
-| Skrit | "Nearly through! Nearly through! Been nearly through for nine hundred years, and nobody's said well done." | "Sun's up. We're not allowed out in the sun. One, two... what comes after two? Who fucking knows!" | "He said sorry to the *post*. Now none of us can look at it. One, two... bollocks." | "Did you see it go up? One goat! There was one goat! That's as high as I like to count!" |
-| Mrs. Tidy | "Wipe your feet. Now wipe the mat." | "He left soot on my ceiling. I have been through him twice with a brush. He is a different colour underneath." | "Mr. Grug has apologised to the carpet. I thought that was the right place to begin." | "Ash. On *everything*. I have sharpened the good scissors, and I shall see you at your convenience." |
-| Ash | "Don't talk to me, I'm looking at the goat. Have you got matches? Don't tell me. Have you, though?" | "He's shut up, and it's still standing. I had a lie down. I dreamed about the fucking goat." | "He came and sat with me. We looked at the goat. He said 'Grug want to.' I said I know, mate. I know." | "I'm not angry. I haven't slept that well since I was a boy. The new one's bigger. Oh, *fuck*, the new one's bigger." |
+| Grug | "Who there? Grug not home. Grug up chimney. Chimney not home." | "They all take turn. Eleven brothers take turn. One just want to talk. Grug sore. Grug not had this many people round since... Grug never had people round. Grug feel seen." | "Grug use door now. Door strange. Grug knock, door open, door just let Grug in. There was mat. Mat say WELCOME. Grug ask who mat mean. Grug cried on mat." | "You burn goat. Grug think about it every night eleven year, and Grug never. Grug only ever take spoons. Grug look up to you." |
+| Peg | "I had a verse ready. I had *nine* verses ready. They said 'come in, love' and took my fucking sheet." | "I did him forty verses in one sitting. I did his feet, his hat, his mother, and what he'd done to the flue. He asked me to stop. Nobody's ever asked me to *stop*. They're always so fucking nice about it." | "'Sorry' doesn't rhyme with 'took'. I said so. I said it twice. And he looked at me with those big sooty eyes, and I let it through. I've not been well since." | "What rhymes with 'goat'? Everything! Boat, throat, moat! I'm coming round, you beautiful bastard!" |
+| Mittens | "You smell new. They all smell new. Have you got anything with a hole in it?" | "I had him in my mouth for an hour. I didn't swallow. I've got manners. He tasted of chimney, and a bit of spoon. Best day I've had in years." | "He sends me his old socks, with a note. It says 'sock'. I eat them slowly, by the window. It's nearly a person." | "I used to lie here going, is that a new scarf? Is that a darn? It was so much *work*. I don't care what you're wearing any more. Isn't that freeing?" |
+| Mr. Switch | "I had to birch a *cushion* last year. To keep my hand in. It said nothing. It was a cushion." | "I'd forgotten the noise it makes! That lovely whistle, and then the *yelp!* I had to go and sit on the step. I've got a list now. I've bought a new fucking pen." | "I've been told I can just be disappointed in people. You stand there, and you say their name, and you sigh. I tried it on the baker. He wept. He brought me a loaf. It's very good." | "Stay there. No, run. No, stay. Oh, I don't know where to *start* with you." |
+| Ma Grumble | "Eleven sons, and not one of them married. The youngest is forty. He licks the windows." | "They've got jobs! They go out at night, they come home filthy, they've each got a little lunch. One of them's met a girl. I stand at that door and I wave till my arm hurts. I've never been so fucking proud." | "He came to say sorry for the spoons. He'd had a wash. He stood just there, and he'd brought some of the spoons. Three of them aren't ours. I haven't said." | "My boys are coming to see you. All of them. There's a loud one and a wet one and one who's all elbows. They've never had anywhere to go before. Feed them, would you? I've done my share." |
+| Bertram | "Hello. I'm a log. Don't worry about the stick just yet." | "Mr. Switch came by. He said that it might sting, and it did, and then he asked whether I was comfortable. Very firm wrist. I did a whole bicycle." | "Mr. Grug only pats me now. He sits on the little stool, and he tells me what he didn't take today. I've done him a small pair of gloves." | "It's very warm tonight. And so bright! I can see my stool. I can hear everybody cheering. What's burning? Is it a friend of mine?" |
+| Skrit | "Nearly through! Nearly through! Been nearly through for nine hundred years, and nobody's said well done." | "Sun's up. We're not allowed out in the sun. Nobody told us there'd *be* one. So that's us stuck indoors with half a stroke to go. One, two... what comes after two? Who fucking knows!" | "He said sorry to the *post*. He put his hand on it. He said it must have hurt. Nine hundred years, and I'd never thought of it having feelings, and now none of us can look at it. One, two... bollocks." | "Did you see it go up? One goat! There was one goat! That's as high as I like to count!" |
+| Mrs. Tidy | "Wipe your feet. Now wipe the mat." | "He left soot on my ceiling. I do not know how a person gets on to a ceiling. I have been through him twice with a brush. He is a different colour underneath." | "Mr. Grug has apologised to the carpet. He got down to do it, which I did not care for, but he had put down newspaper. I thought that was the right place to begin." | "Ash. On *everything*. It is in the butter. It is in the clock. I had finished, you understand. I had actually finished. I have sharpened the good scissors, and I shall see you at your convenience." |
+| Ash | "Don't talk to me, I'm looking at the goat. Have you got matches? Don't tell me. Have you, though?" | "He's shut up, and it's still standing. So they told me to go home, and I did, and I had a lie down. First in nine years. I dreamed about the fucking goat." | "He came and sat with me. He'd brought his own box. We looked at the goat. After about three hours he said 'Grug want to.' I said I know, mate. I know." | "I'm not angry. I want you to know that. I stood there, and it went up, and I felt my shoulders come down from round my ears. I haven't slept that well since I was a boy. The new one's bigger. Oh, *fuck*, the new one's bigger." |
 
 On the first landing:
 
@@ -146,21 +146,21 @@ On the first landing:
 | Mr. Switch, unrolling the list | "It goes round the corner. Look at that. It goes round the fucking *corner*." |
 | Mittens | "I want the one in the old coat." |
 | Peg | "I've got a verse about every single one of these." |
-| Mrs. Tidy | "There is a queue. Mr. Grug is first. We are not animals. Most of us are not animals." |
+| Mrs. Tidy | "There is a queue. Mr. Grug is first. He has been first for eleven years. You may stand behind him, on the paper. We are not animals. Most of us are not animals." |
 | Mr. Switch | "Nobody touch them. We do this properly. Somebody get Grug out of that chimney." |
 
 Asking for help:
 
 | Contact | Line |
 |---|---|
-| Peg | "Shut the door on me. Please. Tell me to fuck off, in couplets." |
-| Mittens | "There's a tailor in there. He's been sewing. It tickles. I'd get him myself, but I don't bend that way." |
-| Mr. Switch | "One confession. It needn't be a big one. I'll do the voice, you just fill in the crime." |
-| Ma Grumble | "I've counted them twice and there's ten. Have a look on your boat. If something's licked, that's him." |
-| Bertram | "I've not been since the autumn. Something's in there, and it has *corners*." |
+| Peg | "Shut the door on me. Please. Right on the jaw. I used to have to *work* for a hot dinner. There'd be a whole house full of them on the other side, shouting filth at me, in metre. Now it's 'come in, love, mind the step'. Tell me to fuck off, in couplets." |
+| Mittens | "There's a tailor in there. He came to measure me for a collar and I yawned. He's been in there a fortnight, and he's been sewing. It tickles. I'd get him myself, but I don't bend that way. Put on something dreadful and go in and ask him nicely. I'll try not to close." |
+| Mr. Switch | "One confession. It needn't be a big one. I've had the chair re-covered and I've nobody to put in it. I've got a list on you that goes round the corner, and I'm not supposed to read it out, you're supposed to *tell* me. I'll do the voice, you just fill in the crime." |
+| Ma Grumble | "I've counted them twice and there's ten. I've counted them in the bath, and there's ten. He'll have gone off on a boat, he's always wanted to see where the smell of the sea comes from. Have a look on yours. He won't say. He can't help himself, though. If something's licked, that's him." |
+| Bertram | "I've not been since the autumn. They feed me, and they're very good with the stick, and I lie here and I try to think of waterfalls. It isn't their fault. Something's in there, and it has *corners*." |
 | Skrit | "One more stroke and we're through! Then the whole island falls in the sea! With us on it! ...Hang on." |
-| Mrs. Tidy | "I shall be looking under things. If there is nothing under them, I shall be looking there as well." |
-| Ash | "One night. That's all I want. Sit here, look at the goat, and don't do what you're about to want to do." |
+| Mrs. Tidy | "I shall be inspecting your ship at ten. I do not mind what I find, so long as I find it in a row. I shall be looking under things. If there is nothing under them, I shall be looking there as well." |
+| Ash | "One night. That's all I want. It's eleven foot of straw, and it's dry as a biscuit, and there's always somebody with a pipe. And it isn't them I'm worried about. It's me. I'm the only one who's ever up here with it at four in the morning. Sit here, look at the goat, and don't do what you're about to want to do." |
 
 While it is being settled:
 
@@ -170,7 +170,7 @@ While it is being settled:
 | The player's answer, if they pick it | "Your jaw may well hang and your sheet may well flap, / but nobody's home, so you can shut your trap!" |
 | Peg | "Nobody's home? Then who fucking spoke? / I can smell a hot dinner and somebody's smoke!" |
 | Peg, once she has won | "That's me in! Oh, that was *filthy*. Budge up. Do you want to see me frighten the barman?" |
-| The tailor, inside Mittens | "Mind the sleeve! I've done forty waistcoats in here. She's got very good light, for a stomach." |
+| The tailor, inside Mittens | "Mind the sleeve! I've done forty waistcoats in here. I've nobody interrupting, I've nobody asking is it slimming. She's got very good light, for a stomach. Do I *have* to come out?" |
 | Mittens, once he is out | "You left the coat. The one with the holes. Oh, you *are* kind." |
 | The crew's complaints, one of which is a son | "Somebody's been breathing on the soup." "Somebody's moved the whole fucking galley one inch to the left." |
 | The son, caught | "It's a *gift*, actually. Ask Mam." |
@@ -188,7 +188,7 @@ The kissberries:
 
 | When | Line |
 |---|---|
-| Bertram, asked what would help | "There's a berry. It grows by the inn. I'm told you shouldn't smell it. Nobody will say why, and they all go red." |
+| Bertram, asked what would help | "There's a berry. It grows by the inn, in the snow, and it's white, and it isn't a snowball. I'm told you shouldn't smell it. I've asked why. Nobody will say, and they all go red." |
 | In the field | They are white, they are shining, and they smell like a very good idea. |
 | The next morning | You wake up at the inn. You are wearing somebody else's hat, and nothing that goes with it. |
 | | Grug is still the wickedest person in this sea. You check twice. You can only assume that you performed well. |
@@ -213,7 +213,7 @@ The ending:
 
 | When | Line |
 |---|---|
-| Mr. Switch, at eight islands | "That's everyone but him. Fetch him out, and we can all have a fucking morning." |
+| Mr. Switch, at eight islands | "That's everyone but him. Everybody else on this sea has said sorry, or been hit, or both. Eleven years it's been four in the morning, and it's all one man up a chimney with somebody else's spoons. Fetch him out, and we can all have a fucking morning." |
 | Grug, from up the chimney | "Grug got poem. Grug been working on poem. Is ten words. Is too many?" |
 | Grug, down the last chimney | "Why it dark? Why it *bag*?" |
 | Grug, from inside the sack, at sea | "Grug still steer! Grug feel for wheel! Fire! That not cannon. That Grug foot." |

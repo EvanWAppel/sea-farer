@@ -124,35 +124,35 @@ lines are descriptions.
 
 | Contact | Greeting | Mulch survived | Skelly survived |
 |---|---|---|---|
-| Mulch | "You came by sea. They always come by sea. Sit down. Not there, that chair has a history." | "Skelly would have wanted me to have the second go. She said so, in a way. It was lovely. I believe Skelly is still with us. I believe that about most people." | |
-| Skelly | "I'm told you are a sea captain. I'll keep an open mind until I've seen some paperwork." | | "Mulch had a pre-existing condition, which was enthusiasm. I have since tested the bed myself. It is lovely. There is no pattern." |
-| Gary | "I foresee terrible events! ...like a cold pizza... and black olives on the pizza!" | "I saw it all! The pizza! The olives! And somebody died, but I didn't like to bring the mood down." | "I warned everyone about that pizza. Now you're squinting at me like I'm a bloody coat." |
-| Doug | "That's a show-pig. Look at the arse on her. Judges want a flat arse now. Flat! They've ruined the whole fucking sport." | "Mulch gave my Duchess a rosette. Best in Breed. I cried so hard I nearly came into focus." | "Skelly put me down as a bear. A bear! With *these* guinea pigs?" |
-| Ramón | "I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look." | "Mulch says I must forgive myself. I told a goat everything. She listened. She has very kind eyes. I had to go and stand in the sea." | "Skelly says I'm a dog with a skin condition. Fine. A dog can sit with a goat. Nobody asks a dog what he's thinking." |
+| Mulch | "You came by sea. They always come by sea. Sit down. Not there, that chair has a history." | "Skelly would have wanted me to have the second go. She said so, in a way. She said 'Mulch, don't', and I think that there is more than one way to hear that. It was lovely. I believe Skelly is still with us. I believe that about most people. I have kept her side of the desk tidy." | |
+| Skelly | "I'm told you are a sea captain. I'll keep an open mind until I've seen some paperwork." | | "Mulch had a pre-existing condition, which was enthusiasm. I have since tested the bed myself. It is lovely. There is no pattern. I have gone on buying two coffees, and I am treating that as a clerical error." |
+| Gary | "I foresee terrible events! ...like a cold pizza... and black olives on the pizza!" | "I saw it all! The pizza! The olives! The little plastic table that stops the lid touching! And somebody died, but I didn't like to bring the mood down." | "I warned everyone about that pizza. I *said* olives. I've got the one gift, and it's mostly catering, and I used to have a bit of respect round here. Now you're squinting at me like I'm a bloody coat." |
+| Doug | "That's a show-pig. Look at the arse on her. Judges want a flat arse now. Flat! They've ruined the whole fucking sport." | "Mulch gave my Duchess a rosette. Best in Breed. He got down on his knees and shook her foot, and he said, 'Madam'. I cried so hard I nearly came into focus." | "Skelly put me down as a bear. A bear! With *these* guinea pigs? I said, has a bear got a grooming table? She wrote down 'grooming table'. Then she wrote 'bear' again and underlined it." |
+| Ramón | "I don't touch them any more. I only look. Looking is allowed. Look at the neck on that one. Great Brian, no, don't look." | "Mulch says I must forgive myself. So I told a goat everything. I told her things I've not told God. She listened. She has very kind eyes. She put her chin on my knee. I had to go and stand in the sea." | "Skelly says I'm a dog with a skin condition. I thought that I'd mind. But a dog can sit with a goat. A dog can sleep in the *barn*. Nobody asks a dog what he's thinking." |
 | Slacks | They stop. They turn one knee toward you, slowly, and wait. | They do a high kick. You didn't know you needed to see it. | They sag at the waist. Somebody has pinned a laundry ticket to them. |
-| Maureen | "Thirteenth of thirteen, I was. By the time they got to me they'd run out of names, love and fucking sleeves. Arms up, let me measure you." | "Mulch wears the hat I made. Horns and all. Hasn't even got horns, bless." | "According to Skelly I'm a goat in a cardigan. I said don't you tell Ramón that." |
-| Clement | "'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'." | "Wendell has moved in. He cries in the bath and I sit in it. It works out fucking beautifully." | "'A frog', she wrote. Just that. Wendell wept for an hour. I've never felt so defended." |
-| Wendell | "Table for one? Oh God. Oh, that's so sad. No, sit, sit, I'm fine. It's only my legs that have gone." | "I'm so happy. Look at me, I'm a puddle. Clement's gone to get the good bucket." | "Skelly says I'm a leak. Clement told Skelly to fuck off. Nobody's ever told anyone to fuck off for me before." |
-| Bev | "Afternoon. Kettle's on. You're the first who's come right up to the door. The rest just stand in the trees and shit themselves." | "Mulch says I'm real. There's a moth and a frog in my garden taking photographs. It's nice to be believed in." | "Skelly came by, looked at me, and wrote 'woman'. First sensible fucking thing anyone's said on this island." |
+| Maureen | "Thirteenth of thirteen, I was. By the time they got to me they'd run out of names, love and fucking sleeves. Arms up, let me measure you." | "Mulch wears the hat I made, and it's August. Horns and all. Hasn't even got horns, bless. Twelve brothers and sisters, and not one of them ever wore a fucking thing I did them." | "According to Skelly I'm a goat in a cardigan. I said, whose cardigan, then? Who knitted it, the goat? She said she'd look into it. I said don't you tell Ramón that." |
+| Clement | "'Gentleman, green, own pond, seeks same or similar.' Is 'moist' too forward? I've put 'moist'." | "Wendell has moved in. He brought a towel and a photograph of some dough. He cries in the bath and I sit in it. It works out fucking beautifully. I wrote to all my other correspondents to say that the position was filled." | "'A frog', she wrote. Just that. Nothing about the waistcoat. Wendell read it over my shoulder and wept for an hour, and then he went round there and dripped on her shoes. I've never felt so defended." |
+| Wendell | "Table for one? Oh God. Oh, that's so sad. No, sit, sit, I'm fine. It's only my legs that have gone." | "I'm so happy. I burned two pizzas being happy. Look at me, I'm a puddle. No, don't get up, it's the good sort. Clement's gone to get the good bucket." | "Skelly says I'm a leak. She sent a plumber. And Clement got out of the pond, and he put his waistcoat on, all the buttons, and he told Skelly to fuck off. Nobody's ever told anyone to fuck off for me before." |
+| Bev | "Afternoon. Kettle's on. You're the first who's come right up to the door. The rest just stand in the trees and shit themselves." | "Mulch says I'm real. He had me sign something. There's a moth and a frog in my garden taking photographs, and I've had to do sandwiches. It's nice to be believed in. It's a lot of washing up." | "Skelly came by, looked at me, looked at the sawmill, and wrote 'woman'. Forty years they've been leaving offerings at my gate. I've had nine dead chickens. First sensible fucking thing anyone's said on this island." |
 
 Asking for help, and agreeing to go to Bev's once it is settled:
 
 | Contact | Asking | Agreeing |
 |---|---|---|
-| Gary | "I haven't slept since the lamp went in. Could you turn it off? I'll stop you. Turn it off anyway." | "I foresee terrible events! ...like a sponge cake... and jam in the sponge cake! What time?" |
-| Doug | "I need a judge. An impartial one. If you pick the wrong pig I'll fucking end you." | "If the thing goes for me, the Duchess gets the good hutch. Write that down." |
-| Ramón | "Take the keys. All of them. If I ask for them back, I'm lying. If I cry, I'm lying." | "Will there be goats there? No? Good. Oh. No, good." |
+| Gary | "I haven't slept since the lamp went in. Six years. I go round, and I think, this is the last time, and I go round. I don't even *like* it. I've burned my nose off twice. Could you turn it off? I'll stop you. I'll tell you about your death, and I'll be very convincing. Turn it off anyway." | "I foresee terrible events! ...like a sponge cake... and jam in the sponge cake! What time?" |
+| Doug | "I need a judge. An impartial one. The last one put the Duchess third, in a class of three, and he lives in the sea now. You want a nice level back, a bright eye, and a bit of cheek about her. There's nineteen entered. They're all mine. If you pick the wrong pig I'll fucking end you." | "If the thing goes for me, the Duchess gets the good hutch. Write that down." |
+| Ramón | "Take the keys. All of them. That's the pen, that's the other pen, that's the little window. A hundred and six days I've been good. It's only the nights. If I ask for them back, I'm lying. If I cry, I'm lying. If I say there's a goat on fire, I'm probably lying." | "Will there be goats there? No? Good. Oh. No, good." |
 | Slacks | They point at themselves. They point at the ground. They fall down. They get up and look at you. | They shake all the way up from the ankles. Then they do up their new belt and nod. |
-| Maureen | "I've done her a cardigan. Your ship. She looked cold. I did little sleeves for the fucking anchors." | "I'll bring something for it to wear. All that *skin*, poor love." |
-| Clement | "It's only a letter. Four pages. Eleven. Don't read the part about the lily pad." | "I'll go if Damp goes. I'll wear the waistcoat. If we die, we die in fucking waistcoats." |
-| Wendell | "He wrote back. He wants to meet me. Oh God. Get the bucket." | "I'll come. I'll bring a towel. I'll bring all the towels." |
-| Bev | "I put the kettle on every day at four. I've got through a lot of tea on my own." | |
+| Maureen | "I've done her a cardigan. Your ship. I saw her come in with nothing on, in this wind, and I thought, somebody ought to. It's a four-ply, with a cable up the front. She looked cold. I did little sleeves for the fucking anchors. You'd only have to wear it round the bay. Nobody ever wears them round the bay." | "I'll bring something for it to wear. I've a bedspread I never got asked back. It won't have had anything nice against it. All that *skin*, poor love." |
+| Clement | "It's only a letter. Two years we've been writing. I know about his mother, and his oven, and what he thinks of rain. I've never said that I'm a frog. I've *alluded* to it. Four pages. Eleven. Could you put it into his hand? Don't read the part about the lily pad." | "I'll go if Damp goes. I'll wear the waistcoat. If we die, we die in fucking waistcoats." |
+| Wendell | "He wrote back. He wants to meet me. He says he's green. I don't mind green! Oh God, he used the word 'dearest'. I got as far as the jetty yesterday, and then there was a dog with three legs, and I had to be mopped. I can't do it on foot. Get the bucket." | "I'll come. I'll bring a towel. I'll bring all the towels." |
+| Bev | "I put the kettle on every day at four, and I put eight cups out. I don't know why I do eight. They come as far as the trees, and I wave, and they scream. I've got through a lot of tea on my own. I'd just like it if somebody had a biscuit." | |
 
 At the party:
 
 | Who | Line |
 |---|---|
-| Bev | "Oh, you came. You all came. Sorry. Give me a minute. Sit down, you lovely fucking weirdos." |
+| Bev | "Oh, you came. You all came. And you've brought a plate, you needn't have brought a plate. Sorry. Give me a minute. It's the steam. Sit down, you lovely fucking weirdos." |
 | Gary | "The jam! I *said* there'd be jam!" |
 | Ramón | "She has a goat's milk cheese. I'm fine. I'm fine. I'll be outside." |
 | Wendell | "She gave me the good chair and I've gone all over it. She said it would dry. She said it would *dry*." |
@@ -164,12 +164,12 @@ Warnings about Stumpage, given before the player has met Bev:
 | Contact | Line |
 |---|---|
 | Gary | "Don't go to Stumpage. There's a thing there. It has *hobbies*." |
-| Doug | "I saw it once. Only for a second. It was in perfect fucking focus." |
+| Doug | "I saw it once. Only for a second. It was hanging out some *sheets*. And it was in perfect fucking focus." |
 | Ramón | "The goats won't face that way. I know, because I was watching the goats." |
 | Slacks | They point a toe at Stumpage, and their knees begin to knock. |
 | Maureen | "It's got no horns, no wings, no tail. Nothing. Just *skin*, all the way round." |
 | Clement | "They say it's warm to the touch. All of it. All the time." |
-| Wendell | "It came in once. It said 'thank you', and it *left a tip*." |
+| Wendell | "It came in once. It had the special. It said 'thank you', and it wiped its own table, and it *left a tip*. I've still got it. I've never dared to spend it." |
 | Mulch | "Something lives at Stumpage. It pays its bills on time. Ask yourself why." |
 | Skelly | "There is nothing at Stumpage. I have not been, because there is nothing there." |
 
@@ -177,15 +177,15 @@ Other lines:
 
 | When | Line |
 |---|---|
-| Mulch, asking the player to decide | "There is one bed and one of us has to be first. It should be the one who believes in it." |
-| Skelly, asking the player to decide | "It's a motor and a mattress. It should be the one who will report on it accurately." |
+| Mulch, asking the player to decide | "There is one bed and one of us has to be first. Nineteen nights we have discussed it. If there is something in there, it deserves to be met by somebody who is pleased to see it. It should be the one who believes in it." |
+| Skelly, asking the player to decide | "It's a motor and a mattress. I have read the plate on the back. If Mulch goes first, he will come out and say that he has been to another plane, and I shall have to type it. It should be the one who will report on it accurately." |
 | Skelly, searching a Firebrand | "Matches, in the tray. Now the other matches." |
-| Mulch, to a Firebrand | "Is it true about the files? All of them? I had a file. I'd like to shake your hand." |
+| Mulch, to a Firebrand | "Is it true about the files? All of them? I had a file. It said 'see other file'. I spent six years looking for the other file. I'd like to shake your hand." |
 | Mulch, warned | "It *kills* people? Then it's real. Move over, Skelly." |
 | Skelly, warned | "A bed. Kills people. Get me a coin. I'll be back in ten minutes with an apology for you to sign." |
 | The bed, once it has a guest | It hums for a while. It stops. A coin drops into the return tray. |
 | What is left | A badge, a dent in the mattress, and one slice fewer of the pizza. |
-| Mulch, giving the blessing | "The chair is mine, then. You have my blessing, and a pilot. I've told the pilot you're probably human." |
+| Mulch, giving the blessing | "The chair is mine, then. It's still warm. I don't want to think about why. You have my blessing, and a pilot. I've told the pilot you're probably human." |
 | Skelly, giving the blessing | "I appear to be the warlord. You have my blessing, which is a figure of speech, and a pilot, who is not." |
 | The agents, after "I'M GOING FIRST!" | "That one didn't count." "On that, we agree." |
 | The agents, both beaten | "Take the blessing. Take it and go." "This changes nothing about the bed." "It was my turn." "It was not." |

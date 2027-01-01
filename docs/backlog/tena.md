@@ -99,14 +99,14 @@ Settling one claims its island. Ordan has none, because it comes with the choice
 
 | Contact | Greeting | Declared conquered | Inherited the mandate |
 |---|---|---|---|
-| Ogdo | "You stand before Warlord Ogdo, terror of the rim. Mind your head, there's a concubine coming down." | "I let you win. Somebody write that down. Somebody write that the fuck down." | "Heir of Tengis? And which horse kicked you in the face? None? Well. I'm saying nothing." |
-| Saruul | "Hold still. No, all three of you, hold still." | "Conquered? I've been round this island eleven thousand times and never once saw you overtake." | "They say the heir will ride in a straight line. I'd love to see that. I'd fucking weep." |
-| Munkha | "Wipe your feet. The horses have just done the floor." | "The horses took it badly. I've been told to sleep further out in the yard." | "You'll be wanting the saddle, then. We never did find out which of you goes on top." |
-| Nomi | "Magnificent, isn't he? From here down." | "I could do your knees. Everybody's knees are much the same, if you've got the coin." | "The mandate of God, and does God pay up front? Because Tengis fucking didn't." |
-| Chimeg | "Have a drink. Have mine. Where's mine? Who the fuck are you?" | "To the conqueror! What did you conquer? Oh. Oh, you prick." | "He drank from this cup, and I've never washed it, and now you. Go on. Chew it." |
-| Batu | "Four good horses walking nowhere all day, and you lot sat on deck with legs. It's backwards, is what it is." | "Conquered, are we? Then get on the fucking treadmill and show us how it's done." | "Tengis would have put the crew on the treadmill and given the horses a cabin. Think on that, heir." |
-| Enkhe | "This is the hub. That one has teeth on the inside and the outside. We conquered it. You can tell by the arrow." | "I've put you on the map. You're the small one, being eaten." | "Then this is yours, and so are they. That one eats sound. Good luck with that one." |
-| Tuya | "Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular." | "I told them we'd been conquered. Six asked if it was lunch." | "Another heir. Lovely. You can do the feet on Thursdays." |
+| Ogdo | "You stand before Warlord Ogdo, terror of the rim. Mind your head, there's a concubine coming down." | "I let you win. My horses had eaten, my wind was wrong, and I'd a concubine in the rigging, and I thought, no, let them have it, it'll mean more to them. Somebody write that down. Somebody write that the fuck down." | "Heir of Tengis? And which horse kicked you in the face? None? Not even a small one? I was two. I've got a dent you could keep an egg in. Well. I'm saying nothing." |
+| Saruul | "Hold still. No, all three of you, hold still." | "Conquered? I've been round this island eleven thousand times, and I looked over my shoulder every one of them, and I never once saw you overtake." | "They say the heir will ride in a straight line. Off the end of the island and on to the next one, and never lean. I'd love to see that. I'd stand there and I'd fucking weep." |
+| Munkha | "Wipe your feet. The horses have just done the floor." | "The horses took it badly. They'd been telling the foals they were an empire. I've been told to sleep further out in the yard, so now I'm in the sea from about four in the morning." | "You'll be wanting the saddle, then. Nine generations we've kept it oiled. It's got straps I've never liked to ask about. And we never did find out which of you goes on top." |
+| Nomi | "Magnificent, isn't he? From here down." | "I could do your knees. Everybody's knees are much the same, if you've got the coin. I've had eleven people swear those are Tengis's, and they're my brother's." | "The mandate of God, and does God pay up front? I've had a mandate before. I've had a mandate, a blessing and half a sheep. Because Tengis fucking didn't." |
+| Chimeg | "Have a drink. Have mine. Where's mine? Who the fuck are you?" | "To the conqueror! Everybody up! What did you conquer? Was it far? Oh. Oh, that's here. That's us. Oh, you prick." | "He drank from this cup the night he took the disc, and I've never washed it, and now you. There's a skin on it. That's history, that is. Go on. Chew it." |
+| Batu | "Four good horses walking nowhere all day, and you lot sat on deck with legs. It's backwards, is what it is." | "Conquered, are we? And how did you get here to do it? Sat down, I expect. Then get on the fucking treadmill and show us how it's done." | "Tengis would have put the crew on the treadmill and given the horses a cabin, with a window. It's in none of the songs. I asked why, and they said it didn't scan. Think on that, heir." |
+| Enkhe | "This is the hub. That one has teeth on the inside and the outside. We conquered it. You can tell by the arrow." | "I've put you on the map. It took me two evenings, I did the hat and everything. You're the small one, being eaten." | "Then this is yours, and so are they. Sign here, and here, and don't hum while you do it. That one eats sound. Good luck with that one." |
+| Tuya | "Nine of them. Nine, and not one can find his own slippers. Don't sit there, that's his tomb and he's particular." | "I told them we'd been conquered. I went round all nine with a lamp and said it slowly. Six asked if it was lunch. One said, by whom? And I thought, oh, he's having a good day. And then he asked if it was lunch." | "Another heir. Lovely. We had one at the festival, and he cried. They'll want to tell you about the siege, and there wasn't one. You can do the feet on Thursdays." |
 
 Sarnai's greeting depends on the player:
 
@@ -116,8 +116,9 @@ Sarnai's greeting depends on the player:
 | A woman | "Conquer the whole disc, is it? Every girl on this island wanted that when she was nine. Then she got a fucking hobby." |
 | Neither | "You! The prophecy is fulfilled! I pledge my fealty to you and will be by your side as you ascend as God Throne [character name]! The beaches will be soaked in the blood of your enemies by my spear!" |
 
-The last is Evan's, word for word. After the choice she says the same to men and women. Conquered: "Fine, we're
-conquered. The men won't notice the difference." Mandate: "Heir to a man. I'd keep that quiet, if I were you."
+The last is Evan's, word for word. After the choice she says the same to men and women. Conquered: "Fine, we're conquered. I'll tell the men after their nap. They won't
+notice the difference. Somebody'll still be telling them where to stand." Mandate: "Heir to a man. I'd keep that quiet, if I were you. I had
+a father, and I've never felt the need to bring it up."
 
 Once Sarnai has sailed with a player who is neither, her deputy, Oyuna, speaks for Gants:
 
@@ -126,28 +127,28 @@ Once Sarnai has sailed with a player who is neither, her deputy, Oyuna, speaks f
 | Greeting | "She's off with you, so I'm chief. The men asked if that changes anything for them. It fucking doesn't." |
 | Greeting, if the player is now a man | "She left us for that? Stand up straight. No, that's worse." |
 | Greeting, if the player is now a woman | "Still conquering, are you? Lovely. Some of us have an island to run." |
-| Declared conquered | "Conquered by our own chief's captain. I've told the men it was their fault." |
-| Inherited the mandate | "She always said there'd be a prophecy. She said it about lunch, mostly." |
+| Declared conquered | "Conquered by our own chief's captain. I'd have to look that up, if we had a book. I've told the men it was their fault. They were ever so sorry." |
+| Inherited the mandate | "She always said there'd be a prophecy. She'd stand on that rock with her arms out, and we'd all go quiet. She said it about lunch, mostly." |
 
 Asking for help:
 
 | Contact | Line |
 |---|---|
-| Saruul | "I've only got the one direction. I went to see my mother and I had to go round her eleven times." |
-| Munkha | "One night. One night with a roof on. You talk to him, he won't fucking look at me." |
-| Nomi | "They all agree about the feet. Get up on that box and look like you own something." |
-| Chimeg | "I've lost his cup. The holy one. Hold on, I'll have a drink and think about it." |
-| Batu | "He's withdrawn his labour. I said to him, I said, what are you, a fucking animal?" |
-| Enkhe | "There was one here. Six legs, no face. Now there's a hole, and this morning the hole had my fucking scissors." |
-| Tuya | "Take them out. Anywhere. I don't mind if you hit something." |
-| Sarnai | "The men have stopped complaining. All of them, all at once. Somebody is going to fucking die." |
+| Saruul | "I've only got the one direction. Nineteen years, left, left, left. I went to see my mother and I had to go round her eleven times, and she's not well, she was sick in a hat. There's nobody here fast enough to race me the other way. I don't need you to win. I just need somebody to be on the wrong side of me." |
+| Munkha | "One night. One night with a roof on. My grandfather was a bit short, one winter, and he signed something, and now they've the house and I've the yard. They're not cruel. They put a bucket out for me. You talk to him, the grey one, he does the lettings. He won't fucking look at me." |
+| Nomi | "They all agree about the feet. I could get a committee of forty to sign for the feet. Then I got to the knees, and there was a fight, and somebody's uncle died, and the money stopped. I don't need him to be right. I need him to be finished. Get up on that box and look like you own something." |
+| Chimeg | "I've lost his cup. The holy one. Six hundred years my family's had it, and we've lost two houses and an aunt, and we never lost that cup. They'll put me in the lake. Hold on, I'll have a drink and think about it." |
+| Batu | "He's withdrawn his labour. I only asked him a question. I said, where's it going, this boat you're walking? And he stopped. You could see him thinking about it. I said to him, I said, what are you, a fucking animal? Well, somebody's got to do his shift, and it ought to be somebody who's been sitting down." |
+| Enkhe | "There was one here. Six legs, no face. I did him when I was fourteen, he's the first thing I ever got right. He was there on Sunday. Now there's a hole, and it goes further back than the felt does, and this morning the hole had my fucking scissors." |
+| Tuya | "Take them out. Anywhere. I've done six hundred years of slippers. They've been dead since before there was a harbour, and they want to know every morning what's for lunch, and they don't even *eat*. I want to sit down in a room with nobody's sons in it. I don't mind if you hit something." |
+| Sarnai | "The men have stopped complaining. All of them, all at once, last Tuesday. I called Gansukh a waste of a hat and he said, yes, chief, and he *smiled*. They go quiet when I come round the corner. One of them had flour on him. Somebody is going to fucking die, and I want to know if it's me." |
 
 Chimeg's singing lesson:
 
 | When | Line |
 |---|---|
-| Offering | "You've got a singing neck. Do you want to sing? You can't do it sober. I mean *I* can't. I've never fucking tried." |
-| How it is done | "Take a big mouthful. Don't swallow. Now gargle. Now sing. Now forget about the milk." |
+| Offering | "You've got a singing neck. I saw it when you came up the beach, I thought, there's two people could live in that. Do you want to sing? You can't do it sober. I mean *I* can't. I've never fucking tried." |
+| How it is done | "Take a big mouthful. Don't swallow. Now gargle. That's the low one, that's you being the ground. Now sing, over the top. Now forget about the milk. It's forgotten about you." |
 | The first try | It goes up your nose. A horse leaves the room. |
 | The second try | Two notes come out. One of them is yours. |
 | Chimeg | "There! That's the kettle, and that's the wind, and that's... no, that one's you being sick. Lovely tone, though." |
@@ -159,10 +160,10 @@ Chimeg's singing lesson:
 | Who | Line |
 |---|---|
 | Ogdo | "No you're not." |
-| Ogdo, if the statue has the player's face | "I've seen the statue. You posed for the statue. I watched you do it." |
+| Ogdo, if the statue has the player's face | "I've seen the statue. It's very like. You posed for the statue. You had a sandwich. I watched you do it." |
 | Nomi, if the player posed | "I'll give you the chin. I gave you the chin." |
 | The nine sons | "Dad?" "Dad!" "He's shorter." "Dad, have you got any money?" |
-| Tuya | "They think you're their father? Great Brian. Do you want their slippers now, or shall I send them on?" |
+| Tuya | "They think you're their father? Great Brian. He's been dead six hundred years, and he was late even then. Do you want their slippers now, or shall I send them on?" |
 | The sons, alongside, in any sea | "Dad! It's us! We need forty coins and we'd rather not say what for." |
 | The sons, given it | "Told you he'd cough up." "Love you, Dad." "Don't tell him about the horse." |
 | The sons, refused | "You were never there for us." "He was dead." "He was never fucking there *before* that." |

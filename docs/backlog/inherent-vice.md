@@ -141,12 +141,12 @@ pouring the coffee. The player can name anybody there, and she is on the list li
 
 | Accused | What they confess to |
 |---|---|
-| Coral Vermouth | "All right! I can't sing! It's Morris! He's under the stage! He's been under the fucking stage for *nine years!*" (From under the floor: "Evening.") |
-| Buck Lavish | "I sold the same house to eleven people! It was only a *door!* I sold some of them the *knocker!*" |
-| Magnus Ought | "There is nothing in the camera. There has never been anything in the camera. I didn't want to *say*." |
-| Fern | "I take the trousers in. Everybody's. A quarter of an inch a month. They think they're getting *fat*." |
-| Walt | "I've been using next door's letterbox." |
-| Lucky | "Me? I thought about it, Dock. I followed myself for a week. I lost him at the pier." |
+| Coral Vermouth | "All right! I can't sing! I open my mouth, and it's like a gate! It's Morris! He's under the stage! I pass him down a sandwich in the slow ones! He's been under the fucking stage for *nine years!*" (From under the floor: "Evening.") |
+| Buck Lavish | "I sold the same house to eleven people! It was only a *door!* I sold some of them the *knocker!* There's a lady in Kopekiya who thinks she's got a *garden!* I told her it was round the back!" |
+| Magnus Ought | "There is nothing in the camera. There has never been anything in the camera. It was so expensive, you see, and when I opened it up there was a sort of spring. I didn't want to *say*. I've made nine pictures." |
+| Fern | "I take the trousers in. Everybody's. A quarter of an inch a month. They think they're getting *fat*. They go without pudding. I've watched a grown man turn down a pie, and I've *smiled*." |
+| Walt | "I've been using next door's letterbox. I haven't got a back to mine. They go straight through and blow down the beach. I did mean to tell them. It's only bills." |
+| Lucky | "Me? I thought about it, Dock. I don't rule out a man because I shave him. I followed myself for a week. I was clean. Lonely, but clean. I lost him at the pier." |
 | The man from the pier | "I'm not really fishing." Nobody asks him anything else. |
 
 Name Dot and she drops the cup. Everybody looks at the cup. Lucky goes to find a cloth, and has no idea where they are kept, so the player and
@@ -185,9 +185,9 @@ Dot never swears and never narrates. Everybody else does both.
 
 | Contact | Greeting | He was told | Her secret was kept | After I DID IT |
 |---|---|---|---|---|
-| Lucky | "They walked in like a bill I'd already paid. Sit down, Dock. I said that out loud, didn't I? I always fucking do." | "Eleven years, Dock. She's got brown hair. Did you know that? It goes all the way *round*." | "Still no sign of her. I can feel that I'm close. Dot? Dot, where's the... Huh. She must be at lunch." | "I had you, Dock. I had you cold, for everything. And you walked out through the one wall I hadn't thought of." |
+| Lucky | "They walked in like a bill I'd already paid. They had salt on their boots and somebody else's trouble in their hat. Sit down, Dock. I said that out loud, didn't I? I always fucking do." | "Eleven years, Dock. Nine feet from that desk to this one. I measured it. She's got brown hair. Did you know that? It goes all the way *round*." | "Still no sign of her. I walked the whole pier last night, and there was nobody on it but the rain and me, and the rain had somewhere to be. I can feel that I'm close. Dot? Dot, where's the... Huh. She must be at lunch." | "I had you, Dock. I had you cold, for everything. I had you for the *weather*. I bought a new pin. And you walked out through the one wall I hadn't thought of." |
 | Dot | "He's in. He'll tell you he isn't. Milk?" | "It says Speck and Strake on the door now. He asked me what the Speck was for." | "I left him a note to say that I'd gone. He's filed it. I taught him how to file." | "That was kind of you. Nobody's ever confessed to get me out of a room before." |
-| Magnus Ought | "He strode towards the stranger, a colossus in a small hat. You! Can you walk from there to *there?* Not like that. Like a person." | "I'm told that there was a *real* story, next door, the whole time. I've been shooting a door." | "Everybody's asking who the dame was. I said, leave it, darling. Never show them the back of the house." | "You broke out of my *jail?* Nobody has ever gone round the back of my jail. Was it good? Did anybody get it?" |
+| Magnus Ought | "He strode towards the stranger, a colossus in a small hat. You! Can you walk from there to *there?* Not like that. Like a person." | "I'm told that there was a *real* story, next door, the whole time. A woman, a veil, eleven years of coffee. I had the window open. I *heard* it. I've been shooting a door." | "Everybody's asking who the dame was. I've had three actresses in, all claiming it, all weeping. I said, leave it, darling. Never show them the back of the house." | "You broke out of my *jail?* I had that door made by a man who does *banks*. Nobody has ever gone round the back of my jail. Was it good? Were you *desperate?* Did anybody get it?" |
 
 Around Alibi and Motive:
 
@@ -199,16 +199,16 @@ Around Alibi and Motive:
 | Two men passing each other | "He looked at the other man and thought, *what an arse*." "He heard that." "He knew he had." |
 | Dot, if asked why she doesn't do it | "Nobody's asked me what I'm thinking." She goes to see about the milk. |
 | On the office wall, a framed insurance policy | "Not covered: INHERENT VICE, being whatever was wrong with the thing before anybody touched it." |
-| Lucky, asked about it | "Milk's got it. Rope's got it. I've got it in both fucking knees." |
+| Lucky, asked about it | "Milk's got it. Rope's got it. It means you can't sue anybody, because it was always going to go. I've got it in both fucking knees. I've got it in the heart, but they wouldn't put that in writing." |
 | Lucky, on the missing woman's description | "'Brown hair, always there.' Could be fucking *anybody*." |
-| Lucky, on the button | "Eleven coins and a button. What kind of a dame pays in *buttons?* I was missing one, too. Somebody sewed it back on. This town, Dock." |
-| Lucky, on the jumping "e" | "Same as mine. Know what that means? They've got to the *alphabet*." |
+| Lucky, on the button | "Eleven coins and a button. What kind of a dame pays in *buttons?* A dame who's run out of coins, and wants it done anyway. I was missing one, too. Somebody sewed it back on. This town, Dock." |
+| Lucky, on the jumping "e" | "Same as mine. It jumps. Every time there's an 'e' it goes up a little, like it's seen somebody it knows. Know what that means, two machines with the same jump? They've got to the *alphabet*." |
 | Lucky, on her name | "Mrs. Ellipsis. I looked it up. It means that there's something somebody isn't saying. Dot wrote that down for me." |
 | Coral, at the Second Opinion | "She leaned on the piano like it owed her money. It did. What'll you have, Dock? It's gin. That's not a question either." |
 | Buck Lavish | "He had a smile you could park a boat in. Dock! Ever thought about *owning a door?*" |
 | Fern | "Mmf mm mmf." (She takes the pins out.) "She was a woman of few words. Arms up. Who's been feeding you?" |
 | The extras | "Rhubarb." "Rhubarb." "I said to her, rhubarb." "You *didn't*." |
-| Walt, when he is found | "It's a lovely street. Good neighbours. I only ever see them from the one side. I don't like to fucking complain, but when it rains I get wet *indoors*." |
+| Walt, when he is found | "It's a lovely street. Good neighbours. I only ever see them from the one side. Mr. Lavish said it was 'open plan'. I go in of an evening, and I shut the door, and I stand there. I don't like to fucking complain, but when it rains I get wet *indoors*. I'd like a wall. I'd like to hang something on it. And I've got to go round that street, you see, with my shopping, because it's the only way back to the front." |
 | Walt, in his room | He goes in. He shuts the door. After a while he opens it again. "Sorry. I just wanted to come *out*." |
 | The man on the pier | "He wasn't watching anybody. He was fishing. He was going to need a hook." |
 
