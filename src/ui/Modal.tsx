@@ -29,7 +29,13 @@ export function Modal({ label, class: name, onClose, children, locked }: Props) 
   useEffect(
     () => () => {
       const { current } = opener;
-      if (latest && latest !== opener && latest.current === document.body) latest.current = current;
+      // By now what had the focus in this one is off the page, or the body had it.
+      if (
+        latest &&
+        latest !== opener &&
+        (latest.current === document.body || !latest.current?.isConnected)
+      )
+        latest.current = current;
       if (current instanceof HTMLElement && current.isConnected) current.focus();
     },
     [],

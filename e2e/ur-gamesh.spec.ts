@@ -135,6 +135,8 @@ test("the keyboard goes back to what opened the page, however many answers that 
   await ashore.press("Enter");
   await press(page, "Blow bubbles through a reed");
   await press(page, "Ask what the debt is for");
+  // Nobody reads it in under a frame.
+  await page.waitForTimeout(450);
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(ashore).toBeFocused();
