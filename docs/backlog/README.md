@@ -11,6 +11,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 3 | [Claiming an island](claiming.md), after the new disc | Building, T-C01 in `TASKS.md` |
 | 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Building, T-U01 to T-U04 in `TASKS.md` |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |
+| 5a | [Stopovers](stopovers.md), the islands only, after claiming an island | Ready |
 | 6 | [The player's gender](player-gender.md) | Ready |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
 | 8 | [BURN IT DOWN](burn-it-down.md), after the new disc | Ready |
