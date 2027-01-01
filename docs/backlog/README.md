@@ -18,6 +18,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 10 | [Mai Tai Town](mai-tai-town.md), after claiming an island | Ready |
 | 11 | [Free Frunkle](free-frunkle.md), after Mai Tai Town | Ready |
 | 12 | [Greenwood](greenwood.md), after claiming an island and BURN IT DOWN | Ready |
+| 13 | [The Reasonable Sea](reasonable-sea.md), after claiming an island and BURN IT DOWN | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
