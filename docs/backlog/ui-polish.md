@@ -1,6 +1,6 @@
 # A designer's pass on the HUD and the pages
 
-**Status: Ready.** Evan asked for it and agreed the four questions of taste at the end, 2027-01-01. Build it after [Bigger pictures](big-pictures.md),
+**Status: Ready.** Evan asked for it 2027-01-01 and settled the four questions of taste at the end the same day. Build it after [Bigger pictures](big-pictures.md),
 [Battles that do what you meant](battles.md) and [What opens the water](what-opens-the-water.md), which change the same pages.
 
 ## What the player sees
@@ -227,13 +227,13 @@ Each part leaves the game whole, so a night can end after any of them. All in on
 - `DECISIONS.md` has the type and the plate, and PRD §12 has a line on each.
 - Evan has sailed both seas with it.
 
-## Settled by Evan
+## Decided
 
-Evan said yes to all four, 2027-01-01.
+Evan, 2027-01-01, said yes to all four:
 
-| Question | The answer |
-|---|---|
-| Is Alegreya the right face? Evan's Mac shows Iowan Old Style now, and a Windows computer shows something else. | Alegreya. It is one line to change. |
-| One colour for each sea, or should the paper itself change too, such as clay cards in Ur-Gamesh? | One colour |
-| Do burnt edges stay on everything, or only on pages, with cleaner cards at sea? | Everything |
-| May a ship under sail lose the empty fuel gauge? | Yes |
+- **The typeface is Alegreya,** with Alegreya Sans, in place of whatever each computer has.
+- **One colour for each sea.** The paper doesn't change.
+- **Burnt edges stay on everything,** cards at sea as well as pages.
+- **A ship under sail loses the empty fuel gauge.**
+
+The rest of this page is Claude's filling in. Evan can overrule any of it.
