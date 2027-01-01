@@ -35,8 +35,12 @@ export const maiTaiTown: SeaClaims = {
   beforeClaim: "ashore",
   first: {
     speaker: lenny.name,
-    scene: "Lenny is drunk on the beach.",
-    lines: ["See that forest on Lost Flip-Flop? Nobody gets out.", lenny.greeting],
+    scene:
+      "A man is lying on a towel on the beach, very drunk and very happy. He waves his glass at you.",
+    lines: [
+      "I'm Lenny. Welcome to Mai Tai Town. Nobody ever leaves. See that forest, over on Lost Flip-Flop? People go in there, and they don't come out at all.",
+      lenny.greeting,
+    ],
   },
   memories: Object.fromEntries(
     guests.map((p) => [
@@ -64,7 +68,7 @@ export const maiTaiTown: SeaClaims = {
       island: "Lost Flip-Flop",
       steps: [
         {
-          text: "Want the salt off the rim? Give me something else to hold.",
+          text: "It's salt you're after? There's plenty on the rim of this glass, but I need something in this hand or I fall over. Buy me another drink to hold, and you can have the salt and the beach.",
           choices: [{ says: "Buy Lenny another drink", costs: { coin: R.drink }, give: ["salt"] }],
         },
       ],
@@ -74,7 +78,8 @@ export const maiTaiTown: SeaClaims = {
       steps: [
         {
           text: lines.clerk,
-          scene: "A dead guest is lying on the ice.",
+          scene:
+            "There's a block of ice beside the hotel desk. A dead guest is lying on it, talking.",
           turns: [lines.clerk, spoken("The dead guest", lines.guest)],
           choices: [
             { says: "Tell him he's dead", give: ["ice"] },
@@ -89,7 +94,7 @@ export const maiTaiTown: SeaClaims = {
         {
           text: lines.desmond,
           scene:
-            "A small man steps out from under a paper umbrella. Last Call has spare barstools.",
+            "A very small man steps out from under a paper umbrella. Delphine has spare barstools, over at Last Call.",
           speaker: {
             name: "Big Desmond",
             description:
@@ -101,7 +106,7 @@ export const maiTaiTown: SeaClaims = {
               says: "Hand over the barstool",
               take: [W.stool],
               give: ["paper umbrella"],
-              after: "Robbed you blind.",
+              after: "Ha! Robbed you blind. Go on, take the umbrella. I'll be up here.",
             },
           ],
         },
@@ -117,7 +122,7 @@ export const maiTaiTown: SeaClaims = {
       island: "Sour Point",
       steps: [
         {
-          text: "His bill runs to six pages.",
+          text: "You want Mr. Lime for a drink? He'd be honoured. But he can't check out until his hotel bill's paid, and it runs to six pages. He likes the minibar. Settle up, and you can have him and the grove.",
           choices: [{ says: "Pay Mr. Lime's bill", costs: { coin: R.bill }, give: ["lime"] }],
         },
       ],
@@ -126,7 +131,7 @@ export const maiTaiTown: SeaClaims = {
       island: "Almond Joyless",
       steps: [
         {
-          text: "Sit here for a minute. Try not to like it.",
+          text: "You have come for our almond syrup. You may have it, and the island, if you will first sit with us in silence for one minute. Kindly do not enjoy it. We shall be watching your face.",
           choices: [{ says: "Sit in silence", after: "…", unseen: true, give: ["almond syrup"] }],
         },
       ],
@@ -136,7 +141,7 @@ export const maiTaiTown: SeaClaims = {
       steps: [
         {
           skip: "Skip the song",
-          text: "Hear me out and you can have the mint off my lapel. / Six verses. / Twelve verses. / The key changes. / All nineteen verses.",
+          text: "Hear me out, right to the end, and you can have the mint off my lapel, and the stage with it. A one, a two. / Six verses. That was the bit where she leaves him. / Twelve verses. She's come back. She's only come back for her hat. / Here's the key change. I go up, and the dog next door joins in. / All nineteen verses. She's left again, and she's forgotten the hat. That's how you get another one. Here, take the mint. You've earned it.",
           choices: [{ says: "Take the mint", give: ["mint"] }],
         },
       ],
@@ -145,7 +150,7 @@ export const maiTaiTown: SeaClaims = {
       island: "Lounger",
       steps: [
         {
-          text: "We worship that orange. It keeps us young. Bring us a grapefruit from Sour Point and we'll get younger.",
+          text: "You want our orange? We worship that orange. It keeps us young. But Bram on Sour Point has a grapefruit, and that'd make us *younger*. Bring us that, and you can have the orange and the pool.",
           choices: [
             {
               says: "Swap the grapefruit",
@@ -172,11 +177,11 @@ export const maiTaiTown: SeaClaims = {
   perks: {
     served: {
       name: "Last Orders",
-      does: "The guests go home. Strangers on the rim like you. The resort earns little.",
+      does: "The guests have gone home and spoken well of you, so strangers all round the rim like you. The resort earns only a little.",
     },
     poured: {
       name: "On the House",
-      does: "The party pays well. The crew is cheerful and slow to leave port.",
+      does: "The party never stops, and the resort pays well. The crew is cheerful and slow to leave port.",
     },
   },
   business,

@@ -100,6 +100,7 @@ test("freeing Frunkle updates the wet brick at Tell Ushmu", async ({ page }) => 
   await choose(page);
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Go on" }).click();
   await dialog.getByRole("button", { name: "Free Frunkle" }).click();
   await expect(dialog).toContainText("Tastes like a boot.");
   await dialog.getByRole("button", { name: "Go on" }).click();
