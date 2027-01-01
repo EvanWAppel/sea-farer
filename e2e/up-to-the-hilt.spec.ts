@@ -25,7 +25,7 @@ test("the stopover is in the picker and Mrs. Oribe appears in her shop", async (
   const panel = page.getByRole("dialog", { name: "Mrs. Oribe" });
   await expect(panel).toContainText("UMBRELLAS, POTS, COMBS");
   await panel.getByRole("button", { name: "Go on" }).click();
-  await expect(panel).toContainText("Front door?");
+  await expect(panel).toContainText("Nobody uses the front door");
   const oribe = panel.getByRole("img", { name: /Mrs. Oribe/ });
   await expect(oribe).toHaveAttribute("src", /\/contacts\/up-to-the-hilt\/oribe\.jpg$/);
   await expect(oribe).toHaveJSProperty("naturalWidth", 820);
@@ -101,7 +101,7 @@ for (const doors of [true, false])
         await go.click();
       }
     }
-    await expect(dialog).toContainText(doors ? "my *boots*" : "at the back");
+    await expect(dialog).toContainText(doors ? "buy me boots" : "at the back");
     const jiro = dialog.getByRole("img", { name: /Jiro/ });
     await expect(jiro).toHaveAttribute("src", /\/contacts\/up-to-the-hilt\/jiro\.jpg$/);
     await expect(jiro).toHaveJSProperty("naturalWidth", 820);
