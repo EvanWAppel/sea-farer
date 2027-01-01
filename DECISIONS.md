@@ -1001,7 +1001,9 @@ with Bernard on the way, then read both letters. An unnamed player is “Captain
 
 Format 26 saves the turn and the answer while it is being read. Settle the cost on
 the last Go on, as in D-143. A purchase or a beating gets its full speech on the next
-visit if the contact has one. Gamesh can be reclaimed either way. The king has
+visit if the contact has one. Skip Hadda's, Temmet's and Belet's purchase speeches
+when the player has already settled the problem. Ennan's still holds. Buying back
+an island leaves gifts for amends in hand. Gamesh can be reclaimed either way. The king has
 neither speech. A purchase can run straight into a second conversation. A short reminder
 in the same words stays until
 the player makes amends ashore. Leave resentment on the island as in D-140.
@@ -1020,7 +1022,8 @@ there's no daylight left to spend.
 ## D-147 · 2026-12-31 · Saying more in Ur-Gamesh *(draft for Evan)*
 
 Allow 62 words in a turn so Dakku can finish the story about the trousers before
-he asks for deep water. Count the speech on its own. Keep each marked break and
+he asks for deep water. Count the opening and greeting too. If the first turn
+won't fit, give those two a page of their own. Keep each marked break and
 fit whole sentences in between. Temmet gets a pause before she tells you about
 her nan. On a phone put the portrait above the words so they get the full width.
 
@@ -1028,6 +1031,9 @@ Let a fresh press move straight on. Holding a key down still advances only once.
 Keep the pause that guards the altar. Save the island whose problem is being
 read, even on an errand elsewhere. Once the player has answered, count the
 original turns before the reply so a save made on that reply still opens there.
+Open the second turn at Qarit in version 26 on the third, where Temmet asks
+her question now. A greeting can change with a visit, so keep it out of the turn numbers. Split the written
+speech before putting in the player's name. A slash in a name belongs to the name.
 
 ## D-148 · 2026-12-31 · Bigger pictures *(draft for Evan)*
 
@@ -1052,7 +1058,8 @@ Leave all three buttons clear beside the name. Older saves open as Neither so th
 player can go straight back to sea. Use the same starting value for test games and
 bots that skip the beach. Save gender with the character. Show it above the browser
 settings only while playing, with the current title and pronoun beside the name.
-Save each change at once. An unnamed character still has a title in Settings.
+Save each change at once and keep all experience. Use “they” for Neither.
+An unnamed character still has a title in Settings.
 
 Keep the level cap and the terms of conquest in D-125. The six higher ranks wait
 for higher levels. The crew say “Whoever's steering, they're drunk” in case it's
@@ -1164,6 +1171,19 @@ The groups below pool the five larger hulls or the five fleet arrangements where
 The warning is still rough. In the last two rows the mean strength ratios went from 1.06 to
 1.12 and from 1.13 to 1.07. In the separate trials at about 1.5 times the strength, a leviathan
 with guns alone against one with both won only 43.8% of 48 fights, up from 41.7%.
+
+**Review after firing.** Bots on `D150-review` split first moves outside the hub. In 864 fights across
+all six hulls and six fleet pairings, each ship had a full crew, muskets and as many guns as fit.
+Equal sides took a median 6, 7 and 8 rounds at one, two and three a side. The larger fleet won
+371 of 387 decisive fights. In 576 more with varied escorts, 59 of 64 turns with only movement,
+bracing or passing left came after the pirate leader fell.
+
+In 1,888 duels we tried all 118 legal hull and arms combinations, including bare hulls, against
+that same hull fitted as above, both ways. Excluding escapes and even calls, the verdict was right
+on 832 of 927 opening turns and 5,797 of 6,789 round starts on our side. The leviathan check
+above gave 120 wins in 256 for 80 hands against 42, both serving ten guns, only the 42 carrying
+muskets. At the hub, 23 of 288 fights against rivals and 100 of 288 at the machine ran past ten
+rounds. The longest took 64. Work settled 140 of 146 machine wins.
 
 ## D-151 · 2027-01-01 · What opens the water *(draft for Evan)*
 

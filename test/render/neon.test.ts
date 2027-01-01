@@ -62,6 +62,7 @@ it("reads the steady pink sign only on a charted shore in the local view", () =>
   setLook({ still: true });
   const first = draw();
   expect(first.read).toBe(true);
+  expect(NEON.pink).toBe("#ffacf0");
   expect(first.log).toContain(`fillStyle=${NEON.pink}`);
   expect(first.log.some((op) => op.startsWith("fillText(LOOSI IS A GREAT RIDE,"))).toBe(true);
   game.tick += 100;
