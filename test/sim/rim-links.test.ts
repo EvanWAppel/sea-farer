@@ -80,7 +80,7 @@ it("a Skeptic labels the dead, the beetle, Peg and Mittens and still hears them"
   expect(h.seas["The Small Hours"]).toBeUndefined();
   expect(offer(h, "Brake").more).toContain("steam, probably");
   expect(offer(h, "Alibi").turns?.join(" ")).toContain(
-    "Everybody in this town is lying, probably.",
+    "You're a Skeptic now, so you can tell that everybody in this town is lying. Probably.",
   );
 });
 

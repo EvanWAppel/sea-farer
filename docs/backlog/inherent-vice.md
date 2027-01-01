@@ -5,6 +5,9 @@
 
 **This entry gives away the solution to a mystery.**
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Inherent Vice, in reading order](../inherent-vice-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Out in the deep, a long way from any shore, the chart goes hot, hazy and bright, and the player is looking at it through window

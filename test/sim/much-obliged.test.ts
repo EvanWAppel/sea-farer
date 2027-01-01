@@ -694,7 +694,9 @@ it.each([0, 1])("puts the chin on Lucky's wall after castle choice %i", (choice)
   answer(g, choice);
   const h = load(g);
   at(h, "Alibi");
-  expect(wall(h)).toContain("LORD'S CHIN IN QUESTION · It always comes back to the chin.");
+  expect(wall(h)).toContain(
+    "LORD'S CHIN IN QUESTION · You take any crime you like, Dock, and you follow it up, and up. Sooner or later you come to a chin.",
+  );
 });
 
 function chooseLine(g: Game, label: string) {

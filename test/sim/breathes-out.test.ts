@@ -541,7 +541,9 @@ it("hears the whole word and the answer from the rim even after BOO and a lost f
   expect(copy(g).seas[sea]?.facts.end).toBe("word");
   const h = copy(g);
   land(h, "Alibi");
-  expect(wall(h)).toContain("SEA SAYS HELLO · Hello. Five letters. Count your fingers. Go on.");
+  expect(wall(h)).toContain(
+    "SEA SAYS HELLO · Hello. That's five letters, Dock. Now count the fingers on your hand. Go on.",
+  );
 });
 
 it("doesn't leave a second patrolling brig on the chart after a loss", () => {
@@ -576,7 +578,7 @@ it("puts corking the breath on the wall and in Dame Agony's welcome", () => {
   const h = copy(g);
   land(h, "Alibi");
   expect(wall(h)).toContain(
-    "LIGHTHOUSE MISSING · You can't steal a lighthouse. So it left. So who'd it *meet?*",
+    "LIGHTHOUSE MISSING · You can't steal a lighthouse, Dock. Where would you put it? So it left by itself. So who was it going to *meet?*",
   );
   land(h, "Tender");
   expect(praise(h)?.lines.join(" ")).toContain("you put a lighthouse in its mouth");
