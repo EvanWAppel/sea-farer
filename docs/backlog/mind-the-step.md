@@ -47,7 +47,7 @@ there, and the empire has written down that he fell off a ladder.
 
 Everything below this line is Claude's. The parts that matter most:
 
-1. **The general** is called Prosper. He is alive, and he is one of the three in Your Turn to Lose.
+1. **The general** is Marcus Bombastus, whom Evan agreed for Your Turn to Lose. He is alive, and he is the oldest of the three in Your Turn to Lose.
 2. **The ambassador,** Placidus, fought in that battle and knows that they lost. His brother died in it. The empire says that he fell off a ladder.
 3. **The second island,** where nobody has missed for sixty-one years. The player wins their contest by missing.
 4. **The archers don't do warning shots.** That is what is wrong with them.
@@ -115,13 +115,13 @@ Either way Threshold is the player's, and the sea is finished.
 - **Diplomatic Bag.** The empire's customs boats and tolls let the player by. In return, whenever somebody asks, the player has to say that the empire won. People who know better charge them a little more.
 - **On the Record.** When the player gives their word, people believe it, so treaties and bargains with strangers last longer. The empire's boats stop the player whenever they see them, and search everything, slowly.
 
-Both are start values. The empire's boats are in the inner circle, so those parts wait for Your Turn to Lose.
+Both are start values. The empire's boats are in the inner circle, so those parts wait until the inner seas can be reached.
 
 ### WEAR THE HEAD
 
 The button flashes once, beside the two ordinary answers. The bronze is hollow.
 
-The player puts it on, walks into the hall, and announces in a booming voice that he is General Prosper, and that he lost. Placidus salutes before he can stop himself. Then he takes it all down, word for word, and sends
+The player puts it on, walks into the hall, and announces in a booming voice that he is General Bombastus, and that he lost. Placidus salutes before he can stop himself. Then he takes it all down, word for word, and sends
 it home, because that is his job.
 
 The head won't come off. It takes a day and a half, a bucket of goose fat and eleven people. The player has soup through the mouth.
@@ -172,7 +172,7 @@ The Queen is dry, tired and never raises her voice. She swears rarely, and it st
 
 | When | Line |
 |---|---|
-| The first time | "Good morning. You've not caught me at my best, I've been kneeling. Placidus, Ambassador of the Empire. I'm here about a head. It belongs to a statue of General Prosper, and it was mislaid during his great victory. Her Majesty is looking into it. She has been most patient. I do feel that we're standing very close to an answer." |
+| The first time | "Good morning. You've not caught me at my best, I've been kneeling. Placidus, Ambassador of the Empire. I'm here about a head. It belongs to a statue of General Bombastus, and it was mislaid during his great victory. Her Majesty is looking into it. She has been most patient. I do feel that we're standing very close to an answer." |
 | Greeting | "Good morning. It's about the head. It's always about the head." |
 | On the war | "It was a glorious victory. There were no losses. I have a card here which says so. ...I was there, as it happens. I carried the flag. I was nineteen. I'd rather that you didn't ask me what I saw. I've got the card." |
 | On his brother | "My brother Felix was there too. The army wrote to our mother. It said that he had fallen off a ladder. Well, it couldn't say that he was killed in the battle, because nobody was. She asked me what he was doing up a ladder. I've never known what to tell her. I said that he was getting something down for somebody." |
@@ -235,7 +235,7 @@ Placidus does, on the quay.
 | You had a right to know. | "I always knew. I wanted somebody else to." | "I had. So had she. I don't know that it was kind. I think that I'd have asked you to do it, if I'd known what I was asking." |
 | I don't know. | "No. They never gave us a reason either. They gave us a card." | "Then I'll put that down. I'm trying to put down only what happened." |
 
-Later, somebody quotes the answer back. In Your Turn to Lose it is the man who walks behind General Prosper.
+Later, somebody quotes the answer back. In [Your Turn to Lose](your-turn-to-lose.md) it is Sotto, the man who walks behind General Bombastus.
 
 ## People remember
 
@@ -252,8 +252,9 @@ Later, somebody quotes the answer back. In Your Turn to Lose it is the man who w
 
 ### Links
 
-- **Your Turn to Lose,** the Roman stop in the inner circle, isn't written yet. General Prosper is one of its three generals. He is proud of his great victory here, and his statue at home has no head. What he knows, and what he says when he gets it back or
-  hears about the glass, belong to that entry. This one fixes only these: he is alive, he lost, the empire says that he won, he holds a parade for it every year, and the bronze has a worn nose and glass eyes.
+- **[Your Turn to Lose](your-turn-to-lose.md),** the Roman stop in the inner circle, is the other side of this war. The General is the oldest of its three. This entry fixes what that one has to match: he is
+  alive, he lost, the empire says that he won, he still holds a parade for it every year, and the bronze has a worn nose and glass eyes. If the head is given back it goes home to him with Placidus. If the truth is told it
+  stays under the glass.
 - **King Hetsut** gets Karo's card, as above. "It says 'narrow and steep'. It says it *twice*. I have had it painted over."
 - **The leviathan.** The player-route plan suggests a bronze ram from this sea. It would be cast new at Dessa's forge, and wouldn't be made from the head. It isn't part of this work until [A leviathan in eight parts](leviathan-parts.md) is Ready.
 
