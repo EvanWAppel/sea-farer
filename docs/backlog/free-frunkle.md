@@ -33,13 +33,14 @@ Small gaps Claude filled. Evan can overrule any of them.
 | Greenwood | On the sign of the Twisted Pines Inn, where it used to say FREE ICE. Evan chose this one. |
 
 - Each later sea's entry names its own spot.
-- It is there from the start of the game, whether or not the player has met Frunkle.
+- [The Reasonable Sea](reasonable-sea.md) has one too (Evan, 2026-12-31): on the statue's plinth, and only once that sea's
+  conflict is settled. It is built with that entry.
+- Everywhere else it is there from the start of the game. It never matters whether the player has met Frunkle.
 - Once Frunkle has been freed, somebody has added underneath: "ABOUT FUCKING TIME".
 - It does nothing. Nobody finds out who writes it.
 
 ## Out of scope
 
-- Arcadia and the rest of the Reasonable Sea.
 - Seas nobody has written yet.
 - A reward for finding it all.
 
