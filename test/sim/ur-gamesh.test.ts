@@ -6,6 +6,7 @@ import { watersOf } from "../../src/sim/depths";
 import { thaw } from "../../src/sim/frozen";
 import { embark } from "../../src/sim/game";
 import { parseSave, writeSave } from "../../src/sim/save";
+import { clearSky, fillSky } from "../../src/sim/sky";
 import { islandById } from "../../src/sim/world";
 
 const cast = {
@@ -64,5 +65,10 @@ it("changes only names in the old sea, leaves crossings alone and opens its old 
     Object.assign(island, before);
     expect(contactOn(game, island.id)).toBeNull();
   }
+  // The former sea had no dust. Its sky must otherwise be identical, including future luck.
+  const sky = game.sky;
+  game.sky = clearSky(game.seed);
+  fillSky(game);
+  expect(game.sky).toEqual({ ...sky, systems: sky.systems.map(({ dust, ...system }) => system) });
   expect(parseSave(writeSave(game))).toEqual(game);
 });

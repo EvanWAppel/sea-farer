@@ -41,9 +41,8 @@ export interface Port {
 
 /**
  * Somewhere goods are bought and sold: a port, or home once it has a market (T-H15). This is all of
- * a port that a price depends on. A port deals in every good but oil, which only some do: what is
- * usual there is then none. Home's market leaves some out, and has no count of those at all, in
- * what it has or in what is usual.
+ * a port that a price depends on. Only some ports handle oil. The priests sell bitumen
+ * separately. The usual stock is zero for goods a port never trades. Home omits them entirely.
  */
 export type Market = Pick<Port, "makes" | "lacks" | "news"> & {
   stock: Partial<Goods>;

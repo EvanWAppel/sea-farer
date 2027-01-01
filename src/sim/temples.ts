@@ -1,8 +1,13 @@
+import { SITES } from "../content/tuning";
 import { UR_GAMESH } from "../content/ur-gamesh";
 import { SEA_PERKS } from "../content/ur-story";
+import type { Vec } from "./geometry";
 import { landOf } from "./regions";
+import { addSeam } from "./sites";
 import type { Game } from "./state";
-import type { World } from "./world";
+import { regionAt, type World } from "./world";
+
+export const inUr = (world: World, at: Vec) => regionAt(world, at).name === UR_GAMESH;
 
 /** Every island in Ur-Gamesh was built with one. */
 export const hasTemple = (world: World, island: number): boolean =>
@@ -16,7 +21,9 @@ export const templeStands = (game: Game, island: number): boolean =>
 
 export function burnTemple(game: Game, island: number): void {
   if (!hasTemple(game.world, island)) throw new Error(`no temple on island ${island}`);
-  if (!isBurned(game, island)) game.claims.burned.push(island);
+  if (isBurned(game, island)) return;
+  game.claims.burned.push(island);
+  addSeam(game.world, landOf(game, island), "bitumen", SITES.stock.easy[1], game);
 }
 
 export function ending(game: Game) {

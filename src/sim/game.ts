@@ -40,6 +40,7 @@ import { gain } from "./experience";
 import { buildShip, buySkiff, passFleet, putOn, sellShip, takeOff, takeShip } from "./fleet";
 import { passCompany } from "./forays";
 import { thePlanet } from "./frozen";
+import { standDownGatherers } from "./gatherers";
 import { dist } from "./geometry";
 import { anchorOf, handlingOf } from "./handling";
 import { improve } from "./harbour";
@@ -78,6 +79,7 @@ import { addStories } from "./story";
 import { choose, passTales } from "./tales";
 import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
+import { buyOnShore } from "./ur-goods";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
@@ -342,6 +344,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return hire(game);
     case "settle":
       return settle(game, command.trade);
+    case "ur-buy":
+      return buyOnShore(game, command.what);
     case "buy":
       return buy(game, command.good, command.amount);
     case "sell":
@@ -366,8 +370,11 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return settled(game, takeSpoils(game, command.choose, command.take));
     case "claim":
       return claim(game, command.how);
-    case "respond":
-      return respond(game, command);
+    case "respond": {
+      const result = respond(game, command);
+      standDownGatherers(game);
+      return result;
+    }
     case "assault":
       return assault(game);
     case "station":

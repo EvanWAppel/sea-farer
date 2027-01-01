@@ -254,6 +254,8 @@ const conditionOf = ({ hold, gear, ...ship }: Ship) => ({
   ...{ kind: ship.kind, hands: ship.hands, hull: ship.hull, rig: ship.rig },
   ...{ hungry: ship.hungry, meal: ship.meal, xp: ship.xp },
   ...{ drive: ship.drive, fire: ship.fire, charge: ship.charge },
+  ...(ship.tarred && { tarred: ship.tarred }),
+  ...(ship.clay && { clay: ship.clay }),
   hold: { ...hold },
   gear: [...gear],
 });

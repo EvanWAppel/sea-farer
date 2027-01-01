@@ -155,6 +155,7 @@ const EVENTS: { [T in Type]: Says<T> } = {
   "beast-leaving": "visitor",
   "carried-off": "visitor",
   "storm-coming": (_, { ship }) => (ship.anchored ? null : "alarm"),
+  clay: null,
   "storm-here": null,
   "storm-rips": "hit-rig",
   "storm-hurts": "hit-hull",

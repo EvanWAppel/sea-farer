@@ -429,6 +429,7 @@ describe("the mark", () => {
   function everyOrder(game: Game): Record<Command["type"], Command> {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
+      "ur-buy": { type: "ur-buy", what: "tar" },
       "buy-skiff": { type: "buy-skiff", drive: "solar" },
       "first-drive": { type: "first-drive", drive: "solar" },
       warehouse: { type: "warehouse" },

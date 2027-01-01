@@ -10,6 +10,7 @@ import { boatOfCaptain, wasRobbed } from "./convoy";
 import { offend } from "./dealings";
 import { canGetTo } from "./deeps";
 import { gain, levelOf } from "./experience";
+import { hunting } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { holdingOn } from "./holdings";
 import { inPort } from "./port";
@@ -28,6 +29,7 @@ import {
   refuse,
 } from "./state";
 import { isArmed, strengthNow, strengthOf } from "./strength";
+import { inUr } from "./temples";
 import { type Island, islandById } from "./world";
 
 /** The meeting is over, and the other boat has had enough of the player for a while. A captain never has. */
@@ -52,6 +54,11 @@ export function hail(game: Game, id: number, via?: Captain): GameEvent[] {
       reasonable(game.world, game.ship))
   )
     return refuse("home-border");
+  if (
+    boat.kind === "gatherer" &&
+    (!hunting(game) || !inUr(game.world, ship) || !inUr(game.world, boat.ship))
+  )
+    return refuse("too-far");
   if (isShy(game, boat)) return refuse("shy");
   if (levelOf(game) < LOCAL.hailLevel && effectiveSail(game.world, ship) === 2)
     return refuse("slow-hail");
@@ -189,7 +196,7 @@ export function boatPrices(good: Good): { asks: number; gives: number } {
 export function barter(game: Game, way: "buy" | "sell", good: Good, amount: number): GameEvent[] {
   if (!game.meeting) return refuse("not-now");
   const boat = boatById(game, game.meeting.boat);
-  if (boat.kind !== "trader") return refuse("not-now");
+  if (good === "bitumen" || boat.kind !== "trader") return refuse("not-now");
   if (isEnemy(game, boat)) return refuse("at-war");
   const { asks, gives } = boatPrices(good);
   const mine = game.ship.hold;

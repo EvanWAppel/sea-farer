@@ -27,10 +27,14 @@ export const diesel = (ship: Ship) =>
 
 /** Steam can burn timber kept in the bunker before coal was loaded as freight. */
 export function bunker(ship: Ship) {
-  if (ship.drive !== "steam") return { timber: 0, coal: 0 };
+  if (ship.drive !== "steam") return { timber: 0, coal: 0, bitumen: 0 };
   const { hold } = ship;
-  const timber = Math.min(hold.timber, Math.max(ship.bunkeredTimber ?? 0, LOCAL.fuel - hold.coal));
-  return { timber, coal: Math.min(hold.coal, LOCAL.fuel - timber) };
+  const timber = Math.min(
+    hold.timber,
+    Math.max(ship.bunkeredTimber ?? 0, LOCAL.fuel - hold.coal - hold.bitumen),
+  );
+  const coal = Math.min(hold.coal, LOCAL.fuel - timber);
+  return { timber, coal, bitumen: Math.min(hold.bitumen, LOCAL.fuel - timber - coal) };
 }
 
 export function settleFuel(ship: Ship) {
@@ -40,34 +44,38 @@ export function settleFuel(ship: Ship) {
 }
 
 export function freight(ship: Ship): Goods {
-  const { coal, timber } = bunker(ship);
+  const { coal, bitumen, timber } = bunker(ship);
   return {
     ...ship.hold,
     provisions: ship.hold.provisions - rations(ship),
     oil: ship.hold.oil - diesel(ship),
     coal: ship.hold.coal - coal,
+    bitumen: ship.hold.bitumen - bitumen,
     timber: ship.hold.timber - timber,
   };
 }
 
 export function cargoWeight(ship: Ship): number {
-  const { coal, timber } = bunker(ship);
+  const { coal, bitumen, timber } = bunker(ship);
   return (
     weightOf(ship.hold) -
     rations(ship) * GOODS.provisions.weight -
     diesel(ship) * GOODS.oil.weight -
     coal * GOODS.coal.weight -
+    bitumen * GOODS.bitumen.weight -
     timber * GOODS.timber.weight
   );
 }
 
 export const freeFuel = (ship: Ship) =>
-  ship.drive === "steam" ? Math.max(0, LOCAL.fuel - ship.hold.coal - ship.hold.timber) : 0;
+  ship.drive === "steam"
+    ? Math.max(0, LOCAL.fuel - ship.hold.coal - ship.hold.bitumen - ship.hold.timber)
+    : 0;
 
 export function reserveRoom(ship: Ship, good: Good) {
   if (good === "provisions") return LOCAL.provisions - rations(ship);
   if (good === "oil" && ship.drive === "diesel") return LOCAL.fuel - diesel(ship);
-  return good === "coal" || good === "timber" ? freeFuel(ship) : 0;
+  return good === "coal" || good === "bitumen" || good === "timber" ? freeFuel(ship) : 0;
 }
 
 /** For a simultaneous load, fill spare bunker places with coal first. */
@@ -76,9 +84,10 @@ export function addedWeight(goods: Partial<Goods>, ship?: Ship): number {
   let weight = 0;
   for (const id of GOOD_IDS) {
     let n = goods[id] ?? 0;
-    if (id === "timber" || id === "coal") {
-      const fuel = Math.min(n, id === "coal" ? free : Math.max(0, free - (goods.coal ?? 0)));
-      n -= fuel;
+    if (id === "timber" || id === "coal" || id === "bitumen") {
+      const first =
+        id === "coal" ? 0 : (goods.coal ?? 0) + (id === "timber" ? (goods.bitumen ?? 0) : 0);
+      n -= Math.min(n, Math.max(0, free - first));
     } else if (ship) n -= Math.min(n, reserveRoom(ship, id));
     weight += n * GOODS[id].weight;
   }

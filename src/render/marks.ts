@@ -64,6 +64,17 @@ const SYMBOLS: Record<SiteKind, (ctx: CanvasRenderingContext2D, time: number) =>
     shape(ctx, [0, 6], [2, 0], [6, 1], [8, 6]);
     shape(ctx, [-4, 0], [-3, -5], [2, -6], [4, 0]);
   },
+  bitumen: (ctx) => {
+    shape(ctx, [-8, 6], [-5, 1], [5, 1], [8, 6]);
+    for (const [x, y] of [
+      [-3, -3],
+      [2, -6],
+    ] as const) {
+      ctx.beginPath();
+      ctx.arc(x, y, 2, 0, TAU);
+      ctx.stroke();
+    }
+  },
   // A drop, and what it has dropped into.
   oil: (ctx) => {
     ctx.beginPath();

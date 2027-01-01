@@ -30,6 +30,7 @@ import { Market } from "./Market";
 import { Picture } from "./Picture";
 import { ShipPage } from "./ShipPage";
 import { Shore } from "./Shore";
+import { UrShop } from "./UrShop";
 import { Workshop } from "./Workshop";
 import "./port.css";
 
@@ -73,6 +74,7 @@ export function Port(props: Props) {
       <h2>{island.name}</h2>
       <CrewName says={crewCallsIt(game, island.id)} />
       <WelcomeAshore person={person} mood={moodOn(game, island.id)} />
+      <UrShop game={game} order={props.order} island={island.id} />
       <button type="button" class="primary" data-first onClick={props.onLeave}>
         {PORT.leave} <Key of="F" />
       </button>
@@ -141,6 +143,7 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
           <>
             <Market {...at} port={port} />
             <div>
+              <UrShop {...at} island={port.island} />
               <Chandler {...at} />
               <Dues {...at} />
             </div>

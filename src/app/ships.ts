@@ -18,11 +18,13 @@ import {
 } from "../content/fleet-words";
 import { type Gear, GOOD_IDS, GOODS } from "../content/goods";
 import { HULLS, type HullId, SLOTS, type Slot } from "../content/hulls";
+import { LOCAL_WORDS } from "../content/reasonable";
 import { STANDING_WORDS, type Standing } from "../content/standing";
 import { SHIP } from "../content/text";
 import type { Effects } from "../content/trades";
 import { CREW, DEPTHS, type Depth } from "../content/tuning";
-import { weightOf } from "../sim/cargo";
+import { UR_SHOP } from "../content/ur-goods";
+import { bunker, weightOf } from "../sim/cargo";
 import { nextStanding, standingOf } from "../sim/crews";
 import { crossingNeeded } from "../sim/deeps";
 import { canReach, draftOf } from "../sim/depths";
@@ -47,7 +49,7 @@ import { effectsOf, effectsWith } from "../sim/trades";
 import { accessOf, fitness } from "../sim/waterway";
 import { islandById } from "../sim/world";
 import { lenderOf } from "./company";
-import { goesBy, rigWords } from "./drives";
+import { bunkerWords, goesBy, rigWords } from "./drives";
 import { crewName, officialName } from "./places";
 import { copyOf, whyNot } from "./trial";
 import { daysUntil, listed, wordsFor } from "./words";
@@ -175,7 +177,15 @@ const FEWER: ReadonlySet<Figure> = new Set<Figure>(["least", "eats"]);
 
 /** The player's own ship's figures, in words. */
 export const ownFigures = (game: Game): { name: string; says: string }[] => [
-  { name: CROSSINGS.name, says: CROSSINGS.fit(fitness(game.ship)) },
+  {
+    name: CROSSINGS.name,
+    says: [CROSSINGS.fit(fitness(game.ship)), game.ship.tarred && UR_SHOP.tarred]
+      .filter(Boolean)
+      .join(" · "),
+  },
+  ...(game.ship.drive === "steam"
+    ? [{ name: LOCAL_WORDS.bunker, says: bunkerWords(bunker(game.ship)) }]
+    : []),
   ...FIGURE_IDS.map((id) => ({
     name: FIGURES[id].name,
     says: FIGURES[id].says(figuresOf(game, game.ship)[id]),
@@ -242,8 +252,13 @@ export interface Berthed {
   place: string;
 }
 
-export const conditionOf = ({ hull, rig, drive }: Ship) =>
-  YARD.state(wordsFor(hull, SHIP.hullWords), goesBy({ drive }), rigWords({ drive, rig }));
+export const conditionOf = ({ hull, rig, drive, tarred }: Ship) =>
+  [
+    YARD.state(wordsFor(hull, SHIP.hullWords), goesBy({ drive }), rigWords({ drive, rig })),
+    tarred && UR_SHOP.tarred,
+  ]
+    .filter(Boolean)
+    .join(" ");
 
 export function aboardOf({ hands, hold }: Ship): string {
   const crew = hands > 0 ? [SHIP.hands(hands)] : [];

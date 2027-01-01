@@ -2,6 +2,7 @@ import { BATTERY, DRIVES } from "../content/drives";
 import type { Works } from "../content/fight-words";
 import { GOODS, type Good } from "../content/goods";
 import { GAUGE, HUD, SHIP } from "../content/text";
+import type { bunker } from "../sim/cargo";
 import { isSailing, secondsLeft, supplyOf } from "../sim/drives";
 import type { Ship } from "../sim/sailing";
 import { wordsFor } from "./words";
@@ -23,6 +24,9 @@ export function helmWords(ship: Ship): string {
   if (isSailing(ship)) return HUD.sails[ship.sail];
   return ship.sail > 0 && supplyOf(ship) === "out" ? HUD.rowing : HUD.engine[ship.sail];
 }
+
+export const bunkerWords = ({ coal, bitumen, timber }: ReturnType<typeof bunker>) =>
+  `${GOODS.coal.name} ${coal} · ${GOODS.bitumen.name} ${bitumen} · ${GOODS.timber.name} ${timber}`;
 
 export interface Gauge {
   name: string;

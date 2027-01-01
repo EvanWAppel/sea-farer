@@ -3,6 +3,7 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import type { Effects } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { STORM, SYSTEM, type Unsafe } from "../content/weather";
 import { hasWeathered } from "./crews";
 import { tooDeepAt } from "./deeps";
@@ -22,6 +23,7 @@ import {
   weatherAt,
 } from "./sky";
 import type { Game, GameEvent } from "./state";
+import { inUr } from "./temples";
 import { effectsAboard, effectsOf } from "./trades";
 import { founder } from "./wrecks";
 
@@ -90,6 +92,7 @@ export function comesIn(
   stays: boolean = game.ship.anchored,
 ): number | null {
   const { ship, world, tick } = game;
+  if (storm.dust && !inUr(world, ship)) return null;
   const [x, y] = [storm.x - ship.x, storm.y - ship.y];
   const far = x * x + y * y;
   // Nothing closes that fast, and most of them are on the other side of the planet.
@@ -121,7 +124,10 @@ export function comesIn(
 
 /** Whether it is over the ship. */
 export const isUnder = ({ ship, tick, world }: Game, storm: Weather): boolean =>
-  storm.kind === "storm" && feltAt(storm, ship, tick) > 0 && !reasonable(world, ship);
+  storm.kind === "storm" &&
+  feltAt(storm, ship, tick) > 0 &&
+  (!storm.dust || inUr(world, ship)) &&
+  !reasonable(world, ship);
 
 /** How far its edge is from the ship. */
 const gapTo = ({ ship, tick }: Game, storm: Weather): number =>
@@ -138,7 +144,8 @@ const isDue = (game: Game, storm: Weather): boolean =>
 export function stormOn(game: Game): Weather | null {
   const { systems } = game.sky;
   const over = systems.filter((s) => isUnder(game, s));
-  if (over.length > 0) return over.reduce((a, b) => (b.strength > a.strength ? b : a));
+  if (over.length > 0)
+    return over.reduce((a, b) => ((b.dust ? 0 : b.strength) > (a.dust ? 0 : a.strength) ? b : a));
   return nearest(
     game,
     systems.filter((s) => s.told && isDue(game, s)),
@@ -156,11 +163,28 @@ export const stormBy = (game: Game): Weather | null =>
 export const unsafeAtAnchor = (game: Game): Unsafe | null =>
   tooDeepAt(game) > 0 ? "too-deep" : isLeaking(game) ? "leaking" : null;
 
+function scrape(ship: Ship, over: Overhead, ticks: number): GameEvent[] {
+  if (ship.drive !== "sail") return [];
+  if (ship.anchored && ship.clay) {
+    ship.clay -= ticks;
+    if (ship.clay <= 0) {
+      delete ship.clay;
+      return [{ type: "clay", clean: true }];
+    }
+  } else if (!ship.anchored && ship.sail > 0 && over.dust) {
+    const dirty = ship.clay;
+    ship.clay = DUST.scrape;
+    if (!dirty) return [{ type: "clay", clean: false }];
+  }
+  return [];
+}
+
 /** What the storms do to the player's ship this tick. */
 export function passStorms(game: Game): GameEvent[] {
   const { ship, sky } = game;
   const over = weatherAt(game, ship);
   const events = rideOut(game);
+  if (ship.clay || over.dust) events.push(...scrape(ship, over, 1));
   if (over.strength === 0) return [...events, ...clearUp(game)];
   if (!sky.took) {
     sky.took = { rig: 0, hull: 0 };
@@ -208,7 +232,16 @@ function rideOut(game: Game): GameEvent[] {
 export function wearBoats(game: Game, seconds: number): void {
   for (const vessel of game.boats) {
     const { ship: boat, captain } = vessel;
-    const toll = tollOf(boat, weatherAt(game, boat));
+    const over = weatherAt(game, boat);
+    if (boat.clay || over.dust) {
+      scrape(boat, over, seconds * TICKS_PER_SECOND);
+      const owner = game.captains.find((c) => c.id === captain);
+      if (owner) {
+        if (boat.clay) owner.ship.clay = boat.clay;
+        else delete owner.ship.clay;
+      }
+    }
+    const toll = tollOf(boat, over);
     if (toll.rig + toll.hull === 0) continue;
     const ship = game.captains.find((c) => c.id === captain)?.ship ?? boat;
     wear(
@@ -231,7 +264,7 @@ function clearUp(game: Game): GameEvent[] {
   if (!took) return [];
   const isBy = (s: Weather) => {
     const reach = reachAt(s, tick);
-    return s.kind === "storm" && reach > 0 && dist(s, ship) < reach + STORM.clears;
+    return s.kind === "storm" && !s.dust && reach > 0 && dist(s, ship) < reach + STORM.clears;
   };
   if (!reasonable(game.world, ship) && sky.systems.some(isBy)) return [];
   sky.took = null;
@@ -249,6 +282,10 @@ export function watchSky(game: Game): GameEvent[] {
   const events: GameEvent[] = [];
   for (const storm of sky.systems) {
     if (storm.kind !== "storm") continue;
+    if (storm.dust && !inUr(game.world, ship)) {
+      storm.told = false;
+      continue;
+    }
     if (storm.told) {
       storm.told =
         gapTo(game, storm) < STORM.leaves || comesIn(game, storm, STORM.forgets) !== null;
@@ -259,7 +296,12 @@ export function watchSky(game: Game): GameEvent[] {
     // One that is overhead already says so by itself.
     if (isUnder(game, storm)) continue;
     const from = Math.atan2(storm.y - ship.y, storm.x - ship.x);
-    events.push({ type: "storm-coming", strength: storm.strength, from });
+    events.push({
+      type: "storm-coming",
+      strength: storm.strength,
+      from,
+      ...(storm.dust && { dust: true as const }),
+    });
   }
   return events;
 }

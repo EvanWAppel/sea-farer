@@ -46,6 +46,7 @@ export type Joined = Extract<GameEvent, { type: "battle-joined" }>;
 const LOOKS: Record<BoatKind, Shown["look"]> = {
   trader: "trader",
   pirate: "pirate",
+  gatherer: "pirate",
   raider: "pirate",
   militia: "trader",
   patrol: "trader",

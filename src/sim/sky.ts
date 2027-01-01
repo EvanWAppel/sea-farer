@@ -1,4 +1,6 @@
 import { DAYLIGHT, DISC, TICKS_PER_SECOND } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { BREWS, STORM, SUN, SYSTEM, type WeatherKind } from "../content/weather";
 import { windAt } from "./fields";
 import { dist, polar, TAU, type Vec } from "./geometry";
@@ -7,12 +9,14 @@ import { bandOrHub } from "./regions";
 import { next, type Rng, range, seedRng } from "./rng";
 import { weighted } from "./sites";
 import { type Game, ticksIn } from "./state";
+import { inUr } from "./temples";
 import { islandById, regionAt } from "./world";
 
 /** A patch of cloud, or a storm. It goes where the wind takes it. */
 export interface Weather extends Vec {
   id: number;
   kind: WeatherKind;
+  dust?: true;
   /** From 1 to `SKY.strengths`. Cloud is always 1. */
   strength: number;
   /** How far it gets from its middle at its height. */
@@ -50,6 +54,7 @@ export const clearSky = (seed: string): Sky => ({
 
 /** What there is over one place. */
 export interface Overhead {
+  dust?: true;
   /** How thick the cloud is, from 0 to 1. A storm is cloud as well. */
   cloud: number;
   /** The strength of the storm, or 0 if there is none, */
@@ -118,6 +123,10 @@ export function weatherAt(
   for (const system of nearbyWeather(sky.systems, at)) {
     const felt = feltAt(system, at, tick);
     if (felt === 0) continue;
+    if (system.dust) {
+      if (inUr(world, at)) over.dust = true;
+      continue;
+    }
     over.cloud = Math.max(over.cloud, felt);
     if (
       system.kind === "cloud" ||
@@ -178,7 +187,8 @@ function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
   do {
     at = polar(next(rng) * TAU, next(rng) ** BREWS.out * DISC.radius);
   } while (kind === "storm" && reasonable(world, at));
-  const chances = BREWS.strengths[bandOrHub(regionAt(world, at))];
+  const region = regionAt(world, at);
+  const chances = BREWS.strengths[bandOrHub(region)];
   const strength = kind === "cloud" ? 1 : Number(weighted<string>(rng, chances));
   const [lasts, reach] = [BREWS.lasts[kind], BREWS.reach[kind]];
   const whole = ticksIn(range(rng, lasts[0], lasts[1]));
@@ -195,6 +205,9 @@ function brew(game: Above, kind: WeatherKind, fromTheStart = false): void {
     ridden: 0,
   };
   if (strength > 1 && spoilsTheStart(game, system)) system.strength = 1;
+  // Branch from this storm's luck without shifting any later weather.
+  if (kind === "storm" && region.name === UR_GAMESH && next(seedRng(`dust:${rng.s}`)) < DUST.share)
+    system.dust = true;
   sky.systems.push(system);
 }
 
@@ -261,7 +274,11 @@ export function passSky(game: Above): void {
       blow(world, system, start, tick - start);
     }
     // The bank carries on across the border as harmless cloud.
-    if (system.kind === "storm" && reasonable(world, system)) {
+    if (
+      system.kind === "storm" &&
+      (reasonable(world, system) || (system.dust && !inUr(world, system)))
+    ) {
+      delete system.dust;
       system.kind = "cloud";
       system.strength = 1;
       system.told = false;

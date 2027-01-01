@@ -15,6 +15,7 @@ import type { BeastKind } from "../content/rim";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
+import type { UrPurchase } from "../content/ur-goods";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
@@ -608,6 +609,7 @@ export interface ClaimResponse {
   choice: number;
 }
 export type Command =
+  | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
   | { type: "anchor"; down: boolean }
@@ -894,7 +896,8 @@ export type GameEvent =
   | { type: "beast-leaving"; beast: BeastKind }
   | { type: "carried-off"; beast: BeastKind }
   /** Of storms. `from` is which way it is from the ship, and the rest is what it cost, in points. */
-  | { type: "storm-coming"; strength: number; from: number }
+  | { type: "clay"; clean: boolean }
+  | { type: "storm-coming"; dust?: true; strength: number; from: number }
   | { type: "storm-here"; strength: number }
   | { type: "storm-rips" }
   | { type: "storm-hurts" }

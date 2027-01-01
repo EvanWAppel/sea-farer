@@ -18,6 +18,9 @@ export interface Ship extends Vec {
   kind: HullId;
   /** Timber already in the bunker keeps its place when coal comes aboard. */
   bunkeredTimber?: number;
+  tarred?: true;
+  /** Ticks of scraping still needed at anchor. */
+  clay?: number;
   heading: number;
   /** Speed through the water, before current. */
   speed: number;

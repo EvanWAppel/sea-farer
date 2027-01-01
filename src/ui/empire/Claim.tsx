@@ -54,7 +54,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   const [first] = offers;
   if (!first && !current) throw new Error("there is nothing to claim here");
   const title = current
-    ? officialName(game, current.island)
+    ? officialName(game, current.host)
     : first
       ? CLAIMING.title(officialName(game, first.island))
       : CLAIM_WORDS.pending;

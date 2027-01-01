@@ -1,5 +1,6 @@
 import { useRef, useState } from "preact/hooks";
 import { everythingAshore } from "../../app/dealing";
+import { bunkerWords } from "../../app/drives";
 import { ASHORE } from "../../content/empire-words";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { SUPPLY } from "../../content/holdings";
@@ -133,9 +134,9 @@ export function Stores({ game, order }: Section) {
       </div>
       {game.ship.drive === "steam" && (
         <p>
-          {LOCAL_WORDS.bunker} · {fuel.coal + fuel.timber} / {LOCAL.fuel} · {GOODS.coal.name}{" "}
-          {fuel.coal} · {GOODS.timber.name} {fuel.timber}
-          <Bar share={(fuel.coal + fuel.timber) / LOCAL.fuel} />
+          {LOCAL_WORDS.bunker} · {fuel.coal + fuel.bitumen + fuel.timber} / {LOCAL.fuel} ·{" "}
+          {bunkerWords(fuel)}
+          <Bar share={(fuel.coal + fuel.bitumen + fuel.timber) / LOCAL.fuel} />
         </p>
       )}
       {stays > 0 && <p data-testid="stays">{ASHORE.stays(stays)}</p>}

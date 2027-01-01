@@ -40,7 +40,7 @@ it("stows excess, upgrades timber to coal and draws food only from this settleme
     left: {},
   });
   expect(game.ship.hold).toEqual(noGoods({ timber: 1, coal: 7, provisions: 18 }));
-  expect(bunker(game.ship)).toEqual({ timber: 1, coal: 7 });
+  expect(bunker(game.ship)).toEqual({ timber: 1, coal: 7, bitumen: 0 });
   expect(holding.stores).toEqual(noGoods({ provisions: 10, timber: 9, ore: 6 }));
   expect(game.stores).toEqual(home);
   expect(game.coin).toBe(coin);
@@ -85,6 +85,6 @@ it("keeps timber in the bunker if both shelves are full and exchanging it for fr
   g.ship.bunkeredTimber = 8;
   expect(obey(g, { type: "stow" })[0]?.type).toBe("stowed");
   expect(cargoWeight(g.ship)).toBe(capacity(g));
-  expect(bunker(g.ship)).toEqual({ timber: 8, coal: 0 });
+  expect(bunker(g.ship)).toEqual({ timber: 8, coal: 0, bitumen: 0 });
   expect(g.ship.hold.provisions).toBe(18);
 });

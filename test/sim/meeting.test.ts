@@ -305,6 +305,12 @@ describe("a toll", () => {
 });
 
 describe("trading at sea", () => {
+  it("does not trade bitumen even with some aboard", () => {
+    const { game, boat } = hailed();
+    game.ship.hold.bitumen = boat.ship.hold.bitumen = 1;
+    for (const way of ["buy", "sell"] as const)
+      expect(barter(game, way, "bitumen", 1)[0]?.type).toBe("refused");
+  });
   it("never makes money by buying and selling the same thing", () => {
     for (const good of GOOD_IDS) {
       const { asks, gives } = boatPrices(good);

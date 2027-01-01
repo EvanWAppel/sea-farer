@@ -961,3 +961,12 @@ Save the choice while its speaker answers. Hold time and settle the bill on **Go
 That costs another saved field but lets the player return mid-sentence without paying
 twice. Derive the perk from the sea’s decision. It shifts both present opinion and the
 point it drifts back to, so the choice still matters at a first meeting far round the rim.
+
+## D-144 · 2026-12-31 · What the priests sell and whom they catch *(for review)*
+
+Keep bitumen off the markets. A shore sale works on all nine islands at one price,
+at the cost of automated trade. A burned temple opens an ordinary pit. Tar stays
+on the hull without taking a fitting slot and shares the strakes’ crossing point.
+Scraping starts at anchor so it costs time without another order. Gatherers use
+the ordinary toll and battle rules with a fixed skiff crew so the first fight
+stays within a cutter’s reach.

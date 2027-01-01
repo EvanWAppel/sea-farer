@@ -63,7 +63,7 @@ describe("what things do, in words", () => {
       if (count === 0 && gains.length === 0) expect(FITTINGS[id].about, id).not.toBe("");
     }
     expect(doingWords(fittingDoes("strakes", "cutter"))).toBe(
-      "The hull takes 30% less damage and the first set raises crossing fitness by one. But 3% slower.",
+      "The hull takes 30% less damage and the first set raises crossing fitness by one unless the hull is tarred. But 3% slower.",
     );
     expect(doingWords(fittingDoes("hold", "cutter"))).toMatch(/^Carries \d+ more/);
   });
