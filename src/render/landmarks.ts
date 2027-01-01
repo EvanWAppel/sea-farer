@@ -2,6 +2,7 @@ import { CONTACTS, MONUMENT } from "../content/contacts";
 import { type LANDMARKS, type LandmarkId, MARKS, type MarkId } from "../content/tales";
 import { LABEL } from "../content/view";
 import { TAU } from "../sim/geometry";
+import { questOn } from "../sim/quests";
 import { landOf } from "../sim/regions";
 import { written } from "../sim/sea-memory";
 import { plinth } from "../sim/seas/reasonable";
@@ -9,6 +10,7 @@ import type { Game } from "../sim/state";
 import { coastRadius, type Island } from "../sim/world";
 import { type Camera, inView, toScreen } from "./camera";
 import { INK, LAND, lettering, look, PAPER } from "./ink";
+import { drawQuest } from "./marks";
 import { drawMonument } from "./monument";
 import { type Box, leader, meets, placeLabel, type SeaName } from "./names";
 
@@ -296,6 +298,10 @@ export function drawLandmarks(
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
   ctx.fillStyle = INK;
+  const quest = (land: Island, right: number, top: number) => {
+    const what = questOn(game, land);
+    if (what) drawQuest(ctx, what, right + LABEL.quest, top);
+  };
   for (const { id, island } of game.world.landmarks) {
     const land = landOf(game, island);
     if (!land.seen || !inView(camera, land, land.reach + 120)) continue;
@@ -330,7 +336,10 @@ export function drawLandmarks(
           : area;
         leader(ctx, mark, box);
         write(ctx, name, box.x, box.y + size / 2);
-      } else write(ctx, name, x, y + size * 0.3, 0.7);
+      } else {
+        write(ctx, name, x, y + size * 0.3, 0.7);
+        quest(land, x + (ctx.measureText(name).width ?? 0) / 2, y - size * 0.4);
+      }
       ctx.letterSpacing = "0px";
       continue;
     }
@@ -353,6 +362,7 @@ export function drawLandmarks(
     write(ctx, note, x, y + lines.note, 0.7);
     ctx.font = large;
     write(ctx, name, x, y + lines.name);
+    quest(land, x + wide / 2, y + lines.name - 12 * look.text);
   }
   ctx.restore();
 }

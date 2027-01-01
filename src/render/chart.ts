@@ -21,6 +21,7 @@ import { dist, TAU, type Vec, wrap } from "../sim/geometry";
 import { windOver } from "../sim/handling";
 import { depotOn } from "../sim/holdings";
 import { fullness } from "../sim/industry";
+import { questOn } from "../sim/quests";
 import { bandOf, controlled } from "../sim/regions";
 import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
@@ -84,7 +85,7 @@ import { FOAM, forShow, GLOW, INK, lettering, look, NIGHT, PAPER, RED, SERIF, SP
 import { drawForm, formName } from "./kopekiya";
 import { drawLandmarks, hearsayOf, writeHearsay } from "./landmarks";
 import { Layer, Sliding, Steady } from "./layer";
-import { drawFlag, drawHarbour, drawSite } from "./marks";
+import { drawFlag, drawHarbour, drawQuest, drawSite } from "./marks";
 import { manuscript } from "./much-obliged";
 import {
   type Box,
@@ -1011,6 +1012,9 @@ function drawNames(
       if (box.distant) leader(ctx, toScreen(camera, island), box, true);
       write(island.name, box.x + anchor / 2, box.y + height / 3, island.region);
       if (anchor) drawHarbour(ctx, box.x - box.wide / 2 + anchor / 2, box.y, 1);
+      const quest = questOn(game, island);
+      if (quest) drawQuest(ctx, quest, box.x + box.wide / 2 + LABEL.quest, box.y - height / 2);
+      ctx.fillStyle = INK;
     }
     return;
   }
@@ -1023,8 +1027,11 @@ function drawNames(
       const s = toScreen(camera, island);
       const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 8 + 16 * look.text;
       write(island.name, s.x, y, island.region);
-      if (!harbours.has(island.id)) continue;
       const wide = ctx.measureText(island.name).width;
+      const quest = questOn(game, island);
+      if (quest) drawQuest(ctx, quest, s.x + wide / 2 + LABEL.quest, y - 12 * look.text);
+      ctx.fillStyle = INK;
+      if (!harbours.has(island.id)) continue;
       ctx.fillRect(s.x - wide / 2, y + 5, wide, 1.2);
       drawHarbour(ctx, s.x - wide / 2 - 15, y - 5, 1);
     }

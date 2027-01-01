@@ -12,6 +12,7 @@ import { deepWarning } from "../../sim/deep-passage";
 import { innerWarning } from "../../sim/inner";
 import type { Game } from "../../sim/state";
 import { paper } from "../paper";
+import { QuestMark } from "../QuestMark";
 import { useScrolls } from "../scrolls";
 import { Sign } from "./Sign";
 
@@ -34,6 +35,13 @@ export function Legend({
       ref={useScrolls()}
     >
       <h2>{LEGEND.title}</h2>
+      <p class="quests">
+        {(["open", "done"] as const).map((of) => (
+          <span key={of}>
+            <QuestMark of={of} named /> {LEGEND.quests[of]}
+          </span>
+        ))}
+      </p>
       <p>{CROSSINGS.legend}</p>
       {/* One way in at a time: what an inner sea asks is no use to somebody who can't reach the deep. */}
       {warning ? <p>{warning}</p> : game && <p>{innerWarning(game)}</p>}

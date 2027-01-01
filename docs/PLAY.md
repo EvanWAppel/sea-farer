@@ -15,6 +15,13 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 
 ## The basics
 
+### Look for things to do (D-195)
+
+1. Begin a test game at home and zoom out until the islands have names. A “!” means somebody there has something to
+   settle, and a tick means it is done. The key's first line says so too.
+2. Settle one request, then look at its name again.
+3. Begin in Greenwood and zoom in and out. Say whether the yarn sags enough, and whether it gets in the way of the islands.
+
 ### Play the beach and change gender (D-149)
 
 1. In dev choose **New game**, enter a name and try **Go ashore** before choosing a gender.

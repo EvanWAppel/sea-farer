@@ -647,7 +647,23 @@ export const WATER = {
     "You can see that the prices are rigged. They charge 35% over what a thing's worth and pay 30% under it, give or take a coin.",
 };
 export const BOARD = {
-  string: "#962d21",
+  string: "#b3261c",
+  /** Where the pin goes through a photo, in pixels from its middle. */
+  pinned: -18,
+  /** Shares are of the distance between two pins. Widths and lift are pixels. */
+  yarn: {
+    dark: "#6f140f",
+    light: "#e2776a",
+    shade: "rgba(20,26,22,0.16)",
+    sag: 0.085,
+    bow: 0.012,
+    wide: 7,
+    least: 2.4,
+    most: 6,
+    lift: 9,
+    /** One strand to this many widths. */
+    strand: 0.85,
+  },
   pin: "#ab3027",
   paper: "#fff2d7",
   picture: "#71847c",

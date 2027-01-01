@@ -70,3 +70,32 @@ it("shows Slice on its own shore alongside the orchard encounter", () => {
   });
   expect(log.some((l) => l.startsWith("fillText(Slice,"))).toBe(true);
 });
+
+it("hangs yarn from pin to pin, over the photos and the fog", () => {
+  vi.stubGlobal("Path2D", FakePath);
+  const game = embark("cork");
+  const inn = game.world.islands.find((i) => i.name === "Twisted Pines Inn");
+  if (!inn) throw Error("missing inn");
+  game.region = inn.region;
+  anchorBy(game, inn);
+  const { ctx, log } = fakeCanvas();
+  drawGreenwood(ctx, game, viewFor(inn, 0.2, 0, 1280, 800));
+  const last = (text: string) => log.lastIndexOf(text);
+  const yarn = log.indexOf(`strokeStyle=${BOARD.string}`);
+  expect(yarn).toBeGreaterThan(last(`fillStyle=${BOARD.picture}`));
+  expect(yarn).toBeGreaterThan(last(`fillStyle=${BOARD.fog}`));
+  expect(log.indexOf(`fillStyle=${BOARD.pin}`)).toBeGreaterThan(yarn);
+  // The shadow goes down first, and everything below is the curve of the yarn itself.
+  expect(log.indexOf(`strokeStyle=${BOARD.yarn.shade}`)).toBeLessThan(yarn);
+  const ends = log.slice(yarn).filter((l) => /^(moveTo|quadraticCurveTo)/.test(l));
+  const at = (l = "") => (l.match(/-?[\d.]+(e-?\d+)?/g) ?? []).map(Number);
+  let hung = 0;
+  for (let i = 0; ends[i + 1]?.startsWith("quadratic"); i += 2) {
+    const [x0 = 0, y0 = 0] = at(ends[i]);
+    const [, pull = 0, x1 = 0, y1 = 0] = at(ends[i + 1]);
+    if (Math.abs(x1 - x0) < Math.abs(y1 - y0)) continue;
+    expect(pull).toBeGreaterThan((y0 + y1) / 2);
+    hung++;
+  }
+  expect(hung).toBeGreaterThan(0);
+});

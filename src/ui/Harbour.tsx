@@ -13,6 +13,7 @@ import { TRADES } from "../content/trades";
 import { claimCards } from "../sim/claiming";
 import { levelOf } from "../sim/harbour";
 import { atHome, openPortHere, storesInReach, stowPlan } from "../sim/port";
+import { questOn } from "../sim/quests";
 import { siteInReach } from "../sim/sites";
 import type { Game } from "../sim/state";
 import { atCoast, type Island, islandById } from "../sim/world";
@@ -21,6 +22,7 @@ import { Key } from "./keys";
 import { Press } from "./Press";
 import { paper } from "./paper";
 import { Sign } from "./powers/Sign";
+import { QuestMark } from "./QuestMark";
 import { SiteCard } from "./SiteCard";
 
 const homeName = (game: Game) =>
@@ -76,6 +78,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
     const theirs = owner && [owner.says, ...(able ? [owner.claim] : [])].join(" ");
     return (
       <Place
+        island={island}
         name={officialName(game, island)}
         crew={crewCallsIt(game, island)}
         about={theirs ?? (able ? ISLAND_CARD.ready : ISLAND_CARD.free)}
@@ -99,6 +102,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       : SITE.homeAbout;
   return (
     <Place
+      island={at ?? game.home}
       name={name}
       level={at === undefined ? levelOf(game).name : undefined}
       crew={crewCallsIt(game, at ?? game.home)}
@@ -126,6 +130,7 @@ function Stow({ session }: { session: Session }) {
 }
 
 interface PlaceProps {
+  island: number;
   name: string;
   /** What home has been built up to, if this is home. */
   level?: string | undefined;
@@ -139,13 +144,16 @@ interface PlaceProps {
 }
 
 /** Where the ship is anchored. Working a site there, its mood is what needs watching, so this is brief. */
-function Place({ name, level, crew, about, owner, session, children }: PlaceProps) {
+function Place({ island, name, level, crew, about, owner, session, children }: PlaceProps) {
+  const quest = <QuestHere game={session.game} island={island} />;
   if (siteInReach(session.game))
     return (
       <>
         <section class="card site brief" style={paper(name)} aria-label={name}>
           <strong>
-            {name}
+            <span>
+              {name} {quest}
+            </span>
             {level && (
               <small class="level" data-testid="home-level">
                 {level}
@@ -166,7 +174,7 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
     <section class="card site" style={paper(name)} aria-label={name}>
       <div class="place-name">
         <h2>
-          {owner && <Sign of={owner.by} />} {name}
+          {owner && <Sign of={owner.by} />} {name} {quest}
         </h2>
         {level && (
           <strong class="level" data-testid="home-level">
@@ -179,6 +187,13 @@ function Place({ name, level, crew, about, owner, session, children }: PlaceProp
       <div class="ways">{children}</div>
     </section>
   );
+}
+
+/** What the chart says by the island's name, and any errand of the ruler's that only shows at anchor. */
+function QuestHere({ game, island }: { game: Game; island: number }) {
+  const here = claimCards(game).some((c) => c.island === island || c.host === island);
+  const quest = questOn(game, islandById(game.world, island)) ?? (here ? "open" : null);
+  return quest && <QuestMark of={quest} />;
 }
 
 /** An island close by that the player doesn't hold, and could. */
@@ -204,6 +219,7 @@ function Nearby({ session }: { session: Session }) {
     return (
       <Anchor
         session={session}
+        island={free.id}
         name={officialName(game, free.id)}
         crew={crewCallsIt(game, free.id)}
         about={about}
@@ -219,6 +235,7 @@ function Nearby({ session }: { session: Session }) {
   return (
     <Anchor
       session={session}
+      island={at ?? game.home}
       label={due ? TRADES[due.id].name : name}
       name={name}
       level={at === undefined ? levelOf(game).name : undefined}
@@ -231,6 +248,7 @@ function Nearby({ session }: { session: Session }) {
 
 interface AnchorProps {
   session: Session;
+  island: number;
   label?: string;
   name: string;
   /** What home has been built up to, if this is home. */
@@ -241,11 +259,12 @@ interface AnchorProps {
   owner?: PowerId | undefined;
 }
 
-function Anchor({ session, name, level, crew, label = name, about, owner }: AnchorProps) {
+function Anchor(props: AnchorProps) {
+  const { session, island, name, level, crew, label = name, about, owner } = props;
   return (
     <section class="card site" style={paper(name)} aria-label={label}>
       <h2>
-        {owner && <Sign of={owner} />} {name}
+        {owner && <Sign of={owner} />} {name} <QuestHere game={session.game} island={island} />
       </h2>
       {level && (
         <strong class="level" data-testid="home-level">

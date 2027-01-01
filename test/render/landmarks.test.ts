@@ -3,8 +3,9 @@ import { LANDMARKS, MARK_IDS, MARKS, type MarkId } from "../../src/content/tales
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
 import { drawLandmarks, writeHearsay } from "../../src/render/landmarks";
+import { QUEST_MARK } from "../../src/render/marks";
 import type { Box } from "../../src/render/names";
-import { type Game, newGame } from "../../src/sim/game";
+import { embark, type Game, newGame } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
 import { FakePath, fakeCanvas } from "../helpers/canvas";
@@ -208,4 +209,16 @@ describe("landmarks on the chart", () => {
     other.seen = true;
     expect(says(drawing(game, 0.62, 1), hint)).toBe(0);
   });
+});
+
+it("hangs a quest mark by a landmark's name, as by any other island's", () => {
+  vi.stubGlobal("Path2D", FakePath);
+  const game = embark("marked");
+  const land = game.world.islands.find((i) => i.name === "Monument Island");
+  if (!land) throw Error("missing Monument Island");
+  land.seen = true;
+  anchorBy(game, land);
+  const mark = new FakePath(QUEST_MARK.open.path).ops.join(";");
+  expect(onItsOwn(game)).toContain(`stroke(${mark})`);
+  vi.unstubAllGlobals();
 });
