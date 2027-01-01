@@ -32,6 +32,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   home is upstream. The wind blows any way it likes. *(Evan, 2026-12-30)*
 - **G2a. One sea has a tide.** Blue Murder's comes in and goes out twice a day. No other sea has one, and nobody explains it.
   *(Evan agreed, 2027-01-01)*
+- **G2b. The sea is going down,** very slowly, all over the disc. Nobody knows why, and the Bureau of Levels insists that it isn't.
+  *(Evan agreed for now, 2027-01-01)*
 - **G3. Depth.** Seas are shallow at the rim, deepen toward the middle of the disc, and grow shallow
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
 - **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
@@ -53,7 +55,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   whatever the player then does with Ribbersheath. The Company's sea is Finders Keepers. Its home port, Going Concern, never stops moving,
   and making it stop and labelling it unattended defeats them, whatever the player then tells the Receiver.
   The Attendants' sea is The Asylum. Getting every patient out and taking Observation, their home port, defeats them, whatever the player
-  then does with the buildings. *(Evan, 2026-12-30. The three seas, and what defeats each: Evan agreed, 2027-01-01.)*
+  then does with the buildings. The Bureau's sea is The United. Running its fleet aground and taking Datum, its home port, defeats it, whatever
+  the player then does with the gauge. *(Evan, 2026-12-30. The first three seas, and what defeats each: Evan agreed, 2027-01-01. The United: Evan
+  named it, and agreed the rest for now, 2027-01-01.)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -162,8 +166,9 @@ Ask Evan. Don't build past these.
   [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md); The Neighbours, the fourth widdershins, in
   [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
-  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). Three inner seas are written too: Much Obliged, the
+  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). All four inner seas are written too: Much Obliged, the
   nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md); Finders Keepers, the Company's, in
-  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); and The Asylum, the Attendants', in
-  [`docs/backlog/asylum.md`](../backlog/asylum.md). One deep
+  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); The Asylum, the Attendants', in
+  [`docs/backlog/asylum.md`](../backlog/asylum.md); and The United, the Bureau's, in
+  [`docs/backlog/the-united.md`](../backlog/the-united.md). One deep
   sea is written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md).
