@@ -1,0 +1,319 @@
+# Tena, in reading order
+
+Every conversation in the sea, in the order a player is likely to meet it. *Italics* are description.
+**[ Brackets ]** are buttons, and what follows a button is what it gets you. The line marked *(yours)* is
+Evan's and is word for word as it was.
+
+The game reads its words from [`tena.ts`](../src/content/seas/tena.ts), not from this page.
+So mark up this page, or say in chat what to change.
+
+## 1. The first landing
+
+This happens once, at whichever island you reach first.
+
+**You:** Kind of inconvenient riding horses on a planet composed primarily of small islands, isn't it?
+
+The eight islands after this can be done in any order. Settling the problem wins the island.
+
+## 2. Dzuun · Saruul
+
+*A racetrack. One lap takes [lapSeconds] seconds. By the finish is a child's saddle that belonged to Tengis, who they say was emperor of the whole disc. It proves that Dzuun is his true heir.*
+
+**Saruul:** Hold still. No, all three of you, hold still.
+
+### The problem
+
+**Saruul:** I've only got the one direction. I've raced round this track for nineteen years, and it's left, left, left, and now I can't fucking stop. I went to see my mother, and I had to go round her six times. She's not well. She was sick in a hat. So I need unwinding. Sail your ship once round the island, clockwise, good and close in, and I'll race you from the track. Nobody here's fast enough to do it. I don't need you to win. I just need somebody on the wrong side of me, all the way round. Do that, and the island's yours.
+
+> **[ Race clockwise round Dzuun ]**
+
+*In the ship's log, when you've sailed the lap:* Once round Dzuun, clockwise. Saruul's stopped turning left. Anchor at Dzuun and press C.
+
+Back at Dzuun:
+
+**Saruul:** I'm going straight! Look at me, I'm going straight! I'm going to go and see my mother, and I'm going to walk right up to her.
+
+> **[ Finish the race ]**
+
+## 3. Khevt · Munkha
+
+*The horses are in the houses, and the people are in the yard. The best room has the saddle of Tengis, who they say was emperor of the whole disc. It's for a human, for some kinky reason, or for a sea monster.*
+
+**Munkha:** Wipe your feet. The horses have just done the floor.
+
+### The problem
+
+**Munkha:** I'd like one night indoors. Just the one. My grandfather was short of money one winter, and he signed a lease, and now the horses have got the house and I've got the yard. They're not cruel about it. They put a bucket out for me. You talk to the grey one, he does the lettings. He won't fucking look at me. Get me a night with a roof on, and the island's yours.
+
+> **[ Talk to the grey horse ]**
+
+*The grey horse looks at you over the windowsill and stamps twice. That's two carrots, and Munkha gets a night indoors. Then he stamps four times and looks at the yard. That's four carrots, and he'll sleep out there himself.*
+
+> **[ Two carrots for a night indoors ]**
+
+**The grey horse:** Stamp.
+
+> **[ Four carrots for the horse to sleep outside ]**
+
+**The grey horse:** Stamp. Stamp.
+
+## 4. Tolgai · Nomi
+
+*A colossal statue of Tengis, who they say was emperor of the whole disc. It's finished up to the knees. His side-saddle is at the foot of it, to prove that Tolgai is his true heir.*
+
+**Nomi:** That's the great Tengis, that is. Magnificent, isn't he? I'm very proud of the knees.
+
+### The problem
+
+**Nomi:** Everybody agrees about Tengis's feet. I could get forty people to sign for the feet. Then I got to the knees, and there was a fight about the rest of him, and somebody's uncle died, and the money stopped. I don't need him to be right. I need him to be finished. So he's having your face. Get up on that box and look like you own something. Do it well, and you'll own the island.
+
+> **[ Pose for Nomi ]**
+
+*The statue's finished, and it's got your face. From down here it's mostly chin and nostrils.* You see this every time you come back, too.
+
+## 5. Suun · Chimeg
+
+*Mares, and barrels of their milk, fermented and very strong. There's a shelf for the cup of Tengis, who they say was emperor of the whole disc. It has never been washed.*
+
+**Chimeg:** Have a drink. Have mine. Where's mine? Who the fuck are you?
+
+### The problem
+
+**Chimeg:** I've lost the cup. Tengis's cup, the holy one. My family's looked after it for six hundred years. We've lost two houses and an aunt, and we never lost that cup. They'll put me in the lake. Get it back on its shelf, and the island's yours. Hold on, I'll have a drink and think where I had it.
+
+> **[ Tell her it's in her hand ]**
+
+*She looks at the cup in her hand. She puts it down somewhere, and now she's lost it again.*
+
+*The cup's behind the barrel. Any second now she's going to find it and fill it again.* You have a few seconds before she finds it and you have to start again.
+
+> **[ Put the cup on its shelf ]**
+
+### The singing lesson
+
+It's free, and she offers it on any visit until you've learned.
+
+*Chimeg can teach you to sing two notes at once.*
+
+> **[ Learn throat singing ]**
+
+**Chimeg:** You've got a singing neck. I saw it when you came up the beach, and I thought, there's two people could live in that. I can teach you to sing two notes at once. We all do it here. You can't do it sober. I mean *I* can't. I've never fucking tried.
+
+**Chimeg:** Take a big mouthful of this milk. Don't swallow. Now gargle. That's the low note, that's you being the ground. Now sing a high one, over the top. Now forget about the milk. It's forgotten about you.
+
+> **[ Gargle ]**
+
+*The milk goes up your nose. A horse leaves the room.*
+
+**Chimeg:** Have another go. More gargling. Less nose.
+
+> **[ Try again ]**
+
+*Two notes come out. One of them is yours.*
+
+**Chimeg:** There! That's two! That one's the kettle, and that one's the wind, and that one's... no, that one's you being sick. Lovely tone, though.
+
+> **[ What is it for? ]**
+
+**Chimeg:** For? It's for when you're on your own with a horse and you want there to be three of you.
+
+*In the ship's log that evening:* Captain, your new singing's very good. Both of it. Please fucking stop.
+
+After that you can sing wherever you are.
+
+> **[ Sing ]**
+
+*You sing both notes at once. The horses come closer to listen.*
+
+## 6. Boroo · Batu
+
+*A yard for boats with horses on treadmills to turn the paddles. Over the gate is the oar of Tengis, who they say was emperor of the whole disc. It makes Boroo his true heir.*
+
+**Batu:** Four good horses walking that treadmill all day, and you lot sitting up on deck with perfectly good legs. It's backwards, is what it is.
+
+### The problem
+
+**Batu:** One of the horses has gone on strike. I only asked him a question. I said, where's it going, this boat you're walking? And he stopped. I said, what are you, a fucking animal? Well, somebody's got to walk his shift, and it ought to be somebody who's been sitting down. Lend me your crew, and you can have the island.
+
+> **[ Work the horse's shift ]**
+
+*Your crew walks the treadmill until sundown. The horse comes to watch, and brings his friends.*
+
+### For sale
+
+> **[ Fit horse paddles ]**
+
+*Horses walk a treadmill, so you can sail against the wind. They eat provisions, and they stop work in a storm.*
+
+## 7. Zurag · Enkhe
+
+*Felt maps on every wall show the empire of Tengis, which covers the whole disc. The map of the hub is crawling with things with teeth. Zurag says that proves it's his true heir.*
+
+**Enkhe:** This is our map of the hub, the very middle of the disc. That creature there has teeth on the inside and the outside. We conquered it. You can tell by the arrow.
+
+### The problem
+
+**Enkhe:** A monster has got off my map of the hub. Six legs, no face. He's the first thing I ever got right. Now there's a hole in the felt, and it goes further back than the felt does, and this morning it had my fucking scissors. He's asleep on your ship. Bring him back without waking him, and the island's yours.
+
+*The felt monster is asleep in your hold. Rough water will wake it.*
+
+*In the ship's log, if you sail through rough water:* Rough water. The felt monster's woken up in the hold, and it's been chewing the provisions. Keep to calm water until it drops off.
+
+*And when it has settled:* The felt monster's asleep again. Take it to Enkhe at Zurag, quietly.
+
+> **[ Bring it back quietly ]**
+
+*Enkhe sews the monster back on to the map, and the hole closes. You get a copy of the map to keep.*
+
+## 8. Uulen · Tuya
+
+*Nine tombs, all open, for the nine undead sons of Tengis. They say he was emperor of the whole disc. They can't agree on anything else about him.*
+
+**Tuya:** Those are the nine sons of Tengis. They're all dead, they're all up, and not one of them can find his own slippers. Don't sit there, that's a tomb, and he's particular.
+
+### The problem
+
+**Tuya:** Would you take the sons out for a sail? Anywhere. I've done six hundred years of slippers. Every morning they want to know what's for lunch, and they don't even *eat*. I want to sit down in a room with nobody's sons in it. Bring all nine back, and the island's yours. I don't mind if you hit something.
+
+> **[ Take all nine sailing ]**
+
+*In the ship's log, when you've gone far enough:* The nine sons have had their sail, and we've counted them twice. Take them back to Tuya at Uulen.
+
+Back at Uulen:
+
+**Tuya:** You're back! I sat down for the whole afternoon, and nobody asked me for anything. Is that all nine of them? Count them for me. I can't look.
+
+> **[ Bring them ashore ]**
+
+## 9. Gants · Sarnai
+
+*An island of warrior women. Every other island here has something to prove it's the true heir of Tengis, the dead emperor. Gants has nothing. The chief says that proves it.*
+
+What she says first depends on who you are.
+
+| You are | Sarnai says |
+|---|---|
+| A man | You steered here? Yourself? With nobody holding your hand? Girls, come and look at this one, he's practically house-trained. |
+| A woman | You want to conquer the whole disc, do you? Every girl on this island wanted that when she was nine. Then she got a fucking hobby. |
+| Neither | You! The prophecy is fulfilled! I pledge my fealty to you and will be by your side as you ascend as God Throne [character name]! The beaches will be soaked in the blood of your enemies by my spear! *(yours)* |
+
+### Hiring her
+
+Only if you are neither. She brings her own horse boat.
+
+> **[ Take Sarnai on ]**
+
+From then on her deputy, Oyuna, speaks for Gants:
+
+| You are | Oyuna says |
+|---|---|
+| Neither | Sarnai's gone off with you, so I'm chief now. The men asked if that changes anything for them. It fucking doesn't. |
+| A man | Sarnai left us for *that*? Stand up straight. No, that's worse. |
+| A woman | Still conquering, are you? Lovely. Some of us have an island to run. |
+
+### The problem
+
+**Sarnai:** The men have stopped complaining. All of them, all at once, last Tuesday. I called Gansukh a waste of a hat, and he said, yes, chief, and he *smiled*. One of them had flour on him. It's a revolt. Find out, and the island's yours. Somebody is going to fucking die, and I want to know if it's me.
+
+Oyuna says the same, if she's in charge.
+
+> **[ Find out ]**
+
+*It isn't a revolt. The men are baking a birthday cake for Sarnai. It's a surprise, and they'd like it to stay one.*
+
+*If it's Oyuna's birthday instead:* It isn't a revolt. The men are baking a birthday cake for Oyuna. It's a surprise, and they'd like it to stay one.
+
+> **[ Tell her ]** or **[ Keep the secret ]**
+
+Either one wins the island.
+
+## 10. Ordan · Warlord Ogdo
+
+*A war tent several storeys high, bigger than the island and leaning badly. Ogdo's proof that he's the heir of Tengis is a saddle for two. Also, a horse kicked him in the face when he was a toddler. That's a good omen here.*
+
+**Warlord Ogdo:** You stand before Warlord Ogdo, terror of the rim. Mind your head, there's a concubine coming down.
+
+### The declaration of war
+
+Once you hold the other eight islands.
+
+**Warlord Ogdo:** To the Bureau of Levels, to the Perpetual Salvage Company, and to the captain who has taken eight of our nine islands. We four great powers have shared this disc long enough. I, Warlord Ogdo, declare war on you all. I shall begin with the captain, who is nearest.
+
+> **[ Fight Ogdo ]**
+
+*In the ship's log, if you lose:* Ogdo won that one, and he's told everybody. To fight him again, press C anywhere in Tena.
+
+*If you win:* Ogdo's hauled his flag down. Anchor at Ordan and press C to decide what happens to this sea.
+
+### The big choice
+
+**Warlord Ogdo:** You've got all nine islands now, and every one of them says it's the true heir of Tengis. Settle it. You can tell us we're conquered, and we'll do as we're told, and we won't like it. Or you can be the heir yourself, and take his mandate from God, and go and conquer the whole disc.
+
+> **[ Declare them conquered ]**
+
+*Conqueror. Other peoples give in to your demands sooner. The Tenerai do as they're told and resent it.*
+
+> **[ Inherit the mandate of God ]**
+
+*Heir of Tengis. Tenerai riders help you board other ships. They grumble if you go too long without taking an island. The Bureau of Levels sees you as a rival emperor.*
+
+> **[ I AM TENGIS ]**
+
+**Warlord Ogdo:** No you're not.
+
+*Or, if you posed for the statue:*
+
+**Warlord Ogdo:** No you're not. You only look like the statue because you posed for the statue. You had a sandwich. I watched you do it.
+
+**Nomi:** That statue's got your face because I put it there. I'll give you the chin. I *gave* you the chin.
+
+*Either way, the nine sons of Tengis arrive:*
+
+**The nine sons:** “Dad?” “Dad!” “He's shorter than he was.” “Dad, have you got any money?”
+
+**Tuya:** They think you're their father? Great Brian. He's been dead six hundred years, and he was late even then. Do you want their slippers now, or shall I send them on?
+
+Then the other two buttons are still there to choose from.
+
+## 11. What they say after the big choice
+
+| Who | If you declared them conquered | If you inherited the mandate |
+|---|---|---|
+| Ogdo, Ordan | I let you win. My horses had eaten, my wind was wrong, and I'd a concubine in the rigging, and I thought, no, let them have it, it'll mean more to them. Somebody write that down. Somebody write that the fuck down. | So you're the heir of Tengis. And which horse kicked *you* in the face? None of them? Not even a small one? I was two. I've got a dent you could keep an egg in. Well. I'm saying nothing. |
+| Saruul, Dzuun | Conquered? I've been round this island eleven thousand times, and I looked over my shoulder every one of them, and I never once saw you overtake. | They say the heir of Tengis will ride in a straight line. Off the end of this island and on to the next one, and never lean. I'd love to see that. I'd stand there and I'd fucking weep. |
+| Munkha, Khevt | The horses took the news badly. They'd been telling the foals that they were an empire. Now they've moved me further out in the yard, so I'm in the sea from about four in the morning. | You're the heir of Tengis, so you'll be wanting his saddle. We've kept it oiled for nine generations. It doesn't fit a horse. It's got straps I've never liked to ask about. And we never did find out which of you goes on top. |
+| Nomi, Tolgai | You've conquered us, so you'll be wanting a statue of your own. I could do the knees, if you've got the coin. Everybody's knees are much the same. I've had a dozen people swear that those are Tengis's up there, and they're my brother's. | A mandate from God, is it? And does God pay up front? Only I've done work for a mandate before. I got a mandate, a blessing and half a sheep, and the sheep was the only one the quarry would take. |
+| Chimeg, Suun | To the conqueror! Everybody up! What did you conquer? Was it far? Oh. Oh, that's here. That's us. Oh, you prick. | You're the heir, so you've got to drink out of Tengis's cup. He had it in his hand the night he took the disc, and nobody's washed it since. There's a skin on it. That's history, that is. Go on. Chew it. |
+| Batu, Boroo | Conquered us, have you? And how did you get here to do it? Sitting down, I expect. Well, get on the fucking treadmill and show us how it's done. | Tengis would have put his crew on the treadmill and given the horses a cabin with a window. It's not in any of the songs. I asked the singers why not, and they said it didn't scan. You're his heir. You have a think about that. |
+| Enkhe, Zurag | I've put you on the map. It took me two evenings, I did the hat and everything. You're the small one, being eaten. | You're the heir of Tengis, so the hub belongs to you, and so does everything that lives in it. Sign here, and here, and don't hum while you do it. That one eats sound. Good luck with that one. |
+| Tuya, Uulen | I told the sons we'd been conquered. I went round all nine with a lamp and said it slowly. Six of them asked if it was lunch. One of them said, by whom? And I thought, oh, he's having a good day. And then he asked if it was lunch. | Another heir of Tengis. Lovely. We had one at the festival, and he cried. The sons will want to tell you all about the siege, and there wasn't one. Still, you're family now. You can do their feet on Thursdays. |
+| Sarnai, Gants | Fine, we're conquered. I'll tell the men after their nap. They won't notice the difference. Somebody'll still be telling them where to stand. | Heir of Tengis, are you? Heir to a *man*? I'd keep that quiet, if I were you. I had a father, and I've never felt the need to bring it up. |
+| Oyuna, Gants | So we've been conquered by the captain our own chief went off with. I'd look up what to call that, if we had a book. I've told the men it was their fault. They were ever so sorry. | Sarnai always said there was a prophecy. She'd get up on that rock with her arms out, and we'd all go quiet. Most weeks it was about whose turn it was to do the potatoes. |
+
+## 12. In the ship's log
+
+### While you're in Tena
+
+- At sea, before the big choice: A young rider jumps aboard, steals one load of [good] and jumps off again. It's a sport here.
+- Anchored at Ordan: A concubine falls out of the war tent, swears and climbs back up.
+- Anywhere, if you inherited the mandate and haven't taken an island for a while: The riders are grumbling. They signed up to conquer the disc, and it's been too long since we took an island.
+
+### The nine sons, in any sea
+
+Only if you said you were Tengis.
+
+*In the ship's log:* The nine sons of Tengis have come alongside in a boat. Press C to talk to them.
+
+**The nine sons:** Dad! It's us, the boys! We need forty coins, and we'd rather not say what for.
+
+> **[ Give them the money ]**
+
+**The nine sons:** “Told you he'd cough up.” “Love you, Dad.” “Don't tell him about the horse.”
+
+> **[ Refuse ]**
+
+**The nine sons:** “You were never there for us.” “He was dead.” “He was never fucking there *before* that.”
+
+*In the ship's log:* The nine sons are alongside, sulking. They want us to see it.
+
+*And later:* The nine sons have finished sulking and paddled off.

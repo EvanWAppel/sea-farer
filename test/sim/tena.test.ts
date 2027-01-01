@@ -368,7 +368,7 @@ it("leaves Ogdo's ordinary answers after declining the temptation, including at 
   g.ship.anchored = false;
   g.tick += ticksIn(11);
   expect(passClaims(g)).toContainEqual(
-    expect.objectContaining({ text: expect.stringContaining("grumble") }),
+    expect.objectContaining({ text: expect.stringContaining("grumbling") }),
   );
   expect(g.powers.find((p) => p.id === "bureau")?.view).toBeLessThan(0);
   expect(save(g).seas.Tena?.pressed).toBe(false);
@@ -429,7 +429,7 @@ it.each([0, 1])("keeps Oyuna's own greeting after settling Tena (%i)", (n) => {
   answer(g, "Gants", "Take Sarnai on");
   expect(contactOn(save(g), id)).toMatchObject({
     name: "Oyuna",
-    line: expect.stringContaining(n ? "She'd stand" : "our own chief's captain"),
+    line: expect.stringContaining(n ? "She'd get up on that rock" : "our own chief went off with"),
   });
 });
 

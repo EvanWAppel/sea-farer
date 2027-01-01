@@ -763,7 +763,7 @@ it("shows the members at home, keeps the work and prevents the first exposure wa
   }
   visit(h, "Uulen");
   const tuya = contactOn(h, land(h, "Uulen").id);
-  expect(tuya?.line).not.toContain("not one can find");
+  expect(tuya?.line).not.toContain("can find his own slippers");
   expect(tuya?.opening).not.toContain(tuya?.line || "missing");
 
   h.ship.drive = "nuclear";
