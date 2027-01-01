@@ -38,7 +38,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Where and when come from the game's own seed, so a seed replays the same.
 - Once the player has told Loosi what the sign says, she has ordered more, and they turn up more often.
 - They can stand on any shore, building or rock, and never in front of anything the player has to read or press.
-- Contacts don't mention them. The crew does, once: "Who the fuck is Loosi?"
+- Contacts don't mention them, except in [The Asylum](asylum.md), where the patients do and the Attendants write it down. The crew does, once: "Who the fuck is Loosi?"
 - They do nothing, and nothing counts them.
 - How often they come and how long they stay are start values, in `src/content`.
 

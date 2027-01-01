@@ -52,7 +52,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
   whatever the player then does with Ribbersheath. The Company's sea is Finders Keepers. Its home port, Going Concern, never stops moving,
   and making it stop and labelling it unattended defeats them, whatever the player then tells the Receiver.
-  *(Evan, 2026-12-30. The two seas, and what defeats each: Evan agreed, 2027-01-01.)*
+  The Attendants' sea is The Asylum. Getting every patient out and taking Observation, their home port, defeats them, whatever the player
+  then does with the buildings. *(Evan, 2026-12-30. The three seas, and what defeats each: Evan agreed, 2027-01-01.)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -139,6 +140,7 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 - **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
   shock. *(Evan, 2026-12-31)*
+- **P9. There are televisions on the disc.** They are mundane in some places and mysterious in others. *(Evan, 2027-01-01)*
 
 ## Length
 
@@ -160,7 +162,8 @@ Ask Evan. Don't build past these.
   [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md); The Neighbours, the fourth widdershins, in
   [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
-  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). Two inner seas are written too: Much Obliged, the
-  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md), and Finders Keepers, the Company's, in
-  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md). One deep
+  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). Three inner seas are written too: Much Obliged, the
+  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md); Finders Keepers, the Company's, in
+  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); and The Asylum, the Attendants', in
+  [`docs/backlog/asylum.md`](../backlog/asylum.md). One deep
   sea is written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md).

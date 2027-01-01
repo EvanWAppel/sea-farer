@@ -47,7 +47,8 @@ folklore monsters, Greenwood and The Small Hours, apart.
 - **"YOU CAN DO IT, NORMAN"** is this sea's [BURN IT DOWN](burn-it-down.md) button, flashing beside the ordinary choices. Norman
   goes off, and it is magnificent. The sea was already destroyed, so nothing changes, except that nobody there has eyebrows
   any more. Norman is fine and wants another go. It settles nothing.
-- **Teen Wibble** looks after the machine, has forgotten where the off switch is, and is very frustrated about it.
+- **Teen Wibble** looks after the machine, has forgotten where the off switch is, and is very frustrated about it. She is also very happy
+  here (Evan, 2027-01-01). She once lived with a friend who threw her out, and that story is in [The Asylum](asylum.md).
 - **Doreen** is coaxed out of her shelter by the old sea shanty "The barmaid's face isn't as rosy as her ass". She says: "This was
   always my favorite drinking song as a kid!" (Evan, 2027-01-01, word for word.)
 - **The scrap-sickness** makes people glow and feel awful until they rest. It never kills anybody.
@@ -81,7 +82,7 @@ Settling one claims its island. Well Away has none, because it comes with the ch
 
 | Island | The problem | How it is settled |
 |---|---|---|
-| The Pile | Wibble has forgotten where the off switch is, and has taken half the island apart looking. | Find it. Wibble's coat has been hanging on it for eleven years. |
+| The Pile | Wibble has forgotten where the off switch is, and has taken half the island apart looking. | Find it. Her coat has been hanging on it for eleven years. |
 | Peer Review | Each Dr. Fennimore has written a paper disproving the other, and wants it reviewed. | Reject them both. They unite against the player. |
 | Elbow | Nev's fourth arm has its own plans. | Negotiate with it separately, and shake on it. |
 | Late | Nobody will come to Mr. Quill's funeral, because he's there. | Hold it, and let him say a few words. |
@@ -109,6 +110,14 @@ Evan decided that it is sold here. The rest is Claude's, and Evan can overrule a
 | Asked about the catch | "You'll glow a bit. You'll feel like shit. Ida does a lining. Did I mention I'm not liable?" |
 | Before the choice | "If you want an engine, want it *now*. No hum, no cores. I can't knit you one." |
 | After it is off | "All gone. You switched off the shop, you idiot." |
+
+Asked about living here, before the player has been to The Asylum:
+
+| When | Wibble's line |
+|---|---|
+| Asked if she likes it | "Like it? It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. I'm so fucking happy I could cry. That's just my face." |
+| Asked where she lived before | "With a friend. 'As long as you need,' she said. Then there was a list. Then there was a list on the *back* of the list." |
+| Asked what happened | "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. Best thing that ever happened to me. I'd still like the fucking shoe." |
 
 ### Drafted lines, for Evan's edit
 
@@ -197,7 +206,9 @@ Small gaps Claude filled. Evan can overrule any of them.
   politely. Nothing says whether it has anything to do with the machine under the hub.
 - **The switch** is found at the Pile and pressed only when the choice comes. If the Pile was bought or taken, Wibble finds it when
   the player holds the other islands, and is no happier about it.
-- Nobody uses a pronoun for Wibble, because Evan hasn't given one. Wibble's lines elsewhere in the game stay as they are.
+- Wibble is "she" (Evan, 2027-01-01). Her lines elsewhere in the game stay as they are.
+- She never says who the friend was, or where. The player may meet her first, or years later. Once they have been to The Asylum she has more to say, and those
+  lines are built with that sea.
 - **The shanty.** Evan gave its title and nothing more. Nobody sings a word of it on screen, and the crew knows it by heart. The
   player picks from a few tunes, in any order, and a wrong one costs nothing. Nobody finds out whether it was the all-clear.
 - The horde's landing plays wherever the player first lands. Waiting costs an afternoon. Running costs nothing, and the horde can be
