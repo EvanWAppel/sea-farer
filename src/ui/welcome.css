@@ -60,3 +60,20 @@
     height: 4rem;
   }
 }
+.islander.bruised::before,
+.islander.bruised::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  transform: rotate(-25deg);
+}
+.islander.bruised::before {
+  inset: 38% 24% 38% 47%;
+  background: radial-gradient(ellipse, #39203ecc 10%, #81425a99 40%, transparent 72%);
+}
+.islander.bruised::after {
+  inset: 26% 49% 64% 22%;
+  background: linear-gradient(to right, #f1bd86 30%, #fff0cf 30% 70%, #f1bd86 70%);
+  border: 1px solid var(--ink);
+  border-radius: 24%;
+}

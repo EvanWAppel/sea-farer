@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 24 without a switch for all-shallow seas", () => {
+  it("writes version 25 without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(24);
+    expect(file.version).toBe(25);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 

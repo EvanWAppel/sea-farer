@@ -3,6 +3,7 @@ import { BUILDINGS, type BuildingId, CLAIM, STABILITY, SUPPLY } from "../content
 import { LEVELS, QUEUE } from "../content/levels";
 import { TEST_GAME } from "../content/test-games";
 import { noGoods } from "./cargo";
+import { purchasePrice, recordClaim, storyOn } from "./claiming";
 import { gain } from "./experience";
 import { mostHands } from "./fittings";
 import { holdingLost } from "./fleet";
@@ -166,6 +167,13 @@ function supplyOutpost(game: Game, island: number) {
   }
 }
 
+export function barToTaking(game: Game, island: number) {
+  const theirs = domainOn(game, island);
+  if (theirs && powerOf(game, theirs.by).terms.kind === "pact") return "pact" as const;
+  if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard" as const;
+  return null;
+}
+
 /** What stands in the way of claiming an island that could be claimed like this. */
 export function barTo(
   game: Game,
@@ -173,14 +181,15 @@ export function barTo(
   how: Holding["how"],
 ): (ClaimBar & Refusal) | null {
   const { ship } = game;
-  const theirs = domainOn(game, island);
-  if (theirs && powerOf(game, theirs.by).terms.kind === "pact") return "pact";
-  if (game.wary.some((w) => w.island === island && game.tick < w.until)) return "on-guard";
+  const bar = barToTaking(game, island);
+  if (bar) return bar;
   if (how === "force") return isArmed(ship) ? null : "unarmed";
   if (how === "outpost") {
     if (Object.keys(missingForOutpost(game, island)).length) return "short";
     return spareHands(game) >= CLAIM.hands ? null : "no-hands";
   }
+  if (storyOn(game.world, island))
+    return !game.testing && game.coin < purchasePrice(game, island) ? "no-coin" : null;
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   if (goodwill < CLAIM.goodwill) return "goodwill";
   return game.coin < askingPrice(goodwill) ? "no-coin" : null;
@@ -189,8 +198,17 @@ export function barTo(
 export const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
   id !== home && world.regions[region]?.ring !== "hub";
 
-/** Nobody comes to an agreement about somebody else's island. */
-function waysOnto(game: Game, island: number): readonly Holding["how"][] {
+/** The ruler hands over the island only at the end of the conflict. After loss it can be reclaimed. */
+export function waysOnto(game: Game, island: number): readonly Holding["how"][] {
+  const story = storyOn(game.world, island);
+  if (story) {
+    if (
+      !("steps" in story) &&
+      !game.claims.conflicts.some((c) => c.island === island && c.result !== null)
+    )
+      return [];
+    return ["agreement", "force"];
+  }
   if (domainOn(game, island)) return ["force"];
   return portOn(game, island) ? ["agreement", "force"] : ["outpost"];
 }
@@ -217,8 +235,11 @@ export function claim(game: Game, how: "agreement" | "outpost"): GameEvent[] {
   const { island } = here;
   const bar = barTo(game, island, how);
   if (bar) return refuse(bar);
-  if (how === "agreement") game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
-  else {
+  if (how === "agreement") {
+    if (storyOn(game.world, island)) {
+      if (!game.testing) game.coin -= purchasePrice(game, island);
+    } else game.coin -= askingPrice(portOn(game, island)?.goodwill ?? 0);
+  } else {
     supplyOutpost(game, island);
     game.ship.hands -= CLAIM.hands;
   }
@@ -253,6 +274,7 @@ export function takeIsland(game: Game, island: number, how: Holding["how"]): Gam
     rested: game.tick,
   };
   game.holdings.push(holding);
+  recordClaim(game, land, how);
   game.domains = game.domains.filter((d) => d.island !== island);
   // Whoever was on the way to attack its last owner had plans for them, not for you.
   disband(game, (f) => f.to === island && f.why === "attack");

@@ -1,4 +1,5 @@
 import { ON_ISLAND } from "../content/captain-words";
+import { CLAIM_WORDS } from "../content/claiming";
 import {
   against,
   CLAIMING,
@@ -26,6 +27,7 @@ import { ANSWERS } from "../content/hub";
 import { ATTACK, FORCE } from "../content/power-words";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { isArmed } from "../sim/battle";
+import { purchasePrice, storyOn } from "../sim/claiming";
 import {
   askingPrice,
   type Claim,
@@ -416,7 +418,12 @@ function companyAt(game: Game, island: number): string | null {
 function costOf(game: Game, { how, island }: Claim): string {
   const { ways } = CLAIMING;
   if (how === "outpost") return ways.outpost.costs(listGoods(CLAIM.outpost));
-  if (how === "force") return [ways.force.costs, ...grudges(game, island)].join(". ");
+  if (how === "force") {
+    const costs = [ways.force.costs, ...grudges(game, island)];
+    if (storyOn(game.world, island)) costs.push(CLAIM_WORDS.force);
+    return costs.join(". ");
+  }
+  if (storyOn(game.world, island)) return ways.agreement.costs(purchasePrice(game, island), false);
   const goodwill = portOn(game, island)?.goodwill ?? 0;
   return ways.agreement.costs(askingPrice(goodwill), goodwill < 100);
 }
@@ -441,7 +448,12 @@ function grudges(game: Game, island: number): string[] {
 function onceClaimed(game: Game, { how, island }: Claim): { after: Game; holding: Holding } {
   // Without the ports, so that none of them hands anything over.
   const world = { ...game.world, ports: [] };
-  const after = { ...game, world, holdings: [...game.holdings] };
+  const after = {
+    ...game,
+    world,
+    holdings: [...game.holdings],
+    claims: structuredClone(game.claims),
+  };
   takeIsland(after, island, how);
   const holding = after.holdings.at(-1) as Holding;
   Object.assign(holding, { stage: "calm", stability: STABILITY.max });
@@ -470,7 +482,11 @@ function barOn(game: Game, { bar, island }: Claim): string | null {
   return CLAIMING.bars[bar]({
     goodwill,
     lacks: namesOf(port?.lacks ?? []),
-    coin: Math.max(0, askingPrice(goodwill) - game.coin),
+    coin: Math.max(
+      0,
+      (storyOn(game.world, island) ? purchasePrice(game, island) : askingPrice(goodwill)) -
+        game.coin,
+    ),
     missing: listGoods(missingForOutpost(game, island)),
   });
 }
@@ -491,7 +507,9 @@ export function offersHere(game: Game): Offer[] {
     .map((c) => ({
       how: c.how,
       island: c.island,
-      name: CLAIMING.ways[c.how].name(officialName(game, c.island)),
+      name: (c.how === "agreement" && storyOn(game.world, c.island)
+        ? CLAIM_WORDS.buy
+        : CLAIMING.ways[c.how].name)(officialName(game, c.island)),
       costs: costOf(game, c),
       gives: giftsOf(game, c),
       defenders: c.how === "force" ? defendersOf(game, c.island) : null,

@@ -78,7 +78,7 @@ function named(game: Game, id: TaleId, words: string): string {
   });
 }
 
-const purse = (goods: Partial<Goods> = {}, coin = 0): string =>
+export const purse = (goods: Partial<Goods> = {}, coin = 0): string =>
   listed([listGoods(goods), coin > 0 ? TALE_WORDS.coin(coin) : ""].filter((s) => s !== ""));
 
 function aboutChoice(game: Game, choice: TaleChoice): string {

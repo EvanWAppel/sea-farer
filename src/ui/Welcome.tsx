@@ -1,16 +1,24 @@
+import { CLAIM_WORDS } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { portraitUrl } from "./portrait";
 import "./welcome.css";
 
-type Face = { name: string; portrait: string; description: string };
+type Face = { name: string; portrait: string; description: string; hurt?: string | true };
 
 export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
-  const { tile } = greetingFor(person.name, mood);
+  const tile = person.hurt ? null : greetingFor(person.name, mood).tile;
+  const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
   return (
-    <span class="islander">
+    <span class={person.hurt === true ? "islander bruised" : "islander"}>
       <img
-        src={portraitUrl(tile ?? person)}
-        alt={tile ? `${person.name} · ${WELCOME[mood]}` : person.description}
+        src={portraitUrl(tile ?? portrait)}
+        alt={
+          person.hurt
+            ? CLAIM_WORDS.hurt(person.name)
+            : tile
+              ? `${person.name} · ${WELCOME[mood]}`
+              : person.description
+        }
         style={
           tile
             ? { width: "400%", transform: `translate(${-25 * tile.column}%, ${-50 * tile.row}%)` }
