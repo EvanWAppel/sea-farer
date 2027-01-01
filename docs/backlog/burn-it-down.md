@@ -38,6 +38,7 @@ plain.
 | [Kopekiya](kopekiya.md) | BURN IT DOWN | Refused, with the stamp above |
 | [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
 | [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |
+| [The Afterglow](afterglow.md) | YOU CAN DO IT, NORMAN | The bomb goes off. Nobody in the sea has eyebrows any more. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

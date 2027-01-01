@@ -533,7 +533,7 @@ Pratchett's terms (G1).
   | Wreck shoals | Sandbars with the ribs of old hulls | Salvage, fish |
   | Lit ruins | Old machinery, half buried and still on | Glow |
 
-  Lit ruins occur in hard seas. Pinewood and gardens are most common in easy ones.
+  Lit ruins occur in hard seas, and in The Afterglow, four seas turnwise. Pinewood and gardens are most common in easy ones.
 - **Settlements are drawn.** A landing is a hut and a plank. A great port is quays, sheds, a slip and
   a light. Each building on an island you hold has its own drawing, and so does one half built. The
   harbour screen opens with a larger picture of the same place, which changes with every level and
