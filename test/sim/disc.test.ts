@@ -2,7 +2,7 @@ import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { HAGGLE } from "../../src/content/boats";
 import { CAPTAINS } from "../../src/content/captains";
-import { CONTACTS } from "../../src/content/contacts";
+import { HOME_CONTACTS } from "../../src/content/contacts";
 import { PEOPLE } from "../../src/content/crew";
 import { PLANET_DATA } from "../../src/content/planet-data";
 import { STORY_PLACES } from "../../src/content/story-places";
@@ -174,7 +174,8 @@ describe("the new disc", () => {
     );
     const { world } = embark("contacts");
     const near = world.islands.filter((i) => i.region === id);
-    for (const c of CONTACTS) expect(near.some((i) => i.name === c.island)).toBe(true);
+    expect(HOME_CONTACTS).toHaveLength(7);
+    for (const c of HOME_CONTACTS) expect(near.some((i) => i.name === c.island)).toBe(true);
     expect(
       near.find((i) => i.id === world.landmarks.find((l) => l.id === "bench")?.island)?.name,
     ).toBe(STORY_PLACES[0].name);

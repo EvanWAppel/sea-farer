@@ -14,6 +14,6 @@ it("gives every local contact three different expressions and personal greetings
     }
     expect(visits[1]?.tile).toBeNull();
   }
-  expect(tiles.size).toBe(16);
-  expect(Object.keys(GREETINGS)).toHaveLength(8);
+  expect(tiles.size).toBe(34);
+  expect(Object.keys(GREETINGS)).toHaveLength(17);
 });

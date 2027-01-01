@@ -1,4 +1,5 @@
 import type { ComponentChildren } from "preact";
+import { visitHere } from "../app/contact";
 import { ashoreOn, canLand, offersHere, standingOf } from "../app/empire";
 import { crewCallsIt, officialName } from "../app/places";
 import { ownerWords } from "../app/powers";
@@ -36,16 +37,23 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const { game } = session;
   const offers = offersHere(game);
   const [offer] = offers;
-  if (!canLand(game) && !offer) return <Nearby session={session} />;
+  const land = canLand(game);
+  if (!land && !offer) return <Nearby session={session} />;
+  const ashore = land && (
+    <button type="button" class="primary" onClick={onPort}>
+      {SITE.ashore} <Key of="F" />
+    </button>
+  );
 
   const claim = offer && (
     <button type="button" onClick={onClaim}>
       {ISLAND_CARD.claim} <Key of="C" />
     </button>
   );
-  if (!canLand(game)) {
+  const visit = visitHere(game);
+  if (!land || visit) {
     const able = offers.some((o) => o.bar === null);
-    const island = offer?.island ?? 0;
+    const island = visit?.island.id ?? offer?.island ?? 0;
     const owner = ownerWords(game, island);
     const theirs = owner && [owner.says, ...(able ? [owner.claim] : [])].join(" ");
     return (
@@ -56,6 +64,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
         owner={owner}
         session={session}
       >
+        {ashore}
         {claim}
       </Place>
     );
@@ -79,10 +88,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       owner={owner}
       session={session}
     >
-      <button type="button" class="primary" onClick={onPort}>
-        {SITE.ashore} <Key of="F" />
-      </button>
-
+      {ashore}
       <Stow session={session} />
       {claim}
     </Place>

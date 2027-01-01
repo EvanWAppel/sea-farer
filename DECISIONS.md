@@ -923,3 +923,12 @@ Evan put it three seas widdershins, past Kopekiya, which leaves the third
 turnwise for Greenwood (P6). The planet is frozen again from the same seed.
 Six of the rim's names change place. No shore, island or wind does, so
 the crossing times stand.
+
+## D-142 · 2026-12-31 · Ur-Gamesh on the frozen chart *(for review)*
+
+Rename the nine islands when opening the frozen planet for a new game. Give Gamesh the
+largest port and Erubat the one selling ore. Qarit keeps a timber shore so no market moves.
+Allow visits on the seven shores without markets, with no harbour services. Paint clay on
+the cached chart layers inside the sea's own border. This keeps the generator and old saves
+intact. Comparing the same start before and after changed only the name of region 14 and
+the names and nicknames of islands 58 through 66.

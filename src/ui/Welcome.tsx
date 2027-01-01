@@ -13,7 +13,10 @@ export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
         alt={tile ? `${person.name} · ${WELCOME[mood]}` : person.description}
         style={
           tile
-            ? { width: "400%", transform: `translate(${-25 * tile.column}%, ${-50 * tile.row}%)` }
+            ? {
+                width: `${100 * tile.columns}%`,
+                transform: `translate(${(-100 * tile.column) / tile.columns}%, ${-50 * tile.row}%)`,
+              }
             : undefined
         }
       />
