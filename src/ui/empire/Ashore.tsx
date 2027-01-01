@@ -90,9 +90,9 @@ export function Ashore({ session, order, onLeave }: Props) {
           {page === "island" && (
             <>
               <div>
+                <UrShop {...at} island={island} />
                 {/* Where there is a workshop, the stores are at the top of its page. */}
                 {!hasWorkshop(game) && <Stores {...at} />}
-                <UrShop {...at} island={island} />
                 <Garrison {...at} holding={holding} />
                 <Twice
                   name={ASHORE.letGo}
