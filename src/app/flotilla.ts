@@ -60,8 +60,8 @@ function fuel(ship: Ship): Reading {
       share: diesel(ship) / LOCAL.fuel,
     };
   if (ship.drive === "steam") {
-    const { coal, timber } = bunker(ship);
-    const used = coal + timber;
+    const { coal, bitumen, timber } = bunker(ship);
+    const used = coal + bitumen + timber;
     return {
       spot: "gauge",
       name,

@@ -954,3 +954,12 @@ Allow visits on the seven shores without markets, with no harbour services. Pain
 the cached chart layers inside the sea's own border. This keeps the generator and old saves
 intact. Comparing the same start before and after changed only the name of region 14 and
 the names and nicknames of islands 58 through 66.
+
+## D-144 · 2026-12-31 · What the priests sell and whom they catch *(for review)*
+
+Keep bitumen off the markets. A shore sale works on all nine islands at one price,
+at the cost of automated trade. A burned temple opens an ordinary pit. Tar stays
+on the hull without taking a fitting slot and shares the strakes’ crossing point.
+Scraping starts at anchor so it costs time without another order. Gatherers use
+the ordinary toll and battle rules with a fixed skiff crew so the first fight
+stays within a cutter’s reach.

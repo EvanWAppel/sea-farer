@@ -13,6 +13,7 @@ import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
@@ -63,6 +64,7 @@ import {
   passTurn,
   scatter,
 } from "./company";
+import { wayWords } from "./edge";
 import { edgeLine } from "./edge-news";
 import { fleetLine } from "./fleet-news";
 import { improvedLine } from "./harbour";
@@ -837,7 +839,13 @@ export class Session {
         break;
       }
       // The line about the weather says these for as long as they are so. Nobody at anchor need hurry less.
+      case "clay":
+        this.notify(event.clean ? DUST.clean : DUST.dirty, LONG_NOTICE_MS);
+        break;
       case "storm-coming":
+        if (event.dust) this.notify(DUST.coming(wayWords(event.from)));
+        if (!this.game.ship.anchored) this.speed = 1;
+        break;
       case "storm-here":
         if (!this.game.ship.anchored) this.speed = 1;
         break;

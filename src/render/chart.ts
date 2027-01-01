@@ -258,7 +258,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   });
   useWorld();
   if (marks) {
-    drawWeather(ctx, scene, [], time, px, "marks");
+    drawWeather(ctx, scene, [], time, px, "marks", art.clay?.path);
     // Like the sky, keep its overlay for this canvas while the chart stands still.
     let overlay = art.lines.get(ctx);
     if (!overlay) {
@@ -301,7 +301,8 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawHamlets(ctx, game, camera, time);
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
-  if (camera.zoom > VIEW.zoom.islands) drawWeather(ctx, scene, inside(camera), time, px, "detail");
+  if (camera.zoom > VIEW.zoom.islands)
+    drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawNight(ctx, time);
 
   useWorld();

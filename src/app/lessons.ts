@@ -1,3 +1,4 @@
+import { BOATS } from "../content/boats";
 import { TOGETHER } from "../content/company-words";
 import { BATTLE } from "../content/fight-words";
 import { AT_WORKS } from "../content/hub-words";
@@ -106,7 +107,10 @@ const AT_SEA: Record<SeaLesson, Rule> = {
     sailableAhead(game.world, game.ship, game.ship.heading, DUE.deep, accessOf(game.ship)) <
       DUE.deep,
   edge: ({ ship }) => nearEdge(ship),
-  storms: (game) => stormOn(game) !== null,
+  storms: (game) => {
+    const storm = stormOn(game);
+    return storm !== null && !storm.dust;
+  },
   cloud: ({ ship, ...game }) => ship.drive === "solar" && weatherAt(game, ship).cloud > 0,
   goal: isAfloat,
   creatures: (game) => edgeHere(game)?.kind === "beast",
@@ -122,7 +126,7 @@ const AT_SEA: Record<SeaLesson, Rule> = {
   boats: (game) => {
     const boat = boatInReach(game);
     // Talking to a pirate isn't free, and there is another lesson for that.
-    return boat !== null && boat.captain === undefined && boat.kind !== "pirate";
+    return boat !== null && boat.captain === undefined && !BOATS[boat.kind].tolls;
   },
   food: (game) => game.ship.hungry || foodDays(game) < DUE.food,
   fuel: ({ ship }) => burnsFuel(ship) && (secondsLeft(ship) ?? 0) < DUE.fuel,

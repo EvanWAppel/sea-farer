@@ -60,12 +60,14 @@ import {
   SITES,
   UNEASE,
 } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { wayTo } from "./fleets";
+import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
 import { waysOnto } from "./holdings";
@@ -73,7 +75,7 @@ import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
-import { hasTemple } from "./temples";
+import { hasTemple, inUr } from "./temples";
 import { accessOf } from "./waterway";
 
 /**
@@ -296,6 +298,16 @@ function faultInClaims(game: Rec): Fault {
     );
   const temples = world.islands.filter((i) => hasTemple(world, i.id)).map((i) => i.id);
   if (!distinct(burned, temples)) return "burned";
+  const pits = world.sites.filter((s) => s.kind === "bitumen");
+  if (
+    pits.length !== burned.length ||
+    !distinct(
+      pits.map((s) => s.island),
+      burned,
+    ) ||
+    pits.some((s) => s.home || world.islands.find((i) => i.id === s.island)?.region !== s.region)
+  )
+    return "bitumen";
   if (!entries(problems, 4)) return "problems";
   const names: string[] = [];
   for (const { island, step, since, claimed } of problems) {
@@ -456,6 +468,9 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
+  if (ship.clay !== undefined && (drive !== "sail" || !count(ship.clay, DUST.scrape) || !ship.clay))
+    return "clay";
+  if (ship.tarred !== undefined && ship.tarred !== true) return "tar";
   if (ship.bunkeredTimber !== undefined && !count(ship.bunkeredTimber, LOCAL.fuel)) return "cargo";
   if (!goods(ship.hold) || cargoWeight(ship as unknown as Ship) > mostAboard(kind)) return "cargo";
   if (!upTo(ship.xp, RICH)) return "crew's standing";
@@ -692,8 +707,14 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by this. Only oil can be something a port has nothing to do with, and none of.
-    GOOD_IDS.every((id) => usual[id] > 0 || (id === "oil" && stock[id] === 0));
+    // Prices divide by the usual stock. The priests keep their own account.
+    !makes.includes("bitumen") &&
+    !lacks.includes("bitumen") &&
+    GOOD_IDS.every((id) =>
+      id === "bitumen"
+        ? usual[id] === 0 && stock[id] === 0
+        : usual[id] > 0 || (id === "oil" && stock[id] === 0),
+    );
   return ports.every(okPort) ? null : "ports";
 }
 
@@ -846,6 +867,14 @@ function faultInBoats(game: Rec): Fault {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
     if (fault) return `another boat's ${fault}`;
+    if (
+      boat.kind === "gatherer" &&
+      ("flag" in boat ||
+        "captain" in boat ||
+        !inUr(world as Game["world"], boat.ship as Vec) ||
+        settledGamesh(game as unknown as Game))
+    )
+      return "gatherer boat";
     // Only the player's crews learn anything, and captains are the player's.
     if (!("captain" in boat) && (boat.ship as Rec).xp !== 0)
       return "another boat's crew's standing";
@@ -1256,7 +1285,7 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
 /** As far out as weather can be before it is gone: well over the edge, and out of everybody's way. */
 const ABROAD = DISC.radius + SKY.widest * 2;
 
-function faultInSky({ sky, tick }: Rec): Fault {
+function faultInSky({ sky, tick, world }: Rec): Fault {
   if (!isRecord(sky) || !isRecord(sky.rng) || !count(sky.rng.s)) return "sky";
   const { next, systems, brews, took } = sky;
   if (!count(next, RICH) || !list(systems, SKY.most) || !count(brews, AGES)) return "sky";
@@ -1272,6 +1301,10 @@ function faultInSky({ sky, tick }: Rec): Fault {
     s.strength >= 1 &&
     num(s.x, ABROAD) &&
     num(s.y, ABROAD) &&
+    (s.dust === undefined ||
+      (s.dust === true &&
+        s.kind === "storm" &&
+        inUr(world as Game["world"], s as unknown as Vec))) &&
     upTo(s.reach, SKY.widest) &&
     count(s.since, tick as number) &&
     count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&

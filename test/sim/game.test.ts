@@ -152,7 +152,18 @@ describe("replay and saves", () => {
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
     const { claims, ...before } = game;
     expect(claims).toEqual({ problems: [], things: [], forced: [], conflicts: [], burned: [] });
-    expect(createHash("sha256").update(JSON.stringify(before)).digest("hex")).toBe(expected);
+    // D-144 adds only empty bitumen entries to these two voyages.
+    const inventories = [
+      game.stores,
+      game.ship.hold,
+      ...game.world.ports.flatMap((p) => [p.stock, p.usual]),
+      ...game.boats.map((b) => b.ship.hold),
+    ];
+    for (const goods of inventories) expect(goods.bitumen).toBe(0);
+    const old = JSON.stringify(before, (key, value) =>
+      key === "bitumen" && value === 0 ? undefined : value,
+    );
+    expect(createHash("sha256").update(old).digest("hex")).toBe(expected);
   });
 
   it("the same seed and orders give exactly the same game", () => {

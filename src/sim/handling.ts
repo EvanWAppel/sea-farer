@@ -4,6 +4,7 @@ import { HULLS, type HullId } from "../content/hulls";
 import { HUSH } from "../content/rim";
 import type { Effects } from "../content/trades";
 import { CREW, FULL_HOLD, HULL, NO_SAIL, RIG, ROUGH, TOO_DEEP } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { calmAt } from "./beasts";
 import { loadOf } from "./cargo";
 import { crossingAt, shortAt } from "./depths";
@@ -53,7 +54,12 @@ export function handlingFor(
   const speed = effects.speed * laden * crew * rigShare(ship) * hull;
   const how = { turn: effects.turn * laden * crew, current: effects.current };
   if (isSailing(ship))
-    return { ...how, speed, noSail: NO_SAIL + effects.noSail, thrust: effects.thrust };
+    return {
+      ...how,
+      speed: ship.clay ? speed * DUST.speed : speed,
+      noSail: NO_SAIL + effects.noSail,
+      thrust: effects.thrust,
+    };
   // The wind is nothing to it, from any side. With nothing left to burn, they row.
   const thrust = Math.max(DRIVING.rowed, effects.thrust, pace * speed);
   return { ...how, speed: 0, noSail: 0, thrust };

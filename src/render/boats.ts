@@ -30,6 +30,7 @@ const SMALLEST = { player: 0.62, other: 0.45 };
 const LIVERIES: Record<Boat["kind"], Livery> = {
   trader: "honest",
   pirate: "pirate",
+  gatherer: "pirate",
   raider: "pirate",
   militia: "honest",
   patrol: "honest",
@@ -130,7 +131,7 @@ export function drawBoatNames(
     ctx.lineWidth = 3.5;
     ctx.strokeText(name, at.x, y);
     ctx.globalAlpha = 1;
-    ctx.fillStyle = kind === "pirate" ? RED : INK;
+    ctx.fillStyle = kind === "pirate" || kind === "gatherer" ? RED : INK;
     ctx.fillText(name, at.x, y);
   }
 }

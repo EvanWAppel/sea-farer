@@ -66,7 +66,7 @@ export function hasBerth(game: Game, island: number): boolean {
 const roomWith = (game: Game, ship: Ship): number => roomIn(ship) + effectsWith(game, ship).hold;
 
 /** Ticks a ship with half a crew takes from one place to another. */
-const sailTicks = (kind: HullId, from: Vec, to: Vec): number =>
+export const sailTicks = (kind: HullId, from: Vec, to: Vec): number =>
   Math.round((dist(from, to) / (HULLS[kind].speed * FLEET.pace)) * TICKS_PER_SECOND);
 
 /** What stands in the way of building this hull here, or null if nothing does. */

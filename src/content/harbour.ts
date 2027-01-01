@@ -118,7 +118,7 @@ export type HarbourLevelId = (typeof HARBOUR_LEVELS)[number]["id"];
  * so home can't be built to the top without leaving it (PRD §5). Oil is for whoever goes out there.
  */
 export const HARBOUR_MARKET: { without: readonly Good[] } = {
-  without: ["salvage", "glow", "oil"],
+  without: ["salvage", "glow", "oil", "bitumen"],
 };
 
 export const HARBOUR_WORDS = {

@@ -84,6 +84,14 @@ export const SITE_KINDS = {
     uneasy: "Smoke's coming out of the cliff, in letters. Don't wait for the end of the word.",
     closed: "The seam has gone back into the cliff and drawn it shut.",
   },
+  bitumen: {
+    good: "bitumen",
+    name: "Bitumen pit",
+    quiet: "Black stuff under the ashes. Comes up in great sticky slabs.",
+    noticed: "Pulled a sandal out. Little buckle still done up.",
+    uneasy: "Something down there’s got the other end of the fucking shovel.",
+    closed: "The pit’s sealed over. The shovel’s still in it.",
+  },
   oil: {
     good: "oil",
     name: "Oil seep",

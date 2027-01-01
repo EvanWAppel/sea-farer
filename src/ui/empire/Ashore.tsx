@@ -24,6 +24,7 @@ import { ShipPage } from "../port/ShipPage";
 import { Shore } from "../port/Shore";
 import { Stores } from "../port/Stores";
 import type { Section } from "../port/section";
+import { UrShop } from "../port/UrShop";
 import { Workshop } from "../port/Workshop";
 import { Twice } from "../Twice";
 import { Buildings } from "./Buildings";
@@ -91,6 +92,7 @@ export function Ashore({ session, order, onLeave }: Props) {
               <div>
                 {/* Where there is a workshop, the stores are at the top of its page. */}
                 {!hasWorkshop(game) && <Stores {...at} />}
+                <UrShop {...at} island={island} />
                 <Garrison {...at} holding={holding} />
                 <Twice
                   name={ASHORE.letGo}

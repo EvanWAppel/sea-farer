@@ -57,6 +57,13 @@ const drops = (log: string[]) =>
 const shapes = (log: string[]) => new Set(strokes(log));
 
 describe("the weather on the chart", () => {
+  it("draws a dust front in ochre without rain", () => {
+    const g = under({ dust: true });
+    const log = drawing(g);
+    expect(log).toContain("fillStyle=#d88a43");
+    expect(drawing(g, 1)).toContain("strokeStyle=#a64e32");
+    expect(drops(log)).toBe(0);
+  });
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
   beforeEach(() => setLook(USUAL_LOOK));

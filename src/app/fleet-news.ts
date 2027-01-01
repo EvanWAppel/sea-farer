@@ -3,6 +3,7 @@ import { DRIVES } from "../content/drives";
 import { FITTINGS } from "../content/fittings";
 import { FLEET_NOTICE } from "../content/fleet-words";
 import { HULLS } from "../content/hulls";
+import { UR_SHOP } from "../content/ur-goods";
 import { fittingOf } from "../sim/fittings";
 import type { Game, GameEvent } from "../sim/state";
 import { crewPlace, doingWords, fittingDoes } from "./ships";
@@ -30,6 +31,8 @@ export function fleetLine(game: Game, event: FleetEvent): string {
   switch (event.type) {
     case "launched":
     case "brought-in": {
+      if (event.type === "launched" && game.called === event.called)
+        return UR_SHOP.command(event.called);
       const words = event.type === "launched" ? FLEET_NOTICE.launched : FLEET_NOTICE.broughtIn;
       return words(event.called, HULLS[event.hull].name, crewPlace(game, event.island));
     }
