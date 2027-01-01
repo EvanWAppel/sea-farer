@@ -294,7 +294,7 @@ Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need
 | Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | Available from the first harbour |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Earned: a level (below) and a shipyard |
-| Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
+| Nuclear | Nothing, once fitted | Bought in The Afterglow, or earned: a level, and a part from a relic or the hub |
 
 Every ship has a separate provisions hold. Steamers and diesel ships also carry fuel
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that

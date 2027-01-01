@@ -54,6 +54,8 @@ folklore monsters, Greenwood and The Small Hours, apart.
 - **Cheerful, never grim.** Norman has nerves, and is never in despair. The dead are content.
 - **Dangers.** Patches of glowing water and warm rain, which both bring on the scrap-sickness.
 - **Something to buy.** Ida sells a lead lining, which keeps the scrap-sickness out.
+- **Nuclear power** goes on sale here (Evan, 2027-01-01). It is the nuclear drive the game already has: full speed, always, and nothing
+  to feed it. How it is sold, and what is wrong with it, are below.
 - **Free Frunkle.** Chalked on Norman.
 - **The look.** The pamphlet is for this sea only. An island the player hasn't visited is an empty box marked "Fig. 4", or whichever
   it is, "not to scale". As in the other seas, contacts keep the present portrait style with the clothes and backdrop
@@ -87,6 +89,26 @@ Settling one claims its island. Well Away has none, because it comes with the ch
 | Scuttle | Reg has had one claim, from Plongar. He can't tell whether Plongar counts as dead, and the box for last words isn't finished. | Rule on it: dead, alive or pending. Put a dash in the box. |
 | Tick | Ida's meter has never once stopped ticking, so nowhere has ever been safe. | It's a clock. Tell her, or quietly wind it. |
 | Dud | Norman freezes up in front of people. | Settle his nerves, but not too much. |
+
+### Nuclear power
+
+Evan decided that it is sold here. The rest is Claude's, and Evan can overrule any of it.
+
+- **Teen Wibble sells it,** at the Pile, from the first visit. Wibble chips a core off the old machine and fits it on the spot, to any
+  hull. It costs a great deal of coin and some glow, and takes no level and no shipyard.
+- **The catch is the scrap-sickness.** Without a lead lining the crew of a nuclear ship catches it in any sea, and it comes back soon after
+  each rest. Ida's lining cures that and makes the ship a little slower. Either way the ship glows, so at night everybody can see her.
+- **Switch the machine off** and there are no more cores to sell. One already fitted runs for good. Wibble says so before the player
+  decides. **Leave it on** and Wibble goes on selling them.
+- The other way to get one stays as it is: a part from a relic or the hub, level 8 and a shipyard. The catch is the same.
+- It counts 2 at a crossing, like diesel, as PRD §6 has it. O2b doesn't mention nuclear.
+
+| When | Wibble's line |
+|---|---|
+| Selling one | "It goes for ever, it eats nothing, and I don't know why. Don't lick it. Somebody always fucking licks it." |
+| Asked about the catch | "You'll glow a bit. You'll feel like shit. Ida does a lining. Did I mention I'm not liable?" |
+| Before the choice | "If you want an engine, want it *now*. No hum, no cores. I can't knit you one." |
+| After it is off | "All gone. You switched off the shop, you idiot." |
 
 ### Drafted lines, for Evan's edit
 
@@ -187,8 +209,8 @@ Small gaps Claude filled. Evan can overrule any of them.
   harbours in later seas slightly wary. They don't get up twice.
 - Under Second Wind the glowing water and warm rain go on. Under All Clear they stop, for good.
 - **The scrap-sickness** makes a crew slower, and easier to spot at night, until they rest at a harbour. It comes from staying in the
-  glowing water or the warm rain, and a careful player has time to steer clear of both. It happens only in this sea for now.
-  Carrying glow in the hold is still safe.
+  glowing water or the warm rain, and a careful player has time to steer clear of both. It happens in this sea, and aboard
+  a nuclear ship anywhere. Carrying glow in the hold is still safe.
 - The lead lining works in any sea and makes the ship a little slower.
 - **The chase** is at sea and there is no fighting in it. Plongar is fast, and throws things overboard to get in the way. It can be
   lost and tried again. The machine stays off meanwhile, so the choice can't be taken back once the switch is thrown.
@@ -220,7 +242,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 
 - What ended the world here, and what the machine was for.
 - Herschel's explosion.
-- The scrap-sickness in other seas.
+- The scrap-sickness in other seas, except aboard a nuclear ship.
+- Where diesel is sold.
 - What four blessings open, and what the pilot does (O3, G5a). This entry only records that the blessing was given.
 - The other warlords' seas.
 - Colonies and capitals (H2, H3).
@@ -238,6 +261,9 @@ Small gaps Claude filled. Evan can overrule any of them.
 - "YOU CAN DO IT, NORMAN" shows once, takes everybody's eyebrows, and leaves the choice open.
 - Each contact has the line to match the outcome.
 - The scrap-sickness can be caught, seen, rested off and kept out with a lead lining. It never kills anybody.
+- Wibble sells and fits nuclear power from the first visit until the machine is switched off, and warns the player before the choice. A core
+  already fitted keeps working.
+- The crew of a nuclear ship catches the scrap-sickness in any sea without a lead lining, and never with one. She shows at night.
 - Nobody finishes Plongar's sentence.
 - FREE FRUNKLE is chalked on Norman.
 - Everything above survives save and load.
