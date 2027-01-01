@@ -340,7 +340,7 @@ it("gives Clara her own greeting page before the single-turn surrender", () => {
   expect(page().speech).toEqual(["Oh, good, you’re home! I put your empire out of the rain."]);
   expect(page().buttons).not.toContain("Accept the surrender");
   page().press("Go on");
-  expect(page().speech).toEqual([expect.stringContaining("I've brought the good one")]);
+  expect(page().speech).toEqual([expect.stringContaining("It's the good one")]);
   expect(page().buttons).toContain("Accept the surrender");
 });
 

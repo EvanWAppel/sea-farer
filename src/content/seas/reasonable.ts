@@ -1,6 +1,6 @@
 import { answerHere, available, nearLisa, passHere, validHere } from "../../sim/seas/reasonable";
-import { ARCADIA } from "../arcadia";
-import type { SeaClaims, Step } from "../claiming";
+import { ARCADIA, CLARA } from "../arcadia";
+import type { Answer, SeaClaims, Step } from "../claiming";
 import type { Contact } from "../contacts";
 import { GOODS, type Good } from "../goods";
 export const BIRCH = "Birch Landing";
@@ -34,7 +34,7 @@ export const HOME_CONTACTS: readonly Contact[] = [
     portrait: "contacts/docent.jpg",
     description: "The Docent in a brown habit, clutching the monument register",
     greeting:
-      "I’ll need your name for the register. And if you happen to know his, we’ve left a space.",
+      "I’ll need your name for the register. And the statue’s name, if you happen to know it.",
   },
   {
     island: "Lesser Arcadia",
@@ -62,7 +62,7 @@ export const HOME_CONTACTS: readonly Contact[] = [
     portrait: "contacts/lewis.jpg",
     description: "Lewis the sawyer glancing over his shoulder at the island’s only tree",
     scene:
-      "Every morning the island’s only tree is back. Every evening it’s a stack of planks. Lewis keeps his voice down.",
+      "There is one tree on the island. Every day Lewis saws it into planks, and every morning it’s back. He keeps his voice down near it.",
     greeting:
       "I wonder if the old man is ever going to have a problem with us chopping him down every day.",
   },
@@ -95,14 +95,15 @@ export const EDEN = {
   clean: (name: string) => `${name} · A clean patch`,
   torn: (name: string) => `${name} · A torn sleeve`,
   news: (sea: string, port: string, goods: Good[]) =>
-    `${sea} · ${port} · ${goods.map((g) => GOODS[g].name).join(", ")}`,
+    `There's a place called ${port}, out in ${sea}. They've got more ${goods.map((g) => GOODS[g].name.toLowerCase()).join(" and ")} than they know what to do with.`,
   tree: "The tree",
   gossip: "Gossip",
   offer: "Offer the necklace",
   mangle: "mangle",
   log: "Gordon",
   necklace: "gold necklace",
-  present: (name: string, coin: number) => `A present from ${name}. ${coin} coin.`,
+  present: (name: string, coin: number) =>
+    `${name} sent you ${coin} coin, to say thank you for the name on the statue.`,
   names: {
     [LIGNITE]: "BIG CUTHBERT",
     [BIRCH]: "LONG ANDERS",
@@ -112,173 +113,198 @@ export const EDEN = {
     [OLD_MAN]: "THE OLD MAN",
     [ARCADIA]: "BRIAN",
   } as Record<string, string>,
-  lost: "Back on the beach by morning.",
 };
 export const neighbours = {
   Herschel: {
     topics: {
       "The statue":
-        "That's Big Cuthbert. Forty-one years he dug, and then they brought in a machine to do his job. So he went down on the Monday, right next to it, with a shovel and a cheese sandwich, and he out-dug the bastard. Straight down, right through the disc and out the other side. Won by miles. They found the sandwich.",
+        "That's Big Cuthbert, the best miner there ever was. The mine bought a digging machine to replace him, so he raced it, with nothing but a shovel and a cheese sandwich. And the bastard won. Trouble is, he didn't stop. He dug clean through the bottom of the disc and fell out the other side. They only ever found the sandwich.",
       Machines:
-        "They'll have a machine down here by spring. You mark me. It'll dig all day, and it won't stop for its dinner, and it won't cough. How's anybody going to know it's working, if it doesn't cough?",
+        "I hear they're building a machine to dig coal. It won't get tired, it won't stop for dinner and it won't get the cough. Well, I'll tell you what else it won't do. It won't stand here and warn you about the explosion. It won't give a shit.",
     },
     greetings: {
-      won: "I told them. I've been telling them for years, and it was always, yes, Herschel, mind your head, Herschel. Well, it's in stone now. Nobody's going to thank me.",
-      lost: "Fine. You've made your choice. That's eighty foot of statue up there, standing on a lie. When he falls on somebody, I'll be stood here.",
-      mine: "You've put your name on something that heavy? On top of a mountain? You're braver than me. I won't put my name on a bucket.",
-      blank: "Best leave it. We'd only have to change it after the explosion.",
+      won: "BIG CUTHBERT, carved in stone. I've been saying it for years, and they all told me to go and have a lie-down. Well, I was right about him, so I'm right about the explosion. I'd start packing.",
+      lost: "So you picked somebody else's man. Fine. But that's eighty feet of statue with the wrong name on it, and when it falls on somebody, don't come crying to me.",
+      mine: "You put your own name on eighty feet of rock, on top of a mountain? When that comes down, everybody will know exactly who to blame. You're braver than I am. I don't even put my name on my lunch.",
+      blank:
+        "You left it blank? Good. Anything you carved up there would only get blown off in the explosion.",
     },
   },
   Beth: {
     topics: {
       "The statue":
-        "Long Anders. Ten thousand flapjacks at a sitting, and he'd stand up after. He had an ox called Dude, blue steel all the way through, that could pull the bend out of a river. And my gran said that in thirty years it never once did the fucking washing up.",
+        "That's Long Anders, the greatest logger who ever lived. He could eat ten thousand flapjacks at one sitting. He had an ox named Dude, made of solid blue steel, that could haul a whole forest home in one trip. And my gran said that in thirty years, neither of them ever washed a fucking dish.",
       Machines:
-        "Dude was different. Dude was family. Dude had a birthday. You show me somebody who's bought their machine a present, and I'll say sorry to the pair of them.",
+        "People say there's a machine coming that can cut down a tree in one bite. Fine. Can it look after four thousand logs, and know when one of them's gone? I'd give it a week before it cut down the fucking quay.",
     },
     greetings: {
-      won: "Good. I took the whole yard up to see it. Nobody said anything, and then somebody got out the flapjacks. Dude would've cried, if he'd had the valves.",
-      lost: "It's wrong, and I'll say so every time I go past it. I go past it a lot. I've started going the long way round, so that I can go past it.",
-      mine: "It's not even a good likeness, you cheeky shit. He's got his arms folded. I've never seen you stand still for long enough to fold anything.",
-      blank: "Still Anders, then.",
+      won: "LONG ANDERS. I took the whole yard up the mountain to see it. Nobody said a word. Then somebody got the flapjacks out, and I'm not going to tell you who cried.",
+      lost: "You carved the wrong name. It's Long Anders, and I'm going to tell you so every time I see you. I sail past that statue on my days off now, just to be pissed off at it.",
+      mine: "You carved your own name on it? You cheeky shit. It doesn't even look like you. He's stood still for hundreds of years, and you've never managed five minutes.",
+      blank: "Blank's fine. Everybody knows it's Long Anders anyway.",
     },
   },
   Demeter: {
     topics: {
       "The statue":
-        "Cornelius Pennyfather, a personal hero. He built a ship that sails itself. No crew, no captain, no wages and, as it turned out, no off switch. It went over the edge dead on time, with Cornelius on the bow, waving. People say he was waving for help. I think that's a very common thing to say.",
+        "That is Cornelius Pennyfather, the inventor, and a personal hero of mine. He built the first ship that could sail itself. No captain, no crew, no wages! Sadly, he forgot to give it a way to stop. It sailed straight off the edge of the world with Cornelius on deck, waving both arms. I like to think he was waving goodbye.",
       Machines:
-        "One hears they're building a machine that can look down on people. Well. It took my family four generations to look down on people the way I do. My father could do it lying in bed. I'd like to see it fucking try.",
+        "I'm told that somebody is building a machine to replace people like me. I'd like to see it fucking try. It took my family four generations to learn to look down on people properly. My father could do it lying in bed.",
     },
     greetings: {
-      won: "Naturally. I was never worried. I had the napkins done in March. I've told the harbour, and they're ringing the bells on all seven piers.",
-      lost: "I see it's to be mob rule. I shall write to the newspaper, as soon as there is one. I'll sign it 'Disappointed', and everybody will know exactly who that is.",
-      mine: "Do you know, I hadn't thought of that. I've looked at that plinth every day for forty years, wondering whose name could possibly be good enough. I'm fucking furious I hadn't thought of that.",
-      blank: "A blank. How very Arcadian. Why have an opinion when one can have a view?",
+      won: "CORNELIUS PENNYFATHER. Naturally. I was never worried. I had the commemorative napkins printed in March. We're ringing the bells on all seven piers.",
+      lost: "You chose somebody else? Over Cornelius? I shall write a letter to the newspaper, as soon as we have a newspaper. I shall sign it 'Disappointed of Lesser Arcadia', and you'll know exactly who it is.",
+      mine: "You carved your own name on it. I've looked at that empty plinth for forty years, wondering whose name could possibly be good enough, and it never once occurred to me to use mine. I am fucking furious.",
+      blank:
+        "You left it blank. How very Arcadian. Still, I'd rather see no name up there than one of theirs.",
     },
   },
   George: {
     topics: {
       "The statue":
-        "He spun straw into gold. One little man, in one night, doing the work of forty weavers! And he said, guess my name and I'll go, and nobody got it. They tried Kevin. They tried Kevin twice. Look at the plinth. He's still winning.",
+        "That's the little man who could spin straw into gold. He did the work of forty weavers in one night! He said he'd go away for good if anybody could guess his name, and nobody ever did. That's why there's no name on the plinth. So as far as I know he's still out there, and he's still faster than me.",
       Machines:
-        "It'll start with the sleeves. It always starts with the sleeves. And you'll think, well, let it have the sleeves, I never liked doing sleeves. Then you come down one morning and it's sitting in your chair.",
+        "Somebody told me they're building a loom that works all by itself. No weaver! It'll start with the sleeves, because nobody likes doing sleeves, and we'll all say thank you very much. Then one morning I'll come down to work and it'll be sitting in my chair. I've started taking the chair home at night.",
     },
     greetings: {
-      won: "NOT TELLING. Two hundred years he's kept that up, and you've put it in capitals. He'd be livid. Oh, he'd be absolutely fucking livid. Thank you.",
-      lost: "He'll be laughing at us. You can hear it at night, when the looms are off. Tiny little laugh.",
-      mine: "So that's what his name was! All this time! I had a list, you know. I'd got as far as the Ds.",
-      blank: "He's still winning.",
+      won: "NOT TELLING! That's exactly what he'd say! Two hundred years he's refused to tell anybody his name, and now it's carved on a mountain that he won't. Oh, he'd be fucking livid. Thank you.",
+      lost: "That isn't his name. He never told anybody his name, and now you've gone and guessed wrong, in stone. I lie awake at night, and I swear I can hear him laughing at us.",
+      mine: "So that was his name! And it's your name too! What are the odds? I've been guessing for years, and I wasn't even close.",
+      blank:
+        "You left it blank? Then he's won again. Nobody's ever guessed it, and now nobody ever will.",
     },
   },
   Lisa: {
     topics: {
       "The statue":
-        "That's the Widow's husband. She cries on our beach most nights. He went out for something, and he said he'd only be a minute, and she won't tell me what it was he went for. I think she's forgotten. I think that's what she's fucking crying about.",
+        "That's the Weeping Widow's husband. He told her he was popping out for a minute, and he never came back. She's been crying on our beach most nights since. I asked her what his name was, so that we could get it carved up there, and she cried even harder. I think she's forgotten it. I think that's what she's fucking crying about.",
       Machines:
-        "If they ever build one that makes this shit faster, we'll drown. I did two bracelets before breakfast this morning, and I wasn't even trying. I was looking for a spoon.",
+        "A machine that makes jewellery? God, no. We can't get rid of what we've got. I made two bracelets before breakfast today, and I wasn't even trying, I was looking for a spoon. If somebody builds a thing that makes this shit any faster, the whole island will sink.",
     },
     greetings: {
-      won: "She's been to read it. She stood there a good hour, with her hand on the H. She cried, but you know, she would.",
-      lost: "Nobody tell her. I've said that it's shut for cleaning. I've said that it's a very slow cleaner.",
-      mine: "She's been to read it, and then she came and asked me what you were like, and did you have all your own teeth. I'd lock your cabin, love.",
+      won: "HER HUSBAND. That's perfect. The Widow went up to read it, and she stood there a good hour with her hand on the letters. She still cried, but it was quieter. We all got some sleep.",
+      lost: "You put somebody else's name on her husband, and nobody's told the Widow yet. I said that the statue's closed for cleaning. I said that it's a very big statue and a very slow cleaner.",
+      mine: "The Widow went up to see if they'd carved her husband's name, and it was yours. Now she wants to know if you're married. I'd lock your cabin door at night, love.",
       blank:
-        "It's for the best. She calls him something else most nights anyway. I've counted four. This way, nobody has to correct her.",
+        "Blank's probably best. I've listened to her calling for him at night, and it's a different name every time. Whatever you'd carved, she'd have cried.",
     },
   },
   Lewis: {
     topics: {
       "The statue":
-        "It's him. The old man. Before the bark. Look at the shoulders on him. My dad cut him down, and his dad cut him down, and not one of them ever asked how he got there. Don't look at him now. He'll know we've been talking.",
+        "That's him. That's the old man, back when he was still a man, before he turned into our tree. My father cut that tree down every day of his life, and his father did it before him, and now it's me. And nobody in my family ever once asked who he used to be. Keep your voice down. He'll know that we're talking about him.",
       Machines:
-        "A machine could cut him down every day and not feel a thing. It could go home and enjoy its dinner. I haven't tasted a dinner since I took over the saw. Lucky fucking machine.",
+        "If a machine wants this job, it can fucking have it. It could cut him down every day and not feel a thing. It could go home and enjoy its dinner. Everybody else round here is scared that the machines are coming. I'm scared that they're not.",
     },
     greetings: {
-      won: "Now he's up there and down here. That's twice as many of him. I went up to say well done, and I'd still got the saw in my hand. I didn't mean anything by it. I'd just come from work.",
-      lost: "Good. Good! He's just a tree, then. He's just a tree, and I'm just a man who goes out every morning and cuts down the same tree. Good.",
-      mine: "He's asked who you are. Twenty-two years, and it's the first thing he's ever asked me. I panicked. I said I'd never fucking met you.",
+      won: "THE OLD MAN. So now everybody knows who he was. I went up to pay my respects. I was standing there with my head bowed, and I looked down, and I'd brought the fucking saw.",
+      lost: "So the statue's somebody else. Good. Then he never was a man. He's only a tree, and all I've ever done is cut down a tree. The same tree, every day, for twenty-two years. That's fine, then. That's just a job.",
+      mine: "He asked me who you are. The tree did. I've known him for twenty-two years, and it's the first thing he's ever asked me. I panicked. I told him I'd never fucking met you.",
       blank:
-        "I think he prefers it blank. I told him this morning, before I started, and he creaked. It wasn't one of his bad ones.",
+        "I think the old man likes it blank. I told him about it this morning, and he creaked, but it was one of his nicer creaks.",
     },
   },
   Clara: {
     topics: {
       "The statue":
-        '"Oh! Isn\'t that Brian? Looks like it here, you know, in the face." She waves a hand at her own.',
+        "Oh! Isn't that Brian? I've never met Brian. Nobody has, he isn't here yet. But everybody says he's coming, and I've always thought that he'd have a face like that.",
       Machines:
-        "I expect they'll build one that says hello. I'd like that. It could stand on the jetty and say it to people when I'm doing the hens. And if nobody came, we could say it to each other.",
+        "I expect they'll build one that says hello to people. I'd like that. It could stand on the beach and say hello when I'm busy with the hens. And if nobody came that day, it could say it to me.",
     },
     greetings: {
-      won: "Oh, I am pleased! Brian! I'll do him a cake. I don't know what he likes, so I'll do a plain one, and then he can't be disappointed.",
-      lost: "Well, that's nice for them. I did think it was Brian. But they'd been waiting for years and years, and I'd only wanted it since Tuesday.",
-      mine: "It looks lovely. You can see it from our beach, if you stand on the cart. Will you be up there long? Only I've done you a dinner.",
+      won: "BRIAN! Oh, I am pleased. I'm going to bake him a cake for when he comes. I don't know what kind he likes, so I'll make a plain one, and then he can't be disappointed.",
+      lost: "Oh, well, that's nice for them. I did think it was Brian. But they've been waiting for years and years to see their name up there, and I only thought of mine on Tuesday.",
+      mine: "It's got your name on it! You can see it from our beach, if you stand on the cart. I've been telling everybody that I know you. Will you stay for dinner? I've made too much.",
       blank:
-        "We'll think of it. It's on the tip of my tongue. It'll come to me when I'm doing the hens, things generally do.",
+        "You left room for it, then. That's thoughtful. If we ever do find out who he is, we can just pop it in.",
     },
   },
   "The Docent": {
     topics: {
       "The statue":
-        "I am asked not to have a view. I have dusted him for nineteen years, and each morning I begin at the left shoe. One gets to know a shoe. I do not have a view.",
+        "I am not permitted an opinion. I have dusted him every morning for nineteen years, starting with the left shoe. In that time everybody in this sea has told me who he is, and they have all been certain, and no two islands have agreed. I thank them, and I write it in the register.",
       Machines:
-        "It is said that a machine could stand here instead. It would not need a coat, or an evening off. I wrote to ask whether it would be lonely. They have replied that they will look into it.",
+        "It has been suggested that a machine could guard the statue in my place. It would not need a coat, or an evening off. I wrote to ask whether it would mind being alone up here all night. I have not had a reply.",
     },
     greetings: {
       won: "",
-      lost: "The register is up to date. For nineteen years there was a space in it, and people would look at the space, and then at me. I find I miss the space.",
-      mine: "You have signed the register twice. The second is rather large. I am obliged to dust it, and I have had to ask for a ladder.",
+      lost: "The plinth has a name on it now. For nineteen years, visitors asked me who he was, and I told them that nobody knew, and they stayed and talked about it. Now they read the name and go home. It is very quiet.",
+      mine: "You have now signed your name here twice. The second time was on the statue. I am required to dust it, and I have had to ask for a ladder.",
       blank:
-        "I have kept you a seat. It faces him. Most things do. You need not say anything. Most people find that they would like to, and then that they would rather not.",
+        "Everybody else who comes up here is certain who he is. You had the chisel, and you put it down. I have placed a chair for you next to mine. It faces him. We need not talk.",
     },
   },
 };
 export const lines = {
   "Clara, with the tablecloth":
-    "I've brought the good one, for surrendering. It was my mother's, and it only comes out for funerals and the vicar. Now, I've never done this before, so you'll have to tell me. Do you kneel, or do I? Shall we both? Only mind the corner, there's a jug on it.",
+    "Now, about you conquering us. I thought that we ought to do it properly, so I've brought a tablecloth to wave. It's the good one. It was my mother's. I've never surrendered before, so you'll have to tell me how it goes. Do I kneel, or do you, or do we take turns?",
   "Clara, afterwards":
-    "There. That was nice. I'll let the others know you're coming. They'll want something doing first, I should think, they've each got some little thing that's bothering them. Or you could just pay them. People do like money. But it's not as friendly, is it?",
+    "There, that was nice. Arcadia's all yours. Now, there are seven more islands round here, and somebody on each of them has got some little thing that's bothering them. If you help, I should think they'd let you have the island. Or you could just buy it. People do like money. But it's not as friendly, is it?",
   "Herschel, with the apology":
-    "This is for afterwards. 'To whom it may concern, sorry about the noise.' Thirty years I've been getting that right. There used to be a bit about the windows, but there won't be any windows, so I took it out. I've left the date blank. It wants a witness, and everybody I know is going to be in it. Sign there.",
+    "You want the mountain? Then sign this. It's my apology for the explosion. I've written it in advance, because I won't be here afterwards. 'To whom it may concern. Sorry about the noise.' It took me thirty years to get that right. Now it needs a witness, and everybody I know is going to be dead.",
   "Herschel, once it is signed":
     "Thank God, now somebody else is responsible for all of these lives.",
   "Beth, on the log":
-    "Four thousand and eleven. There should be four thousand and twelve. I've been round twice with a lamp, and I know which it is. Third row, near the end, bit of a lean on him. His name's Gordon. I don't name all of them. I'm not mad.",
+    "You can find my log. There should be four thousand and twelve in this yard, and there are four thousand and eleven. It's Gordon. Third row, leans to the left. I don't name all of them, I'm not mad. Herschel's roof has been falling in, so I'd look there first. Bring Gordon home and the island's yours.",
   "Herschel, about the log":
-    "That's not a log, that's a ceiling. It's been a ceiling since the wet spring, and it's all there is between my bed and a good part of this mountain. I'm not saying it isn't hers. Bring me something else to hold it up and you can have the bloody thing.",
+    "So that's Gordon. Well, Gordon's holding my roof up. Him and a bucket. I'm not saying he isn't Beth's. I'm saying that if you take him away, half of this mountain lands on my bed. Bring me something else to prop it up with, and you can have the bloody thing.",
+  "Beth, when you bring it back": "Is that Gordon? Where the hell has he been? He's filthy.",
   "Beth, once she has it back":
-    "You smell of coal, Gordon. Look at the state of you. He's had you indoors. Right. You'll do. And you went all that way for a log, and you never laughed. You did, but you turned round first. So the island's yours, and don't make me count it.",
+    "He was holding up Herschel's roof? Poor bastard. Right. That's four thousand and twelve. You went all that way for one log, and you only laughed at me once. The island's yours. Look after it. And if you ever move a log, tell me first.",
   "The Docent, leaving":
-    "I have not had an evening off since I was appointed. I am told that there is a play. You need only watch him until it is light. He does not do anything. Please tell me if he does anything.",
+    "I have not had an evening off in nineteen years, and there is a play tonight. Would you watch the statue until morning? In return, you may have the island. He does not do anything. If he does do anything, please tell me.",
+  "The night at the statue":
+    "Around midnight a woman in black comes up the mountain, crying. It's the Weeping Widow, from Widow's Kettle. She climbs onto the plinth and puts her arms around the statue. The lantern goes out. You can't see a thing after that, but you can hear plenty. She calls him by three different names.",
   "The Docent, in the morning": "Did anything happen?",
-  "The Docent, told the truth": "I see. I shall need a second register.",
-  "The Docent, told no": "No. It never does.",
+  "The Docent, told the truth":
+    "I see. There is no column for that in the register. I shall have to start a second register. The island is yours. Thank you for the evening.",
+  "The Docent, told no":
+    "No. It never does. Thank you. The island is yours. The play was about a man who waits for something to happen. I found it very exciting.",
   "Demeter, on the piers":
-    "Seven piers. It's in the brochure, it's on the plates, and I've said it at dinner in front of people. Now the harbourmaster wants a signature from somebody who's been round and counted. So count them. Not like that, you'll get six.",
+    "Lesser Arcadia has seven piers. It says so in the brochure, it's painted on the plates, and I've said it at dinner in front of people. Now the harbourmaster wants a visitor to count them and sign for it. Would you? You may find that you get six. Everybody does, the first time.",
   "Demeter, if the count says seven":
-    "Seven! In writing! I may frame you. I haven't slept since the brochure came out, you know. My wife says I count in the night. I get as far as six, and then I scream.",
+    "Seven! In writing! Oh, you wonderful person. There are six, obviously. There have only ever been six. I said seven once at a dinner, and then it got into the brochure, and I haven't slept since. Take the island. I mean it. I'd have given you two.",
   "Demeter, if the count says six":
-    "Let's not be hasty. It's one pier. Nobody was ever hurt by a pier that wasn't there. It's a good deal safer than the other six. What do you want? The island? Fine. Take the fucking island. Seven.",
+    "Six. Yes. Well, let's not be hasty. Nobody else needs to see that. It's only one pier! Nobody was ever hurt by a pier that wasn't there! What do you want? The island? Fine. Take the fucking island. Just cross that out and write seven.",
   "George, on the crate":
-    "It came on Tuesday, and there's no note. It's just the right size for one. I put my ear against it, and it's been ticking. No, that's me. I've been ticking. You open it. I'll be behind that wall, and if it asks for me, I've moved.",
+    "Well, one of them's here! It came on Tuesday, in that crate, with no note. I put my ear against it and I could hear ticking. That turned out to be me. Would you open it, and take whatever's in there a long way away? I'll be behind that wall. If it asks for me, I've moved.",
   "George, once it is open":
-    "It's a mangle. You turn the handle. A person does, with their arm. I've been sleeping in a boat for a week because of a fucking mangle. I said goodbye to my mother. Take it away, would you? I can't look at it.",
+    "It's a mangle. It's for squeezing the water out of laundry. You have to turn the handle yourself, with your own arm. I've been sleeping in a boat for a week because of a fucking mangle. I said goodbye to my mother. Take it away. Take the island too. I need to lie down.",
   "Lewis, asking":
-    "Twenty-two years I've taken a saw to him, every day, and every morning he's back, and he's never said one word about it. I could stand it if he'd shout. I can't go and ask, he knows my voice. You do it. Just tell him we're sorry. Say it was my cousin.",
+    "Twenty-two years I've been cutting that tree down. Every day I saw him into planks, and every morning he's back, good as new, and he's never said one word about it. I can't stand it. Would you go and tell him that we're sorry? I'd do it myself, but he knows my voice. Say it was my cousin.",
+  "Lewis, if the island is already yours":
+    "He's your tree now, so he's your problem too. Would you go and tell him that we're sorry? He knows my voice.",
   "The tree":
     "Huh? What do you mean, sorry? I thought I was being helpful. Do they want me to stop?",
   "The tree, told to stop":
-    "Right you are. I'll just stand about, then. I've never seen an evening, I'm told they're nice. And you do hear things, standing about. Did you hear about the king who's two-thirds god?",
+    "Right you are. No more planks, then. I'll just be a tree. I've never seen an evening, I'm always in bits by then, and I'm told that they're nice. And you do hear things, standing about. Come back if you want the news. Did you hear about the king who's two-thirds god? He's only one sea over.",
   "Lewis, if it stops":
     "Thank god. Now I can do something with my life. Maybe have a family. Or get a real job!",
   "The tree, told to carry on":
-    "Lovely. Same time tomorrow, then. And tell him he's getting ever so good at it. He was all elbows when he started, poor lad, and he used to shut his eyes.",
+    "Lovely. Same time tomorrow, then. And would you tell Lewis that he's getting ever so good at it? When he started, poor lad, he used to shut his eyes and miss.",
   "Lewis, if it carries on": "Oh that has got to be even worse!",
   "Lisa, giving the necklace":
-    "You've come all this way, have a necklace. Stand still, it takes two of us. There. Oh, it suits you. No, you can't give it back. That's what suits me. And if it happened to go over the side, a good long way from here, I don't suppose I'd ask.",
+    "Here, have a necklace. Stand still, it takes two of us to lift it. There! It suits you. It's solid gold, it'll slow your ship right down, and no, you can't give it back. What you can do is drop it in the sea, a long way from my beach. Do that, and you can have the island.",
+  "The necklace, aboard":
+    "The ship is dragging herself along under the weight of the gold necklace. You're a good way out from Widow's Kettle. Nobody would ever find it here.",
+  "The necklace, too close":
+    "You can still see Widow's Kettle from here. Anything you drop now could wash up on Lisa's beach.",
+  "The necklace, washed up":
+    "You dropped it too close to Widow's Kettle. By morning it will be back on Lisa's beach. Ask her for it, and throw it over further out.",
   "Anybody offered it":
-    "Oh no. No, no. I've still got the last one. It was under the bed, and now it's under the floor, and we're all sleeping in the kitchen.",
+    "Oh no. No, thank you. Somebody gave me one of those once. It went through the bed, and then it went through the floor. We all sleep in the kitchen now.",
   "Lisa, once it is gone":
-    "Sank, did it? Straight down? Not so much as a bob? You beautiful bastard. That was my grandmother's, and her grandmother's, and there wasn't a straight neck in the family. Have the island. Have a bracelet.",
+    "We felt that land from here! It went straight down, did it? You beautiful bastard. That was my grandmother's, and her grandmother's, and there wasn't a straight neck in the family. The island's yours. Have a bracelet.",
+  "The Docent, with the chisel":
+    "You hold every island in this sea, so the question is now yours. Who is he? Tell me what to carve, and I will carve it. The island you agree with will be grateful. The others will sulk. You may also leave it blank. I have brought the good chisel. / So. Who is he?",
+  "The Docent, once a name is carved":
+    "It is done. I have swept up the chips. I expect that six islands will write to me.",
+  "The Docent, once it is blank":
+    "Very well. I shall put the chisel away. They will go on arguing about it, and I think that they would miss it if they stopped.",
+  "The Docent, once it is your name":
+    "That is your own name. I see. It is done. It is rather large. I expect that people in other seas will hear about this.",
+  "The Docent, on Frunkle":
+    "Somebody has already written FREE FRUNKLE underneath. I do not know who Frunkle is.",
 };
 
 const { mangle, log, necklace } = EDEN;
@@ -295,14 +321,27 @@ const crate: Step = {
 };
 const toss = "Throw the necklace overboard";
 const tree = { name: EDEN.tree, portrait: "", description: EDEN.tree };
+const gold = { name: "The gold necklace", portrait: "", description: "The gold necklace" };
+const lisa = HOME_CONTACTS.find((c) => c.name === "Lisa");
 const localColour = {
   name: "Local Colour",
-  does: "Best prices or presents from the winning island. The others sulk for a while.",
+  does: "The island you agreed with gives you its best prices, or sends you a present now and then. The others sulk for a few days.",
 };
-const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({ as, says })) as [
-  { as: string; says: string },
-  ...{ as: string; says: string }[],
-];
+const household = {
+  name: "Household Name",
+  does: "Strangers in other seas know your name, and charge you a little more.",
+};
+const nobody = {
+  name: "Nobody in Particular",
+  does: "Everybody still likes you. The Docent keeps a chair for you.",
+};
+const carved = (said: string, perk: { name: string; does: string }) =>
+  `${said} ${lines["The Docent, on Frunkle"]}\n${perk.name}. ${perk.does}`;
+const inscriptions = Object.entries(EDEN.names).map(([as, says]) => ({
+  as,
+  says: `${says} (${as === ARCADIA ? CLARA.name : HOME_CONTACTS.find((c) => c.island === as)?.name})`,
+  after: carved(lines["The Docent, once a name is carved"], localColour),
+})) as [Answer, ...Answer[]];
 
 export const reasonable: SeaClaims = {
   sea: SEA,
@@ -347,13 +386,13 @@ export const reasonable: SeaClaims = {
         {
           where: { island: LIGNITE },
           text: lines["Herschel, about the log"],
-          more: "George has a crate at Sabot.",
+          more: "Whatever is in George's crate at Sabot might do the job.",
           choices: [
             { says: "Prop up the roof and take Gordon", take: [mangle], give: [log], next: 2 },
           ],
         },
         {
-          text: lines["Beth, on the log"],
+          text: lines["Beth, when you bring it back"],
           choices: [
             { says: "Return Gordon", take: [log], after: lines["Beth, once she has it back"] },
           ],
@@ -368,8 +407,7 @@ export const reasonable: SeaClaims = {
           choices: [
             {
               says: "Watch until morning",
-              after:
-                "The Weeping Widow climbs the plinth. The lantern goes out. Noises. She calls him by three different names. You wish you hadn't heard.",
+              after: lines["The night at the statue"],
               unseen: true,
               morning: true,
               next: 1,
@@ -381,7 +419,7 @@ export const reasonable: SeaClaims = {
           text: lines["The Docent, in the morning"],
           choices: [
             { says: "Tell the truth", after: lines["The Docent, told the truth"] },
-            { says: "No.", after: lines["The Docent, told no"] },
+            { says: "Say that nothing happened", after: lines["The Docent, told no"] },
           ],
         },
       ],
@@ -402,7 +440,7 @@ export const reasonable: SeaClaims = {
     {
       island: OLD_MAN,
       keepAsking: true,
-      afterClaim: { text: EDEN.tree, choices: [apology] },
+      afterClaim: { text: lines["Lewis, if the island is already yours"], choices: [apology] },
       steps: [
         { text: lines["Lewis, asking"], choices: [apology] },
         {
@@ -410,12 +448,12 @@ export const reasonable: SeaClaims = {
           text: lines["The tree"],
           choices: [
             {
-              says: "Stop",
+              says: "Tell it to stop",
               after: lines["The tree, told to stop"],
               log: lines["Lewis, if it stops"],
             },
             {
-              says: "Carry on",
+              says: "Tell it to carry on",
               after: lines["The tree, told to carry on"],
               log: lines["Lewis, if it carries on"],
             },
@@ -433,34 +471,64 @@ export const reasonable: SeaClaims = {
         },
         {
           where: "anywhere",
-          text: necklace,
+          speaker: gold,
+          text: lines["The necklace, aboard"],
           instead: (g, id) =>
             nearLisa(g, id)
               ? {
                   where: "anywhere",
-                  text: necklace,
-                  choices: [{ says: toss, take: [necklace], next: 2, log: EDEN.lost }],
+                  speaker: gold,
+                  text: lines["The necklace, too close"],
+                  choices: [
+                    {
+                      says: toss,
+                      take: [necklace],
+                      next: 2,
+                      log: lines["The necklace, washed up"],
+                    },
+                  ],
                 }
               : undefined,
-          choices: [{ says: toss, take: [necklace], after: lines["Lisa, once it is gone"] }],
+          choices: [
+            {
+              says: toss,
+              take: [necklace],
+              after: lines["Lisa, once it is gone"],
+              ...(lisa && { who: lisa }),
+            },
+          ],
         },
-        { text: EDEN.lost, days: 1, choices: [{ says: "Go back", next: 0 }] },
+        {
+          text: lines["The necklace, washed up"],
+          days: 1,
+          choices: [{ says: "Go back", next: 0 }],
+        },
       ],
     },
   ],
   conflict: {
     island: MONUMENT,
-    scene: "The Docent asks you up the mountain. He has a chisel.",
-    text: EDEN.inscription,
-    choices: [...inscriptions, { says: "Leave it blank", as: "blank" }],
+    scene: `The Docent asks you up the mountain. The plinth says ${EDEN.inscription}, and then nothing.`,
+    text: lines["The Docent, with the chisel"],
+    choices: [
+      ...inscriptions,
+      {
+        says: "Leave it blank",
+        as: "blank",
+        after: carved(lines["The Docent, once it is blank"], nobody),
+      },
+    ],
   },
-  button: { at: "conflict", says: "CARVE MY NAME ON IT", result: "works", as: "mine" },
+  button: {
+    at: "conflict",
+    says: "CARVE MY NAME ON IT",
+    result: "works",
+    as: "mine",
+    after: carved(lines["The Docent, once it is your name"], household),
+  },
   perks: {
-    ...Object.fromEntries(inscriptions.map((a) => [a.as, localColour])),
-    mine: { name: "Household Name", does: "Strangers know your name and charge a little more." },
-    blank: {
-      name: "Nobody in Particular",
-      does: "Everybody still likes you. The Docent keeps you a seat.",
-    },
+    ...Object.fromEntries(Object.keys(EDEN.names).map((as) => [as, localColour])),
+    mine: household,
+    blank: nobody,
   },
 };

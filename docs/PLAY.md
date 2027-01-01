@@ -105,7 +105,7 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 2. Use **Esc → Go straight to an island**, **E** to anchor, **C** for the problem and **F** for the gossip.
 3. Try Sabot, Birch Landing, Lignite Mountain (sign and swap), Birch again, Lesser Arcadia, Monument Island, the Island of the Old Man and Widow's Kettle.
 4. Take the necklace, jump to Sabot and press **C** before anchoring to throw it away.
-5. Try **CARVE MY NAME ON IT** when the Docent calls, then land at Monument Island.
+5. When the Docent calls choose **Go on**, then **CARVE MY NAME ON IT**, and land at Monument Island.
 6. Try a blank and a local name in fresh games.
 
 ### Check the night at the statue (D-153, D-156)

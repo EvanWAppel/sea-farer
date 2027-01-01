@@ -69,12 +69,14 @@ for (const carve of [true, false])
     await goToTest(page, { game: () => game, keys: ["KeyC"] });
     const panel = page.getByRole("dialog");
     const button = panel.getByRole("button", { name: "CARVE MY NAME ON IT", exact: true });
+    await panel.getByRole("button", { name: "Go on" }).click();
     await expect(button).toBeVisible();
     await expect(button).toHaveCSS("animation-name", "none");
     expect(await panel.evaluate((d) => d.scrollWidth <= d.clientWidth)).toBe(true);
     if (!carve) {
       await page.keyboard.press("Escape");
       await page.keyboard.press("KeyC");
+      await panel.getByRole("button", { name: "Go on" }).click();
       await expect(button).toHaveCount(0);
       await expect(panel.getByRole("button", { name: "Leave it blank" })).toBeVisible();
       return;
@@ -117,7 +119,7 @@ test("Lewis lets the tree answer and the tree has news", async ({ page }) => {
   await expect(dialog).toContainText("Twenty-two years");
   await dialog.getByRole("button", { name: "Say sorry" }).click();
   await expect(dialog).toContainText("I thought I was being helpful");
-  await dialog.getByRole("button", { name: "Stop", exact: true }).click();
+  await dialog.getByRole("button", { name: "Tell it to stop" }).click();
   await dialog.getByRole("button", { name: "Go on" }).click();
   await page.keyboard.press("KeyF");
   const gossip = dialog.locator("details").filter({ hasText: "Gossip" });

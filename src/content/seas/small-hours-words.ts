@@ -314,7 +314,7 @@ export const free =
   "Nobody look at Grug. Grug *free*. You take blessing. Quick. Then you run." as const;
 export const found = "Found you! Hold this list a minute, I need both hands." as const;
 export const spare =
-  "I did a spare. Same signature, same date left off, only I've put a blank where it says what we're sorry for. You look like somebody who might need one. I'm not saying what you've done. I'm saying there's a *space* for it." as const;
+  "I wrote a second apology while I was at it. It's signed, and there's a blank where it says what we're sorry for. You look like somebody who's going to need one. I'm not asking what for. Just fill it in, and hand it to whoever you've upset." as const;
 export const apology =
   "'Sorry about the', and then you've written 'island' in a different pen. Who's Herschel? ...He's sorrier than you are. You can tell from how hard he pressed. All right. Sit down. I'm still fucking angry, but sit down." as const;
 export const good =
