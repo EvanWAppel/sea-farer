@@ -1,3 +1,4 @@
+import type { ComponentChildren } from "preact";
 import { CLAIM_WORDS } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { portraitUrl } from "./portrait";
@@ -38,13 +39,25 @@ export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
   );
 }
 
-export function WelcomeAshore({ person, mood }: { person: Face; mood: Welcome }) {
+export function WelcomeAshore({
+  person,
+  mood,
+  opening,
+  children,
+}: {
+  person: Face;
+  mood: Welcome | null;
+  opening?: string | undefined;
+  children?: ComponentChildren;
+}) {
   return (
     <div class="welcome-ashore" data-testid="welcome">
-      <Portrait person={person} mood={mood} />
+      <Portrait person={person} mood={mood ?? "neutral"} />
       <div>
-        <strong>{person.name}</strong> <small>· {WELCOME[mood]}</small>
-        <p>{person.line ?? greetingFor(person.name, mood).line}</p>
+        <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
+        {opening && <p>{opening}</p>}
+        <p>{person.line ?? greetingFor(person.name, mood ?? "neutral").line}</p>
+        {children}
       </div>
     </div>
   );

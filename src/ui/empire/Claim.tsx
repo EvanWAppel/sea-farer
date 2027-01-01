@@ -73,9 +73,9 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     select(command.island);
   };
   const said = reply && current?.card.choices[reply.choice];
-  const voice = said?.who ?? current?.card.speaker ?? (current && contactOn(game, current.host));
-  const mood =
-    current && !said?.who && !current.card.speaker ? moodOn(game, current.host) : "neutral";
+  const speaker = said?.who ?? current?.card.speaker;
+  const voice = speaker ?? (current && contactOn(game, current.host));
+  const mood = current && !speaker ? moodOn(game, current.host) : null;
   if (reply && said?.after) {
     return (
       <Modal key="reply" class="claim with-contact" label={title} locked onClose={onClose}>
@@ -139,16 +139,22 @@ export function Claim({ session, order, onClose, onLand }: Props) {
           onClickCapture={ignoreSoon}
           onKeyDownCapture={ignoreRepeats}
         >
-          {fire && current.host === game.claims.burned[0] && <p>{AFTER_FIRE}</p>}
           {current.card.scene && <p>{current.card.scene}</p>}
-          {voice && (
+          {voice ? (
             <WelcomeAshore
               person={!greet ? { ...voice, line: current.card.text } : voice}
               mood={mood}
-            />
+              opening={fire && current.host === game.claims.burned[0] ? AFTER_FIRE : undefined}
+            >
+              {greet && <p>{current.card.text}</p>}
+              {current.card.more && <p>{current.card.more}</p>}
+            </WelcomeAshore>
+          ) : (
+            <>
+              <p>{current.card.text}</p>
+              {current.card.more && <p>{current.card.more}</p>}
+            </>
           )}
-          {(!voice || greet) && <p>{current.card.text}</p>}
-          {current.card.more && <p>{current.card.more}</p>}
           {answersFor(game, current).map(({ command, ...props }, i) => (
             <Choice
               key={props.name}

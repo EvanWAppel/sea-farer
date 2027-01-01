@@ -3,12 +3,12 @@ import { UR_GAMESH } from "./ur-gamesh";
 
 const PRIEST = {
   name: "Temple priest",
-  portrait: "contacts/priest.svg",
+  portrait: "contacts/priest.jpg",
   description: "A priest in a blue fringed robe holding a brazier",
 };
 const PIRRIG = {
   name: "Pirrig",
-  portrait: "contacts/pirrig.svg",
+  portrait: "contacts/pirrig.jpg",
   description: "Pirrig shouting through cupped hands",
 };
 
@@ -106,7 +106,7 @@ function errand(island: string, item: string, text: string): Step {
 }
 const logbook = {
   name: "Ship's log",
-  portrait: "contacts/trousers.svg",
+  portrait: "contacts/trousers.jpg",
   description: "Dakku's trousers drying on a line over the sea",
 };
 const lost: Step = {
