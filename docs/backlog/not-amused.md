@@ -1,7 +1,7 @@
 # Not Amused
 
-**Status: Draft.** Evan agreed to the heart of it on 2026-12-31 and hasn't seen the rest. Don't build it yet. Once they have said yes to what
-is under "Evan hasn't seen", build it after [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its
+**Status: Ready.** Evan agreed to the heart of it on 2026-12-31 and to the rest of the design on 2027-01-01. They haven't read the lines in full, so those
+are still drafts for their edit. Build it after [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its
 letter and second conversations wait for [People remember](people-remember.md).
 
 ## What the player sees
@@ -43,18 +43,19 @@ unforgivable, when she was the only person there who got the joke. And it's a go
   nobody ever finds out why she looks better. The first frees everybody, and the second is kinder to her.
 - **The stopover itself:** three or four islands, between The Afterglow and The Small Hours, with black-edged mourning paper for a chart.
 
+## Evan agreed (2027-01-01)
+
+- **The voice was the dog's.** King Wilf did a voice for what the dog was thinking.
+- **What went off was a fart.** He had it built into the coffin. He always blamed the dog, and the dog always said "It wasn't me." She heard that in her head,
+  and laughed.
+- **The funeral is held again every Thursday,** until one goes right.
+- **The button** sets off the second one, which he had kept in reserve. It lasts eleven seconds and becomes the national anthem.
+- **The other three islands:** the yellow sheep, the school for mourners with the giggles, and the sixty-one portraits.
+- **Black sails** are for sale.
+
 ## Evan hasn't seen
 
-Everything below this line is Claude's. The parts that matter most:
-
-1. **The voice was the dog's.** King Wilf did a voice for what the dog was thinking.
-2. **What went off was a fart.** He had it built into the coffin. He always blamed the dog, and the dog always said "It wasn't me." She heard that in her head, and
-   laughed.
-3. **The funeral is every Thursday,** until one goes right.
-4. **The button** sets off the second one, which he had kept in reserve.
-5. **The four islands,** their contacts and problems.
-6. **The two rewards,** Comic Relief and Discreet, and the black sails.
-7. **Every line.**
+Small enough to build, and easy to change: how the two rewards work, the three parts of the voice, the links to other seas, and every line.
 
 ## The islands
 
@@ -141,15 +142,15 @@ People here are extremely proper, and swear only when they have been holding it 
 | When | Line |
 |---|---|
 | The first time | "You may sit. Not there, that is the dog's. My husband has been dead for forty years, and I'm told that on Thursday you said 'Amen' to a marrow. That was kind. Most people look at the floor. I always know, you see, because their hats shake." |
-| Greeting | "You're very punctual. Nobody has died, I hope?" |
+| Greeting | "You're very punctual. Nobody has died, I hope? Nobody *new*. Sit down, and mind the dog." |
 | Asked about the law | "It isn't a cruel law. Nobody is *hurt*. They are asked to leave, and they go, and one hears them from the jetty." |
 | Asked about the King | "He was not a serious man. I was brought up to marry a serious man. There were several. I can't now remember one thing that any of them said." |
 | With the photograph | "Where did you get this? He isn't doing anything. He's only... Who is he looking at? I was there that day, I was standing just beside the... Oh. Would you mind waiting outside? No. Stay. But don't say anything." |
 | What she did | "It was in front of everybody. The choir had stopped. It was so *quiet*, and then that noise came out of him, and I thought, quite clearly, in that voice, the thing that the dog would say. And I laughed. At my own husband's funeral. They all agreed to call it a sob. They've been so good about it, and I've never been able to look at a single one of them since." |
-| If a part is wrong | "No. That isn't him. It was good of you to try." |
-| When it's right | "Oh, you *fucker*. Oh, you absolute... Forty *years*, Wilf!" |
-| Afterwards, in public | "I've ordered a yellow hat. It's hideous. I wore it to the council, and they all had to sit there." |
-| Afterwards, behind the door | "I am in perfect health, thank you. I can't imagine what people mean. Will you come on Thursday? There's to be a duck." |
+| If a part is wrong | "No. That isn't him. That's a man doing a dog. He was a *dog*, you see, doing a man. It was good of you to try, and I'd rather you tried again than stopped." |
+| When it's right | "Oh, you *fucker*. Oh, you absolute... I wore *black* for you! I gave up jam! Forty *years*, Wilf, and you've been lying there the whole time, waiting for me to get it!" |
+| Afterwards, in public | "I've ordered a yellow hat. It has a bird on it, and the bird looks surprised. I wore it to the council, and eleven grown men had to talk to me about drains. Lord Pell got as far as 'sewage'. He's seventy. I thought that we should lose him." |
+| Afterwards, behind the door | "I am in perfect health, thank you. I can't imagine what people mean. I've had the organ looked at, and I've told them on no account to remove the duck. Will you come on Thursday? Sit where I can see you. Not *too* near." |
 
 ### Enoch Sallow
 
@@ -157,7 +158,7 @@ People here are extremely proper, and swear only when they have been holding it 
 |---|---|
 | The first time | "Good afternoon, and I'm sorry for your loss. You'll have one. Everybody has, and if they haven't we can backdate it. I do crape, bombazine, gloves, blinds, plumes for the horse, and a very nice black egg. What I can't do is *her*. Don't look. She's behind the shed. If you look you'll go." |
 | The sheep | "Eleven times. I've boiled the dye, I've sung to it, I had her in overnight. She goes in like a wet coal and she comes out like a fucking *custard*. And then she looks at you. I'm sixty-four. I've a heart." |
-| Once it's gone | "It's quiet without her. I keep looking behind the shed. Did she settle? Does anybody there... do they laugh? Good. That's good. Somebody should." |
+| Once it's gone | "It's quiet without her. I go and look behind the shed of a morning, and there's just the shed. Did she settle? Does anybody there... when she comes round a corner, do they laugh? Out loud, like? Good. I had her eleven times in that vat, and I never once told her that she looked nice." |
 | On the King | "He did the dog for me once, when I was fitting him. Low, and rather hurt. Like a bishop who's been sat on. I put a pin right through the both of us." |
 | Selling the sails | "Nobody stops a funeral. They'll take their hats off, and you nod, and you don't wave. It's the waving that gives people away." |
 
@@ -177,8 +178,8 @@ People here are extremely proper, and swear only when they have been holding it 
 |---|---|
 | The first time | "Don't move. Don't breathe. No, don't *speak*, you'll have two mouths. Nine, ten, eleven, and there. That's you for ever. You look frightened. Everybody does, it's the clamp. It reads as grief, and I've won awards." |
 | The problem | "Sixty-one sittings. I'd count to eleven with my head under the cloth, and I'd hear the boys start to go, and I'd come out and there he'd be, like butter wouldn't melt. Then I'd do the plate. *Look* at them. That one's his ears. I don't know how he's done that one. And the palace wants dignified by Thursday." |
-| If the player picks a wrong one | "I did wonder about that. Then I saw what he's doing with the spoon." |
-| When it's found | "I never saw that one. I must have put it by as spoiled. He's moved, look. He's turned his head. What's he seen?" |
+| If the player picks a wrong one | "I did wonder about that one. Lovely light on the medals. I had it in the frame, I had it *wrapped*, and then my wife asked me what he was doing with the spoon." |
+| When it's found | "I never saw that one. I must have put it by as spoiled. He's moved, look, he's turned his head, right at the end, about nine. Sixty-one sittings and I never got him to stop arsing about for the length of a breath. What's he seen? Who was *standing* there?" |
 | On the King | "Something would go off. It was always him. And he'd look down at the dog, ever so hurt, and this voice would come out of the side of his face. 'It wasn't me.' Forty times if he did it once. It never got any better, and I'd give this whole shop to hear it." |
 | If asked about the key | "That came with the plates. It's got a label on. 'In case they miss the first one.' I've never liked to ask." |
 
@@ -195,9 +196,9 @@ People here are extremely proper, and swear only when they have been holding it 
 
 | Who | First | Won round |
 |---|---|---|
-| Enoch Sallow | "I've dyed a bandage to match. I said that I'd fallen, and they said was I sad about it, and I said yes, as it happens." | "You brought her wool back. All right. I'll serve you. I shan't say sorry for your loss." |
-| Miss Grieve | "The children saw that. They cried, and I didn't have to teach them how." | "Pip has asked whether you're a bad person. I've told him that you came back. That's as far as I'm prepared to go." |
-| Septimus Flint | "Look at the plate. That's you, with your fist up. You didn't move at all. It's the sharpest I have ever taken." | "You can have the plate. I've kept the print." |
+| Enoch Sallow | "I've dyed a bandage to match. I said that I'd fallen, and they said was I sad about it, and I said yes, as it happens." | "You brought her wool back. You carried it up from the jetty, in front of everybody, *yellow*. All right. I'll serve you. I shan't say sorry for your loss." |
+| Miss Grieve | "The children saw that. Nineteen of them, in their good collars. They cried, and I have taught crying for thirty years, and I didn't have to correct a single one." | "Pip has asked whether you're a bad person. I've told him that you came back. That's as far as I'm prepared to go." |
+| Septimus Flint | "Look at the plate. That's you, with your fist up. You didn't move at all. It's the sharpest I have ever taken." | "You came and sat through the whole eleven seconds and let me say what I thought of you. All right. You can have the plate. I've kept the print, and it's in the window." |
 
 A problem can't be settled on an island that was bought or taken. Its contact still tells the player about the dog, if the player asks.
 
@@ -208,8 +209,8 @@ Pip does, on the quay, afterwards.
 | | In public | Behind a door |
 |---|---|---|
 | Pip | "Why did you do it in front of everybody? She went all red. She looked like me." | "She's different. I can tell. You know something, don't you? Why won't you *say?*" |
-| You lot needed it. | "I suppose. I'd have hated it, though." | "Then why didn't we get any?" |
-| It was funny. | "It *was*. Is that enough?" | "Then it isn't fair." |
+| You lot needed it. | "I suppose. I'd have hated it, though. When it was me I wanted everybody to go away, except one." | "Then why didn't *we* get any? I had to go all the way out to the buoy. I was sick on a fish." |
+| It was funny. | "It *was*. Is that enough?" | "Then it isn't fair. You can't say that a thing was funny and then not say what. That's the worst thing that anybody's ever done to me." |
 | I don't know. | "Miss says that too. She says it when she does." | "You do. Your hat's shaking." |
 
 Later, somebody quotes the answer back. In The Small Hours the monster with the birch reads it out.
