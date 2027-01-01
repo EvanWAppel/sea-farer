@@ -32,6 +32,9 @@ No rule changes. The lines follow the writing guide in [People remember](people-
 
 In `src/content/ur-story.ts`. Anything not listed stays as it is.
 
+**Rewritten 2027-01-01 (D-190).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+The table below is the draft before that, kept to compare.
+
 | Who, and when | Now | New |
 |---|---|---|
 | Kubbat, asking | "It says you owe it forty coins. It says it's been very patient." | "It says you owe it forty coins. I did say, they've only just tied up, they can't owe anybody yet. It said that's what they all say. I only translate. It says it's been very patient." |

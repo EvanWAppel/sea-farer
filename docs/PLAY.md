@@ -126,7 +126,7 @@ The island menu covers the current sea. A test begun in Ur-Gamesh also offers Ar
 5. Sail turnwise back to Ur-Gamesh and visit Tell Ushmu, Qarit, Abna and Dubbar.
 6. Try the other ending in a fresh test.
 
-Its original words are in [Ur-Gamesh](ur-gamesh-words.md) and [the goods](ur-gamesh-goods-words.md).
+Its words are in [Ur-Gamesh](ur-gamesh-words.md) and [the goods](ur-gamesh-goods-words.md).
 For the new conversations see [Ur-Gamesh, again](backlog/ur-gamesh-people.md). Please edit them, or say in chat what to change.
 
 ### Read the longer requests in Ur-Gamesh (D-147)

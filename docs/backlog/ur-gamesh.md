@@ -101,6 +101,9 @@ Settling one claims its island. Shumeb's question opens the last scene instead.
 
 ### Drafted lines, for Evan's edit
 
+**Rewritten 2027-01-01 (D-190).** The words in the game now are in [Ur-Gamesh, in reading order](../ur-gamesh-words.md).
+The lines below are the first draft, kept to compare.
+
 The greeting is for an ordinary visit. The second line is for later visits to the island where the player was
 nearly sacrificed. The first of those is Evan's, and any contact may use it.
 

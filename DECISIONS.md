@@ -2722,3 +2722,13 @@ The game still reads `src/content/seas/reasonable.ts`. The page is a copy and ca
 Give the Docent's offer a turn of its own, so the names fit under a short question. Put the speaker of each
 story beside its name on the button and only the name on the stone. Say why the necklace comes back before the
 player drops it too close. Have the Docent answer the choice before the page names the perk.
+
+## D-190 · 2027-01-01 · Ur-Gamesh in plainer words *(Evan asked for it, wording drafted)*
+
+Do for Ur-Gamesh what D-189 did for The Reasonable Sea, which Evan called “much improved”. Each request now says
+what is wrong, what the player should do and that the island is the reward. This makes the sea about a fifth
+longer, so a hello and a request more often take a page each.
+
+Replace the old [words page](docs/ur-gamesh-words.md) with one in reading order, and drop the test that held the
+lines to the table in [Saying more](docs/backlog/saying-more.md). A test now fails when a line in the game isn't
+on the page.

@@ -56,7 +56,7 @@ The fuel hold uses the goods’ own names. Coal {amount} · Bitumen {amount} · 
 
 `src/content/ur-dangers.ts`
 
-The priests have sent out for travellers.
+The priests have sent it out to catch travellers for the sacrifices.
 
 > Evening! Lovely ship! Anybody aboard religious? Anybody want to be?
 

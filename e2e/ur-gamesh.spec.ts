@@ -296,7 +296,11 @@ test("Go on works again after Pirrig swims back to Abna", async ({ page }) => {
   losePassengers(game);
   anchorBy(game, abna);
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
-  for (const line of ["SHE MEANS ME!", "He got off the altar", "I've had a great many people"]) {
+  for (const line of [
+    "SHE MEANS ME!",
+    "He got off the altar at Erubat",
+    "I've had a great many people",
+  ]) {
     await press(page, "Go on");
     await expect(page.getByRole("dialog")).toContainText(line);
   }
@@ -313,6 +317,7 @@ test("the keyboard goes back to what opened the page, however many answers that 
   await goToTest(page, { game: () => game });
   const ashore = page.getByRole("button", { name: /^Go ashore/ });
   await ashore.press("Enter");
+  await press(page, "Go on");
   await press(page, "Blow bubbles through a reed");
   await press(page, "Ask what the debt is for");
   // Nobody reads it in under a frame.
@@ -343,7 +348,7 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).press("Enter");
   await expect(dialog).toHaveAccessibleDescription(/SHE MEANS ME!/);
   await expect(dialog).not.toContainText("Nobody must know");
-  for (const words of ["He got off the altar", "I've had a great many people"]) {
+  for (const words of ["He got off the altar at Erubat", "I've had a great many people"]) {
     await expect(go).toBeFocused();
     await page.waitForTimeout(450);
     await page.keyboard.press("Enter");
@@ -443,7 +448,7 @@ test("Belet's long account and all three answers fit a phone at 200% text", asyn
   const answers = dialog.locator(".choice");
   let words = 0;
   for (const start of [
-    "There's another one",
+    "There's another runaway",
     "Shut the door",
     "Under the floorboards",
     "That's Pirrig",

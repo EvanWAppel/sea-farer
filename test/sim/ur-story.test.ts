@@ -227,7 +227,7 @@ it.each(["burned", "travellers", "prisoners"] as const)(
     const before = g.powers.map((p) => p.view);
     choose(g, "Gamesh", way === "burned" ? 0 : way === "travellers" ? 1 : 2);
     g = save(g);
-    expect(ask(g, "Gamesh").card.text).toMatch(/^You hold eight islands/);
+    expect(ask(g, "Gamesh").card.text).toMatch(/^You hold eight of our nine islands/);
     const result = way === "burned" ? "burned" : "kept";
     choose(g, "Gamesh", result === "burned" ? 1 : 0);
     if (way !== "burned") {
