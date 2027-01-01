@@ -45,6 +45,7 @@ rules.
 | 35 | [What opens the water](what-opens-the-water.md), after Ur-Gamesh and before Stopovers | Ready |
 | 36 | [A leviathan in eight parts](leviathan-parts.md), once all eight deep seas are written | Draft |
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Ready |
+| 40 | [Saying more at sea](saying-more-at-sea.md), the longer lines for passing boats, captains, envoys and event cards, any time | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

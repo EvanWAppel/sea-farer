@@ -68,7 +68,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 ## Out of scope
 
 - Words that no person says: notices, buttons, goods, lessons and the log.
-- Passing boats, captains, the four powers' envoys and the event cards. They are mostly one dry line under a fact.
+- Passing boats, captains, the four powers' envoys and the event cards. They are in [Saying more at sea](saying-more-at-sea.md).
 - New scenes or choices.
 
 ## Done when
