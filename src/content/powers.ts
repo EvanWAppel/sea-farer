@@ -32,7 +32,8 @@ export const POWERS = {
   bureau: {
     name: "The Bureau of Levels",
     short: "the Bureau",
-    about: "Pencil-necked officials who measure the sea and insist it isn't going down.",
+    about:
+      "Pencil-necked officials who measure the sea and insist it isn't going down. They've had to buy a longer ladder.",
     ring: "inner",
     islands: 7,
     coin: 280,
@@ -55,7 +56,8 @@ export const POWERS = {
   salvage: {
     name: "The Perpetual Salvage Company",
     short: "the Company",
-    about: "Merchants who figure anything unattended is abandoned. Watch your shit.",
+    about:
+      "Merchants who figure anything left unattended is abandoned, and therefore theirs. Watch your shit.",
     ring: "inner",
     islands: 7,
     coin: 240,
@@ -102,7 +104,8 @@ export const POWERS = {
   attendants: {
     name: "The Attendants",
     short: "the Attendants",
-    about: "A devout order that listens to the machine, and takes minutes.",
+    about:
+      "A devout order that listens to the machine all day, and takes minutes. The minutes mostly say “hum”.",
     ring: "inner",
     islands: 6,
     coin: 420,
@@ -366,15 +369,18 @@ export const REASONS = {
   war: () => "Not while you are at war. Agree a truce first.",
   sore: () => "You have just attacked them. They'd like a few days to be pissed off in.",
   waiting: () => "They have only just answered your last letter. Give it a day.",
-  cool: () => "They think too little of you.",
-  winning: () => "They are winning, and have started choosing the frames for it.",
-  dear: ({ coin }: Dealing) => `They want ${coin} coin a day, and the first of it now.`,
-  unafraid: () => "They aren't nearly afraid enough of you.",
-  far: () => "You are too far away to be frightening.",
-  friends: () => "They have a friend who would mind.",
-  others: () => "Somebody pays you already, and the cheap bastards have been comparing notes.",
+  cool: () => "They don't think well enough of you. Gifts help.",
+  winning: () =>
+    "They're winning the war, and they've already picked a frame for the painting of it.",
+  dear: ({ coin }: Dealing) =>
+    `They want ${coin} coin a day, the first of it now, and you haven't got it.`,
+  unafraid: () =>
+    "They aren't nearly afraid enough of you. You'd have to be far mightier than they are.",
+  far: () => "Your islands are too far from theirs to frighten anybody.",
+  friends: () => "One of the other powers is a friend of theirs, and would mind.",
+  others: () => "Another power pays you already, and the cheap bastards have been comparing notes.",
   bitter: () => "They'd rather fight you than pay you a damn thing.",
-  poor: () => "They don't have the coin. Go look in the box yourself.",
+  poor: () => "They haven't got the coin. They've offered to show you the empty box.",
 } as const satisfies Record<string, (dealing: Dealing) => string>;
 export type ReasonId = keyof typeof REASONS;
 
@@ -391,25 +397,27 @@ export interface NewsClass {
 export const NEWS = {
   wreck: {
     about:
-      "A freighter came apart in the harbour mouth. Everybody's real fucking sorry, and has a shed full.",
+      "A freighter came apart in the harbour mouth. Everybody's real fucking sorry, and everybody's got a shed full of it.",
     goods: ["timber", "planks", "metal", "salvage"],
     times: [0.45, 0.65],
     days: [2, 4],
   },
   blight: {
-    about: "The gardens have failed. The gardens say it was mutual.",
+    about:
+      "The gardens have failed. The whole island's living off one marrow, and it was meant for a prize.",
     goods: ["provisions", "fibre"],
     times: [1.6, 2.2],
     days: [3, 5],
   },
   festival: {
-    about: "It's the festival. Nobody will say of what, but everything has to be lit.",
+    about:
+      "It's the festival. Nobody can remember what it's for, but everything has to be lit and everybody has to be fed.",
     goods: ["glow", "canvas", "provisions"],
     times: [1.5, 2],
     days: [1.5, 3],
   },
   building: {
-    about: "They're building something. It's over budget already, whatever it is.",
+    about: "They're building something big. Nobody will say what, and it's already over budget.",
     goods: ["planks", "metal", "timber", "ore"],
     times: [1.5, 2],
     days: [3, 6],
@@ -421,7 +429,8 @@ export const NEWS = {
     days: [2, 4],
   },
   thrift: {
-    about: "Some preacher spoke out against comfort, and sales are down. Joyless prick.",
+    about:
+      "Some preacher spoke out against comfort, and now nobody will be seen buying any. Joyless prick.",
     goods: ["glow", "canvas", "salvage"],
     times: [0.5, 0.7],
     days: [2, 4],

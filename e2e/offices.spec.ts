@@ -50,7 +50,7 @@ test("build an office, by keyboard, and see on the empire screen what it does", 
   await page.keyboard.press("KeyF");
   await page.keyboard.press("KeyT");
   const empire = empireOf(page);
-  await expect(empire).toContainText("You control 1 of the 12 regions it takes.");
+  await expect(empire).toContainText("You control 1 of the 12 regions it takes to open the door");
   await expect(empire.getByTestId("office")).toContainText(`The office on ${name} is ready in`);
 });
 

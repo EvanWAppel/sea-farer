@@ -178,7 +178,7 @@ test("the same by mouse, with a no on the way", async ({ page }) => {
   await powers.getByRole("button", { name: DEALING.warKeep }).click();
   await expect(powers.getByTestId("paper")).toContainText("peace treaty");
   await powers.getByRole("tab", { name: POWER_WORDS.pages.news }).click();
-  await expect(powers).toContainText("Nothing has reached you");
+  await expect(powers).toContainText("No news has reached you");
   await powers.getByRole("button", { name: /Back to sea/ }).click();
   await expect(powers).toBeHidden();
 });
@@ -216,7 +216,7 @@ test("an envoy put aside, found on the screen, and refused there", async ({ page
   // The second click of the two lands on whatever has moved up under it, which is a gift.
   await powers.getByRole("button", { name: /^Refuse/ }).dblclick();
   await expect(powers.getByTestId("envoy")).toBeHidden();
-  await expect(powers.getByTestId("why")).toContainText("What you told their envoy");
+  await expect(powers.getByTestId("why")).toContainText("Turning down their envoy");
   await expect(powers.getByTestId("coin-left")).toContainText("1000 coin");
   // It doesn't last.
   await page.waitForTimeout(450);
@@ -380,7 +380,9 @@ test("an envoy ignored goes home, and it is written down", async ({ page }) => {
   await expect(page.getByTestId("envoy")).toBeHidden();
   await page.keyboard.press("KeyO");
   await screen(page).getByTestId("power-salvage").click();
-  await expect(screen(page).getByTestId("why")).toContainText("What you didn't tell their envoy");
+  await expect(screen(page).getByTestId("why")).toContainText(
+    "Leaving their envoy without an answer",
+  );
   await screen(page).getByRole("tab", { name: POWER_WORDS.pages.news }).click();
   const gone = { hasText: "gone home without an answer" };
   await expect(screen(page).getByTestId("heard").filter(gone)).toHaveCount(1);
