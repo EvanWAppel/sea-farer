@@ -31,7 +31,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 | 3 | [The player's gender](player-gender.md) | `night/3-gender` | Nothing | Sarnai, who comes with Tena |
 | 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. Put the list in `BLOCKED.md` and build none of it. |
 | 5 | [What opens the water](what-opens-the-water.md) | `night/5-water` | Step 1, which changes the same shops | New sellers, other prices, how the deep is reached, and the leviathan's parts |
-| 5b | [A designer's pass on the HUD and the pages](ui-polish.md) | `night/5b-ui` | Steps 2, 4 and 5, which change the same pages. If you first read this after step 6 or later, do it next. | New facts on the HUD, and any change of wording. Its four questions of taste have defaults: build those. |
+| 5b | [A designer's pass on the HUD and the pages](ui-polish.md) | `night/5b-ui` | Steps 2, 4 and 5, which change the same pages. If you first read this after step 6 or later, do it next. | New facts on the HUD, and any change of wording. |
 | 6 | [LOOSI IS A GREAT RIDE](great-ride.md) | `night/6-signs` | Nothing | Whatever waits for The Bleeding Edge or The Asylum. Until Loosi can be told, the signs keep their first rate. |
 | 7 | [The trade network](trade-network.md) | `night/7-network` | Nothing. It is the largest step, and it takes the old hauling orders out. | Pen friends, in People remember |
 | 8 | [Stopovers](stopovers.md) | `night/8-stopovers` | Step 5, whose crossing rules it follows. After step 7, its islands bring their links. Without it, D-145 holds. | Any culture. Never run it beside other work on the map. |

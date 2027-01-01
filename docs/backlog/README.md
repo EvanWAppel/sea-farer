@@ -49,7 +49,7 @@ rules.
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Ready |
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 | 41 | [The way into the inner seas](breaking-in.md), after the way into the deep and the deep seas that are written | Ready |
-| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Ready, with four questions of taste that have defaults |
+| 42 | [A designer's pass on the HUD and the pages](ui-polish.md), after Bigger pictures, battles and What opens the water | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

@@ -1,7 +1,6 @@
 # A designer's pass on the HUD and the pages
 
-**Status: Ready,** with four questions of taste at the end. Each has a default: build that, and make it easy to change. Evan asked for it
-2027-01-01 and hasn't seen the details. Build it after [Bigger pictures](big-pictures.md),
+**Status: Ready.** Evan asked for it and agreed the four questions of taste at the end, 2027-01-01. Build it after [Bigger pictures](big-pictures.md),
 [Battles that do what you meant](battles.md) and [What opens the water](what-opens-the-water.md), which change the same pages.
 
 ## What the player sees
@@ -228,11 +227,11 @@ Each part leaves the game whole, so a night can end after any of them. All in on
 - `DECISIONS.md` has the type and the plate, and PRD §12 has a line on each.
 - Evan has sailed both seas with it.
 
-## For Evan to settle
+## Settled by Evan
 
-Nobody waits for these. Build the default.
+Evan said yes to all four, 2027-01-01.
 
-| Question | The default |
+| Question | The answer |
 |---|---|
 | Is Alegreya the right face? Evan's Mac shows Iowan Old Style now, and a Windows computer shows something else. | Alegreya. It is one line to change. |
 | One colour for each sea, or should the paper itself change too, such as clay cards in Ur-Gamesh? | One colour |
