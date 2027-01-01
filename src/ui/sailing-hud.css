@@ -206,7 +206,7 @@
   }
   .hud .low .card.flotilla {
     width: 19.25rem;
-    max-height: min(11rem, 24cqh);
+    max-height: min(10.5rem, 24cqh);
   }
   .hud[data-sailing] footer,
   .hud[data-sailing] .low {
@@ -516,7 +516,7 @@
 }
 @container sea (min-width: 62.01rem) {
   .hud .low[data-tight] .card.flotilla {
-    padding-block: var(--s8);
+    padding-block: var(--s4);
   }
   .hud[data-sailing] .side[data-tight] .card.flotilla {
     min-height: min(11.25rem, 55%);

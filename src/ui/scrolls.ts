@@ -36,6 +36,8 @@ export function tighten(list: HTMLElement) {
   if (!side) return;
   if ([list, ...side.querySelectorAll(".card.flotilla, .here")].some(spills))
     side.dataset.tight = "";
+  // Not at the cost of a number off the side of a narrow card.
+  if (list.scrollWidth > list.clientWidth + 1) delete side.dataset.tight;
 }
 
 /** Whether the arrow keys are moving something up and down, and so aren't for the ship. */

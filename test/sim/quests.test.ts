@@ -3,9 +3,9 @@ import { claimCards, passClaims } from "../../src/sim/claiming";
 import { embark } from "../../src/sim/game";
 import { takeIsland } from "../../src/sim/holdings";
 import { questOn } from "../../src/sim/quests";
-import { written } from "../../src/sim/sea-memory";
+import { remember, written } from "../../src/sim/sea-memory";
 import type { Game } from "../../src/sim/state";
-import { anchorBy } from "../helpers/game";
+import { anchorBy, anchorHome } from "../helpers/game";
 
 const named = (game: Game, name: string) => {
   const land = game.world.islands.find((i) => i.name === name);
@@ -58,4 +58,54 @@ it("leaves an island nobody has written for unmarked", () => {
   const game = embark("cork");
   const plain = game.world.islands.find((i) => !written(game.world, i.region));
   expect(plain && questOn(game, plain)).toBeNull();
+});
+
+it("keeps the mark of a request that has been taken on, wherever the ship is", () => {
+  for (const name of ["Widow's Kettle", "Tideline", "Long Face", "Crape", "Phantom"]) {
+    const game = embark("cork");
+    const land = named(game, name);
+    game.claims.problems.push({ island: land.id, step: 1, since: 0, claimed: false });
+    anchorBy(game, land);
+    expect(questOn(game, land), `${name}, at anchor`).toBe("open");
+    game.ship.anchored = false;
+    expect(questOn(game, land), `${name}, under way`).toBe("open");
+    anchorHome(game);
+    expect(questOn(game, land), `${name}, from home`).toBe("open");
+  }
+});
+
+it("counts an island as done once it is bought and its contact can't ask again", () => {
+  const game = embark("cork");
+  const lisa = named(game, "Widow's Kettle");
+  game.claims.problems.push({ island: lisa.id, step: 0, since: 0, claimed: true });
+  expect(questOn(game, lisa)).toBe("done");
+});
+
+it("sends the player to the three who know about the sword before the shop", () => {
+  const game = embark("cork");
+  const shop = named(game, "Redeemable");
+  const knows = ["No Offence", "Breath", "Offence"].map((n) => named(game, n));
+  for (const land of knows) takeIsland(game, land.id, "force");
+  for (const { id } of knows)
+    if (!game.claims.problems.some((p) => p.island === id))
+      game.claims.problems.push({ island: id, step: 0, since: 0, claimed: true });
+  if (!game.claims.conflicts.some((c) => c.island === shop.id))
+    game.claims.conflicts.push({ island: shop.id, result: null });
+  const { facts } = remember(game, { sea: "Up to the Hilt" });
+  expect(knows.map((l) => questOn(game, l))).toEqual(["open", "open", "open"]);
+  expect(questOn(game, shop)).toBeNull();
+  for (const { id } of knows) facts[`heard${id}`] = true;
+  expect(knows.map((l) => questOn(game, l))).toEqual(["done", "done", "done"]);
+  expect(questOn(game, shop)).toBe("open");
+});
+
+it("says nothing while an island takes its day to come round", () => {
+  const game = embark("cork");
+  const birch = named(game, "Birch Landing");
+  game.claims.problems.push({ island: birch.id, step: 0, since: 0, claimed: false });
+  const { facts } = remember(game, { sea: "Fixing To" });
+  facts[`due${birch.id}`] = game.tick + 10;
+  expect(questOn(game, birch)).toBeNull();
+  game.tick += 10;
+  expect(questOn(game, birch)).toBe("open");
 });

@@ -2819,7 +2819,8 @@ first line of the key says what both mean.
 Mark an island as soon as it is on the chart, before its contact has been met. Leave a ruler's island unmarked until
 its conflict comes to a head (O1a). Settling a request, buying the island and taking it by force all count as done,
 unless the contact keeps asking. A smaller errand on a ruler's island shows on its card at anchor, not on the chart.
-Nothing is added to the saved game.
+Nothing is added to the saved game. Go by how far a request has got
+and not by where the ship is: once taken on it stays marked until it is settled, even if its next step is elsewhere.
 
 **Rejected:** giving the mark room of its own in the lettering, which pushed fifteen crowded names away from their islands
 or over to another side; and marking only islands already visited, which wouldn't help anybody choose where to go.

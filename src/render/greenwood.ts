@@ -57,6 +57,7 @@ function drawYarn(ctx: Pen, islands: readonly Vec[], cam: Camera) {
   const [halfWide, halfTall] = [(cam.width / 2) * px, (cam.height / 2) * px];
   const sees = (x: number, y: number, room: number) =>
     Math.abs(x - cam.x) < halfWide + room && Math.abs(y - cam.y) < halfTall + room;
+  const top = B.pinned * px;
   const lines = islands.flatMap((from, i) => {
     const to = islands[(i + 1) % islands.length];
     if (!to || to === from) return [];
@@ -71,8 +72,8 @@ function drawYarn(ctx: Pen, islands: readonly Vec[], cam: Camera) {
     };
     const room = { x: Math.abs(dx) / 2, y: Math.abs(dy) / 2 + sag };
     if (Math.abs((from.x + to.x) / 2 - cam.x) > halfWide + room.x + long * Y.bow) return [];
-    if (Math.abs((from.y + to.y) / 2 - cam.y) > halfTall + room.y + long * Y.bow) return [];
-    const top = B.pinned * px;
+    if (Math.abs((from.y + to.y) / 2 - cam.y) > halfTall + room.y + long * Y.bow + Math.abs(top))
+      return [];
     // The curve passes half as far from the straight line as this point is.
     const pull = {
       x: 2 * mid.x - (from.x + to.x) / 2,
