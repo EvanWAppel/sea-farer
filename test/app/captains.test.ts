@@ -307,7 +307,7 @@ describe("what is said about a captain", () => {
   it("says what they are owed, and what an offer would take to match", () => {
     const { game } = archipelago();
     const captain = commission(game, game.home, { owed: 6.8, loyalty: 10 }, { kind: "cutter" });
-    expect(captainReport(game, captain).owed).toBe("Owed 6 coin, which is 2 days of it");
+    expect(captainReport(game, captain).owed).toBe("Owed 6 coin, and 2 days behind");
     expect(offerFrom(game, captain)).toBeNull();
     captain.offer = { by: "bureau", coin: 60, until: game.tick + ticksIn(1.5) };
     expect(offerFrom(game, captain)).toMatchObject({ bar: null, waits: "They answer in 1.5 days" });

@@ -287,7 +287,7 @@ test("board from two hexes off, by grapnel", async ({ page }) => {
   await expect(order(page, /^Board them/)).toContainText(/\d+% to take it, by grapnel/);
   await page.screenshot({ path: "shots/grapnels.png" });
   await page.keyboard.press("Digit3");
-  await expect(page.getByRole("log")).toContainText("Over the rail.");
+  await expect(page.getByRole("log")).toContainText("Over the rail you go.");
   await expect(page.getByRole("dialog", { name: /yours to decide about/ })).toBeVisible();
 });
 

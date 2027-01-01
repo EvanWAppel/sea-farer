@@ -32,7 +32,7 @@ export const HABITS = {
   },
   duels: {
     name: "Takes things personally",
-    about: "Better at holding off a raid, or making one. Is also hurt by letters.",
+    about: "Takes every raid as an insult, and fights like it. Takes your letters the same way.",
     strength: 1.25,
     sulks: 1.5,
   },
@@ -44,7 +44,8 @@ export const HABITS = {
   },
   loyal: {
     name: "Never forgets a kindness",
-    about: "Hard to buy. Has a lot of kindnesses to get through before sailing.",
+    about:
+      "Hard to buy off. Slow to leave port, because everybody who was ever kind to them gets a goodbye first.",
     pace: 0.9,
     sulks: 0.5,
   },
@@ -62,7 +63,7 @@ export const HABITS = {
   },
   peace: {
     name: "Would rather not fight",
-    about: "Stows something useful where the powder ought to go.",
+    about: "Keeps cargo where the powder ought to go, and hopes that nobody starts anything.",
     hold: 1.2,
     strength: 0.75,
   },

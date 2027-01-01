@@ -230,15 +230,15 @@ export const BATTLE = {
   /** Said across the top as it begins. */
   first: { you: "You have the first move.", them: "They have the first move." },
   over: {
-    lost: "That was the ship. The sea has it now, or they do. Same fucking difference.",
+    lost: "They've taken the ship. You're in the water, and she's sailing off with them, the disloyal bitch.",
     /** Lost, by sinking. */
     sunk:
-      "More hull was hole than not. The ship has gone down, and taken everything along for company. " +
-      "Home is a hole in the water, goes the song.",
+      "There was more hole than hull. The ship has gone down, and taken everything along for company. " +
+      "“Home is a hole in the water,” goes the song, and now you've got one.",
     fled: "You're away. They're still shouting. At this distance it sounds like advice.",
     "they-fled":
-      "They've gone over the edge of the map. Nobody's gone after to see. Venn-Hask did, once.",
-    "they-sank": "They've gone down. What they didn't need is floating.",
+      "They've got away, over the edge of the map. Nobody here is paid enough to go and look what's over there.",
+    "they-sank": "They've gone down. Whatever they didn't need is floating.",
     /** Won by work on the machine: see hub-words.ts for the rest of what is said there. */
     tended: "It is done. The machine has stopped, and so has everything that worked for it.",
   },
@@ -373,18 +373,18 @@ export const FOUGHT = {
       them: (who: string) => `The ${who} is mending its engine.`,
     },
     hull: {
-      you: (by: number) => `You nail something over something: the hull is ${better(by)}.`,
+      you: (by: number) => `You nail a door over the hole: the hull is ${better(by)}.`,
       them: (who: string) => `The ${who} is mending its hull.`,
     },
   },
   boarded: {
     you: (won: boolean, lost: number, felled: number) =>
       won
-        ? `Over the rail. It is theirs, and then it is yours.${toll(lost, felled)}`
-        : `Over the rail, and then back over it.${toll(lost, felled)}`,
+        ? `Over the rail you go. It was their ship, and now it's yours.${toll(lost, felled)}`
+        : `Over the rail you go, and then back over it, a lot faster.${toll(lost, felled)}`,
     them: (who: string, won: boolean, lost: number, felled: number) =>
       won
-        ? `The crew of the ${who} comes over the rail, and stays.${toll(felled, lost)}`
+        ? `The crew of the ${who} comes over the rail, and doesn't go home. It's their ship now.${toll(felled, lost)}`
         : `The crew of the ${who} comes over the rail. You throw the bastards back.${toll(felled, lost)}`,
   },
   /** Added when any of the hands just lost had names. */
@@ -440,7 +440,7 @@ export const SPOILS_WORDS = {
     send: {
       name: "Send it home",
       does: "Some of your crew sail it to your harbour, where it waits for you.",
-      costs: "The hands who go with it, until you are next there. Its cargo goes too.",
+      costs: "The hands who sail it, until you are next there. Its cargo goes too.",
     },
     commandeer: {
       name: "Take the ship",
@@ -495,7 +495,8 @@ export const SPOILS_WORDS = {
   /** Said once you are back at sea. */
   after: {
     loot: "You have their shit. They have their ship. Both of you are pretending this was trade.",
-    commandeer: "You move your things across. The old boat drifts off without looking back.",
+    commandeer:
+      "You move your things across. The old boat drifts off. It doesn't look back, and you do.",
     sink: "It goes down quite calmly, as if it had somewhere to be.",
     send: "Some of your crew take it home, slowly. They've sworn not to rename it. Like hell.",
     release: "You let them go. They wave, uncertainly, for longer than they need to.",

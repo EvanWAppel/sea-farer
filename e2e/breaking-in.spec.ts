@@ -77,7 +77,9 @@ test("resume after spoils and take the ship through under full power", async ({ 
   await expect(page.getByTestId("status")).toContainText(BLOCKADE.run);
   await page.keyboard.press("KeyW");
   await page.keyboard.press("KeyW");
-  await expect(page.getByText(/Sunday through a hangover/).first()).toBeVisible({ timeout: 20000 });
+  await expect(page.getByText(/a hangover through a Sunday/).first()).toBeVisible({
+    timeout: 20000,
+  });
   await page.keyboard.press("KeyM");
   await expect(page.getByRole("region", { name: LEGEND.title })).toContainText(
     BLOCKADE.open([side.name]),

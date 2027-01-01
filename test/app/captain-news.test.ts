@@ -92,7 +92,9 @@ describe("news of captains", () => {
     meanwhile(s, turns(all[0], 15, "for-sale"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill would listen to an offer/)]);
     meanwhile(s, turns(all[0], 25, "sour"));
-    expect(said(s)).toEqual(["Ada Quill is only unhappy now. It's a start."]);
+    expect(said(s)).toEqual([
+      "Ada Quill is only unhappy now, and not looking for other offers. It's a start.",
+    ]);
     meanwhile(s, turns(all[0], 50, "content"));
     expect(said(s)).toEqual([expect.stringMatching(/^Ada Quill is content again/)]);
   });
@@ -135,7 +137,7 @@ describe("news of captains", () => {
     s.notices = [];
     const sunk: GameEvent = { type: "captain-sunk", name: "Bo Marl", called: "Ship 1" };
     meanwhile(s, goes(all[1], sunk, [raid(all[1].id, false)]));
-    expect(said(s)).toEqual([expect.stringMatching(/^Bo Marl went for the Company/)]);
+    expect(said(s)).toEqual([expect.stringMatching(/^Bo Marl raided the Company/)]);
   });
 
   it("waits for the player's own trouble to be over", () => {
@@ -447,7 +449,7 @@ describe("telling captains things", () => {
   it("says why not, in words that fit", () => {
     const { game, s, all } = start();
     s.order({ type: "order-captain", id: all[0].id, order: { kind: "raid", on: "bureau" } });
-    expect(answers(s)).toEqual([expect.stringMatching(/stopped being possible/)]);
+    expect(answers(s)).toEqual([expect.stringMatching(/isn't possible any more/)]);
     atWar(game, "bureau");
     s.order({ type: "order-captain", id: all[0].id, order: { kind: "raid", on: "bureau" } });
     expect(answers(s)).toEqual(["Ada Quill has your letter. Raiding the Bureau."]);
