@@ -29,7 +29,7 @@ import {
   promote,
 } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
-import { respond } from "./claiming";
+import { passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -161,7 +161,16 @@ function begin(
     battle: null,
     stake: null,
     holdings: [],
-    claims: { problems: [], things: [], forced: [], conflicts: [], burned: [] },
+    claims: {
+      problems: [],
+      things: [],
+      forced: [],
+      conflicts: [],
+      burned: [],
+      altar: null,
+      rites: null,
+      reply: null,
+    },
     offices: { home: null, open: [] },
     wary: [],
     called: christen(seed),
@@ -262,6 +271,11 @@ function welcomeIsland(game: Game, island: number) {
 
 function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
+  if (
+    (game.claims.altar !== null || game.claims.reply) &&
+    !(command.type === "rudder" && command.to === 0)
+  )
+    return command.type === "respond" ? respond(game, command) : refuse("engaged");
   if (isHeld(game)) {
     if (
       game.meeting?.via !== undefined &&
@@ -502,6 +516,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
+  if (game.claims.problems.length) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     events.push(...eat(game, days));

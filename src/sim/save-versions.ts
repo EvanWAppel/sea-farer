@@ -11,6 +11,18 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
   23: (game) => game,
   24: (game) =>
     game && typeof game === "object" && !Array.isArray(game)
-      ? { ...game, claims: { problems: [], things: [], forced: [], conflicts: [], burned: [] } }
+      ? {
+          ...game,
+          claims: {
+            problems: [],
+            things: [],
+            forced: [],
+            conflicts: [],
+            burned: [],
+            altar: null,
+            rites: null,
+            reply: null,
+          },
+        }
       : game,
 };

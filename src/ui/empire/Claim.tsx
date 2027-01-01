@@ -9,12 +9,14 @@ import { CLAIMING } from "../../content/empire-words";
 import { FORCE } from "../../content/power-words";
 import { greetingFor, type Welcome } from "../../content/reception";
 import { SITE } from "../../content/text";
-import { claimCards, storyOn } from "../../sim/claiming";
+import { AFTER_FIRE } from "../../content/ur-gamesh";
+import { claimCards, compulsory, storyOn } from "../../sim/claiming";
 import type { Command } from "../../sim/game";
 import { holdingOn } from "../../sim/holdings";
 import { Choice } from "../Choice";
 import { Key } from "../keys";
 import { Modal } from "../Modal";
+import { ignoreRepeats, useSettle } from "../settle";
 import { Twice } from "../Twice";
 import { Portrait, WelcomeAshore } from "../Welcome";
 
@@ -29,6 +31,9 @@ interface Props {
 export function Claim({ session, order, onClose, onLand }: Props) {
   const { game } = session;
   const [accepted, setAccepted] = useState<Contact | null>(null);
+  const [selected, select] = useState<number>();
+  const [fire, setFire] = useState(false);
+  const { settle, ignoreSoon } = useSettle();
   if (accepted?.accepted) {
     const title = CLAIMING.title(accepted.island);
     return (
@@ -41,11 +46,63 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       </Modal>
     );
   }
-  const offers = offersHere(game);
-  const [first] = offers;
   const cards = claimCards(game);
-  if (!first && !cards.length) throw new Error("there is nothing to claim here");
-  const title = first ? CLAIMING.title(officialName(game, first.island)) : CLAIM_WORDS.pending;
+  const { reply } = game.claims;
+  const current = cards.find((c) => c.island === (reply?.island ?? selected)) ?? cards[0];
+  const locked = !!reply || (!!current && compulsory(current.step));
+  const offers = locked ? [] : offersHere(game);
+  const [first] = offers;
+  if (!first && !current) throw new Error("there is nothing to claim here");
+  const title = current
+    ? officialName(game, current.island)
+    : first
+      ? CLAIMING.title(officialName(game, first.island))
+      : CLAIM_WORDS.pending;
+  const answer = (command: Extract<Command, { type: "respond" }>) => {
+    settle();
+    order(command);
+    if (game.claims.reply) return;
+    const next = claimCards(game);
+    const burned = compulsory(command.step) && game.claims.burned.length > 0;
+    if (!next.length) {
+      if (burned && canLand(game)) onLand();
+      else onClose();
+      return;
+    }
+    setFire(burned);
+    select(command.island);
+  };
+  const said = reply && current?.card.choices[reply.choice];
+  const speaker = said?.who ?? current?.card.speaker;
+  const voice = speaker ?? (current && contactOn(game, current.host));
+  const mood = current && !speaker ? moodOn(game, current.host) : null;
+  if (reply && said?.after) {
+    return (
+      <Modal key="reply" class="claim with-contact" label={title} locked onClose={onClose}>
+        <h2>{title}</h2>
+        <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
+          {voice ? (
+            <WelcomeAshore person={{ ...voice, line: said.after }} mood={mood} />
+          ) : (
+            <p>{said.after}</p>
+          )}
+          <button
+            type="button"
+            class="primary"
+            data-first
+            onClick={() => answer({ type: "respond", ...reply })}
+          >
+            {CLAIM_WORDS.continue}
+          </button>
+        </section>
+      </Modal>
+    );
+  }
+  const greet =
+    current &&
+    typeof current.step === "number" &&
+    !current.card.speaker &&
+    (current.step === 0 || selected !== current.island);
   const person = first && contactOn(game, first.island);
   const contact = person && "greeting" in person ? person : null;
   const choose = ({ how, island }: Offer) => {
@@ -60,46 +117,70 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   };
   return (
     <Modal
+      key={current ? `${current.island}-${current.step}` : "claim"}
       label={title}
+      locked={locked}
       class={contact || cards.length ? "claim with-contact" : "claim"}
       onClose={onClose}
     >
       <header>
         <h2>{title}</h2>
-        {!contact && !cards.length && <p>{CLAIMING.about}</p>}
-        <button type="button" class="primary" data-first onClick={onClose}>
-          {CLAIMING.leave} <Key of="C" />
-        </button>
+        {!contact && !current && <p>{CLAIMING.about}</p>}
+        {!current && (
+          <button type="button" class="primary" data-first onClick={onClose}>
+            {CLAIMING.leave} <Key of="C" />
+          </button>
+        )}
       </header>
-      {cards.length > 0 && canLand(game) && (
+      {current && (
+        <section
+          class="way ask"
+          data-pulse={current.step === "altar" || undefined}
+          onClickCapture={ignoreSoon}
+          onKeyDownCapture={ignoreRepeats}
+        >
+          {current.card.scene && <p>{current.card.scene}</p>}
+          {voice ? (
+            <WelcomeAshore
+              person={!greet ? { ...voice, line: current.card.text } : voice}
+              mood={mood}
+              opening={fire && current.host === game.claims.burned[0] ? AFTER_FIRE : undefined}
+            >
+              {greet && <p>{current.card.text}</p>}
+              {current.card.more && <p>{current.card.more}</p>}
+            </WelcomeAshore>
+          ) : (
+            <>
+              <p>{current.card.text}</p>
+              {current.card.more && <p>{current.card.more}</p>}
+            </>
+          )}
+          {answersFor(game, current).map(({ command, ...props }, i) => (
+            <Choice
+              key={props.name}
+              {...props}
+              first={i === 0}
+              primary={current.step === "altar"}
+              onChoose={() => (command ? answer(command) : onClose())}
+            />
+          ))}
+        </section>
+      )}
+      {cards
+        .filter((c) => c !== current)
+        .map((c) => (
+          <button type="button" key={c.island} onClick={() => select(c.island)}>
+            {CLAIM_WORDS.other(officialName(game, c.island))}
+          </button>
+        ))}
+      {current && !locked && canLand(game) && (
         <button type="button" onClick={onLand}>
           {SITE.ashore}
         </button>
       )}
-      {cards.map((c) => {
-        const who = contactOn(game, c.island);
-        const name = officialName(game, c.island);
-        return (
-          <section key={c.island} class="way ask">
-            <h3>{c.step === "conflict" ? CLAIM_WORDS.conflict(name) : name}</h3>
-            {who && <WelcomeAshore person={who} mood={moodOn(game, c.island)} />}
-            <p>{c.card.text}</p>
-            {answersFor(game, c).map(({ command, ...props }) => (
-              <Choice
-                key={props.name}
-                {...props}
-                onChoose={() => {
-                  if (command) order(command);
-                  onClose();
-                }}
-              />
-            ))}
-          </section>
-        );
-      })}
       {first &&
         contact &&
-        !cards.some((c) => c.island === first.island) &&
+        !current &&
         (storyOn(game.world, first.island) ? (
           <WelcomeAshore person={contact} mood={moodOn(game, first.island)} />
         ) : (

@@ -7,10 +7,11 @@ interface Props {
   class: string;
   onClose: () => void;
   children: ComponentChildren;
+  locked?: boolean;
 }
 
 /** A modal dialog, so the browser moves focus in and keeps clicks and keys off the HUD behind it. */
-export function Modal({ label, class: name, onClose, children }: Props) {
+export function Modal({ label, class: name, onClose, children, locked }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   // Before it is painted: a frame later, a key pressed at once would go to whatever is behind it.
@@ -34,6 +35,7 @@ export function Modal({ label, class: name, onClose, children }: Props) {
       style={paper(label)}
       ref={dialog}
       aria-label={label}
+      onCancel={locked ? (e) => e.preventDefault() : undefined}
       onClose={onClose}
     >
       {children}

@@ -39,7 +39,9 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const [offer] = offers;
   const land = canLand(game);
   const cards = claimCards(game);
-  const conflict = cards.find((c) => c.step === "conflict");
+  const conflict = cards.find(
+    (c) => c.step === "conflict" || c.step === "offer" || c.step === "victims",
+  );
   const label = conflict
     ? CLAIM_WORDS.conflict(officialName(game, conflict.island))
     : cards.length

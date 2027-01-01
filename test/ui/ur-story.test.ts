@@ -1,0 +1,149 @@
+import { type ComponentChildren, isValidElement, toChildArray } from "preact";
+import { expect, it, vi } from "vitest";
+import { Session } from "../../src/app/session";
+import { AFTER_FIRE } from "../../src/content/ur-gamesh";
+import { LANDING } from "../../src/content/ur-story";
+import { embark } from "../../src/sim/game";
+import { holdingOn } from "../../src/sim/holdings";
+import { Choice } from "../../src/ui/Choice";
+import { Claim } from "../../src/ui/empire/Claim";
+import { WelcomeAshore } from "../../src/ui/Welcome";
+import { anchorBy } from "../helpers/game";
+
+let state: unknown[], slot: number;
+vi.mock("preact/hooks", async (original) => ({
+  ...(await original<typeof import("preact/hooks")>()),
+  useState: (value: unknown) => {
+    const i = slot++;
+    return [
+      state[i] ?? value,
+      (next: unknown) => {
+        state[i] = next;
+      },
+    ];
+  },
+  useRef: (current: unknown) => ({ current }),
+}));
+
+function landing(name: string) {
+  state = [];
+  const game = embark("reed");
+  const session = new Session(game);
+  const island = game.world.islands.find((i) => i.name === name);
+  if (!island) throw Error(name);
+  anchorBy(game, island);
+  const onClose = vi.fn(),
+    onLand = vi.fn();
+  function page() {
+    slot = 0;
+    const node = Claim({ session, onClose, onLand, order: (c) => session.order(c) });
+    const clicks = new Map<string, () => void>();
+    const faces: string[] = [];
+    const speech: string[] = [],
+      plain: string[] = [];
+    let mood: string | null = null;
+    let portrait = "";
+    function visit(tree: ComponentChildren, lines = plain) {
+      for (const n of toChildArray(tree)) {
+        if (!isValidElement(n)) continue;
+        const props = n.props as {
+          children: ComponentChildren;
+          name: string;
+          onClick: () => void;
+          onChoose: () => void;
+        };
+        if (n.type === Choice) clicks.set(props.name, props.onChoose);
+        if (n.type === "button") clicks.set(String(props.children), props.onClick);
+        if (n.type === WelcomeAshore) {
+          const welcome = n.props as Parameters<typeof WelcomeAshore>[0];
+          faces.push(welcome.person.name);
+          portrait = welcome.person.portrait;
+          visit(WelcomeAshore(welcome), speech);
+          continue;
+        }
+        if (n.type === "small") mood = toChildArray(props.children).join("");
+        if (n.type === "p") lines.push(String(props.children));
+        visit(props.children, lines);
+      }
+    }
+    visit(node.props.children);
+    expect(faces).toHaveLength(1);
+    return {
+      locked: node.props.locked,
+      face: faces[0],
+      portrait,
+      mood,
+      speech,
+      plain,
+      buttons: [...clicks.keys()],
+      press: (name: string) => {
+        const click = clicks.get(name);
+        if (!click) throw Error(name);
+        click();
+      },
+    };
+  }
+  return { page, game, island, onClose, onLand };
+}
+
+it("keeps the altar, the reed and the reply on the page, with no other way past the altar or reply", () => {
+  const { page, game, island, onClose, onLand } = landing("Zamug");
+  expect(page()).toMatchObject({
+    locked: true,
+    face: "Temple priest",
+    buttons: ["Kick over a brazier", "Accept your fate"],
+  });
+  page().press("Accept your fate");
+  expect(page()).toMatchObject({ locked: true, buttons: ["Burn the fucker to the ground!"] });
+  page().press("Burn the fucker to the ground!");
+  page().press("Blow bubbles through a reed");
+  page().press("Ask what the debt is for");
+  page().press("Blow two bubbles");
+  expect(page()).toMatchObject({ locked: true, face: "Kubbat", buttons: ["Go on"] });
+  expect(onClose).not.toHaveBeenCalled();
+  expect(onLand).not.toHaveBeenCalled();
+  expect(holdingOn(game, island.id)).toBeNull();
+  page().press("Go on");
+  expect(holdingOn(game, island.id)).toBeTruthy();
+  expect(onClose).toHaveBeenCalledOnce();
+});
+
+it("puts both lines beside the priest and leaves only the scene in plain type", () => {
+  const { page } = landing("Dubbar");
+  expect(page()).toMatchObject({
+    portrait: "contacts/priest.jpg",
+    mood: null,
+    plain: [LANDING.welcome.scene],
+    speech: [LANDING.welcome.text, LANDING.welcome.more],
+  });
+});
+
+it("keeps the first fire, greeting and question together beside Ilshu, in order", () => {
+  const { page } = landing("Dubbar");
+  page().press("Kick over a brazier");
+  expect(page()).toMatchObject({
+    face: "Ilshu",
+    mood: "· Neutral",
+    plain: ["Ilshu turns half a broken tablet round. It fits this way too."],
+    speech: [
+      AFTER_FIRE,
+      "I'd made out your receipt and everything. Do you know how long clay takes to dry?",
+      "It is either the name of our god or it needs more leeks.",
+    ],
+  });
+});
+
+it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
+  const { page } = landing("Abna");
+  page().press("Kick over a brazier");
+  page().press("Take Pirrig aboard and sail out past the Gatherers");
+  expect(page()).toMatchObject({ face: "Pirrig", portrait: "contacts/pirrig.jpg", mood: null });
+  const trousers = landing("Hursan").page;
+  trousers().press("Kick over a brazier");
+  trousers().press("Take the trousers to sea");
+  expect(trousers()).toMatchObject({
+    face: "Ship's log",
+    portrait: "contacts/trousers.jpg",
+    mood: null,
+  });
+});

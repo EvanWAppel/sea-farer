@@ -29,6 +29,7 @@ import {
   ticksIn,
 } from "./state";
 import { isArmed } from "./strength";
+import { hasTemple } from "./temples";
 import { atCoast, coastRadius, type Island, islandById } from "./world";
 
 export function holdingOn(game: Pick<Game, "holdings">, island: number): Holding | null {
@@ -200,6 +201,7 @@ export const canBeHeld = ({ home, world }: Game, { id, region }: Island) =>
 
 /** The ruler hands over the island only at the end of the conflict. After loss it can be reclaimed. */
 export function waysOnto(game: Game, island: number): readonly Holding["how"][] {
+  if (!game.claims.burned.length && hasTemple(game.world, island)) return [];
   const story = storyOn(game.world, island);
   if (story) {
     if (

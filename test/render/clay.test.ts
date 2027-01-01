@@ -85,3 +85,43 @@ it("shows nine distinct fixed drawings only after discovery", () => {
   }
   expect(drawings.size).toBe(9);
 });
+
+it("marks the first ruin, then only the live temples with smoke or every shore with people", () => {
+  const king = here.find((i) => i.name === "Gamesh");
+  const other = here.find((i) => i !== king);
+  if (!king || !other) throw Error("missing temples");
+  king.seen = other.seen = true;
+  vi.stubGlobal(
+    "OffscreenCanvas",
+    class {
+      getContext = () => fakeCanvas().ctx;
+    },
+  );
+  const shell = "fillStyle=#20191d",
+    smoke = "fillStyle=#554953",
+    people = "fillStyle=#fdf1ce";
+  try {
+    game.claims.burned = [king.id];
+    expect(chart(king)).toContain(shell);
+    expect(chart(other)).not.toContain(smoke);
+    game.claims.conflicts = [{ island: king.id, result: "kept" }];
+    expect(chart(king)).not.toContain(smoke);
+    const plume = chart(other);
+    expect(plume).toContain(smoke);
+    game.tick += 50;
+    const marks = (ops: string[]) => ops.slice(ops.indexOf(smoke), ops.indexOf(smoke) + 8);
+    expect(marks(chart(other))).toEqual(marks(plume));
+    game.claims.burned = here.map((i) => i.id);
+    game.claims.conflicts = [{ island: king.id, result: "burned" }];
+    for (const i of here) {
+      i.seen = true;
+      const ops = chart(i);
+      expect(ops).toContain(shell);
+      expect(ops).toContain(people);
+      expect(ops).not.toContain(smoke);
+    }
+  } finally {
+    game.claims.burned = [];
+    game.claims.conflicts = [];
+  }
+});

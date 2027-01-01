@@ -54,6 +54,7 @@ const hazardIn = (e: { hazard: number }, { world }: Game): SoundId | null => {
  */
 const EVENTS: { [T in Type]: Says<T> } = {
   aground: ({ damage }) => (damage < 1 ? "bump" : "aground"),
+  "claim-log": null,
   "anchor-dragged": "anchor-up",
   "entered-region": "region",
   "lost-over-rim": "sinking",

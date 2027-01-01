@@ -93,3 +93,21 @@ Use case: identity-preserve. One landscape 3:2 game sprite atlas, three equal co
 3. shumeb, hadda, temmet
 4. kubbat, amat, ilshu
 5. ennan, dakku, belet
+
+### Ur-Gamesh story portraits
+
+The built-in image generator used `public/contacts/clara.jpg` and `public/contacts/belet.jpg` as references. Each prompt starts with this paragraph.
+
+Use case: illustration-story. Paint one square full bleed portrait for the same nautical game. Use Clara and Sister Belet as style references only. Match their expressive cartoon sepia pen outlines, fine hatching, luminous watercolor on warm grainy parchment and muted background washes. Ur-Gamesh, an invented ancient Mesopotamian coast. Clear silhouette at thumbnail size. No border, writing, symbols or logos.
+
+#### priest.jpg
+
+A temple priest, a deadpan official looking straight at the player with heavy eyelids, level eyebrows and a perfectly straight mouth. Warm brown skin, short squared black beard, low blue cap with gold trim, lapis blue fringed robe. Holding a small bronze brazier by its stem at chest height, a little orange flame in the bowl. Sunbaked brick temple steps behind. Chest up, large readable face, cap fully in frame.
+
+#### pirrig.jpg
+
+Pirrig, a gleeful runaway shouting through both hands cupped around a wide open laughing mouth. Eyes alight, eyebrows lifted, wind tossing short dark curls, warm brown skin, saffron linen tunic. Blue sea and the low brick shore of Abna behind. Chest up, large readable face turned slightly toward the player, both hands clearly visible.
+
+#### trousers.jpg
+
+A single empty pair of freshly washed ochre linen trousers hanging by two wooden pegs at the waistband on a rope clothesline over the blue sea. Front view, the fly facing us. One neat square rust red cloth patch with a tidy row of light stitches around its edges on the wearer’s left knee, on the RIGHT side of the picture. The other leg is plain. Both hems flutter over the waves. Show the entire garment filling the square, with a distant headland in pale washes. No people, faces or other laundry.

@@ -717,6 +717,9 @@ export class Session {
           this.#hear(newsOf(this.game, [event]).text, [by]);
         break;
       }
+      case "claim-log":
+        this.notify(event.text, LONG_NOTICE_MS);
+        break;
       case "claimed":
       case "stage":
       case "holding-hungry":
