@@ -569,7 +569,7 @@ it("returns the same named hand at dawn even after a hire and a save", () => {
   g.tick = ticksIn(1);
   expect(passClaims(g)).toContainEqual({
     type: "claim-log",
-    text: "Back on deck. Rested and slightly ashamed.",
+    text: "Last night's missing hand is back on deck, rested and slightly ashamed.",
   });
   const h = save(g);
   expect(h.ship.logbook?.crew).toEqual([crew[0], ...(overnight ?? [])]);
@@ -636,7 +636,9 @@ it("remembers the temples, the switch and Gus's Skeptic on the Asylum side", () 
   const g = admitted();
   g.claims.conflicts.push({ island: land(g, "Twisted Pines Inn").id, result: "skelly" });
   const id = visit(g, "Plus One");
-  expect(claimCards(g).find((c) => c.island === id)?.card.turns).toContain("Nobody, probably.");
+  expect(claimCards(g).find((c) => c.island === id)?.card.turns).toContain(
+    'You look at the empty chair. "Who\'s there? Nobody, probably."',
+  );
 });
 it("lets patients admit to seeing Loosi while the staff write it down", () => {
   const g = admitted();
