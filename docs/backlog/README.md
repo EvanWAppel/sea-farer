@@ -41,6 +41,7 @@ rules.
 | 31 | [Ur-Gamesh, again](ur-gamesh-people.md), after Ur-Gamesh and before the next sea | Ready |
 | 32 | [Pleasure](pleasure.md), after claiming an island and BURN IT DOWN, and once the deep can be reached. Its letters and second conversations wait for People remember | Ready |
 | 33 | [Fixing To](fixing-to.md), after claiming an island and BURN IT DOWN, and once the deep can be reached. Its letters and second conversations wait for People remember | Ready, with its rewards to be balanced |
+| 34 | [Not Amused](not-amused.md), the Victorian stopover, after stopovers, claiming an island and BURN IT DOWN | Draft: Evan has agreed the heart of it and hasn't seen the rest |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.
