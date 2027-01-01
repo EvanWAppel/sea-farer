@@ -970,3 +970,20 @@ on the hull without taking a fitting slot and shares the strakes’ crossing poi
 Scraping starts at anchor so it costs time without another order. Gatherers use
 the ordinary toll and battle rules with a fixed skiff crew so the first fight
 stays within a cutter’s reach.
+
+## D-145 · 2026-12-31 · What the reviews of Ur-Gamesh changed *(draft for Evan)*
+
+After the first fire the player goes back aboard, and the contact laughs about it on the
+next landing. The entry keeps those lines for later visits, and the first version said them
+beside the burning temple. It costs one more press of F.
+
+Nothing on an island can be bought, sold or dug before the priests have been seen. Hiding
+only the buttons would have left the orders open to a captain's standing harvest.
+
+Let a save hold a Gatherer that has just crossed the border, and send them all home in the
+same moment as the king's answer. A strict check there cost a player the whole game to
+catch a boat that would be gone a second later.
+
+An island's boat and crew still come only with claims in the home sea. H1 promises them
+everywhere, but captains can't trade outside the home sea until the trade network is built,
+so eight of them would draw wages and wait. **Evan to rule.**
