@@ -5,7 +5,7 @@ import { ASSAULT, GUARD, RAIDS, STABILITY } from "../content/holdings";
 import { HULLS, type HullId } from "../content/hulls";
 import { OPINION, POWER_IDS, type PowerId } from "../content/powers";
 import { rules as nobles } from "../content/seas/much-obliged-words";
-import { isArmed, startBattle } from "./battle";
+import { breakOff, isArmed, startBattle } from "./battle";
 import { type Build, fitOut, match, scatter } from "./boats";
 import type { Foe } from "./company";
 import { boatBoundFor } from "./convoy";
@@ -358,6 +358,25 @@ export function settleStake(game: Game, events: readonly GameEvent[]): GameEvent
   if (theirs) weaken(game, theirs, sent as Boat);
   bewary(game, island, ASSAULT.wary);
   return [];
+}
+
+/**
+ * An old save can be in the middle of a fight for an island that has since been given a story, or a
+ * sea where nobody fights. There is no way left to win it, so both sides go home, and the island
+ * stays as it was. Returns whether there was such a fight. Nobody ever fought over an empty shore.
+ */
+export function callOffAssault(game: Game): boolean {
+  const { stake, boats, battle, home } = game;
+  const sent = boats.find((b) => b.kind === SENT.assault);
+  if (!battle || !sent || stake?.what !== "assault") return false;
+  const { island } = stake;
+  const known = game.world.islands.some((i) => i.id === island);
+  if (!known || island === home || holdingOn(game, island) || emptyShore(game, island))
+    return false;
+  game.stake = null;
+  breakOff(game);
+  game.boats = game.boats.filter((b) => b !== sent);
+  return true;
 }
 
 /** What their ship lost in seeing the player off, their island has lost. */

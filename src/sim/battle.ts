@@ -1188,9 +1188,10 @@ function partCompany(game: Game, held: boolean): GameEvent[] {
   return events;
 }
 
-/** A timed challenge can end without a winner or any spoils. */
+/** A timed challenge can end without a winner or any spoils. So can a fight an old save had begun. */
 export function breakOff(game: Game): GameEvent[] {
-  lesson(game, null);
+  // By the spoils, everybody has learnt what they will.
+  if (battleOf(game).stage !== "spoils") lesson(game, null);
   return [{ type: "battle-over", how: "they-fled" }, ...partCompany(game, false)];
 }
 

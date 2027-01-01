@@ -13,6 +13,7 @@ import { UR_GAMESH } from "../content/ur-gamesh";
 import { VERSION } from "../content/version";
 import { barToAnswer, recordClaim } from "./claiming";
 import { findFault, isRecord } from "./faults";
+import { callOffAssault } from "./raids";
 import { validRoster } from "./roster";
 import { addLongBoxes, MIGRATIONS, rememberDeep, SAVE_VERSION } from "./save-versions";
 import { conflictAt, perksOf, remember, written } from "./sea-memory";
@@ -193,6 +194,7 @@ export function parseSave(text: string, asTest = false): Game {
       fault = findFault(opened);
     }
   }
+  if (fault === "stake" && callOffAssault(opened)) fault = findFault(opened);
   if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   // A newly written sea can name old islands without changing their ids or save format.
   // A generated planet can share a chart name and even the frozen seed prefix.
@@ -224,7 +226,8 @@ export function parseSave(text: string, asTest = false): Game {
       )
         remember(opened, sea).facts.priorHost = land.id;
     }
-    const problem = findFault(opened);
+    let problem = findFault(opened);
+    if (problem === "stake" && callOffAssault(opened)) problem = findFault(opened);
     if (problem) throw new SaveError(`That save is damaged (${problem}).`);
   }
   // Older battles could weigh anchor without first returning the gyrocopter.
