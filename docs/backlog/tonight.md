@@ -13,7 +13,7 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 
 ## Before the first step
 
-1. Fetch `main` and check that it has `ur-gamesh-people.md`, `big-pictures.md` and `stopovers.md` in this folder. If one is
+1. Fetch `main` and check that it has `ur-gamesh-people.md`, `big-pictures.md`, `stopovers.md` and `what-opens-the-water.md` in this folder. If one is
    missing, a pull request wasn't merged. Skip the steps that need it and say so in the morning note.
 2. A step is done if its entry says **Done** on `main`, or if its branch has an open pull request. Don't build it twice.
    If the earlier steps are still waiting to be merged, carry on from the last of their branches.
@@ -26,9 +26,10 @@ Evan pastes this to Claude Code in `~/Documents/sea-farer`:
 | 2 | [Bigger pictures](big-pictures.md) | `night/2-pictures` | Step 1, which changes the same pages | If nothing here can draw, build the layout, leave the faces and say so. |
 | 3 | [The player's gender](player-gender.md) | `night/3-gender` | Nothing | Sarnai, who comes with Tena |
 | 4 | [Battles that do what you meant](battles.md) | `night/4-battles` | Nothing | The review's proposals. Put the list in `BLOCKED.md` and build none of it. |
-| 5 | [LOOSI IS A GREAT RIDE](great-ride.md) | `night/5-signs` | Nothing | Whatever waits for The Bleeding Edge or The Asylum. Until Loosi can be told, the signs keep their first rate. |
-| 6 | [The trade network](trade-network.md) | `night/6-network` | Nothing. It is the largest step, and it takes the old hauling orders out. | Pen friends, in People remember |
-| 7 | [Stopovers](stopovers.md) | `night/7-stopovers` | Nothing. After step 6, its islands bring their links. Without it, D-145 holds. | Any culture. Never run it beside other work on the map. |
+| 5 | [What opens the water](what-opens-the-water.md) | `night/5-water` | Step 1, which changes the same shops | New sellers, other prices, how the deep is reached, and the leviathan's parts |
+| 6 | [LOOSI IS A GREAT RIDE](great-ride.md) | `night/6-signs` | Nothing | Whatever waits for The Bleeding Edge or The Asylum. Until Loosi can be told, the signs keep their first rate. |
+| 7 | [The trade network](trade-network.md) | `night/7-network` | Nothing. It is the largest step, and it takes the old hauling orders out. | Pen friends, in People remember |
+| 8 | [Stopovers](stopovers.md) | `night/8-stopovers` | Step 5, whose crossing rules it follows. After step 7, its islands bring their links. Without it, D-145 holds. | Any culture. Never run it beside other work on the map. |
 
 Then stop. Don't take the next thing from the backlog.
 
@@ -78,7 +79,8 @@ first, and how to get to it; each question that waits for Evan, with the recomme
   5. [Greenwood](greenwood.md), and then the warlords' seas. [Blue Murder](blue-murder.md) needs Tena and Mai Tai Town.
 - **The deep and the inner seas.** Their entries wait until those waters can be reached the way canon says (O3, O4). No
   entry covers that yet.
-- **How the player progresses round the map:** what opens each crossing, what is sold where and at what level. Evan is
-  still being interviewed. Leave the crossings, the prices of hulls and engines and where they are sold as they are.
-- **The fifteen new cultures.** None is ready.
+- **The rest of how the player progresses round the map.** Step 5 is the only part that is settled. Evan is still being
+  interviewed about prices, who sells what, things and people that travel between seas, and the hub.
+- **[A leviathan in eight parts](leviathan-parts.md)** is a Draft. Leviathans are built as they are today.
+- **The fifteen new cultures.** [Not Amused](not-amused.md) is a Draft, and the rest aren't written.
 - Anything in `IDEAS.md`, and any open question in `BLOCKED.md`.

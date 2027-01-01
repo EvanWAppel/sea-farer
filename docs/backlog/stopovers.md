@@ -47,7 +47,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - **Roughness belongs to the gap** (Evan agreed, 2026-12-31). Both halves of a crossing keep that crossing's number (O2b), so a weak ship can't dodge it by
   stopping. Stopping halfway and going back costs about half the damage.
 - **A ship that is much too weak can't reach one.** Evan agreed on 2026-12-31 that a ship two or more steps short of a crossing is put back where it
-  started. That rule belongs to the plan for how players progress, and isn't part of this work: until it is built, O2b holds as it is. When it comes, the
+  started. That rule is built with [What opens the water](what-opens-the-water.md), which comes first, and isn't part of this work. With it, the
   stopover lies inside the crossing, so such a ship is turned back before it gets there. A ship one step short can still try, be battered, and mend at the
   stop. A ship that becomes too weak while it is at a stop can always go back to the easier of the two seas, so nobody is stranded.
 - **Claims work here** as anywhere (H1, H4, H6). An island brings its boat and its link to the trade network.
