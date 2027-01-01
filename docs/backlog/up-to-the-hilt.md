@@ -68,7 +68,7 @@ Each one claims its island, and each time somebody tells the player, in strict c
 |---|---|---|---|
 | Offence | A proper declaration of war needs eleven grievances. Lord Isobe has one. Every time that he tries to think of another he remembers something nice. | Helping him to write them. The player offers grievances, and he talks himself out of each, until he gets to one that is true: "He has never once asked me whether I'm all right." He says that it will do for all eleven. | He pawned his sword to mend the village roofs after a storm. He can't fight. He is the only one. |
 | No Offence | Lord Hatano wants to apologise. An apology needs a deep bow, and if he bows that far his sword will slide out on to the floor and everybody will see what it is. | Weighting the scabbard with lead shot from the player's own hold. He practises. It's a beautiful bow. By then the war has been announced, and a war that has been announced has to be held. | He pawned it for his daughter's medicine. She is thirty now, and very loud. He is the only one. |
-| Breath | Tome has sold 2,214 flutes, all very long and with no holes, to men who wouldn't look at her. Nobody has ever come back and played her a tune. She thinks that she must be bad at it, and wants to stop. | Persuading Jiro to have some holes put in his. He learns one tune. He is terrible. She asks him to play it again. | Jiro never had a sword to pawn. His father's was gone already. He is the only one. |
+| Breath | Tome has sold 2,215 flutes, all very long and with no holes, to men who wouldn't look at her. Nobody has ever come back and played her a tune. She thinks that she must be bad at it, and wants to stop. | Persuading Jiro to have some holes put in his. He learns one tune. He is terrible. She asks him to play it again. | Jiro never had a sword to pawn. His father's was gone already. He is the only one. |
 
 ### What Mrs. Oribe has
 
@@ -137,7 +137,7 @@ Both are start values. Neither is ever needed anywhere.
 
 The button flashes once, on the beach, beside the two ordinary answers. The player shouts it.
 
-Everybody draws. Two armies, four thousand arms in the air, in the rain, and every sword on that beach is bamboo. The wind gets into them, and they all whistle, one low note
+Everybody draws. Two armies, two thousand arms in the air, in the rain, and every sword on that beach is bamboo. The wind gets into them, and they all whistle, one low note
 each, and it's very nearly a chord.
 
 Nobody has seen. Every man there has his eyes screwed shut, because he couldn't bear to watch everybody find out about him. After a while they all put them away again, by feel.
@@ -184,7 +184,7 @@ deadpan.
 | Greeting | "Stand where I can see you. And where I can't see your shadow. I don't want another one." |
 | Short of grievances | "One. He stepped on my shadow. Two. He... well, he sent a melon when my mother died. He carried it himself. It was a *very* heavy melon. That isn't a grievance. Put down that it was overripe. No, it wasn't, though. It was a lovely melon. Cross that out." |
 | The true one | "He has never once asked me whether I'm all right. Forty years we've been neighbours. I stand on that wall every evening, and he stands on his, and we both look *furious*. Write that down. No, don't make it longer. That'll do for all eleven." |
-| What he tells the player | "I shall tell you something, and then you'll leave, and we won't meet each other's eyes again. There was a storm. They had no roofs, and there were children in the granary. So I sold... It is bamboo. There. It's a *stick*. I've two thousand men out there who'd die for me with good steel in their hands, and they're following a man with a fucking garden cane." |
+| What he tells the player | "I shall tell you something, and then you'll leave, and we won't meet each other's eyes again. There was a storm. They had no roofs, and there were children in the granary. So I sold... It is bamboo. There. It's a *stick*. I've a thousand men out there who'd die for me with good steel in their hands, and they're following a man with a fucking garden cane." |
 | Afterwards, doors opened | "Number eighty-eight. He read it out loud. He said, 'Roofs?' and I said yes, and he said, 'Mine was my girl.' And then neither of us could think of one thing to say, so he asked me whether I was all right. I said that I'd need to sit down." |
 | Afterwards, battle held | "You saw how near it was. If that rain had stopped I don't know what I'd have done. I've had a letter from him. Eleven pages, extremely rude. I've read it twice. I'm going to be *very* unpleasant about his handwriting." |
 
@@ -207,7 +207,7 @@ deadpan.
 |---|---|
 | Tome, the first time | "If it's a flute you're after, I've only the one size. I don't know why they all want them that long. They come after dark, they don't want holes, they don't want a case, they want it to weigh 'about the same'. The same as *what?* I say, shall I show you how to hold it? And they go red, and give me the money, and run." |
 | Tome, greeting | "Listen. No, go on, listen. ...No. I thought that I heard one." |
-| Tome, on stopping | "Two thousand, two hundred and fourteen. My mother used to say that you've not made a flute until somebody's played it. So I've made a lot of sticks. I go out on the step in the evening, when the wind's from the castles, and I think, one of them'll be having a go. There's so *many* of them. They can't all be shy." |
+| Tome, on stopping | "Two thousand, two hundred and fifteen. My mother used to say that you've not made a flute until somebody's played it. So I've made a lot of sticks. I go out on the step in the evening, when the wind's from the castles, and I think, one of them'll be having a go. There's so *many* of them. They can't all be shy." |
 | Jiro, at the gate | "Halt! Good. Thank you. People usually do, and then I don't know what comes next. I'm guarding. It's very dangerous here. There was a goose." |
 | Jiro, what he tells the player | "You can't tell anyone. My father said that I'd have his sword when I was seventeen, and on my birthday he gave me the scabbard, and it was so *light*, and he wouldn't look at me. I said thank you. I said that it was perfect. I got this one off her. I told her I was musical." |
 | Tome, hearing him play | "That's 'The Carter's Daughter'. That's supposed to be 'The Carter's Daughter'. He's holding it upside down, and he's spitting. Oh, listen to that. Oh, that's *shit*. Don't tell him to stop. Jiro! From the beginning!" |
@@ -231,7 +231,7 @@ Nobody draws. The player's crew has the only swords there, and everybody is extr
 
 | Who | First | Won round |
 |---|---|---|
-| Lord Isobe | "I told them to stand down. I said that it was mercy. Two thousand men breathed out. You could have taken this place with a *broom*, and you brought guns." | "You came back and mended the granary roof. You couldn't have known what that... No. You couldn't. You may sit down. Not there. There." |
+| Lord Isobe | "I told them to stand down. I said that it was mercy. A thousand men breathed out. You could have taken this place with a *broom*, and you brought guns." | "You came back and mended the granary roof. You couldn't have known what that... No. You couldn't. You may sit down. Not there. There." |
 | Lord Hatano | "My daughter threw a pot at you. I want it known that she was the only person here who did anything, and that I've never been so proud, or so tired." | "She says that you apologised to her. On your knees, in front of the cook. I've been trying to manage that for a year. Show me how you did it." |
 | Tome | "You've trodden on nineteen. I'd cut them on Monday. They'd have been lovely." | "You've sat there and sanded all day, and you're no good at it. All right. Here. It's got holes in. Learn something." |
 | Mrs. Oribe | "I've put your name on a ticket. It's the only name in the shop. I haven't written down a reason, because I couldn't think of one." | "You paid for that door. And you've stopped coming in by the front. I've put a reason on your ticket. No, you can't see it. I don't show people." |
@@ -280,8 +280,8 @@ Each is a line or two, and waits until that sea is built.
 ## Settled while drafting
 
 - The lords never admit that they were frightened of each other, and the game doesn't say it for them.
-- The number 2,214 is the same everywhere: swords, tickets and flutes. It includes both lords'. There are about as many again who never had one, such as Jiro, or whose fathers had pawned
-  it already. They bought their bamboo from Tome's mother, so that the two armies come to four thousand.
+- **The numbers.** There are 2,214 swords and tickets, and about two thousand men on the beach, a thousand to each side. Tome has sold 2,215 flutes, one more than there are swords,
+  because Jiro never had a sword to pawn. Hardly anybody pawned one for the first hundred and fifty years. Then steel got dear.
 - The button goes once the choice is made.
 - The player can sail in, buy a pot and leave. Mrs. Oribe only shows the storeroom to somebody who has been told three times.
 - **Dangers.** Squalls that come straight down, and guard boats from both sides, which block a channel and stare. Holding still until they blink gets the player through. So does bowing first. They never
