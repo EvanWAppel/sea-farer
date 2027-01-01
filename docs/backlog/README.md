@@ -28,6 +28,7 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
 | 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
 | 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
+| 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN, and once the deep can be reached | Ready |
 | 26 | [Finders Keepers](finders-keepers.md), after claiming an island, the player's gender and BURN IT DOWN, and once the inner seas can be reached | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of

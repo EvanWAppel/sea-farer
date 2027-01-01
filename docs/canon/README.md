@@ -162,4 +162,5 @@ Ask Evan. Don't build past these.
   [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
   Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). Two inner seas are written too: Much Obliged, the
   nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md), and Finders Keepers, the Company's, in
-  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md).
+  [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md). One deep
+  sea is written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md).
