@@ -170,7 +170,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 
 Ask Evan. Don't build past these.
 
-- The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
+- The HUD: what else it should tell the player. Evan wants to talk about it after playing the version of 2026-12-30. How it
+  looks is in [`docs/backlog/ui-polish.md`](../backlog/ui-polish.md), which Evan asked for on 2027-01-01.
 - The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the eleven written
   so far, which is all of the rim: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
   Mai Tai Town, the second turnwise, in [`docs/backlog/mai-tai-town.md`](../backlog/mai-tai-town.md); Greenwood,
