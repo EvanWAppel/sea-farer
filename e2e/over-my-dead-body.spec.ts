@@ -17,6 +17,7 @@ test("take Ottoline's post beside her empty chair", async ({ page }) => {
   await goToTest(page, { game: () => g, keys: ["KeyF"] });
   await page.getByRole("button", { name: /Seven hundred years of insults/ }).click();
   const dialog = page.getByRole("dialog");
+  await dialog.getByRole("button", { name: "Go on", exact: true }).click();
   await expect(dialog).toContainText("They took his brain");
   await expect(dialog.getByRole("img")).toHaveAttribute(
     "src",

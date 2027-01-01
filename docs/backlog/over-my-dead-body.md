@@ -7,6 +7,9 @@ it adds to. It also changes people in [Tena](tena.md), [Mai Tai Town](mai-tai-to
 
 **This entry gives away the ending.**
 
+**Rewritten 2027-01-01 (D-191).** The words in the game now are in [Over My Dead Body, in reading order](../over-my-dead-body-words.md).
+Where this entry quotes a line, it is the first draft, kept to compare.
+
 ## What the player sees
 
 Out in the deep there is a line drawn down the middle of the sea. On one side of it, it is always midnight, and there is an island of crags,

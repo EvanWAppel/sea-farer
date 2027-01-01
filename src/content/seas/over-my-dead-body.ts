@@ -40,19 +40,29 @@ function mail(why: string, answers: string[], straight: string) {
       answers: answers.map((label) => ({ label, reply: [] })),
     },
     letter: {
-      lines: ["What was it like, over the line?"],
+      lines: [
+        "Somebody told me that you had dinner at a table with midnight at one end and noon at the other. What was it like, over the line?",
+      ],
       answers: [straight, "We stayed for dinner.", "It was nice."].map((label) => ({
         label,
         reply: [],
       })),
     },
-    replies: [["I read it out twice."], ["What did you have?"], ["I'm glad."]],
+    replies: [
+      [
+        "I read your letter out to everybody, and then they asked me to read it again. We're still not sure that we've understood it.",
+      ],
+      [
+        "But what did you *have*? You never say what you had. George wants to know if there was a pudding.",
+      ],
+      ["I'm so glad that it was nice. I've told everybody that it was nice."],
+    ],
   };
 }
 const membership = mail(W.whyCard, reasons.member, "We made everybody a member.");
 const card = {
   name: "Card-Carrying",
-  does: "An honorary card. A nip helps you see at night. A wrap keeps out scrap-sickness.",
+  does: "You're an honorary member. A nip means that you see further at night, and squint at noon. A wrap means that you can't catch scrap-sickness, but the ship is slow to get going in the rain.",
 };
 const second = (list: string, member: string) => ({
   list: { lines: [list] },
@@ -105,7 +115,7 @@ export const overMyDeadBody: SeaClaims = {
         describe(1),
         describe(2),
         {
-          text: "Meret's painting. From the side, with both eyes showing.",
+          text: "Is that me, under the cloth? Sixty times I've watched somebody turn one of those round, and sixty times it's been the fucking chair. Go on, then. Turn it round.",
           choices: [{ says: "Show her the painting", after: W.painting }],
         },
       ],
@@ -114,10 +124,17 @@ export const overMyDeadBody: SeaClaims = {
   memories: {
     [countess.name]: {
       second: second(W.out, W.sticks),
-      force: [w.fallen],
-      grudge: "Do mind the chair.",
-      amends: { label: "Pay for the chair", costs: { coin: 50 }, lines: ["You may stand."] },
-      bought: "You bought the castle. What about my painting?",
+      force: [
+        "You came in here with guns, and you knocked me off my chair. I had a drink in my hand, and I didn't spill a fucking drop, and I want that remembered.",
+      ],
+      grudge: "Mind the chair. It's the one that you knocked me off.",
+      amends: {
+        label: "Pay for the chair",
+        costs: { coin: 50 },
+        lines: ["Fifty coins. Well, it's had new legs out of that. You may stand next to it."],
+      },
+      bought:
+        "You've bought the castle, and the leaks come with it. But you didn't buy me, and I still want my painting.",
     },
     [king.name]: { second: second(W.wall, W.company) },
   },
@@ -144,7 +161,7 @@ export const overMyDeadBody: SeaClaims = {
   perks: {
     list: {
       name: w.friends,
-      does: "Once in each sea, call for midnight to hide or noon to see further and dazzle gunners.",
+      does: "Once in each sea, call for midnight or noon round your own ship, for a few hours. Midnight hides her from pirates. Noon lets you see much further, and dazzles anybody shooting at you.",
     },
     nip: card,
     wrap: card,
@@ -160,7 +177,7 @@ export const overMyDeadBody: SeaClaims = {
         item: "curse",
         name: "Carve a curse over the hold",
         about:
-          "Bad luck for a week for anyone who steals from this ship. Even a deckhand after a biscuit.",
+          "Anybody who steals from this ship gets a week of bad luck. It can't tell a thief from a deckhand looking for a biscuit.",
         level: 7,
         coin: 400,
         fitted: water.carved,
