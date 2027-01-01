@@ -49,8 +49,7 @@ then nothing more to say.
 
 ### The cook
 
-- Evan chose the cook. The rest here is Claude's proposal, and so is the name.
-- He is called **Bernard.** He came with the boat. Nobody hired him, and nobody has liked to ask.
+- He is called **Bernard** (Evan agreed, 2027-01-01). He came with the boat. Nobody hired him, and nobody has liked to ask.
 - He goes ashore for onions, which is how the ship hears things, and how places hear about the ship.
 - He asks the player why, and passes on what he is told.
 - He is the cook who gets the price tag in [Finders Keepers](finders-keepers.md).
@@ -120,7 +119,6 @@ writing guide from the start.
 
 Small gaps Claude filled. Evan can overrule any of them.
 
-- **The cook's name,** and that he came with the boat.
 - **Bernard costs nothing and changes no number.** He takes no wage and no berth, can't be dismissed and can't be lost
   in a fight. When a ship is lost he turns up on the next with the same pan.
 - **The Cook for hire becomes the Cook's mate,** with the same wage, the same effect and the same line about Faye.
