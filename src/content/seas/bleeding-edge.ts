@@ -44,7 +44,7 @@ export const EDGE = {
   bump: 6,
   afloat: 1,
   wave: "The kelp waves at your anchor.",
-  cling: "Kelp on the hull. We're slowing down.",
+  cling: "The kelp has hold of the hull. We're slowing down.",
   cut: "The crew cut the kelp free.",
   kelpReach: 475,
   drag: 0.55,
@@ -108,23 +108,23 @@ export const EDGE = {
 
   note: "DO YOU WANT TO GET OUT OF HERE?!",
   ticket: "To her with the paint on her nose. Don't tell her. LOOSI.",
-  wick: "(He writes) THE CRICKET WANTS ITS OWN DRESSING ROOM.",
+  wick: "(He writes) I BOOK THE ACTS AS WELL. THERE'S A CRICKET ASKING FOR ITS OWN DRESSING ROOM.",
   skeptic: "steam, probably",
   holdOn: "Hold on",
   turn: "Turn in",
-  ahead: "Loosi has turned in!",
+  ahead: "Loosi has turned in, so you've won! Turn in before you go over.",
   margin: (pull: number, left: number) => `Pull ${pull} · Water left ${left}`,
   another: "Ride with Loosi",
   invitation: "Dinner at Slurp. Loosi is waiting.",
   day: "The crew won't look at you.",
-  odd: "The crew are humming in bubbles.",
-  wrongSide: "Loosi is riding on the wrong side of the rail.",
+  odd: "The crew are humming the cricket's tune.",
+  wrongSide: "Loosi has just come in from a ride. She was on the wrong side of the rail.",
   quietOnce: (quiet: string, again: string, pim: string) =>
     `${quiet} Loosi: “${again}” Pim: “${pim}”`,
   tally: (line: string) => `Tully: ${line}`,
   gift: (line: string) => `Bettany: ${line}`,
   boat: "Loosi Fatwad",
-  gunLuck: "A miss knocks a kink out of Loosi's rigging.",
+  gunLuck: "We missed Loosi, and the shot mended her rigging.",
   mends: 3,
   hands: 24,
   rig: 85,
@@ -133,126 +133,133 @@ export const EDGE = {
     "Goes anywhere, that one. I've only ever had it in the harbour. I sit in it with my soup and think about all the places I'm not fucking going.",
   taste:
     "Well? *Well?* Don't rush it. There's a bit at the end like being hit by a door. You're crying. I cry too. It's the kelp, it goes right to the heart.",
-  morning: "It's a tune. It was always a tune. It needs a spotlight.",
-  opening: "(You can't hear it. Nobody can hear it. They are throwing their underwear.)",
+  morning:
+    "You understand the cricket now. It isn't making a noise, it's singing. It was always singing, and it needs a spotlight.",
+  opening:
+    "(The cricket sings. You can't hear it over the club. Nobody can hear it. They are throwing their underwear.)",
   mistake:
-    "One T, then. I'll paint it out tonight. I've never got one wrong before. It feels like leaving the stove on. Some poor fucker with one T is in for a surprise.",
+    "All right. I'll put an extra T in it, and then it isn't you. I've never got one wrong before. It feels like leaving the stove on. Some poor fucker with an extra T is in for a surprise.",
   painter:
-    "The *painter*? She's never even said hello to her! I've watched her do it! She walks all the way up the beach, she's got it ready, you can see her lips moving, and then she just goes red and buys a fucking brush!",
+    "*Bettany?* The *painter?* Loosi's never even said hello to her! I've watched her try! She walks all the way up the beach, she's got it ready, you can see her lips moving, and then she just goes red and buys a fucking brush!",
   signs: "I know what it says. Make more.",
-  kind: "It lets go, one frond at a time. The last one pats the anchor twice.",
+  kind: "The kelp lets go, one frond at a time. The last one pats the anchor twice.",
   cruel:
-    "It goes very still. Then every float on it pops, slowly, one after another, while looking at you.",
-  bowl: '"Please! Please, we\'ve got plans!"\n"We\'ve only just met each other!"\n"I\'m the long one! Tell them about me!"',
+    "The kelp goes very still. Then every float on it pops, slowly, one after another, while it looks at you.",
+  bowl: '"Please! Please don\'t eat us, we\'ve got plans!"\n"We\'ve only just met each other!"\n"I\'m the long one! Tell them about me!"',
   freed:
     '"We\'re in the sea!"\n"We\'re noodles! What do we *do* in the sea?"\n"Swim, you slippery bastards!"',
-  eaten: "Oh. Oh, it's *warm* in here.",
-  chair: "Nobody says anything. Somebody has turned your chair to face the wall.",
-  dare: "Eight islands! I haven't got eight of anything. I had eight chairs, and I had a feeling about one of them. Come and ride with me. Right along the edge, as close as you like. First one to turn in is a coward, and gets to say what happens next. No. The other one does.",
+  eaten: 'A small voice, from your stomach: "Oh. Oh, it\'s *warm* in here."',
+  chair:
+    "The crew saw you eat the noodles. Nobody says anything, but somebody has turned your chair to face the wall.",
+  dare: "You've got eight islands! I haven't got eight of anything. I had eight chairs, and I had a feeling about one of them. Come and ride along the edge with me, as close as you like. First one to turn in is a coward, and the other one gets Slurp and the whole sea. I've never turned in first. What's it like?",
   quiet:
     "The music stops. The rain stops. For the first time anybody can remember, there is no sound from the edge at all.",
   again: "Say that again. I don't think the *planet* heard you.",
-  pim: "Great fucking Brian. Somebody said it. Thirty years. Put the lid on, everybody, and come out here and look at who it was.",
+  pim: "Great fucking Brian, somebody's finally said it. Thirty years I've been boiling that stuff. Put the lid on, everybody, and come out here and look at who it was.",
   over: "The edge? Yes, the greatest thing a sailor can do is ride the edge for as long as their balls can take it. Me, without balls, I can ride it all the way around to New Year. You? Not so much.",
-  lean: "Isn't it lovely? Lean out! Lean *out!* You can see right down its skirt!",
+  lean: "Isn't it lovely? Lean out! Lean *out!* You can see right down the planet's skirt!",
   cheer:
-    '"That\'s them!"\n"That\'s the one who didn\'t eat us!"\n"Hold on, you beautiful bastard!"',
+    'The noodles have swum out to watch.\n"That\'s them!"\n"That\'s the one who didn\'t eat us!"\n"Hold on, you beautiful bastard!"',
   early:
-    "You did well! I could see you thinking, though. That's what does it. You lasted nearly as long as my hat.",
-  lost: "I lost? I *lost!* Oh, that's horrible. Oh, I love it. Does everybody feel like this? Do it again. No, don't. Tully! TULLY!",
-  pays: "I'm ruined. That's the boat, the house and the eye. I've counted it out three times, and my hands won't stop shaking. Best night of my fucking life.",
+    "You turned in first! You did well, though, you lasted nearly as long as my hat. I could see you thinking. That's what does it. Have another go whenever you like, and don't bring your head.",
+  lost: "I lost? I *lost!* Oh, that's horrible. Oh, I love it. Does everybody feel like this? Do it again. No, don't. Tully! TULLY! Pay the bet!",
+  pays: "I'm ruined. She bet a fortune that she'd lose, and she's gone and lost. That's the boat, the house and the eye. I've sent it all round to Bettany in a wheelbarrow, and my hands won't stop shaking. Best night of my fucking life.",
   fortune:
-    "A whole fortune, and no name on it. Just a drawing of a bowl. With steam. Somebody's tried to do the steam about six times. I've had flowers off that hand every morning for two years. I might go over there and ask her what she's fucking playing at.",
+    "A whole fortune, in a wheelbarrow, and no name on it. Just a drawing of a bowl. Somebody's tried to do the steam about six times. And there's a noodle stuck to it, like on my flowers every morning. Two years I've thought those were for the dead. I might go and ask that warlord what she's fucking playing at.",
   later:
-    "She asked me to dinner. It took her an hour, and she fell in the harbour, and she came up with a lobster, and she gave me the lobster. I said yes before anyone warned me about the sauce.",
+    '"Loosi asked me to dinner. It took her an hour to say it, and she fell in the harbour, and she came up with a lobster, and she gave me the lobster. I said yes before anyone warned me about the sauce."',
   beaten:
-    "You sank the last barrel. That was my nan's recipe, and she never wrote it down, because nobody ever asked. There's no more sauce. There's no more sauce *in the world*. What's everybody cheering for?",
+    "You've sunk the last barrel of sauce. That was my nan's recipe, and she never wrote it down, because nobody ever asked. There's no more sauce. There's no more sauce *in the world*. What's everybody cheering for?",
   batch:
-    "I've made a new batch. I couldn't remember any of it, so I shut my eyes and threw things. It's worse. It's so much worse. I'm so lucky.",
+    "\"I've made a new batch of sauce. I couldn't remember any of the recipe, so I shut my eyes and threw things. It's worse. It's so much worse. I'm so lucky.\"",
   brushes:
-    "That warlord was in again. Bought nine brushes, all the same. She picked one up, and looked at me, and said, 'Bristles', and left. I don't think she paints.",
+    "\"That warlord was in again. She bought nine brushes, all the same. She picked one up, and looked at me, and said, 'Bristles', and left. I don't think she paints.\"",
   blessing:
-    "Take my blessing. It's under something. Take a pilot. Not him, he can see where he's going, it's no use to anybody. Take that one, he's never drowned. Well, once.",
+    "Take my blessing, it's under something. Take a pilot. Not him, he can see where he's going. That one, he's never drowned. Well, once. And it's your Ride now. Do you want a rail along the edge, so nobody goes over, or shall we keep it as it is? Don't ask me, I'd only be right.",
 } as const;
 export const clues: Record<string, string> = {
-  Slurp: 'Forty drafts of one invitation to dinner, all crossed out. The last says "Hello".',
-  "Last Look": "Fresh flowers every morning, and no card. Bettany thinks they are for the dead.",
-  Flicker: "A sign Loosi ordered and never collected: DINNER?",
+  Slurp:
+    'On the table are forty drafts of one invitation to dinner, all crossed out. The last one only says "Hello".',
+  "Last Look":
+    "Somebody leaves fresh flowers every morning, with no card and a noodle stuck to them. Bettany has always thought they were for the dead.",
+  Flicker:
+    "In the corner is a sign that Loosi ordered and has never come to collect. It says DINNER?",
   "Ladle Row":
     "A second place is laid at Loosi's table every night. Pim has been told never to mention it.",
 };
 const hints = {
   "She sets off along the edge one way, and is next seen coming back from the other.":
-    '"She goes round the back of the island for a piss."',
+    'One of her cooks says, "She only goes round the back of the island for a piss."',
   "A shelf of presents from the New Year Festival, one from each sea on the rim, the worst one included":
-    '"You can order those."',
+    'One of her guards says, "You can send off for those."',
   "One side of her ship, the side that would face the disc, has been bleached by a great deal of sun. The market has none.":
-    '"Cheap paint."',
+    'The man who painted it says, "That\'s just cheap paint."',
 };
 const neighbours = [
   {
     island: "Slurp",
     name: "Loosi Fatwad",
-    scene: "A palace of boats lashed together, one of them on fire, which turns out to be useful",
+    scene:
+      "A palace made of boats, all lashed together. One of them is on fire. They're cooking on it.",
     description:
       "Loosi Fatwad laughs over a coin in her noodles. One boat in her palace is on fire.",
     portrait: "contacts/bleeding-edge/loosi.jpg",
     greeting:
-      "Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not there, that one's about to collapse. Is it? I just had a feeling.",
+      "Somebody's dropped a coin in my noodles! Every fucking night! Sit, sit. Not in that chair, it's about to collapse. Is it? I just had a feeling.",
     greetings: {
-      rail: "I leaned on your rail. I thought, I'll just see what it's like, being safe. It broke. I went right over, and I landed on a whale. The whale was *delighted*. He'd been having a terrible day.",
-      ride: "Same time tomorrow? I'm going round on one leg. Bring somebody you don't like.",
+      rail: "I leaned on your rail. I thought, I'll just see what it's like, being safe. It broke. I went right over the edge, and I landed on a whale. The whale was *delighted*. He'd been having a terrible day.",
+      ride: "Another ride tomorrow, same time? I'm going round on one leg. Bring somebody you don't like.",
     },
   },
   {
     island: "Ladle Row",
     name: "Pim",
-    scene: "Eleven kitchens and one sauce",
+    scene: "Eleven outdoor kitchens in a row, all boiling the same sauce.",
     description: "Pim raises her left arm. A brass ladle takes the place of her hand.",
     portrait: "contacts/bleeding-edge/pim.jpg",
     greeting:
       "Don't breathe in. That's the sauce. We boil it outdoors, and the outdoors has started to complain.",
     greetings: {
-      rail: "They come for the food now. The *food*. They sit down. They ask me what's in it. A man sent a compliment to the kitchen last night, and we all hid. Do you know what you've fucking done to me?",
-      ride: "Riders don't care what it tastes like. They only want something to throw up. And I thought, Pim, thirty years you've been looking for people like that. We're a perfect match.",
+      rail: "Nobody comes here to go over the edge now, so they come for the food. The *food*. They sit down. They ask me what's in it. A man sent a compliment to the kitchen last night, and we all hid. Do you know what you've fucking done to me?",
+      ride: "Riders don't care what my sauce tastes like. They only want something to throw up. And I thought, Pim, thirty years you've been looking for people like that. We're a perfect match.",
     },
   },
   {
     island: "Eh?",
     name: "Wick",
-    scene: "A nightclub, and nothing else. It is louder than the edge.",
+    scene: "There's a nightclub on this island, and nothing else. It is louder than the edge.",
     description: "Wick shouts across the nightclub bar under a mirror ball.",
     portrait: "contacts/bleeding-edge/wick.jpg",
     greeting: "(He is shouting. You can see right down his throat. You can't hear a word.)",
     wary: "(He is shouting. You can't hear a word.)",
     warm: "(He is shouting. You can see right down his throat.)",
     greetings: {
-      rail: "(He writes) QUIETER OUT THERE NOW. FUCKING HORRIBLE.",
-      ride: "(He writes) THEY COME IN AFTER THE RIDE. THEY SHAKE SO MUCH THEY THINK THEY'RE DANCING.",
+      rail: "(He writes) IT'S SO QUIET OUTSIDE NOW. I WENT OUT FOR A SMOKE AND HEARD MY OWN VOICE. FUCKING HORRIBLE.",
+      ride: "(He writes) THE RIDERS COME IN HERE AFTERWARDS. THEY SHAKE SO MUCH THEY THINK THEY'RE DANCING.",
     },
   },
   {
     island: "Hush",
     name: "Mrs. Ottershaw",
-    scene: "A padded inn that sells silence by the minute",
+    scene: "A padded inn that sells silence by the minute.",
     description: "Mrs. Ottershaw whispers with her pink slippers up on a stool at the padded inn.",
     portrait: "contacts/bleeding-edge/ottershaw.jpg",
     greeting: "Welcome to Hush. That's four coins. You breathed.",
     greetings: {
-      rail: "One can hear so much more now. The gentleman in Six has a *knee*. Eight is thinking about leaving his wife. I have had to ask him to think about it in the garden.",
-      ride: "They come to me the night before. They don't want to sleep. They sit on the edge of the bed with their boots on. They want to hear themselves think, once. I don't charge them for breathing.",
+      rail: "It is so quiet since your rail went up. One can hear everything. The gentleman in Six has a *knee*. The gentleman in Eight is thinking about leaving his wife. I have had to ask him to think about it in the garden.",
+      ride: "The riders come to me the night before they go out. They don't want to sleep. They sit on the edge of the bed with their boots on. They want to hear themselves think, once. I don't charge them for breathing.",
     },
   },
   {
     island: "Last Look",
     name: "Bettany",
-    scene: "A long wall of names, facing the edge",
+    scene: "A long wall facing the edge, with the name of every rider who ever went over.",
     description: "Bettany has yellow paint on her nose. Flowers line the wall of names.",
     portrait: "contacts/bleeding-edge/bettany.jpg",
-    greeting: "Hold still. How many Ts? I like to get ahead.",
+    greeting: "Hold still. How many Ts are there in your name? I like to get ahead.",
     greetings: {
-      rail: "I've put the brushes away. I got them out again. I had a whole yard of wall primed, and nobody to put on it. I'm doing birds. They're shit, but nobody's dead.",
-      ride: "Four this month. One of them waved at me on the way past, and I was already on his surname. I do the capitals nicely. It's all anybody can fucking do.",
+      rail: "Nobody goes over the edge now, so I put the brushes away. Then I got them out again. I had a whole yard of wall primed, and nobody to put on it. I'm doing birds. They're shit, but nobody's dead.",
+      ride: "Four went over this month. One of them waved at me on the way past, and I was already on his surname. I do the capitals nicely. It's all anybody can fucking do.",
     },
   },
   {
@@ -261,66 +268,67 @@ const neighbours = [
     scene: "A betting house, open all night. It is always night.",
     description: "Stacks of coins glow in Tully's glass eye at the betting house.",
     portrait: "contacts/bleeding-edge/tully.jpg",
-    greeting: "I'll give you nine to one you're lying. About what? That's eleven to one.",
+    greeting:
+      "I'll give you nine to one that you're lying. Lying about what? Well, now it's eleven to one.",
     greetings: {
-      rail: "Nobody goes over. Do you know what the odds are on a certainty? There aren't any! It's just a *sentence!* I had a man in here last night trying to put ten on Tuesday. I'm taking bets on the fucking rain!",
-      ride: "Put you down for a ride? I'll not say what I think. I like you, and I've got a book to run, and those are two separate drawers. My eye says it. Don't look at my eye.",
+      rail: "Nobody goes over the edge any more. Do you know what the odds are on a certainty? There aren't any! It's just a *sentence!* I had a man in here last night trying to put ten coins on it being Tuesday. I'm taking bets on the fucking rain!",
+      ride: "Shall I put you down for a ride? I'll not say what I think of your chances. I like you, and I've got a book to run, and I keep those in two separate drawers. The price comes up in my eye. Don't look at my eye.",
     },
   },
   {
     island: "Flicker",
     name: "Fizz",
-    scene: "The sign works",
+    scene: "This is the workshop where all the market's neon signs are made.",
     description: "Fizz looks startled over a coil of pink neon tubing.",
     portrait: "contacts/bleeding-edge/fizz.jpg",
     greeting:
-      "It's meant to say RIDER. The R went. Has she seen it? Don't tell me if she's seen it. Oh, fuck, has she seen it?",
+      "Loosi's big sign's meant to say RIDER. The last R's gone out. Has she seen it? Don't tell me if she's seen it. Oh, fuck, has she seen it?",
     greetings: {
-      rail: "She wants one for the rail. MIND THE EDGE. That's all. Three words. I've done it four times and it keeps coming out filthy. I don't know what my hands are *doing*.",
-      ride: "Another forty. She wants one on a cow. I've run out of pink. I've run out of *pink*, and I still can't look my mother in the eye. She's got one. She's got one in the *hall*.",
+      rail: "Loosi wants a sign for the rail. MIND THE EDGE. That's all. Three words. I've done it four times and it keeps coming out filthy. I don't know what my hands are *doing*.",
+      ride: "Loosi wants another forty signs. She wants one on a cow. I've run out of pink. I've run out of *pink*, and I still can't look my mother in the eye. She's got one. She's got one in the *hall*.",
     },
   },
   {
     island: "Holdfast",
     name: "Old Marrow",
-    scene: "A kelp farm, waving when there is no current",
+    scene: "A kelp farm. The kelp is waving, and there isn't any current.",
     description: "Old Marrow in an orange coat among the kelp and glass floats.",
     portrait: "contacts/bleeding-edge/marrow.jpg",
     greeting:
-      "She doesn't usually take to people. She hasn't, either. It's your anchor she's after.",
+      "That's my kelp, waving. She doesn't usually take to people. She hasn't taken to you, either. It's your anchor she's after.",
     greetings: {
-      rail: "Calmer water. She's put on eleven foot. Some nights she doesn't wave at all, she just has a think. She's been asking about going back to school.",
-      ride: "When one of them goes over, she reaches. Every time. She starts reaching before I've even heard them. She's never once caught anybody. She's got such short fucking arms.",
+      rail: "The water's calmer with your rail up, and the kelp's put on eleven foot. Some nights she doesn't wave at all, she just has a think. She's been asking about going back to school.",
+      ride: "When a rider goes over the edge, my kelp reaches for them. Every time. She starts reaching before I've even heard them. She's never once caught anybody. She's got such short fucking arms.",
     },
   },
   {
     island: "Brake",
     name: "Dunmore",
-    scene: "A boatyard with a soup counter",
+    scene: "A boatyard with a soup counter.",
     description: "Dunmore at the boatyard soup counter. Two noodles look out of the bowl.",
     portrait: "contacts/bleeding-edge/dunmore.jpg",
     greeting:
       "Keels on the left, soup on the right. Don't mix them up. One bastard did, and he floats beautifully.",
     wary: "Keels on the left, soup on the right.",
     greetings: {
-      rail: "Nobody needs a keel to lean on a rail. I've forty of them out the back. My wife's made one into a bench. Good job I do soup.",
-      ride: "Sold nine keels. Got two back. The customers weren't attached. I gave them a rub down and put them in the window again. You've got to, haven't you? One of them's in front of you.",
+      rail: "My keels are for holding a ship off the edge. Nobody needs one to lean on a rail. I've got forty of them out the back. My wife's made one into a bench. Good job I do soup.",
+      ride: "I've sold nine keels to riders, and two have floated back. The customers weren't attached. I gave the keels a rub down and put them in the window again. You've got to, haven't you? One of them's in front of you.",
     },
   },
 ] as const;
 const asks = {
-  Pim: "The taster's gone. Out the window, and there's no fucking window. She's sat down, she's got her napkin in, and she won't start till somebody's tasted it and looked pleased. I've got eleven cooks back there, and not one of them can do *pleased*. You've got a face. Can you keep it still?",
+  Pim: "Loosi's sauce taster's gone. Out of the window, and there's no fucking window. Loosi's got her napkin in, and she won't start her dinner till somebody's tasted the sauce and looked pleased. I've got eleven cooks back there, and not one of them can do *pleased*. You've got a face. Keep it straight, and the island's yours.",
   "Mrs. Ottershaw":
-    "We don't let Room 9. There is a guest in there already, and it is a cricket. The last gentleman was in there an hour. He's a lamp now. He's very firm about it. He asks to be turned off at ten. I need somebody to go in and find out what it wants, and I need them to have no plans.",
+    "We never let Room 9. A cricket lives in it, and the sound drives the guests insane. The last gentleman stayed an hour. He's a lamp now. He's very firm about it. He asks to be turned off at ten. I need somebody to spend a whole night in there and find out what the cricket wants. The inn is yours if you do. It would be best if you had no plans for afterwards.",
   Bettany:
-    "It's nothing personal. I just get a name in my head, and then there's a splash. I had yours on Tuesday. I've done it ever so nicely, it's the best capital I've ever done. And now here you are, and you've wiped your feet, and I feel terrible.",
+    "I'm sorry, I've already painted your name on my wall. It's nothing personal. I just get a name in my head, and then there's a splash. I've never been wrong. I've done yours ever so nicely, and now here you are, and you've wiped your feet, and I feel terrible. If you can see a way round it, the island's yours.",
   Tully:
-    "Biggest bet I've ever taken, and it's her, against her! She came in herself, she was giggling. She's never lost a thing in her life. If she loses, I'm ruined. It's all to go to somebody, and there's no name on the slip, and she only went red. If I don't find out who I'm ruined *for*, I'll go fucking mad.",
-  Fizz: "You tell her. It's been up there eleven weeks. People come on *tours*. She goes past it every night and she waves at it, and I get under the bench. I can't do it. You've got a boat. I've only got legs.",
+    "It's the biggest bet I've ever taken. Loosi came in, giggling, and bet a fortune that she'd *lose!* She's never lost a thing in her life. If she does, I'm ruined, and somebody gets the money, and there's no name on the slip. Ask round the other islands. Find out who I'm ruined *for*, and this one's yours. I'm going fucking mad.",
+  Fizz: "You tell her what it says. It's been up there eleven weeks. People come on *tours*. Loosi goes past it every night and she waves at it, and I get under the bench. I can't do it. You've got a boat. I've only got legs. Tell her for me, and you can have the island.",
   "Old Marrow":
-    "She's been up all night. She's got a float caught in your chain, and she won't let me see to it. She's written it a poem. It's mostly bubbles. I've never seen her like this, not even with the buoy. You'll have to say something, it's a fucking anchor.",
+    "My kelp's in love with your anchor. She's been up all night, she's got a float caught in your chain, and she won't let me see to it. She's written it a poem. It's mostly bubbles. I've never seen her like this, not even with the buoy. Break it off for her, and the island's yours. It's a fucking anchor.",
   Dunmore:
-    "Soup's on the house. It's a new batch of noodles, and they've come out a bit lively. I can't serve it and I can't tip it away, I've *met* them. You do it. I'll be in the back with the saw going. Try not to listen to it.",
+    "It's a new batch of noodles, and they've come out alive. I can't serve them and I can't tip them away, I've *met* them. You do it. Eat them, or let them go in the sea, and the yard's yours. Don't tell me which. I'll be in the back with the saw going, so I can't hear them.",
 };
 
 const loosi = neighbours[0];
@@ -360,9 +368,9 @@ export const bleedingEdge: SeaClaims = {
   first: {
     speaker: loosi.name,
     scene:
-      "It is a night market on nine islands, so close to the edge of the disc that the roar never stops. Everybody shouts. Holograms flicker over the stalls, and people have swapped bits of themselves for cheaper bits that play adverts.",
+      "It is a night market on nine islands, so close to the edge of the disc that the roar never stops, and everybody shouts. Holograms flicker. People have swapped bits of themselves for cheaper bits that play adverts. Sailors come for the Ride. They race along the edge, and the last one to turn in wins. Some of them never turn in.",
     lines: [
-      "On the first landing a woman falls off a balcony, goes through two awnings and lands sitting down at a noodle stall with a full bowl in her hands. There is a coin in it. This is Loosi Fatwad, the warlord, and it is an ordinary evening.",
+      "You've hardly stepped ashore when a woman falls off a balcony, goes through two awnings and lands sitting down at a noodle stall, with a full bowl in her hands. There is a coin in it. This is Loosi Fatwad, the warlord who runs the market, and it is an ordinary evening.",
       loosi.greeting,
     ],
   },
@@ -389,7 +397,10 @@ export const bleedingEdge: SeaClaims = {
     {
       island: "Eh?",
       steps: [
-        { text: "He needs a pencil.", choices: [{ says: "Give him a pencil", next: 1 }] },
+        {
+          text: "He's been shouting the same thing for twenty years, and nobody has heard it over the music. He needs a pencil.",
+          choices: [{ says: "Give him a pencil", next: 1 }],
+        },
         {
           speaker: neighbours[2],
           text: `${note} ${EDGE.note}`,
@@ -398,7 +409,7 @@ export const bleedingEdge: SeaClaims = {
               says: "Yes",
               unseen: true,
               after:
-                "He steps outside with you, stands there for a minute, and goes back in to his shift.",
+                "Wick steps outside with you, stands there for a minute, and goes back in to his shift.",
             },
             { says: "No" },
           ],
@@ -415,7 +426,7 @@ export const bleedingEdge: SeaClaims = {
             {
               says: "Spend the night in Room 9",
               morning: true,
-              log: `${EDGE.morning} Take it to Eh?`,
+              log: `${EDGE.morning} Take it to the nightclub at Eh?`,
               give: [EDGE.cricket],
               next: 1,
             },
@@ -516,7 +527,7 @@ export const bleedingEdge: SeaClaims = {
         level: RECIPES.keel.level,
         coin: 144,
         name: "Fit an edge keel",
-        about: "Holds you steadier against the pull.",
+        about: "Holds you steadier against the pull of the edge.",
       },
       {
         item: "strakes",
@@ -566,10 +577,13 @@ export const bleedingEdge: SeaClaims = {
     ],
   },
   perks: {
-    rail: { name: "Handrail", does: "The rail stops ships going over in The Bleeding Edge." },
+    rail: {
+      name: "Handrail",
+      does: "Your ships can't go over the edge in The Bleeding Edge. Ports in rougher seas trust you sooner. Brave crew won't sail with you.",
+    },
     ride: {
       name: "Edge Rider",
-      does: "Lose a chase along the edge. Now and then you lose a hand.",
+      does: "Most ships won't chase you along the edge, and brave crew cost less. In this sea, now and then, one of your hands goes over.",
     },
   },
 };
