@@ -9,10 +9,10 @@ import { links } from "./sea-links";
 export const SEA = "The Neighbours";
 export const peoples = ["dwarf", "elf", "orc", "goblin"] as const;
 export const visitors = [
-  "An elf. You ducked in the doorway.",
-  "An orc. You brought your own towel.",
-  "A goblin. You waved.",
-  "A dwarf. You were humming.",
+  "The dwarves here think you're an elf, because you ducked in the doorway.",
+  "The elves here think you're an orc, because you brought your own towel.",
+  "The orcs here think you're a goblin, because you waved.",
+  "The goblins here think you're a dwarf, because you were humming.",
 ] as const;
 export const guests = [locals[1], locals[4], locals[6], locals[7]];
 export const sharePerk = {
@@ -65,23 +65,25 @@ export const map = {
 };
 export const labels = {
   nick: "Four Doors",
-  wall: "On Magda's wall, FREE FRUNKLE",
-  blame: "FREE FRUNKLE? One of the others wrote that. I know it.",
+  wall: "On Magda's wall somebody has written FREE FRUNKLE",
+  blame:
+    "FREE FRUNKLE, on Magda's wall? One of the other lot wrote that. I know it. Now, what did you want?",
   what: "What are you?",
   ladder: "Who had the ladder?",
   loan: "Borrow the ladder",
-  ladderItem: "Magda's ladder",
+  ladderItem: "The ladder? Go on, then, take it. Only bring it *back*.",
   crew: "The crew",
   crowd: "The crowd",
   official: "The harbour official",
   leave: "Leave it",
-  denial: "No.",
+  denial: "No. I don't believe you. Don't tell me again.",
   judge: "The judge",
   visit: "Ask about the ladder",
   shop: "Lace and the ladder",
-  net: "Boarding net · Lace. Nobody has ever cut through it.",
+  net: "Boarding net · Lace. It keeps boarders off. Nobody has ever cut through it.",
   buy: `Buy the lace net · ${rules.lace} coin · Needs level ${rules.level}`,
-  fitted: "The lace is on the rail.",
+  fitted:
+    "There, it's all along your rail. Anybody who climbs aboard is going to get very tangled in some very nice ferns.",
   noCoin: "Not enough coin.",
   fight: "Magda Mostly",
   sign: "Sign for the job",
@@ -95,14 +97,16 @@ export const labels = {
   letter: "A letter",
   later: "Leave it for now",
   answers: ["Take turns.", "Ask Magda."],
-  holiday: "The bunting is up. Everybody is on the quay.",
+  holiday:
+    "It's a year since the brawl. The bunting's up, and everybody's down on the quay with their sleeves rolled up.",
   patrol: (people: string, other: string) =>
-    `${people} patrol. “You've got ${other === "elf" || other === "orc" ? "an" : "a"} ${other} aboard.”`,
+    `This is the ${people} patrol! You've got ${other === "elf" || other === "orc" ? "an" : "a"} ${other} in your crew, and we can't stand them. So what are *you?*`,
   insist: "I'm human.",
   agree: (people: string) => `I'm ${people === "orc" || people === "elf" ? "an" : "a"} ${people}.`,
   attack: "Fight",
-  rock: "Rocks along the tear!",
-  rumour: "We've heard about your towels.",
+  rock: "We've hit rocks, along one of the tears in the chart. Somebody here knew about them, and didn't fucking say.",
+  rumour:
+    "They've heard about you here, Captain. Somebody's told them that you hoard towels. They'll charge us extra until they know you better.",
   guest: spoken,
   patrolName: "Patrol",
   firstMorning: "The first morning",
@@ -115,10 +119,14 @@ export function door(index: number, used = 0): Step {
       ? index === 3
         ? { after: w.gone, remember: 0 }
         : { next: index === 1 ? 3 : index === 0 ? 2 : 5 }
-      : { after: "Two parents meet. They leave in a huff. Here they come again.", next: 1 }),
+      : {
+          after:
+            "Two of the parents meet in the hall, and leave in a huff without the babies. A minute later all four are back, and you have to start again.",
+          next: 1,
+        }),
   }));
   return {
-    text: `The ${peoples[index]} parent. Doors used: ${doors.filter((_, i) => used & (1 << i)).join(", ") || "none"}.`,
+    text: `The ${peoples[index]} parent is in the hall. Every parent needs a door that nobody else has used. Used so far: ${doors.filter((_, i) => used & (1 << i)).join(", ") || "none"}.`,
     choices: choices as [Answer, ...Answer[]],
   };
 }
@@ -127,7 +135,11 @@ const fair = (text: string, next: number): Step => ({
   speaker: { name: labels.judge, portrait: "", description: labels.judge },
   choices: [
     { says: "Keep a straight face", next },
-    { says: "Laugh", after: "Try again.", next: 1 },
+    {
+      says: "Laugh",
+      after: "Is something funny? I shall have to start again from the first question.",
+      next: 1,
+    },
   ],
 });
 const afterList =
@@ -171,7 +183,7 @@ export const neighbours: SeaClaims = {
         { text: asks.Orla, choices: [{ says: "Take the jars to Chop", next: 1 }] },
         {
           where: { island: thistledown.island },
-          text: "Thistledown's pantry",
+          text: "You're in Thistledown's pantry, and nobody's about. There's a slice of toast on a plate, with a card that says 'for the ghost'.",
           choices: [
             { says: "Put them back unseen", after: w.ghost, log: w.pantry },
             { says: "Tell Thistledown", after: labels.denial },
@@ -184,7 +196,7 @@ export const neighbours: SeaClaims = {
       steps: [
         {
           instead: afterList({
-            text: "A tall plum hat",
+            text: "A tall plum hat, with two holes for the ears. It was ordered from the tower at Evermore, and it's paid for.",
             choices: [{ says: "Take the hat to Evermore", next: 1 }],
           }),
           text: asks.Bodkin,
@@ -193,14 +205,14 @@ export const neighbours: SeaClaims = {
         {
           instead: afterList({
             where: { island: saelind.island },
-            text: "A tall plum hat",
+            text: "A tall plum hat, with two holes for the ears. The lady who ordered it has gone.",
             choices: [
               { says: "Hand it over", next: 2 },
               { says: "Ask about the ear holes", next: 2 },
             ],
           }),
           where: { island: saelind.island },
-          text: "A tall plum hat",
+          text: "Lady Saelind opens the door herself, sees the hatbox, and looks up and down the stairs.",
           choices: [
             { says: "Hand it over", after: w.hat, next: 2 },
             { says: "Ask about the ear holes", after: w.hat, next: 2 },
@@ -208,10 +220,10 @@ export const neighbours: SeaClaims = {
         },
         {
           instead: afterList({
-            text: "A tall plum hat",
+            text: "The plum hat's delivered. Who was it for?",
             choices: [{ says: "Say nothing" }, { says: "Lady Saelind" }],
           }),
-          text: "Who was it?",
+          text: "You're back! You took them the hat? And did you see who opened the door? No, don't tell me. Well? *Did* you?",
           choices: [
             { says: "Say nothing", after: w.silence },
             { says: "Lady Saelind", after: labels.denial },
@@ -231,8 +243,11 @@ export const neighbours: SeaClaims = {
           choices: [{ says: "Ask all four peoples about the ladder", next: 1 }],
         },
         {
-          instead: afterList({ text: "Number one", choices: [{ says: links.ladder }] }),
-          text: "Number one",
+          instead: afterList({
+            text: "The page that's missing is number one. What was it?",
+            choices: [{ says: links.ladder }],
+          }),
+          text: "You have asked all four peoples? Then tell me. What was number one?",
           choices: [{ says: "Tell her about the ladder", after: w.ladder }],
         },
       ],
@@ -243,10 +258,13 @@ export const neighbours: SeaClaims = {
         { text: asks.Thistledown, choices: [{ says: "Ask Uzgash at Doily", next: 1 }] },
         {
           where: { island: uzgash.island },
-          text: "Outdoors",
+          text: "Uzgash is outdoors, putting lace on a rock. Half the island can hear you.",
           choices: [{ says: "Do you like the sausages?", after: w.sausage, next: 2 }],
         },
-        { text: "The sign", choices: [{ says: "Tell Thistledown", after: w.bath }] },
+        {
+          text: "Thistledown's waiting outside the shop with a pot of paint and a blank sign.",
+          choices: [{ says: "Tell Thistledown", after: w.bath }],
+        },
       ],
     },
     {
@@ -271,8 +289,8 @@ export const neighbours: SeaClaims = {
       island: uzgash.island,
       steps: [
         { text: asks.Uzgash, choices: [{ says: "Enter the lace as my own", next: 1 }] },
-        fair("Did you make it?", 2),
-        fair("Even the edging?", 3),
+        fair("This is beautiful lace. Did you make it yourself?", 2),
+        fair("All of it? Even the edging?", 3),
         {
           text: w.judge,
           speaker: { name: labels.judge, portrait: "", description: labels.judge },
@@ -297,9 +315,18 @@ export const neighbours: SeaClaims = {
       island: pock.island,
       steps: [
         { text: asks.Pock, choices: [{ says: "Blindfold him", next: 1 }] },
-        { text: "Uzgash", choices: [{ says: "Sniff", after: w.elfTest, next: 2 }] },
-        { text: "Thistledown", choices: [{ says: "Sniff", after: w.orcTest, next: 3 }] },
-        { text: "Pock", choices: [{ says: "Sniff", after: w.dwarfTest, log: w.blind }] },
+        {
+          text: "Uzgash the orc stands in front of Pock, freshly washed, and holds still.",
+          choices: [{ says: "Sniff", after: w.elfTest, next: 2 }],
+        },
+        {
+          text: "Next comes Thistledown the elf, straight from the shop.",
+          choices: [{ says: "Sniff", after: w.orcTest, next: 3 }],
+        },
+        {
+          text: "Last of all, somebody holds Pock's own sleeve up to his nose.",
+          choices: [{ says: "Sniff", after: w.dwarfTest, log: w.blind }],
+        },
       ],
     },
   ],

@@ -348,7 +348,10 @@ it("keeps rocks in clear water even after settlement", () => {
     g.tick += ticksIn(1);
     const before = g.ship.hull;
     expect(step(g, [])).toContainEqual(
-      expect.objectContaining({ type: "claim-log", text: "Rocks along the tear!" }),
+      expect.objectContaining({
+        type: "claim-log",
+        text: expect.stringContaining("We've hit rocks"),
+      }),
     );
     expect(g.ship.hull).toBeLessThan(before);
   }
