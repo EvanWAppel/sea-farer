@@ -69,6 +69,7 @@ export function fitDrive(game: Game, drive: DriveId): GameEvent[] {
   const saved = savePart(game, ship.drive);
   Object.assign(ship, asNew(drive));
   if (DRIVES[drive].pace === null) return saved;
+  delete ship.clay;
   const isSail = (id: Ship["gear"][number]) => fittingOf(id).slot === "sails";
   game.locker.push(...ship.gear.filter(isSail));
   ship.gear = ship.gear.filter((id) => !isSail(id));

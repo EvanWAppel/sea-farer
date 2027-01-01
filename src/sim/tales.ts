@@ -40,7 +40,7 @@ export function show(game: Game, id: TaleId): GameEvent[] {
 }
 
 /** Why a choice can't be made, or null if it can. */
-export function barToChoose(game: Game, { costs }: TaleChoice): Refusal | null {
+export function barToChoose(game: Game, { costs }: Pick<TaleChoice, "costs">): Refusal | null {
   if (game.coin < (costs?.coin ?? 0)) return "no-coin";
   return canAfford(game, costs?.goods ?? {}) ? null : "short";
 }

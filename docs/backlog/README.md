@@ -8,8 +8,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 |---|---|---|
 | 1 | T-R78 in `TASKS.md`: make the tests cheaper | Done, b1f9916 |
 | 2 | [The new disc](new-disc.md) | Done, T-N01 to T-N07 in `TASKS.md` |
-| 3 | [Claiming an island](claiming.md), after the new disc | Ready |
-| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Ready |
+| 3 | [Claiming an island](claiming.md), after the new disc | Building, T-C01 in `TASKS.md` |
+| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Building, T-U01 to T-U04 in `TASKS.md` |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |
 | 6 | [The player's gender](player-gender.md) | Ready |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |
@@ -21,6 +21,13 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 | 13 | [The Reasonable Sea](reasonable-sea.md), after claiming an island and BURN IT DOWN | Ready |
 | 14 | [LOOSI IS A GREAT RIDE](great-ride.md), after the new disc | Ready |
 | 15 | [The Bleeding Edge](bleeding-edge.md), after claiming an island, BURN IT DOWN and LOOSI IS A GREAT RIDE | Ready |
+| 16 | [The Small Hours](small-hours.md), after claiming an island and BURN IT DOWN | Ready |
+| 17 | [The Afterglow](afterglow.md), after claiming an island and BURN IT DOWN | Ready |
+| 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
+| 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
+| 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
+| 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
+| 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

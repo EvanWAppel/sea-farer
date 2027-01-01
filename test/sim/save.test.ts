@@ -41,9 +41,9 @@ import { battleGame, meetingGame, richGame } from "../helpers/saves";
 type Loose = any;
 
 describe("the first saves on the redrawn disc", () => {
-  it("writes version 24 without a switch for all-shallow seas", () => {
+  it("writes version 25 without a switch for all-shallow seas", () => {
     const file = JSON.parse(writeSave(newGame("today")));
-    expect(file.version).toBe(24);
+    expect(file.version).toBe(25);
     expect(file.game.world).not.toHaveProperty("depths");
   });
 
@@ -593,12 +593,12 @@ describe("a rich game", () => {
     }
   });
 
-  it("may have a market at home with anything in it but salvage, glow and oil, which it never has", () => {
+  it("may have a market at home with anything in it but salvage, glow, oil and bitumen, which it never has", () => {
     const game = richGame();
     expect(Object.keys(game.harbour.market ?? {}).sort()).toEqual(
       GOOD_IDS.filter((good) => !HARBOUR_MARKET.without.includes(good as never)).sort(),
     );
-    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil"]);
+    expect(HARBOUR_MARKET.without).toEqual(["salvage", "glow", "oil", "bitumen"]);
     Object.assign(game.harbour.market ?? {}, { timber: 0, metal: 900 });
     expect(parseSave(writeSave(game))).toEqual(game);
   });

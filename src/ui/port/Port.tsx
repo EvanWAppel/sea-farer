@@ -1,4 +1,5 @@
 import { useState } from "preact/hooks";
+import { moodOn, visitHere } from "../../app/contact";
 import { ashoreOn } from "../../app/empire";
 import { homeInWords, portInWords } from "../../app/harbour";
 import type { PageId } from "../../app/pages";
@@ -17,7 +18,11 @@ import { type Port as Harbour, homeMarket } from "../../sim/market";
 import { atHome, openPortHere } from "../../sim/port";
 import { outerBand } from "../../sim/regions";
 import { islandById } from "../../sim/world";
+import { CrewName } from "../CrewName";
 import { Ashore } from "../empire/Ashore";
+import { Key } from "../keys";
+import { Modal } from "../Modal";
+import { WelcomeAshore } from "../Welcome";
 import { Chandler } from "./Chandler";
 import { Crew } from "./Crew";
 import { Dues } from "./Dues";
@@ -25,6 +30,7 @@ import { Market } from "./Market";
 import { Picture } from "./Picture";
 import { ShipPage } from "./ShipPage";
 import { Shore } from "./Shore";
+import { UrShop } from "./UrShop";
 import { Workshop } from "./Workshop";
 import "./port.css";
 
@@ -53,13 +59,27 @@ const newsOf = ({ makes, lacks }: Harbour) =>
 const AT_HOME: readonly PageId[] = ["ship", "crew", "workshop", "market"];
 const ABROAD: readonly PageId[] = ["harbour", "crew"];
 
-/** Ashore: at home, on an island of yours, or in somebody else's harbour, with a market. */
+/** Ashore at home, a holding, an open market or a contact's island. */
 export function Port(props: Props) {
   const { game } = props.session;
   if (ashoreOn(game)) return <Ashore {...props} />;
   // Home comes first, even with another harbour in reach.
   const port = atHome(game) ? null : openPortHere(game);
-  return port ? <Abroad {...props} port={port} /> : <Home {...props} />;
+  if (port) return <Abroad {...props} port={port} />;
+  const visit = visitHere(game);
+  if (!visit) return <Home {...props} />;
+  const { island, person } = visit;
+  return (
+    <Modal class="visit" label={island.name} onClose={props.onLeave}>
+      <h2>{island.name}</h2>
+      <CrewName says={crewCallsIt(game, island.id)} />
+      <WelcomeAshore person={person} mood={moodOn(game, island.id)} />
+      <UrShop game={game} order={props.order} island={island.id} />
+      <button type="button" class="primary" data-first onClick={props.onLeave}>
+        {PORT.leave} <Key of="F" />
+      </button>
+    </Modal>
+  );
 }
 
 function Home({ session, order, onLeave }: Props) {
@@ -123,6 +143,7 @@ function Abroad({ session: { game, aside }, order, onLeave, port }: Props & { po
           <>
             <Market {...at} port={port} />
             <div>
+              <UrShop {...at} island={port.island} />
               <Chandler {...at} />
               <Dues {...at} />
             </div>

@@ -39,6 +39,12 @@ plain.
 | [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
 | [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |
 | [The Bleeding Edge](bleeding-edge.md) | YOUR SAUCE SUCKS | It works. The warlord attacks, and beating her is one way to win the sea. |
+| [The Small Hours](small-hours.md) | BURN THE GOAT | It works, and wins the sea. Morning never comes, and the monsters hunt the player in later seas. |
+| [The Afterglow](afterglow.md) | YOU CAN DO IT, NORMAN | The bomb goes off. Nobody in the sea has eyebrows any more. It settles nothing. |
+| [The Neighbours](neighbours.md) | YOU'RE ALL THE SAME | A sea-wide brawl, which becomes a yearly holiday. It settles nothing. |
+| [The Place It Breathes Out](breathes-out.md) | BOO | The thing in the water has hiccups, for good. It settles nothing. |
+| [Blue Murder](blue-murder.md) | YOU AND WHOSE ARMY? | The tide comes back with one. It is crabs. It settles nothing. |
+| [Much Obliged](much-obliged.md) | THROW THE SNAIL | The castle is a giant, and terrified of it. It runs to the other end of the island. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

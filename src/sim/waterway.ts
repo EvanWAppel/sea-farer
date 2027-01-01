@@ -5,12 +5,14 @@ import type { Ship } from "./sailing";
 
 /** Ordinary traffic still sails by depth. Player ships also have a rim rating. */
 export type Access = Depth | { draft: Depth; fitness: number };
-export type Build = Pick<Ship, "kind" | "drive" | "gear">;
+export type Build = Pick<Ship, "kind" | "drive" | "gear" | "tarred">;
 export const highest = REGIONS.rings[2].count / 2;
-export function fitness({ kind, drive, gear }: Build): number {
+export function fitness({ kind, drive, gear, tarred }: Build): number {
   return Math.min(
     highest,
-    ROUGH.hull[kind] + ROUGH.drive[drive] + (gear.includes("strakes") ? ROUGH.strakes : 0),
+    ROUGH.hull[kind] +
+      ROUGH.drive[drive] +
+      (tarred || gear.includes("strakes") ? ROUGH.strakes : 0),
   );
 }
 export const accessOf = (ship: Build): Access =>

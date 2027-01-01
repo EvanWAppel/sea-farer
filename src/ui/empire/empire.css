@@ -323,6 +323,14 @@
   border-top: 1px solid var(--ink);
   padding: 1.25rem 0.35rem 0.35rem;
 }
+.claim .ask,
+.claim .ask .choice {
+  grid-template-columns: minmax(0, 1fr);
+  overflow-wrap: anywhere;
+}
+.claim .ask p {
+  line-height: 1.36;
+}
 .with-contact .conversation h3 {
   color: var(--glow);
   font-size: 1.2rem;
@@ -338,6 +346,11 @@
   margin-bottom: 0.7rem;
 }
 @media (max-width: 38rem) {
+  .modal.claim.with-contact header {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.6rem;
+  }
   .with-contact .conversation,
   .with-contact .way dl {
     grid-template-columns: minmax(0, 1fr);
@@ -349,5 +362,15 @@
   }
   .with-contact .way dt {
     font-weight: bold;
+  }
+}
+
+:root:not([data-motion="less"]) .claim [data-pulse] .choice {
+  animation: brazier 2.4s ease-in-out infinite;
+}
+@keyframes brazier {
+  50% {
+    box-shadow: 0 0 0.9rem 0.2rem var(--glow);
+    filter: brightness(1.16);
   }
 }

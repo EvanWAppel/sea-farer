@@ -17,6 +17,7 @@ import {
 } from "../content/tuning";
 import { captainRoom } from "./captains";
 import { fitsOn, roomFor, settleFuel } from "./cargo";
+import { firstLanding } from "./claiming";
 import { gain } from "./experience";
 import { barToFit } from "./fittings";
 import { dist, polar, TAU, type Vec } from "./geometry";
@@ -385,7 +386,8 @@ export function startWork(game: Game): GameEvent[] {
 export function work(game: Game, pace: number): GameEvent[] {
   const course = game.course;
   if (course?.harvest) game.work = course.arrived && game.ship.anchored ? course.harvest : null;
-  if (!game.work) return [];
+  // Standing orders wait for the priests as well.
+  if (!game.work || firstLanding(game)) return [];
   return gather(game, game.work, pace);
 }
 
@@ -520,15 +522,33 @@ export function lookAround(game: Game): { islands: number; sites: number } {
 export function homeCoal(world: World): void {
   const home = world.islands.find((i) => i.id === world.home);
   if (!home || world.sites.some((s) => s.home && s.kind === "coal")) return;
-  const nearby = world.sites.filter((s) => s.home);
+  addSeam(world, home, "coal", SITES.homeStock[0]);
+}
+
+/** Use the widest gap on the shore, keeping the visitor's temporary site last. */
+export function addSeam(
+  world: World,
+  island: Island,
+  kind: "coal" | "bitumen",
+  stock: number,
+  game?: Game,
+) {
+  const nearby = world.sites.filter((s) => (kind === "coal" ? s.home : s.island === island.id));
   const clearance = (p: Vec) => Math.min(...nearby.map((s) => dist(s, p)));
-  const at = home.coast
-    .map((_, i) => shore(home, (i * TAU) / home.coast.length))
+  const at = island.coast
+    .map((_, i) => shore(island, (i * TAU) / island.coast.length))
     .sort((a, b) => clearance(b) - clearance(a))[0];
-  if (!at) return;
-  const site = fresh(world.sites, "coal", at, SITES.homeStock[0], {
-    region: home.region,
-    island: home.id,
-  });
-  world.sites.push({ ...site, home: true, known: true });
+  if (!at) throw Error("missing coast");
+  // Trials share the chart. Insert a new site without changing the original list.
+  const sites = [...world.sites];
+  world.sites = sites;
+  const visitor = game?.beasts.find((b) => b.site !== null);
+  const last = visitor && sites.pop();
+  const site = fresh(sites, kind, at, stock, { region: island.region, island: island.id });
+  sites.push({ ...site, home: kind === "coal", known: true });
+  if (visitor && last) {
+    if (game?.work?.site === last.id) game.work.site = sites.length;
+    visitor.site = sites.length;
+    sites.push({ ...last, id: visitor.site });
+  }
 }

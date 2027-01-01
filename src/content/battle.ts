@@ -200,6 +200,7 @@ export const FOE = {
   runs: {
     trader: 1.5,
     pirate: 0.4,
+    gatherer: 0.4,
     raider: 0.4,
     militia: 0.3,
     patrol: 0.4,

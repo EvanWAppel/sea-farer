@@ -46,12 +46,13 @@ export const DRIVES = {
   steam: {
     name: "Steam",
     about:
-      "The same speed whichever way the wind blows. Burns coal, or timber, which goes half as far.",
+      "The same speed whichever way the wind blows. Burns coal, bitumen or timber, which goes half as far.",
     pace: 0.72,
     burns: {
       lasts: 40,
       fuels: [
         { good: "coal", worth: 1 },
+        { good: "bitumen", worth: 1 },
         { good: "timber", worth: 0.5 },
       ],
     },

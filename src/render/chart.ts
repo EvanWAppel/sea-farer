@@ -6,6 +6,7 @@ import type { PowerId } from "../content/powers";
 import { CONTINENT } from "../content/tales";
 import { SURVEY } from "../content/text";
 import { DAY_SECONDS, DAYLIGHT, type Depth, DISC, ISLANDS, SITES } from "../content/tuning";
+import { CLAY } from "../content/ur-gamesh";
 import { LABEL, VIEW } from "../content/view";
 import { MAPPED } from "../content/weather-art";
 import { depthAt, draftOf, reachedFrom, watersOf } from "../sim/depths";
@@ -20,6 +21,7 @@ import { currentShare } from "../sim/relics";
 import type { Ship } from "../sim/sailing";
 import { moodOf } from "../sim/sites";
 import type { Boat } from "../sim/state";
+import { ending, isBurned } from "../sim/temples";
 import { accessOf, fitness } from "../sim/waterway";
 import { coastRadius, type Island, islandById, regionAt, type World } from "../sim/world";
 import { type Bands, bandsOf, drawBands, drawEdges, type Hull, isByEdge } from "./bands";
@@ -35,6 +37,7 @@ import {
 import { type Camera, inView, toScreen } from "./camera";
 import { drawCaptainNames, drawCaptains, drawRoutes } from "./captains";
 import { borders, cutToDisc, onDisc, regionCells } from "./cells";
+import { carving, clayName, clayOf, drawCarving, drawClay, drawTemple } from "./clay";
 import { drawEdgeMarks, drawEdgeWaters, drawPassing } from "./edge";
 import { drawHamlets } from "./hamlets";
 import { groundOf } from "./height";
@@ -79,6 +82,7 @@ import { drawWeather, forgetWeather } from "./weather";
 
 interface IslandArt {
   island: Island;
+  carving: ReturnType<typeof carving>;
   /** The colour of its ground: the paper, under the wash of its region's theme. */
   land: string;
   coast: Path2D;
@@ -99,6 +103,7 @@ interface BorderArt {
 /** Shapes that don't change, worked out once per planet. */
 export interface ChartArt {
   world: World;
+  clay: ReturnType<typeof clayOf>;
   borders: BorderArt[];
   /** Where it is how deep. */
   bands: Bands;
@@ -169,6 +174,7 @@ export function prepareChart(world: World): ChartArt {
   const islands = world.islands.map(
     (island): IslandArt => ({
       island,
+      carving: carving(world, island),
       land: landOf(world, island),
       coast: outline(island, (r) => r),
       // A continent is never that small.
@@ -179,6 +185,7 @@ export function prepareChart(world: World): ChartArt {
   );
   return {
     world,
+    clay: clayOf(world, cells),
     borders: lines,
     bands: bandsOf(world),
     regions: cells.map(cutToDisc),
@@ -252,7 +259,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   });
   useWorld();
   if (marks) {
-    drawWeather(ctx, scene, [], time, px, "marks");
+    drawWeather(ctx, scene, [], time, px, "marks", art.clay?.path);
     // Like the sky, keep its overlay for this canvas while the chart stands still.
     let overlay = art.lines.get(ctx);
     if (!overlay) {
@@ -282,7 +289,7 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   ctx.restore();
   // Near enough, some of a hill gives way to whatever else is drawn there.
   const drawn = needsRoom(camera.zoom) ? [known, ...game.holdings.map((h) => h.island)] : [];
-  art.land.draw(ctx, [key, ...drawn].join(), camera, dpr, (to, cam) => {
+  art.land.draw(ctx, [key, ...game.claims.burned, ...drawn].join(), camera, dpr, (to, cam) => {
     useWorld(to, cam);
     drawLand(to, inside(cam), game, cam.zoom);
   });
@@ -293,9 +300,15 @@ export function drawChart(ctx: CanvasRenderingContext2D, art: ChartArt, given: S
   drawSettlements(ctx, game, camera, px);
   drawHome(ctx, game, camera, px);
   drawHamlets(ctx, game, camera, time);
+  if (art.clay && game.claims.burned.length && camera.zoom >= VIEW.zoom.islands) {
+    const result = ending(game);
+    for (const { carving, island } of inside(camera))
+      if (carving) drawTemple(ctx, island, carving, isBurned(game, island.id), result, show, px);
+  }
   drawSpots(ctx, inside(camera), game, px);
   drawPassing(ctx, scene, time, px);
-  if (camera.zoom > VIEW.zoom.islands) drawWeather(ctx, scene, inside(camera), time, px, "detail");
+  if (camera.zoom > VIEW.zoom.islands)
+    drawWeather(ctx, scene, inside(camera), time, px, "detail", art.clay?.path);
   drawNight(ctx, time);
 
   useWorld();
@@ -392,6 +405,15 @@ function drawCrossings(
     ctx.moveTo(x + dx, y + dy);
     ctx.lineTo(end.x, end.y);
     ctx.stroke();
+    // Some fall on a sea's painted border.
+    ctx.save();
+    ctx.globalAlpha = 1;
+    ctx.setLineDash([]);
+    ctx.lineJoin = "round";
+    ctx.lineWidth = 5 * px;
+    ctx.strokeStyle = PAPER;
+    ctx.strokeText(String(roughness), x, y);
+    ctx.restore();
     ctx.fillText(String(roughness), x, y);
   }
   ctx.restore();
@@ -408,6 +430,7 @@ function drawWater(
   const px = 1 / camera.zoom;
   ctx.save();
   drawBands(ctx, art.bands, camera, hull);
+  drawClay(ctx, art.clay, camera);
   for (const island of game.world.islands) {
     if (runoffAt(island) && inView(camera, island, island.reach + RUNOFF.reach))
       drawRunoff(ctx, island);
@@ -614,9 +637,13 @@ function drawLand(
   for (const art of near) {
     const { island, land, coast, speck } = art;
     const shore = isFar ? speck : coast;
-    ctx.fillStyle = land;
+    ctx.fillStyle = art.carving ? CLAY.land : land;
     ctx.fill(shore);
-    if (!isFar && showsHills(island, zoom)) {
+    if (art.carving) {
+      const replaces = art.carving.view === "ziggurat" || art.carving.view === "shrine";
+      if (zoom >= VIEW.zoom.regions && !(replaces && isBurned(game, island.id)))
+        drawCarving(ctx, art.carving, px);
+    } else if (!isFar && showsHills(island, zoom)) {
       art.hills ??= hillsOf(groundOf(island, themeOf(game.world, island)));
       if (needsRoom(zoom)) keepClear(art.hills, clearingsOn(game, island));
       ctx.translate(island.x, island.y);
@@ -624,7 +651,7 @@ function drawLand(
       drawHachures(ctx, art.hills, px);
       ctx.translate(-island.x, -island.y);
     }
-    ctx.strokeStyle = INK;
+    ctx.strokeStyle = art.carving ? CLAY.lapis : INK;
     ctx.lineWidth = 2.2 * px;
     ctx.stroke(shore);
     if (zoom >= VIEW.zoom.regions) drawRivers(ctx, island);
@@ -851,7 +878,8 @@ function drawNames(
   ctx.textAlign = "center";
   ctx.lineJoin = "round";
   ctx.strokeStyle = PAPER;
-  const write = (text: string, x: number, y: number) => {
+  const write = (text: string, x: number, y: number, region: number) => {
+    if (region === art.clay?.sea.id) return clayName(ctx, text, x, y);
     ctx.globalAlpha = 0.8;
     ctx.lineWidth = 4;
     ctx.strokeText(text, x, y);
@@ -873,7 +901,7 @@ function drawNames(
     for (const box of islands) {
       const { island, anchor } = box;
       if (box.distant) leader(ctx, toScreen(camera, island), box, true);
-      write(island.name, box.x + anchor / 2, box.y + height / 3);
+      write(island.name, box.x + anchor / 2, box.y + height / 3, island.region);
       if (anchor) drawHarbour(ctx, box.x - box.wide / 2 + anchor / 2, box.y, 1);
     }
     return;
@@ -886,7 +914,7 @@ function drawNames(
       if (drawn.has(island.id)) continue;
       const s = toScreen(camera, island);
       const y = s.y + coastRadius(island, Math.PI / 2) * camera.zoom + 8 + 16 * look.text;
-      write(island.name, s.x, y);
+      write(island.name, s.x, y, island.region);
       if (!harbours.has(island.id)) continue;
       const wide = ctx.measureText(island.name).width;
       ctx.fillRect(s.x - wide / 2, y + 5, wide, 1.2);
@@ -914,7 +942,7 @@ function drawNames(
     leader(ctx, toScreen(camera, region), box);
     ctx.font = lettering(LABEL.size, "italic", SERIF, size);
     lines.forEach((line, i) => {
-      write(line, x, top + i * LABEL.line * size);
+      write(line, x, top + i * LABEL.line * size, region.id);
     });
     const said = hearsay.get(region.id);
     if (said) writeHearsay(ctx, said, box, taken, camera);

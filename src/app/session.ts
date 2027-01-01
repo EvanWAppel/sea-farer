@@ -13,6 +13,7 @@ import { STANDING_WORDS, STANDINGS } from "../content/standing";
 import { MARKET, NOTICE, REFUSED } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL, TICKS_PER_SECOND } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, WAIT } from "../content/weather";
 import { boatInReach, boatsInSight } from "../sim/boats";
 import { noGoods } from "../sim/cargo";
@@ -63,6 +64,7 @@ import {
   passTurn,
   scatter,
 } from "./company";
+import { wayWords } from "./edge";
 import { edgeLine } from "./edge-news";
 import { fleetLine } from "./fleet-news";
 import { improvedLine } from "./harbour";
@@ -717,6 +719,9 @@ export class Session {
           this.#hear(newsOf(this.game, [event]).text, [by]);
         break;
       }
+      case "claim-log":
+        this.notify(event.text, LONG_NOTICE_MS);
+        break;
       case "claimed":
       case "stage":
       case "holding-hungry":
@@ -837,7 +842,13 @@ export class Session {
         break;
       }
       // The line about the weather says these for as long as they are so. Nobody at anchor need hurry less.
+      case "clay":
+        this.notify(event.clean ? DUST.clean : DUST.dirty, LONG_NOTICE_MS);
+        break;
       case "storm-coming":
+        if (event.dust) this.notify(DUST.coming(wayWords(event.from)));
+        if (!this.game.ship.anchored) this.speed = 1;
+        break;
       case "storm-here":
         if (!this.game.ship.anchored) this.speed = 1;
         break;
@@ -1278,6 +1289,11 @@ export class Session {
     this.#lender = lenderOn(this.game, command);
     this.#cutOff = cutOffBy(this.game, command);
     const events = obey(this.game, command);
+    if (command.type === "test-island" && events[0]?.type !== "refused") {
+      this.#before = null;
+      this.wake = [];
+      this.point = null;
+    }
     if (act) events.push(...this.#letThemBe());
     if (had) this.salvaged = gainedSince(had, this.game.ship.hold);
     // Being answered is not an event.

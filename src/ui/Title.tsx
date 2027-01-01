@@ -171,9 +171,9 @@ export function Title({ left, onPlay }: Props) {
    * A test game is kept where the test game is, in place of the one that was there, and nowhere
    * else.
    */
-  const beginTest = (was: Found | null) =>
+  const beginTest = (was: Found | null, region?: number) =>
     attempt(() => {
-      const game = freshGame("sail", ships, true);
+      const game = freshGame("sail", ships, region === undefined ? true : { region });
       if (was === null) return onPlay(game, null);
       settleOn(TEST_PLACE, was, () =>
         onPlay(game, TEST_PLACE, was.is === "empty" ? undefined : "replace"),

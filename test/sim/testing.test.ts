@@ -429,6 +429,7 @@ describe("the mark", () => {
   function everyOrder(game: Game): Record<Command["type"], Command> {
     const island = emptyIslands(game)[0]?.id ?? -1;
     return {
+      "ur-buy": { type: "ur-buy", what: "tar" },
       "buy-skiff": { type: "buy-skiff", drive: "solar" },
       "first-drive": { type: "first-drive", drive: "solar" },
       warehouse: { type: "warehouse" },
@@ -461,6 +462,7 @@ describe("the mark", () => {
       battle: { type: "battle", act: { do: "end" } },
       spoils: { type: "spoils", choose: "sink", take: {} },
       claim: { type: "claim", how: "outpost" },
+      respond: { type: "respond", island, step: 0, choice: 0 },
       assault: { type: "assault" },
       station: { type: "station", hands: 1 },
       build: { type: "build", building: "fort" },
@@ -499,6 +501,7 @@ describe("the mark", () => {
       refit: { type: "refit", drive: "steam" },
       perk: { type: "perk", id: "hands" },
       "test-level": { type: "test-level" },
+      "test-island": { type: "test-island", island: game.home },
     };
   }
 

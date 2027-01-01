@@ -1,3 +1,4 @@
+import { DUST } from "../content/ur-dangers";
 import { SKY_LINE, SKY_WORDS, STORM } from "../content/weather";
 import type { Weather } from "../sim/sky";
 import type { Game, GameEvent } from "../sim/state";
@@ -22,6 +23,14 @@ export function skyLine(game: Game): SkyNews | null {
   const { strength } = storm;
   const unsafe = unsafeAtAnchor(game);
   const urgent = !ship.anchored || unsafe !== null;
+  if (storm.dust) {
+    const text = isUnder(game, storm) ? DUST.here : DUST.coming(wayTo(game, storm));
+    return {
+      text: unsafe ? `${text} ${SKY_WORDS.unsafe[unsafe]}` : text,
+      urgent,
+      canWait: !urgent,
+    };
+  }
   if (isUnder(game, storm)) {
     const isWorst = (STORM.batters[strength - 1] ?? 0) > 0;
     const over = isWorst ? SKY_LINE.overWorst : SKY_LINE.over;
@@ -43,7 +52,13 @@ const wayTo = ({ ship }: Game, storm: Weather): string =>
 function goingBy(game: Game): SkyNews | null {
   const storm = stormBy(game);
   if (!storm) return null;
-  return { text: SKY_LINE.by(storm.strength, wayTo(game, storm)), urgent: false, canWait: false };
+  return {
+    text: storm.dust
+      ? DUST.passing(wayTo(game, storm))
+      : SKY_LINE.by(storm.strength, wayTo(game, storm)),
+    urgent: false,
+    canWait: false,
+  };
 }
 
 /** What to say once a storm has gone, or null if there is nothing to tell. */

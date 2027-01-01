@@ -5,6 +5,7 @@ import { GOODS } from "../content/goods";
 import { SAFE_HARVEST } from "../content/harvest";
 import { SITE_KINDS } from "../content/sites";
 import { HUD, SITE } from "../content/text";
+import { firstLanding } from "../sim/claiming";
 import { isRich, moodOf, safeHarvest, siteInReach } from "../sim/sites";
 import { Bar } from "./Condition";
 import { Key } from "./keys";
@@ -45,7 +46,7 @@ export function SiteCard({ session }: { session: Session }) {
               <Bar share={safe ? 0 : site.unease} alarm={mood === 2} />
             </dd>
           </dl>
-          {game.ship.anchored ? (
+          {game.ship.anchored && firstLanding(game) ? null : game.ship.anchored ? (
             <button type="button" onClick={() => session.toggleWork()}>
               {working ? SITE.stop : SITE.work} <Key of="G" />
             </button>

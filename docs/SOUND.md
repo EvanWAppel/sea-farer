@@ -67,6 +67,7 @@ still.
 | `work-fish` | a splash and a drip | fishing |
 | `work-wreck` | a groan and a knock | prising a wreck apart |
 | `work-glow` | two pure tones sliding up | lifting lit water |
+| `work-bitumen` | a spade coming unstuck with a low pop | digging bitumen |
 | `work-coal` | a dull thump and a rattle down a chute | digging coal |
 | `work-oil` | three low glugs | filling up with oil |
 | `goods` | a low thud | anything loaded or put ashore |

@@ -923,3 +923,67 @@ Evan put it three seas widdershins, past Kopekiya, which leaves the third
 turnwise for Greenwood (P6). The planet is frozen again from the same seed.
 Six of the rim's names change place. No shore, island or wind does, so
 the crossing times stand.
+
+## D-140 · 2026-12-31 · What an island remembers *(draft for Evan)*
+
+Keep the contact’s business apart from the holding. A revolt can cost you
+the island. It can’t undo a favour, heal a bruise or withdraw the ruler’s
+invitation. Format 25 saves the step, when it began, things in hand and
+the sea’s decision. That costs a little space and keeps errands out of
+the hold, where a wreck could make one impossible to finish.
+
+Use the same handover for a favour, a purchase and the ruler’s decision.
+That keeps the boat and crew to one per island where they’re due. Buying
+needs no goodwill. Start at three times the sum of the dearest answers
+at each step, counting goods at ordinary value, with a floor of 1,000
+coin. That can overprice a short route. It keeps the errand worth doing.
+On a written island the usual two points a day lost to resentment
+last even after a change of hands.
+
+## D-141 · 2026-12-31 · Starting a sea again in a test game *(for review)*
+
+Start fresh in the sea the ship is in, even if she sailed there from another.
+Draw new luck for the weather and boats. That gives up an exact replay, but
+lets the writer try the same first landing under different conditions.
+
+## D-142 · 2026-12-31 · Ur-Gamesh on the frozen chart *(for review)*
+
+Rename the nine islands when opening the frozen planet for a new game. Give Gamesh the
+largest port and Erubat the one selling ore. Qarit keeps a timber shore so no market moves.
+Allow visits on the seven shores without markets, with no harbour services. Paint clay on
+the cached chart layers inside the sea's own border. This keeps the generator and old saves
+intact. Comparing the same start before and after changed only the name of region 14 and
+the names and nicknames of islands 58 through 66.
+
+## D-143 · 2026-12-31 · The price of a reply *(draft for Evan)*
+
+Save the choice while its speaker answers. Hold time and settle the bill on **Go on**.
+That costs another saved field but lets the player return mid-sentence without paying
+twice. Derive the perk from the sea’s decision. It shifts both present opinion and the
+point it drifts back to, so the choice still matters at a first meeting far round the rim.
+
+## D-144 · 2026-12-31 · What the priests sell and whom they catch *(for review)*
+
+Keep bitumen off the markets. A shore sale works on all nine islands at one price,
+at the cost of automated trade. A burned temple opens an ordinary pit. Tar stays
+on the hull without taking a fitting slot and shares the strakes’ crossing point.
+Scraping starts at anchor so it costs time without another order. Gatherers use
+the ordinary toll and battle rules with a fixed skiff crew so the first fight
+stays within a cutter’s reach.
+
+## D-145 · 2026-12-31 · What the reviews of Ur-Gamesh changed *(draft for Evan)*
+
+After the first fire the player goes back aboard, and the contact laughs about it on the
+next landing. The entry keeps those lines for later visits, and the first version said them
+beside the burning temple. It costs one more press of F.
+
+Nothing on an island can be bought, sold or dug before the priests have been seen. Hiding
+only the buttons would have left the orders open to a captain's standing harvest.
+
+Let a save hold a Gatherer that has just crossed the border, and send them all home in the
+same moment as the king's answer. A strict check there cost a player the whole game to
+catch a boat that would be gone a second later.
+
+An island's boat and crew still come only with claims in the home sea. H1 promises them
+everywhere, but captains can't trade outside the home sea until the trade network is built,
+so eight of them would draw wages and wait. **Evan to rule.**

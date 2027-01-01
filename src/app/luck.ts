@@ -1,5 +1,5 @@
 import type { StarterId } from "../content/drives";
-import { embark, type Game } from "../sim/game";
+import { embark, embarkInSea, type Game } from "../sim/game";
 
 /** Nobody else's, as near as makes no difference. The one thing in a game that comes from outside it. */
 const newLuck = (): string =>
@@ -8,9 +8,16 @@ const newLuck = (): string =>
     .join("");
 
 /** Keep ship names distinct even when two players give their characters the same name. */
-export function freshGame(drive: StarterId, taken: readonly string[], testing = false): Game {
+export function freshGame(
+  drive: StarterId,
+  taken: readonly string[],
+  testing: boolean | { region: number } = false,
+): Game {
   for (;;) {
-    const game = embark(newLuck(), drive, testing);
+    const game =
+      typeof testing === "boolean"
+        ? embark(newLuck(), drive, testing)
+        : embarkInSea(newLuck(), testing.region);
     if (!taken.includes(game.called)) return game;
   }
 }

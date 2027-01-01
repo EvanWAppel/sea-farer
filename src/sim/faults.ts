@@ -60,17 +60,22 @@ import {
   SITES,
   UNEASE,
 } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
+import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
 import { wayTo } from "./fleets";
+import { settledGamesh } from "./gatherers";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
+import { waysOnto } from "./holdings";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
+import { hasTemple, inUr } from "./temples";
 import { accessOf } from "./waterway";
 
 /**
@@ -174,6 +179,7 @@ export function findFault(game: unknown): Fault {
     faultInHarbour(game) ??
     faultInHomeStock(game) ??
     faultInHoldings(game) ??
+    faultInClaims(game) ??
     faultInOffices(game) ??
     faultInWary(game) ??
     faultInFleet(game) ??
@@ -183,15 +189,16 @@ export function findFault(game: unknown): Fault {
     faultInBoats(game) ??
     faultInMeeting(game) ??
     faultInBattle(game) ??
-    faultInStake(game) ??
     faultInPowers(game) ??
+    faultInStake(game) ??
     faultInCaptains(game) ??
     faultInHub(game) ??
     faultInBeasts(game) ??
     faultInTale(game) ??
     faultInEvents(game) ??
     faultInSky(game) ??
-    faultInLocal(game)
+    faultInLocal(game) ??
+    faultInReply(game as unknown as Game)
   );
 }
 
@@ -273,6 +280,141 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
   return null;
 }
 
+function faultInReply(game: Game): Fault {
+  const { reply } = game.claims;
+  if (game.claims.altar !== null && game.hub.stage === "asking") return "altar";
+  if (reply === null) return null;
+  if (
+    !isRecord(reply) ||
+    Object.keys(reply).length !== 3 ||
+    !count(reply.choice) ||
+    game.battle ||
+    game.tale ||
+    game.meeting ||
+    game.hub.stage === "asking"
+  )
+    return "reply";
+  const { island, step, choice } = reply;
+  const answer = claimCards(game).find((c) => c.island === island && c.step === step)?.card.choices[
+    choice
+  ];
+  return answer?.after && !barToAnswer(game, island, answer, step) ? null : "reply";
+}
+
+/** A problem can outlive a holding, and the ruler can still be waiting after an island is lost. */
+function faultInClaims(game: Rec): Fault {
+  const { claims } = game;
+  if (!isRecord(claims) || Object.keys(claims).length !== 8) return "claims";
+  const { problems, things, forced, conflicts, burned, altar, rites } = claims;
+  const { world, home, tick, holdings } = game as unknown as Game;
+  const stories = new Map(world.islands.map((i) => [i.id, storyOn(world, i.id)]));
+  const ids = world.islands
+    .filter((i) => stories.get(i.id) && world.regions[i.region]?.ring !== "hub")
+    .map((i) => i.id);
+  const entries = (value: unknown, fields: number): value is Rec[] =>
+    list(value, ids.length) &&
+    value.every((p) => Object.keys(p).length === fields) &&
+    distinct(
+      value.map((p) => p.island),
+      ids,
+    );
+  const temples = world.islands.filter((i) => hasTemple(world, i.id)).map((i) => i.id);
+  if (!distinct(burned, temples)) return "burned";
+  if (
+    altar !== null &&
+    (!oneOf(altar, temples) ||
+      firstLanding(game as unknown as Game)?.id !== altar ||
+      game.meeting ||
+      game.battle ||
+      game.tale)
+  )
+    return "altar";
+  const pits = world.sites.filter((s) => s.kind === "bitumen");
+  if (
+    pits.length !== burned.length ||
+    !distinct(
+      pits.map((s) => s.island),
+      burned,
+    ) ||
+    pits.some((s) => s.home || world.islands.find((i) => i.id === s.island)?.region !== s.region)
+  )
+    return "bitumen";
+  if (!entries(problems, 4)) return "problems";
+  const names: string[] = [];
+  for (const { island, step, since, claimed } of problems) {
+    const story = stories.get(island as number);
+    if (
+      !story ||
+      !("steps" in story) ||
+      !count(since, tick) ||
+      !flag(claimed) ||
+      (island === home && claimed) ||
+      (step !== null && !count(step, story.steps.length - 1)) ||
+      (island !== home && !claimed && (step === null || holdings.some((h) => h.island === island)))
+    )
+      return "problem";
+    if (temples.includes(island as number) && !burned.length) return "before the fire";
+    for (const card of story.steps) {
+      if ("aboard" in card) continue;
+      for (const a of card.choices) names.push(...(a.give ?? []));
+      if (story.steps[step as number] === card)
+        for (const other of card.elsewhere ?? [])
+          for (const a of other.choices) names.push(...(a.give ?? []));
+    }
+  }
+  if (!distinct(things, names)) return "things";
+  if (!entries(conflicts, 2)) return "conflicts";
+  const king = conflicts.find((c) => temples.includes(c.island as number));
+  if (burned.length > 1 && king?.result !== "burned") return "temples";
+  if (king?.result === "kept") {
+    if (burned.length !== 1 || !oneOf(rites, ["travellers", "prisoners"])) return "sacrifices";
+  } else if (king?.result === null) {
+    if (burned.length !== 1 || !oneOf(rites, [null, "offer", "victims"])) return "offer";
+  } else if (
+    rites !== null ||
+    (king && (king.result !== "burned" || burned.length !== temples.length))
+  )
+    return "temples";
+  for (const { island, result } of conflicts) {
+    const story = stories.get(island as number);
+    if (
+      !story ||
+      "steps" in story ||
+      island === home ||
+      (result === null
+        ? holdings.some((h) => h.island === island)
+        : king?.island !== island && !story.choices.some((a) => (a.as ?? true) === result))
+    )
+      return "conflict";
+  }
+  const taken = [
+    ...problems.filter((p) => p.claimed),
+    ...conflicts.filter((c) => c.result !== null),
+  ].map((p) => p.island);
+  for (const ruler of world.islands) {
+    const story = stories.get(ruler.id);
+    if (!story || "steps" in story) continue;
+    const others = world.islands.filter(
+      (i) => i.region === ruler.region && i !== ruler && i.id !== home,
+    );
+    const opened = conflicts.some((c) => c.island === ruler.id);
+    // Every written island keeps its claim history even if it has since been lost.
+    if (opened && others.some((i) => stories.get(i.id) && !taken.includes(i.id)))
+      return "early conflict";
+    if (!opened && others.length && others.every((i) => holdings.some((h) => h.island === i.id)))
+      return "missing conflict";
+  }
+  if (!distinct(forced, taken) || forced.includes(home)) return "force";
+  for (const h of holdings) {
+    if (
+      stories.get(h.island) &&
+      (!taken.includes(h.island) || (h.how === "force" && !forced.includes(h.island)))
+    )
+      return "claim";
+  }
+  return null;
+}
+
 /** At most one to a region, home's among them, and none open in the hub. */
 function faultInOffices({ offices, holdings, world, home, tick }: Rec): Fault {
   if (!isRecord(offices)) return "offices";
@@ -323,8 +465,9 @@ function faultInHolding(holding: Rec, now: number): Fault {
   return raid === null || okRaid(raid) ? null : "raid";
 }
 
-/** What the present fight is about: a held island being raided, or a port or a power's island under attack. */
-function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): Fault {
+/** What the present fight is about: a held island being raided, or a claim by force. */
+function faultInStake(game: Rec): Fault {
+  const { stake, battle, boats, holdings, world } = game;
   // Whoever is sent to fight over an island is only about for as long as that fight.
   const sent = (boats as Rec[]).filter((b) => oneOf(b.kind, Object.values<BoatKind>(SENT)));
   if (stake === null) return sent.length === 0 ? null : "stake";
@@ -340,7 +483,11 @@ function faultInStake({ stake, battle, boats, holdings, world, domains }: Rec): 
   const held = on(holdings);
   const fits =
     (stake.what === "raid" && held) ||
-    (stake.what === "assault" && !held && (on((world as Rec).ports) || on(domains)));
+    (stake.what === "assault" &&
+      !held &&
+      stake.island !== game.home &&
+      islandIds(world as Rec).includes(stake.island) &&
+      waysOnto(game as unknown as Game, stake.island as number).includes("force"));
   const theirs = !boat || boat.kind === SENT[stake.what as keyof typeof SENT];
   return fits && theirs ? null : "stake";
 }
@@ -370,6 +517,9 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   if (!fittings(ship.gear, kind, drive)) return "gear";
   if (!count(ship.hands, mostHands(ship as unknown as Ship)) || ship.hands < fewest) return "crew";
   if (!flag(ship.hungry) || !share(ship.meal)) return "crew";
+  if (ship.clay !== undefined && (drive !== "sail" || !count(ship.clay, DUST.scrape) || !ship.clay))
+    return "clay";
+  if (ship.tarred !== undefined && ship.tarred !== true) return "tar";
   if (ship.bunkeredTimber !== undefined && !count(ship.bunkeredTimber, LOCAL.fuel)) return "cargo";
   if (!goods(ship.hold) || cargoWeight(ship as unknown as Ship) > mostAboard(kind)) return "cargo";
   if (!upTo(ship.xp, RICH)) return "crew's standing";
@@ -606,8 +756,14 @@ function faultInPorts(game: Rec, world: Rec): Fault {
     !makes.some((g) => lacks.includes(g)) &&
     goods(stock) &&
     goods(usual) &&
-    // Prices divide by this. Only oil can be something a port has nothing to do with, and none of.
-    GOOD_IDS.every((id) => usual[id] > 0 || (id === "oil" && stock[id] === 0));
+    // Prices divide by the usual stock. The priests keep their own account.
+    !makes.includes("bitumen") &&
+    !lacks.includes("bitumen") &&
+    GOOD_IDS.every((id) =>
+      id === "bitumen"
+        ? usual[id] === 0 && stock[id] === 0
+        : usual[id] > 0 || (id === "oil" && stock[id] === 0),
+    );
   return ports.every(okPort) ? null : "ports";
 }
 
@@ -760,6 +916,14 @@ function faultInBoats(game: Rec): Fault {
     if (!okBoat(boat)) return "boats";
     const fault = faultInShip(boat.ship, 0, isSunk(battle, boat.id));
     if (fault) return `another boat's ${fault}`;
+    if (
+      boat.kind === "gatherer" &&
+      ("flag" in boat ||
+        "captain" in boat ||
+        // One can be just over the border until the boats are next looked over.
+        settledGamesh(game as unknown as Game))
+    )
+      return "gatherer boat";
     // Only the player's crews learn anything, and captains are the player's.
     if (!("captain" in boat) && (boat.ship as Rec).xp !== 0)
       return "another boat's crew's standing";
@@ -1170,7 +1334,7 @@ function faultInBeasts({ beasts, nextBeast, tick, world }: Rec): Fault {
 /** As far out as weather can be before it is gone: well over the edge, and out of everybody's way. */
 const ABROAD = DISC.radius + SKY.widest * 2;
 
-function faultInSky({ sky, tick }: Rec): Fault {
+function faultInSky({ sky, tick, world }: Rec): Fault {
   if (!isRecord(sky) || !isRecord(sky.rng) || !count(sky.rng.s)) return "sky";
   const { next, systems, brews, took } = sky;
   if (!count(next, RICH) || !list(systems, SKY.most) || !count(brews, AGES)) return "sky";
@@ -1186,6 +1350,10 @@ function faultInSky({ sky, tick }: Rec): Fault {
     s.strength >= 1 &&
     num(s.x, ABROAD) &&
     num(s.y, ABROAD) &&
+    (s.dust === undefined ||
+      (s.dust === true &&
+        s.kind === "storm" &&
+        inUr(world as Game["world"], s as unknown as Vec))) &&
     upTo(s.reach, SKY.widest) &&
     count(s.since, tick as number) &&
     count(s.until, (s.since as number) + ticksIn(SKY.lasts)) &&

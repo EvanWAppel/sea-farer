@@ -9,6 +9,7 @@ import { SURVEY_WORDS } from "../content/island-detail";
 import { LOCAL_WORDS } from "../content/reasonable";
 import { SITE_KINDS } from "../content/sites";
 import { HUD, PORT } from "../content/text";
+import { DUST } from "../content/ur-dangers";
 import { VIEW } from "../content/view";
 import { type Camera, toScreen } from "../render/camera";
 import { storeMark } from "../render/chart";
@@ -21,6 +22,7 @@ import { reasonable } from "../sim/reasonableSea";
 import type { Site } from "../sim/sites";
 import { reachAt } from "../sim/sky";
 import { type Game, ticksIn } from "../sim/state";
+import { inUr } from "../sim/temples";
 import { fitness } from "../sim/waterway";
 import { coastRadius, type Island } from "../sim/world";
 import { Bar } from "./Condition";
@@ -160,7 +162,9 @@ function details({ game, camera, at }: Place) {
   const sky = game.sky.systems
     .filter(
       (s) =>
-        off(s) <= reachAt(s, game.tick) * zoom && (s.kind !== "storm" || !reasonable(world, pos)),
+        (!s.dust || inUr(world, pos)) &&
+        off(s) <= reachAt(s, game.tick) * zoom &&
+        (s.kind !== "storm" || !reasonable(world, pos)),
     )
     .sort(
       (a, b) => Number(b.kind === "storm") - Number(a.kind === "storm") || b.strength - a.strength,
@@ -168,7 +172,7 @@ function details({ game, camera, at }: Place) {
   return (
     sky && (
       <>
-        <h2>{sky.kind === "cloud" ? HUD.cloud : HUD.storm(sky.strength)}</h2>
+        <h2>{sky.dust ? DUST.name : sky.kind === "cloud" ? HUD.cloud : HUD.storm(sky.strength)}</h2>
         {HUD.weatherHours(Math.ceil(((sky.until - game.tick) * 24) / ticksIn(1)))}
       </>
     )

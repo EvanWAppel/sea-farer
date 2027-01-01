@@ -119,7 +119,8 @@ export function stowPlan(game: Game, depot: Depot) {
   const target = noGoods({ provisions: LOCAL.provisions });
   if (ship.drive === "steam") {
     target.coal = Math.min(LOCAL.fuel, ship.hold.coal + stores.coal);
-    target.timber = LOCAL.fuel - target.coal;
+    target.bitumen = Math.min(LOCAL.fuel - target.coal, ship.hold.bitumen + stores.bitumen);
+    target.timber = LOCAL.fuel - target.coal - target.bitumen;
   } else if (ship.drive === "diesel") target.oil = LOCAL.fuel;
   const after = { ...ship.hold };
   for (const good of GOOD_IDS) {
@@ -135,6 +136,7 @@ export function stowPlan(game: Game, depot: Depot) {
   if (ship.drive === "steam") {
     const test = { ...ship, hold: after, bunkeredTimber: 0 };
     const limit = capacity(game);
+    while (after.bitumen > ship.hold.bitumen && cargoWeight(test) > limit) after.bitumen--;
     while (after.coal > ship.hold.coal && cargoWeight(test) > limit) after.coal--;
     // Coal already aboard may have to remain as freight when neither shelf has room.
     while (test.bunkeredTimber < Math.min(LOCAL.fuel, after.timber) && cargoWeight(test) > limit)
@@ -143,6 +145,7 @@ export function stowPlan(game: Game, depot: Depot) {
     timber = fuel.timber;
     target.timber = timber;
     target.coal = fuel.coal;
+    target.bitumen = fuel.bitumen;
   }
   const stored: Partial<Goods> = {},
     loaded: Partial<Goods> = {},

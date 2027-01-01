@@ -30,6 +30,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 - **G2. The tilt.** The disc leans slightly. The Reasonable Sea is on the high side, where the
   seawater springs, and the water runs down from there to the far side. Going out is easy and coming
   home is upstream. The wind blows any way it likes. *(Evan, 2026-12-30)*
+- **G2a. One sea has a tide.** Blue Murder's comes in and goes out twice a day. No other sea has one, and nobody explains it.
+  *(Evan agreed, 2027-01-01)*
 - **G3. Depth.** Seas are shallow at the rim, deepen toward the middle of the disc, and grow shallow
   again toward the hub. Deeper water separates one sea from the next. *(Evan, 2026-12-30)*
 - **G3a. Four kinds of sea.** Twelve on the rim, eight in the deep, four inner and one at the hub.
@@ -47,7 +49,8 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   who knows the way. *(Evan agreed, 2026-12-30)*
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
-  and the nobles under High Lord Ribbersheath. *(Evan, 2026-12-30)*
+  and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
+  whatever the player then does with Ribbersheath. *(Evan, 2026-12-30. The sea, and what defeats them: Evan agreed, 2027-01-01.)*
 - **G7. The hub.** The most interesting and alluring part of the game, ringed by the factions, who
   are fighting each other for control of it. *(Evan, 2026-12-30)*
 
@@ -124,9 +127,12 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   faction a player meets on the way round it. All they can open is the deep: beating them doesn't count
   for H2 or O5. *(Evan, 2026-12-30)*
 - **P6. Warlords hold the seven rim seas farthest from Arcadia,** one each, and can be won over by a deal or
-  a beating. Loosi Fatwad holds The Bleeding Edge, the first warlord's sea widdershins. The worst is The
-  Place It Breathes Out, directly opposite Arcadia. *(Evan agreed, 2026-12-30. Widdershins, and the name, which was
-  The Audible Edge: 2026-12-31.)*
+  a beating. Loosi Fatwad holds The Bleeding Edge, the first warlord's sea widdershins, and Magda Mostly holds
+  The Neighbours, the fourth sea widdershins. Queen Skathe holds Blue Murder, the fifth. Plongar the Relentless holds The Afterglow, the fourth sea turnwise, and
+  Warlord Grug holds The Small Hours, the fifth. The worst is Agnes Hark, who holds The
+  Place It Breathes Out, directly opposite Arcadia.
+  *(Evan agreed, 2026-12-30. Widdershins, and the name, which was The Audible Edge: 2026-12-31. Grug: 2026-12-31.
+  Plongar, Magda, Agnes and Skathe: 2027-01-01.)*
 - **P7. Herschel is really dark,** but nothing very bad ever happens to him or his people. He has
   foretold the explosion for thirty years. *(Evan, 2026-12-30. The thirty years are a reading.)*
 - **P8. Every sea has a culture and an art style of its own,** and going from one to the next should be a
@@ -141,10 +147,16 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
 Ask Evan. Don't build past these.
 
 - The HUD. Evan wants to talk about it after playing the version of 2026-12-30.
-- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the six written
-  so far: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
+- The theme, conflict, islands and contacts of every sea but the Reasonable Sea (P1) and the eleven written
+  so far, which is all of the rim: Ur-Gamesh, the first sea turnwise, in [`docs/backlog/ur-gamesh.md`](../backlog/ur-gamesh.md);
   Mai Tai Town, the second turnwise, in [`docs/backlog/mai-tai-town.md`](../backlog/mai-tai-town.md); Greenwood,
-  the third turnwise, in [`docs/backlog/greenwood.md`](../backlog/greenwood.md); Tena, the first sea
+  the third turnwise, in [`docs/backlog/greenwood.md`](../backlog/greenwood.md); The Afterglow, the fourth
+  turnwise, in [`docs/backlog/afterglow.md`](../backlog/afterglow.md); The Small Hours, the fifth turnwise, in
+  [`docs/backlog/small-hours.md`](../backlog/small-hours.md); Tena, the first sea
   widdershins, in [`docs/backlog/tena.md`](../backlog/tena.md); Kopekiya, the second widdershins, in
-  [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md); and The Bleeding Edge, the third widdershins, in
-  [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md).
+  [`docs/backlog/kopekiya.md`](../backlog/kopekiya.md); The Bleeding Edge, the third widdershins, in
+  [`docs/backlog/bleeding-edge.md`](../backlog/bleeding-edge.md); The Neighbours, the fourth widdershins, in
+  [`docs/backlog/neighbours.md`](../backlog/neighbours.md); Blue Murder, the fifth widdershins, in
+  [`docs/backlog/blue-murder.md`](../backlog/blue-murder.md); and The Place It Breathes Out, directly opposite
+  Arcadia, in [`docs/backlog/breathes-out.md`](../backlog/breathes-out.md). One inner sea is written too: Much Obliged, the
+  nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md).

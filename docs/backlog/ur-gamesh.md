@@ -168,7 +168,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - A player who takes the islands by force (H4) comes to the same choice.
 - The temple burned in the first scene stays burned, whichever way the choice goes.
 - The Gatherers stop hunting the player once the conflict is settled.
-- The nobles aren't a power yet. Their half of either perk waits until they are.
+- The nobles aren't a power yet. Their half of either perk waits until they are. They are in [Much Obliged](much-obliged.md).
 - The first scene comes before anything else on that island. Its problem can be settled afterwards.
 - A dust storm can be seen coming. Sails that are furled stay clean. Scraping them takes the crew a little time at anchor.
 - The answer to Shumeb's question changes nothing but what he says.

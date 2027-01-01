@@ -152,7 +152,7 @@ it("preserves timber loaded first and unloads only surplus coal in bulk", () => 
   Object.assign(g.stores, { timber: 6, coal: 6 });
   for (const good of ["timber", "coal"] as const)
     expect(obey(g, { type: "load", good, amount: 6 })).toEqual([]);
-  expect(bunker(g.ship)).toEqual({ timber: 6, coal: 2 });
+  expect(bunker(g.ship)).toEqual({ timber: 6, coal: 2, bitumen: 0 });
   expect(cargoWeight(g.ship)).toBe(4);
   expect(everythingAshore(g)).toEqual([["coal", 4]]);
 });

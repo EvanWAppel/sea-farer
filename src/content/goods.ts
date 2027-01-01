@@ -18,6 +18,7 @@ export const GOODS = {
   metal: { name: "Metal", weight: 2, value: 9 },
   // Fuel, burned straight out of the hold (D-073).
   coal: { name: "Coal", weight: 1, value: 3 },
+  bitumen: { name: "Bitumen", weight: 1, value: 6 },
   oil: { name: "Oil", weight: 1, value: 8 },
 } as const;
 
