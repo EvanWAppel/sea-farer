@@ -78,12 +78,17 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   *(Evan, 2026-12-30)*
 - **O2a. Hulls and seas.** A skiff to a brig cover the rim, with engines and fittings filling the gaps
   between them. The deep needs a frigate. The inner seas are where a leviathan earns its keep.
-  *(Evan agreed, 2026-12-30)*
+  She is built from eight parts, one from each deep sea. *(Evan agreed, 2026-12-30. The eight parts: 2027-01-01.)*
 - **O2b. Crossings.** Each crossing on the rim has a roughness from 1, next to Arcadia, to 6, on the far
   side. A ship needs to match it: a skiff counts 0, a cutter 1, a sloop 2 and a brig 3, with 1 more for
-  steam or solar, 2 for diesel and 1 for a strengthened hull. A ship that falls short can try, and is
-  battered for it. A claimed island's boat on its trade route is exempt: its crew are locals who know the
-  water. *(Evan agreed, 2026-12-30. The numbers are start values. The exemption: 2026-12-31.)*
+  steam or solar, 2 for diesel and 1 for a strengthened hull. A ship one step short can try, and is
+  battered for it. A ship two or more steps short is put back where she started. The way home, toward Arcadia,
+  is never refused, and the battering on it can't sink her. A claimed island's boat on its trade route is
+  exempt: its crew are locals who know the water. *(Evan agreed, 2026-12-30. The numbers are start values. The
+  exemption: 2026-12-31. Put back: 2027-01-01. The way home is Claude's, so that nobody is stranded, for Evan to
+  confirm.)*
+- **O2c. Levels at sea.** Everything sold at sea needs a level. The nuclear engine is the one exception. A
+  ship won in a fight needs none. *(Evan agreed, 2027-01-01)*
 - **O3. The deep comes second.** Enough of the Unmoored's warlords have to give the player their blessing.
   That takes going all the way round the rim, or at least halfway. A player who can't get past one
   warlord goes the other way round and wins over a different one. Any four of the seven are enough, and
@@ -133,8 +138,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   beyond petty, silly things. No pirates, storms or hostile ships. A player can still run aground, or
   insist on sailing off the edge. *(Evan, 2026-12-30)*
 - **P3. The wind in the Reasonable Sea is always behind a sailboat,** as if by magic. Everyone starts
-  there under sail. Sailing gets harder away from Arcadia. Steam goes on sale on leaving the Reasonable
-  Sea, and solar a sea or two later. *(Evan, 2026-12-30)*
+  there under sail, and sails are all Arcadia sells to drive a ship. Sailing gets harder away from Arcadia.
+  Steam goes on sale one sea out, and solar a sea or two later. *(Evan, 2026-12-30. Only sails at Arcadia:
+  2027-01-01.)*
 - **P4. The next sea makes steam tempting.** For a similar price a bigger sailboat has to tack through
   unfriendlier water, and carries more. *(Evan, 2026-12-30)*
 - **P5. The Unmoored are the Rim Warlords.** They live on the rim, not near the hub, and are the first
