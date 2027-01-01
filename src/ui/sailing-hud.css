@@ -464,6 +464,10 @@
   height: 1px;
   overflow: hidden;
 }
+/* As wide as its words, so that nothing in it counts as cut off. */
+:is(.side, .low)[data-tight] [data-flagship] .flotilla-select > .flotilla-line:last-child {
+  width: auto;
+}
 :is(.side, .low)[data-tight] .flotilla .watch {
   padding-block: 0 var(--s4);
 }
