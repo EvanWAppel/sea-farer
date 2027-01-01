@@ -6,7 +6,7 @@ import { has, verb } from "./power-words";
 
 export const HUB_WORDS = {
   cleared:
-    "That's the last of the ships that came to stop you. The door in the middle's still open.",
+    "That's the last of the ships that came to stop you. The door in the middle's still open, and now there's only the machine behind it.",
   shut: (days: string) => `The door in the middle has closed again. Give it ${days}.`,
 } as const;
 

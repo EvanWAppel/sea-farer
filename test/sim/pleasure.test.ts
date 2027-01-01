@@ -566,7 +566,7 @@ it("brings the jar in the onions in the deep, waits, then takes the ship to Tend
   expect(atSea(g)).toBeNull();
   g.tick += ticksIn(3);
   const h = copy(g);
-  expect(say(h, atSea(h), 1)).toContain("I'd leave that alone.");
+  expect(say(h, atSea(h), 1)).toContain("I'd leave that jar alone.");
   expect(h.world.regions[h.region]?.name).toBe("Inherent Vice");
   expect(atSea(h)).toBeNull();
   land(h, "Highwater");

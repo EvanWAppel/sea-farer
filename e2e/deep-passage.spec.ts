@@ -60,7 +60,7 @@ test("the fourth harbour sees the ship off once, including after Skip and reload
   });
   const panel = page.getByRole("dialog");
   await expect(panel).toContainText("Between.");
-  await expect(panel).toContainText("Four warlords in a row");
+  await expect(panel).toContainText("four warlords come to see us off");
   await panel.getByRole("button", { name: "Go on" }).click();
   await expect(panel).toContainText("look at Hod and go home.");
   await expect(panel).toContainText(DEEP.home(["Doyle", "Spit", "Mr. Cope"], "Hod"));
@@ -74,5 +74,5 @@ test("the fourth harbour sees the ship off once, including after Skip and reload
   await page.reload();
   await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).click();
   await expect(page.getByTestId("status")).toBeAttached();
-  await expect(page.getByText(/Four warlords in a row/)).toHaveCount(0);
+  await expect(page.getByText(/four warlords come to see us off/)).toHaveCount(0);
 });

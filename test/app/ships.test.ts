@@ -328,12 +328,12 @@ describe("changing ship", () => {
       expect(can).toBe(true);
       // What stays behind comes after it.
       if (at[0] === "deep")
-        expect(says).toMatch(/^She is one step short\. She will be battered\. .*\bhere\b/);
+        expect(says).toMatch(/^This ship is one step short\. It will be battered\. .*\bhere\b/);
       else expect(says).toMatch(/^It can't cross [^.]*\. .*\bhere\b/);
       return [says.split(".")[0], officialName(game, game.home)];
     };
     const [cutter] = says("deep", "sloop", "cutter");
-    expect(cutter).toBe("She is one step short");
+    expect(cutter).toBe("This ship is one step short");
     const [sloop, port] = says("ocean", "frigate", "sloop");
     expect(sloop).toBe(`It can't cross the ocean to ${port}`);
     expect(says("ocean", "frigate", "skiff")[0]).toBe(`It can't cross the deep water to ${port}`);

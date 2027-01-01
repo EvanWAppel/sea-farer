@@ -760,7 +760,7 @@ it("leaves the raiders puzzled about their accounts under Long Live Me", () => {
   const g = load(start);
   surround(g, "Going Concern");
   chooseLine(g, "Run");
-  expect(card(g).card.text).toContain("somebody who gets up again");
+  expect(card(g).card.text).toContain("you get up again when you're sunk");
 });
 it("loses even the cursed flagship when the Ride goes over the edge", () => {
   const start = win();

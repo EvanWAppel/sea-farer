@@ -37,7 +37,7 @@ test("a deep start brings the jar to Tender and saves the opening at 200%", asyn
   await expect(panel).toContainText("onions");
   await panel.getByRole("button", { name: "Go on" }).click();
   const pilot = page.getByRole("dialog", { name: "Hod" });
-  await expect(pilot).toContainText("I'd leave that alone.");
+  await expect(pilot).toContainText("I'd leave that jar alone.");
   await pilot.getByRole("button", { name: "Open the jar" }).click();
   await expect(panel).toContainText("A bell tolls");
 });
@@ -143,7 +143,7 @@ test("Hod warns the crew offshore and the unopened jar survives a reload", async
   await next.click();
   await expect(panel).toContainText("in with the onions");
   await next.click();
-  await expect(panel).toContainText("I'd leave that alone.");
+  await expect(panel).toContainText("I'd leave that jar alone.");
   await panel.getByRole("button", { name: "Leave it", exact: true }).click();
   await expect(panel).toBeHidden();
   await page.reload();

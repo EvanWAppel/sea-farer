@@ -119,12 +119,14 @@ it("passes Loosi's letter to Plongar and news from Plongar to Magda, in order", 
       .join(" ");
   };
   expect(answer(h, "Well Away", 1)).toContain(
-    "Loosi wrote to say I'd like you. She said that about the sauce.",
+    "Loosi wrote to say I'd like you. She says that about her sauce.",
   );
   const k = load(h);
   invite(k, "Between");
   answer(k, "Between", 0);
-  expect(answer(k, "Between", 0)).toContain("Magda Mostly has heard from Plongar.");
+  expect(answer(k, "Between", 0)).toContain(
+    "There's been a letter about you, from Plongar to Magda Mostly.",
+  );
 });
 
 function papers(forge: boolean) {

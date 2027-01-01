@@ -38,7 +38,9 @@ describe("the card for what is close by", () => {
     const game = outThere();
     const beast = addBeast(game, "follower", 230);
     game.ship.hold.provisions = 20;
-    expect(edgeHere(game)?.now).toBe("It would like 4 provisions.");
+    expect(edgeHere(game)?.now).toBe(
+      "It would like 4 more provisions. It's good to people who feed it.",
+    );
     expect(edgeHere(game)?.give?.order).toEqual({
       ...{ type: "jettison", good: "provisions" },
       amount: FOLLOWER.fill,
@@ -51,7 +53,9 @@ describe("the card for what is close by", () => {
       says: "Throw it one provision",
       order: { amount: 1 },
     });
-    expect(edgeHere(game)?.now).toBe("It would like one more provision.");
+    expect(edgeHere(game)?.now).toBe(
+      "It would like one more provision. It's good to people who feed it.",
+    );
     game.ship.hold.provisions = 0;
     expect(edgeHere(game)?.give?.bar).toBe(EDGE_CARD.noFood);
     beast.had = 4;

@@ -112,10 +112,10 @@ describe("a fight as it is told", () => {
       };
       const [said] = taking(able.from, there("sloop"));
       expect(said).toMatch(
-        /^She is one step short\. She will be battered\. Your crew counts as green in this one/,
+        /^This ship is one step short\. It will be battered\. Your crew counts as green in this one/,
       );
       expect(taking(0, there("sloop"))[0]).toMatch(
-        /^She is one step short\. She will be battered\. You move/,
+        /^This ship is one step short\. It will be battered\. You move/,
       );
       // No better off in the old one.
       expect(taking(0, there("cutter"))).toEqual([after.commandeer]);
