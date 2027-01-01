@@ -2732,3 +2732,12 @@ longer, so a hello and a request more often take a page each.
 Replace the old [words page](docs/ur-gamesh-words.md) with one in reading order, and drop the test that held the
 lines to the table in [Saying more](docs/backlog/saying-more.md). A test now fails when a line in the game isn't
 on the page.
+
+## D-191 · 2027-01-01 · Every other sea in plainer words *(Evan asked for it, wording drafted)*
+
+Evan said to rewrite everything else the same way, the text shared by every sea and Clara's tutorial cards included. Extra
+length in conversations is welcome, because it “helps with clarity and world-building”. Boats, captains and event
+cards stay short.
+
+Keep Evan's own lines as they were, and list the ones that could use an edit for Evan to decide. Give each sea a page in
+reading order in `docs/`, and a commit of its own with the tokens it took.

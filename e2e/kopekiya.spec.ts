@@ -115,6 +115,7 @@ for (const choice of ["Organize it", "Forge the document"]) {
     await expect(panel).toContainText("more files");
     await page.keyboard.press("Escape");
     await page.keyboard.press("KeyC");
+    await panel.getByRole("button", { name: "Go on" }).click();
     await panel.getByRole("button", { name: choice }).click();
     await panel.getByRole("button", { name: "Go on" }).click();
     await expect(panel).toHaveCount(0);
