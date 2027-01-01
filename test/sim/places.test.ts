@@ -20,7 +20,7 @@ function planet(seed: string): World {
 }
 
 /** What there was to deal in before there was any fuel, which came with generators of its own. */
-const DEALT_THEN = GOOD_IDS.filter((g) => g !== "coal" && g !== "oil");
+const DEALT_THEN = GOOD_IDS.filter((g) => g !== "coal" && g !== "oil" && g !== "bitumen");
 
 /**
  * What a planet is before landmarks touch it, boiled down to one number. The islands' names, places

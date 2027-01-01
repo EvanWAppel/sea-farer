@@ -106,8 +106,11 @@ export function guardOn(
   return worth / GUARD[outerBand(game, region)];
 }
 
-const resenting = (game: Game, { how, since }: Holding) =>
-  how === "force" && daysSince(game, since) < STABILITY.resents ? STABILITY.resentful : 0;
+const resenting = (game: Game, { how, since, island }: Holding) =>
+  game.claims.forced.includes(island) ||
+  (how === "force" && daysSince(game, since) < STABILITY.resents)
+    ? STABILITY.resentful
+    : 0;
 
 const calming = (region: number, ours: boolean) =>
   ours && bonusOf(region) === "calm" ? BONUSES.calm.stability : 0;

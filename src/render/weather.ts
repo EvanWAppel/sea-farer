@@ -1,4 +1,6 @@
 import { DISC, TICKS_PER_SECOND } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
+import { CLAY } from "../content/ur-gamesh";
 import { VIEW } from "../content/view";
 import { SYSTEM } from "../content/weather";
 import { HEADING, MAPPED, PUFFS, STRONG, UNDER } from "../content/weather-art";
@@ -21,6 +23,7 @@ type Ctx = CanvasRenderingContext2D;
 
 /** One of them as it is now. */
 interface Front extends Vec {
+  dust?: true;
   id: number;
   /** 0 for cloud. */
   strength: number;
@@ -45,7 +48,14 @@ export function frontsIn(game: Game, camera: Camera, marksOnly = false): Front[]
 function frontOf(game: Game, system: Weather, reach: number, marksOnly: boolean): Front {
   const { id, kind, strength } = system;
   const to = marksOnly ? 0 : aheadOf(game, system).to;
-  return { ...nowAt(game, system), id, strength: kind === "cloud" ? 0 : strength, reach, to };
+  return {
+    ...nowAt(game, system),
+    ...(system.dust && { dust: system.dust }),
+    id,
+    strength: kind === "cloud" ? 0 : strength,
+    reach,
+    to,
+  };
 }
 
 interface Fade {
@@ -61,6 +71,7 @@ export function drawWeather(
   time: number,
   px: number,
   layer: "marks" | "detail" | "both" = "both",
+  clay?: Path2D,
 ): void {
   const from = VIEW.zoom.islands;
   const share = Math.min(1, Math.max(0, (camera.zoom - from) / (MAPPED.full - from)));
@@ -100,7 +111,7 @@ export function drawWeather(
           (dpr * camera.width) / 2 - camera.x * k,
           (dpr * camera.height) / 2 - camera.y * k,
         );
-        paintWeather(to, game, camera, dpr, speed, coasts, time, px, fade, true);
+        paintWeather(to, game, camera, dpr, speed, coasts, time, px, fade, clay, true);
         map.tick = game.tick;
       }
       ctx.save();
@@ -112,10 +123,10 @@ export function drawWeather(
     maps.set(ctx, { key, game, tick: game.tick, picture: null });
     // A moving camera needs the same drawing as the picture that replaces it.
     // Don't keep hundreds of individual stamps at each intermediate zoom.
-    paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade, true);
+    paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade, clay, true);
     return;
   }
-  paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade);
+  paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade, clay);
 }
 type SkyMap = { key: string; game: Game; tick: number; picture: OffscreenCanvas | null };
 const markMaps = new WeakMap<Ctx, SkyMap>();
@@ -131,6 +142,7 @@ function paintWeather(
   time: number,
   px: number,
   fade: Fade,
+  clay?: Path2D,
   composite = false,
 ) {
   const fronts = frontsIn(game, camera, !fade.detail);
@@ -154,6 +166,14 @@ function paintWeather(
     if (isMapped || !fronts.some((f) => f.id === id)) pictures.fronts.delete(id);
   const pens: Pens = { ctx, camera, px, stamps };
   const draw = (front: Front) => {
+    if (front.dust) {
+      ctx.save();
+      if (clay) ctx.clip(clay);
+      ctx.translate(front.x, front.y);
+      drawDust(ctx, front, px, fade);
+      ctx.restore();
+      return;
+    }
     // When the entire layer is kept there is no use for hundreds of
     // individual bitmaps as well. A stretched bitmap would also freeze the fade.
     if (composite || (fade.mark < 1 && fade.detail < 1)) {
@@ -186,6 +206,36 @@ function paintWeather(
     over.forEach(draw);
   }
   ctx.restore();
+}
+
+/** A granular ochre bank with wisps along the wind, clipped at the brick border. */
+function drawDust(ctx: Ctx, front: Front, px: number, { mark, detail }: Fade) {
+  const { reach, id, to } = front;
+  if (mark) paintMark(ctx, front.strength, markRadius(front, px), mark, CLAY.brick);
+  if (!detail) return;
+  ctx.rotate(to);
+  ctx.fillStyle = CLAY.ochre;
+  ctx.globalAlpha = 0.45 * detail;
+  ctx.beginPath();
+  ctx.arc(0, 0, reach, 0, TAU);
+  ctx.fill();
+  pen(ctx, CLAY.brick, 0.9, 2 * px, detail);
+  ctx.stroke();
+  ctx.beginPath();
+  for (let i = 0; i < DUST.grains; i++) {
+    const angle = TAU * scatter(i, id, 1);
+    const radius = reach * Math.sqrt(scatter(i, id, 2));
+    const x = radius * Math.cos(angle),
+      y = radius * Math.sin(angle);
+    const length = px + reach * scatter(i, id, 3) ** 4 * 0.07;
+    ctx.moveTo(x, y);
+    ctx.quadraticCurveTo(x + length, y - length * 0.3, x + 2 * length, y);
+  }
+  ctx.stroke();
+  ctx.translate(reach + MAPPED.arrow.long * px, 0);
+  ctx.scale(px, px);
+  pen(ctx, INK, 1, MAPPED.arrow.pen, detail);
+  ctx.stroke(path(arrowPath(MAPPED.arrow.long, MAPPED.arrow.head, 0, 0)));
 }
 
 interface Pictures {
@@ -546,7 +596,7 @@ const hatching = new Map<number, Path2D>();
 const markRadius = ({ reach, x, y }: Front, px: number) =>
   Math.min(reach * MAPPED.mark.share, MAPPED.mark.radius * px, DISC.radius - Math.hypot(x, y));
 
-function paintMark(ctx: Ctx, strength: number, radius: number, fade: number) {
+function paintMark(ctx: Ctx, strength: number, radius: number, fade: number, colour = INK) {
   const { ink, pen: width, radius: limit } = MAPPED.mark;
   let lines = hatching.get(strength);
   if (!lines) {
@@ -556,7 +606,7 @@ function paintMark(ctx: Ctx, strength: number, radius: number, fade: number) {
   ctx.save();
   ctx.scale(radius, radius);
   ctx.lineCap = "round";
-  pen(ctx, INK, of(ink, strength), width / limit, fade);
+  pen(ctx, colour, of(ink, strength), width / limit, fade);
   ctx.stroke(lines);
   ctx.restore();
 }

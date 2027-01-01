@@ -1,15 +1,16 @@
 import type { ComponentChildren } from "preact";
+import { askAshore, visitHere } from "../app/contact";
 import { ashoreOn, canLand, offersHere, standingOf } from "../app/empire";
 import { crewCallsIt, officialName } from "../app/places";
 import { ownerWords } from "../app/powers";
 import type { Session } from "../app/session";
-
+import { CLAIM_WORDS } from "../content/claiming";
 import { ISLAND_CARD } from "../content/empire-words";
 import { OWNED } from "../content/power-words";
 import type { PowerId } from "../content/powers";
-
 import { SITE } from "../content/text";
 import { TRADES } from "../content/trades";
+import { claimCards } from "../sim/claiming";
 import { levelOf } from "../sim/harbour";
 import { atHome, openPortHere, storesInReach, stowPlan } from "../sim/port";
 import { siteInReach } from "../sim/sites";
@@ -36,16 +37,37 @@ export function Harbour({ session, onPort, onClaim }: Props) {
   const { game } = session;
   const offers = offersHere(game);
   const [offer] = offers;
-  if (!canLand(game) && !offer) return <Nearby session={session} />;
-
-  const claim = offer && (
-    <button type="button" onClick={onClaim}>
-      {ISLAND_CARD.claim} <Key of="C" />
+  const land = canLand(game);
+  const cards = claimCards(game);
+  const conflict = cards.find(
+    (c) => c.step === "conflict" || c.step === "offer" || c.step === "victims",
+  );
+  const label = conflict
+    ? CLAIM_WORDS.conflict(officialName(game, conflict.island))
+    : cards.length
+      ? CLAIM_WORDS.pending
+      : ISLAND_CARD.claim;
+  const ashore = (land || askAshore(game)) && (
+    <button type="button" class="primary" onClick={onPort}>
+      {SITE.ashore} <Key of="F" />
     </button>
   );
-  if (!canLand(game)) {
+  const claim = (offer || cards.length > 0) && (
+    <button type="button" onClick={onClaim}>
+      {label} <Key of="C" />
+    </button>
+  );
+  if (!land && !offer)
+    return (
+      <>
+        {claim && <section class="card site">{claim}</section>}
+        <Nearby session={session} />
+      </>
+    );
+  const visit = visitHere(game);
+  if (!land || visit) {
     const able = offers.some((o) => o.bar === null);
-    const island = offer?.island ?? 0;
+    const island = visit?.island.id ?? offer?.island ?? 0;
     const owner = ownerWords(game, island);
     const theirs = owner && [owner.says, ...(able ? [owner.claim] : [])].join(" ");
     return (
@@ -56,6 +78,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
         owner={owner}
         session={session}
       >
+        {ashore}
         {claim}
       </Place>
     );
@@ -79,10 +102,7 @@ export function Harbour({ session, onPort, onClaim }: Props) {
       owner={owner}
       session={session}
     >
-      <button type="button" class="primary" onClick={onPort}>
-        {SITE.ashore} <Key of="F" />
-      </button>
-
+      {ashore}
       <Stow session={session} />
       {claim}
     </Place>

@@ -8,8 +8,8 @@ becomes **Ready** when nothing is open. Agents build only what is Ready, in the 
 |---|---|---|
 | 1 | T-R78 in `TASKS.md`: make the tests cheaper | Done, b1f9916 |
 | 2 | [The new disc](new-disc.md) | Done, T-N01 to T-N07 in `TASKS.md` |
-| 3 | [Claiming an island](claiming.md), after the new disc | Ready |
-| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Ready |
+| 3 | [Claiming an island](claiming.md), after the new disc | Building, T-C01 in `TASKS.md` |
+| 4 | [Ur-Gamesh](ur-gamesh.md), after claiming an island | Building, T-U01 to T-U04 in `TASKS.md` |
 | 5 | [The trade network](trade-network.md), after the new disc | Ready |
 | 6 | [The player's gender](player-gender.md) | Ready |
 | 7 | [Tena](tena.md), after claiming an island and the player's gender | Ready |

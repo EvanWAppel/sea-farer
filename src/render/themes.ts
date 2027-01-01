@@ -11,6 +11,7 @@ import {
 } from "../content/drawing";
 import { HARBOUR_ART } from "../content/harbour";
 import type { ThemeId } from "../content/themes";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import type { Game } from "../sim/game";
 import { polar, TAU, type Vec, wrap } from "../sim/geometry";
 import type { Site } from "../sim/sites";
@@ -1114,6 +1115,7 @@ export function drawThemePictures(
   let pen = false;
   for (const island of world.islands) {
     if (!island.seen || island.name === OLD_MAN || island.name === MONUMENT) continue;
+    if (world.regions[island.region]?.name === UR_GAMESH) continue;
     const theme = themeOf(world, island);
     if (!theme || !inView(camera, island, island.reach + THEME_ART.margin)) continue;
     let key = `${theme} ${isHeld(game, island) ? "held" : ""}`;

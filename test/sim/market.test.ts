@@ -19,6 +19,7 @@ import { gameAt, noPowers } from "../helpers/game";
 import { gameInPort, plainPort as plain } from "../helpers/ports";
 import { give } from "../helpers/powers";
 
+const tradable = GOOD_IDS.filter((g) => g !== "bitumen");
 const SEEDS = Array.from({ length: 40 }, (_, i) => `ports-${i}`);
 const refused = (why: string) => ({ type: "refused", why });
 const buy = (game: Game, good: Good, amount: number) => obey(game, { type: "buy", good, amount });
@@ -65,7 +66,9 @@ describe("where the ports are", () => {
       expect(new Set([...makes, ...lacks]).size).toBe(makes.length + lacks.length);
       expect(stock).toEqual(usual);
       expect(
-        GOOD_IDS.every((g) => Number.isInteger(usual[g]) && usual[g] >= (g === "oil" ? 0 : 1)),
+        usual.bitumen === 0 &&
+          stock.bitumen === 0 &&
+          tradable.every((g) => Number.isInteger(usual[g]) && usual[g] >= (g === "oil" ? 0 : 1)),
       ).toBe(true);
     }
   });
@@ -108,7 +111,7 @@ describe("where the ports are", () => {
 
 describe("prices", () => {
   it("are low for what a port makes, high for what it lacks, whole, and always a loss to turn round", () => {
-    for (const good of GOOD_IDS) {
+    for (const good of tradable) {
       const [makes, usual, lacks] = [plain([good]), plain(), plain([], [good])].map((p) =>
         priceOf(p, good),
       ) as [ReturnType<typeof priceOf>, ReturnType<typeof priceOf>, ReturnType<typeof priceOf>];
@@ -248,6 +251,14 @@ describe("buying and selling", () => {
       expect(game.coin).toBeLessThanOrEqual(start);
     }
   });
+});
+
+it("never trades bitumen in an ordinary market", () => {
+  const { game, port } = atMarket();
+  game.ship.hold.bitumen = 3;
+  expect(priceOf(port, "bitumen")).toEqual({ buy: Infinity, sell: 0 });
+  expect(buy(game, "bitumen", 1)).toEqual([refused("short")]);
+  expect(sell(game, "bitumen", 1)).toEqual([refused("not-now")]);
 });
 
 describe("oil", () => {
@@ -403,19 +414,21 @@ describe("goodwill", () => {
 
   it("comes to an agreement in four to six good trades", () => {
     // A good trade: most of a skiff-load of something they lack, once they have used up the last.
-    const trades = GOOD_IDS.map((good) => {
-      const { game, port } = market([], [good]);
-      port.goodwill = CLAIM.starts;
-      let count = 0;
-      while (port.goodwill < CLAIM.goodwill && count < 50) {
-        port.stock = { ...port.usual };
-        const n = Math.min(Math.round(load(good) * 0.8), PORTS.keeps[good]);
-        game.ship.hold[good] = n;
-        sell(game, good, n);
-        count++;
-      }
-      return count;
-    }).toSorted((a, b) => a - b);
+    const trades = tradable
+      .map((good) => {
+        const { game, port } = market([], [good]);
+        port.goodwill = CLAIM.starts;
+        let count = 0;
+        while (port.goodwill < CLAIM.goodwill && count < 50) {
+          port.stock = { ...port.usual };
+          const n = Math.min(Math.round(load(good) * 0.8), PORTS.keeps[good]);
+          game.ship.hold[good] = n;
+          sell(game, good, n);
+          count++;
+        }
+        return count;
+      })
+      .toSorted((a, b) => a - b);
     const middle = trades[Math.floor(trades.length / 2)];
     expect(middle).toBeGreaterThanOrEqual(4);
     expect(middle).toBeLessThanOrEqual(6);
@@ -434,13 +447,13 @@ describe("a trade run", () => {
     return { ratio: pay / cost, gain: last(to, "sell") - last(from, "buy") };
   };
 
-  it.each(GOOD_IDS)("roughly doubles the cost of a load: %s", (good) => {
+  it.each(tradable)("roughly doubles the cost of a load: %s", (good) => {
     const { ratio } = voyage(good, Math.min(load(good), PORTS.keeps[good]));
     expect(ratio).toBeGreaterThan(1.55);
     expect(ratio).toBeLessThan(2.6);
   });
 
-  it.each(GOOD_IDS)("stops paying soon after one load: %s", (good) => {
+  it.each(tradable)("stops paying soon after one load: %s", (good) => {
     expect(voyage(good, Math.round(PORTS.keeps[good] / 2)).gain).toBeGreaterThan(0);
     expect(voyage(good, Math.round(PORTS.keeps[good] * 1.3)).gain).toBeLessThanOrEqual(0);
   });

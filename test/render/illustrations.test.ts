@@ -12,7 +12,7 @@ import {
   spotsOn,
 } from "../../src/render/illustrations";
 import { LAND } from "../../src/render/ink";
-import type { Game } from "../../src/sim/game";
+import { embark, type Game } from "../../src/sim/game";
 import { dist, polar } from "../../src/sim/geometry";
 import { parseSave, writeSave } from "../../src/sim/save";
 import type { Site } from "../../src/sim/sites";
@@ -30,9 +30,11 @@ const CLOSE = DRAWING.zoom.full * 2;
 
 /** A planet with one place to work, known, on an island that has been seen or off its coast. */
 function scene(kind: SiteKind, more: Partial<Site> = {}) {
-  const game = bareGame("drawn");
-  const [island] = emptyIslands(game);
+  const game = kind === "bitumen" ? embark("drawn") : bareGame("drawn");
+  const island =
+    kind === "bitumen" ? game.world.islands.find((i) => i.name === "Qarit") : emptyIslands(game)[0];
   if (!island) throw new Error("no islands");
+  if (kind === "bitumen") game.claims.burned.push(island.id);
   island.seen = true;
   const angle = 4;
   const off = polar(angle, coastRadius(island, angle) + (AT_SEA.includes(kind) ? 300 : 0));
@@ -102,7 +104,7 @@ describe("drawings of places to work", () => {
       expect(drawn(game, view(site, zoom))).toEqual([]);
   });
 
-  it.each(["coal", "oil"] as const)(
+  it.each(["coal", "oil", "bitumen"] as const)(
     "still marks known %s on the chart, whole and close",
     (kind) => {
       const { game, site } = scene(kind);

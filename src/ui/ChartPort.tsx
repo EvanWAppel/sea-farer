@@ -1,4 +1,4 @@
-import { contactOn, moodOn } from "../app/contact";
+import { contactOn, moodOn, visitHere } from "../app/contact";
 import { offersHere } from "../app/empire";
 import { officialRegion } from "../app/places";
 import { GOOD_IDS, GOODS } from "../content/goods";
@@ -14,6 +14,7 @@ import { depotHere, depotOn, portOn } from "../sim/holdings";
 import { dealsIn, priceOf } from "../sim/market";
 import { openPortHere } from "../sim/port";
 import type { Command, Game } from "../sim/state";
+import { hasTemple } from "../sim/temples";
 import { islandById } from "../sim/world";
 import { Bar } from "./Condition";
 import { Flotilla } from "./Flotilla";
@@ -37,8 +38,16 @@ export function ChartPort({ game, island: id, selected, onSelect, order, show }:
   const depot = depotOn(game, id);
   const port = portOn(game, id);
   const home = id === game.home;
-  const here = depotHere(game)?.island === id || openPortHere(game)?.island === id;
-  const person = depot || here || game.visitedMarkets.includes(id) ? contactOn(game, id) : null;
+  const here =
+    depotHere(game)?.island === id ||
+    openPortHere(game)?.island === id ||
+    visitHere(game)?.island.id === id;
+  const person =
+    !game.claims.burned.length && hasTemple(game.world, id)
+      ? null
+      : depot || here || game.visitedMarkets.includes(id) || game.claims.forced.includes(id)
+        ? contactOn(game, id)
+        : null;
   const claimable = !depot && offersHere(game).some((o) => o.island === id);
   const sites = [
     ...new Set(

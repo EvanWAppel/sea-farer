@@ -1,5 +1,5 @@
 import { areUnpaid } from "../app/crew";
-import { gaugeOf, goesBy, rigWords } from "../app/drives";
+import { bunkerWords, gaugeOf, goesBy, rigWords } from "../app/drives";
 import type { Session } from "../app/session";
 import { crewStanding } from "../app/ships";
 import { endingOf, foodDays, wordsFor } from "../app/words";
@@ -12,6 +12,8 @@ import { TEST_WORDS } from "../content/test-games";
 import { SHIP, TITLE, TRADE } from "../content/text";
 import { TRADES } from "../content/trades";
 import { HULL } from "../content/tuning";
+import { DUST } from "../content/ur-dangers";
+import { UR_SHOP } from "../content/ur-goods";
 import { bunker, diesel, freight, rations } from "../sim/cargo";
 import { atHome } from "../sim/port";
 import type { Game } from "../sim/state";
@@ -116,9 +118,13 @@ export function ShipDetails({ session }: { session: Session }) {
 
       <dl>
         <dt>{SHIP.hull}</dt>
-        <dd data-testid="hull">{wordsFor(ship.hull, SHIP.hullWords)}</dd>
+        <dd data-testid="hull">
+          {wordsFor(ship.hull, SHIP.hullWords)} {ship.tarred && UR_SHOP.tarred}
+        </dd>
         <dt>{goesBy(ship)}</dt>
-        <dd data-testid="sails">{rigWords(ship)}</dd>
+        <dd data-testid="sails">
+          {rigWords(ship)} {ship.clay && (ship.anchored ? DUST.scraping : DUST.dirty)}
+        </dd>
         {gauge && (
           <>
             <dt>{gauge.name}</dt>
@@ -138,9 +144,7 @@ export function ShipDetails({ session }: { session: Session }) {
         {ship.drive === "steam" && (
           <>
             <dt>{LOCAL_WORDS.bunker}</dt>
-            <dd>
-              {GOODS.coal.name} {fuel.coal} · {GOODS.timber.name} {fuel.timber}
-            </dd>
+            <dd>{bunkerWords(fuel)}</dd>
           </>
         )}
         <dt>{SHIP.crew}</dt>

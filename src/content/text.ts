@@ -21,7 +21,7 @@ export const TITLE = {
   /** A line on each. There is more about them on the ship's page. */
   drives: {
     sail: "Free. Always downwind in the Reasonable Sea.",
-    steam: "Any wind will do. Burns coal or timber.",
+    steam: "Any wind will do. Burns coal, bitumen or timber.",
     solar: "Any wind will do, and free. Slow after dark.",
   },
   open: "Open a save file",

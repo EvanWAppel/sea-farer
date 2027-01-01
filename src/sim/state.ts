@@ -15,6 +15,7 @@ import type { BeastKind } from "../content/rim";
 import type { MarkId } from "../content/tales";
 import type { TradeId } from "../content/trades";
 import { DAY_SECONDS, DAYLIGHT, type Depth, TICKS_PER_SECOND } from "../content/tuning";
+import type { UrPurchase } from "../content/ur-goods";
 import type { Vec } from "./geometry";
 import type { Facing, Hex } from "./hex";
 import type { Rng } from "./rng";
@@ -30,10 +31,24 @@ export type Collector = Source & { next: number };
 export interface Game {
   flotilla?: Flotilla;
   claimedSkiffs?: number[];
+  claims: {
+    /** Null step means settled. A purchase or assault can claim the island without settling it. */
+    problems: { island: number; step: number | null; since: number; claimed: boolean }[];
+    things: string[];
+    forced: number[];
+    /** Null while open, true for an unnamed outcome. */
+    conflicts: { island: number; result: null | true | string }[];
+    /** Islands in Ur-Gamesh whose temple has burned. */
+    burned: number[];
+    /** Choice awaiting its single acknowledgement. No cost or handover until then. */
+    reply: ClaimResponse | null;
+    altar: number | null;
+    rites: "offer" | "victims" | "travellers" | "prisoners" | null;
+  };
   /** Markets where the flagship or a captain has dropped anchor. Sight alone does not count. */
   visitedMarkets: number[];
   seed: string;
-  /** Test games and games begun without the beach scene have no named player. */
+  /** Games begun without the beach scene may have no named player. */
   player: string | null;
   rng: Rng;
   tick: number;
@@ -588,7 +603,13 @@ export interface HeldTrade {
   to: number | null;
 }
 
+export interface ClaimResponse {
+  island: number;
+  step: number | "welcome" | "altar" | "conflict" | "offer" | "victims";
+  choice: number;
+}
 export type Command =
+  | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
   | { type: "anchor"; down: boolean }
@@ -627,6 +648,7 @@ export type Command =
   | { type: "spoils"; choose: Spoils; take: Partial<Goods> }
   /** At anchor beside an island. */
   | { type: "claim"; how: "agreement" | "outpost" }
+  | ({ type: "respond" } & ClaimResponse)
   | { type: "assault" }
   | { type: "station"; hands: number }
   | { type: "build"; building: BuildingId }
@@ -680,7 +702,8 @@ export type Command =
   /** At anchor beside old machinery. */
   | { type: "feed"; relic: number }
   /** Go up a level, for the asking. Refused in any game but a test game. */
-  | { type: "test-level" };
+  | { type: "test-level" }
+  | { type: "test-island"; island: number };
 
 /** What the player can ask of a power. Tribute can be offered, or asked for. */
 export type Proposal = "peace" | "truce" | "pact" | "pay" | "be-paid";
@@ -744,6 +767,7 @@ export type CaptainMood = "content" | "sour" | "for-sale";
 export type Mood = 0 | 1 | 2;
 
 export type GameEvent =
+  | { type: "claim-log"; text: string }
   | { type: "aground"; island: number; damage: number }
   | { type: "anchor-dragged" }
   | { type: "entered-region"; region: number }
@@ -872,7 +896,8 @@ export type GameEvent =
   | { type: "beast-leaving"; beast: BeastKind }
   | { type: "carried-off"; beast: BeastKind }
   /** Of storms. `from` is which way it is from the ship, and the rest is what it cost, in points. */
-  | { type: "storm-coming"; strength: number; from: number }
+  | { type: "clay"; clean: boolean }
+  | { type: "storm-coming"; dust?: true; strength: number; from: number }
   | { type: "storm-here"; strength: number }
   | { type: "storm-rips" }
   | { type: "storm-hurts" }
@@ -907,7 +932,11 @@ export function isNight(game: Pick<Game, "tick">): boolean {
 }
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */
-export const isHeld = (game: Pick<Game, "meeting" | "battle" | "tale" | "hub">): boolean =>
+export const isHeld = (
+  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims">,
+): boolean =>
+  game.claims.reply !== null ||
+  game.claims.altar !== null ||
   game.meeting !== null ||
   game.battle !== null ||
   game.tale !== null ||

@@ -6,7 +6,15 @@ import { HULLS } from "../content/hulls";
 import { LEVELS } from "../content/levels";
 import { PLANET } from "../content/planet";
 import { LOCAL } from "../content/reasonable";
-import { CREW, DISC, HULL, SEED_LENGTH, START, TICKS_PER_SECOND } from "../content/tuning";
+import {
+  CREW,
+  DAYLIGHT,
+  DISC,
+  HULL,
+  SEED_LENGTH,
+  START,
+  TICKS_PER_SECOND,
+} from "../content/tuning";
 import { fight, takeSpoils } from "./battle";
 import { passBeasts, throwFood } from "./beasts";
 import { newShip } from "./berth";
@@ -21,6 +29,7 @@ import {
   promote,
 } from "./captains";
 import { noGoods, settleFuel } from "./cargo";
+import { firstLanding, passClaims, respond } from "./claiming";
 import { giveCourse, hailOnArrival, pilotCourse } from "./course";
 import { hasSailed } from "./crews";
 import { answer, declare, gift, introduce, passTerms, propose } from "./dealings";
@@ -67,8 +76,9 @@ import {
 import { passStorms, watchSky } from "./storm";
 import { addStories } from "./story";
 import { choose, passTales } from "./tales";
-import { levelUp, topUp } from "./testing";
+import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
+import { buyOnShore } from "./ur-goods";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
@@ -88,10 +98,21 @@ const SLOW_TICKS = TICKS_PER_SECOND / 2;
  * A test game begins the same, and never runs short: see testing.ts.
  */
 export function embark(luck: string, drive: StarterId = "sail", testing = false): Game {
-  const { world, realms } = thePlanet();
-  homeCoal(world);
-  addStories(world);
+  const { world, realms } = readyPlanet();
   return begin(`${PLANET.mark}${luck}`, world, drive, testing, realms);
+}
+
+function readyPlanet() {
+  const planet = thePlanet();
+  homeCoal(planet.world);
+  addStories(planet.world);
+  return planet;
+}
+
+/** A fresh test game for trying a sea's story, with the same planet as an ordinary start. */
+export function embarkInSea(luck: string, region: number): Game {
+  const { world, realms } = readyPlanet();
+  return begin(`${PLANET.mark}${luck}`, world, "sail", true, realms, region);
 }
 
 /** A game on a planet made from its name, as all of them were once. For tests and bots. */
@@ -106,7 +127,9 @@ function begin(
   drive: StarterId,
   testing: boolean,
   realms?: Realms,
+  sea?: number,
 ): Game {
+  const tick = sea === undefined ? 0 : ticksIn(DAYLIGHT / 2);
   const home = islandById(world, world.home);
   const ship = newShip(world, home, 0, START.provisions, "skiff", drive);
   if (drive === "steam") ship.hold.coal = START.coal;
@@ -115,7 +138,7 @@ function begin(
     player: null,
     visitedMarkets: [],
     rng: seedRng(`play:${seed}`),
-    tick: 0,
+    tick,
     world,
     home: home.id,
     ship,
@@ -139,6 +162,16 @@ function begin(
     battle: null,
     stake: null,
     holdings: [],
+    claims: {
+      problems: [],
+      things: [],
+      forced: [],
+      conflicts: [],
+      burned: [],
+      altar: null,
+      rites: null,
+      reply: null,
+    },
     offices: { home: null, open: [] },
     wary: [],
     called: christen(seed),
@@ -157,7 +190,7 @@ function begin(
     nextBeast: 1,
     tale: null,
     told: {},
-    nextEvent: ticksIn(HAPPENS.first),
+    nextEvent: tick + ticksIn(HAPPENS.first),
     taught: [],
     sky: clearSky(seed),
     testing,
@@ -166,6 +199,7 @@ function begin(
   Object.assign(game, seatPowers(game, realms));
   fillSky(game);
   home.seen = true;
+  if (sea !== undefined) startInSea(game, sea);
   lookAround(game);
   game.claimedSkiffs = [];
   syncRoster(game);
@@ -186,6 +220,21 @@ const WHILE_HELD: ReadonlySet<Command["type"]> = new Set([
   "choose",
   "learn",
   "answer-machine",
+]);
+
+/** What needs somebody ashore. The priests see them first. */
+const ASHORE: ReadonlySet<Command["type"]> = new Set([
+  "work",
+  "ur-buy",
+  "buy",
+  "sell",
+  "repair",
+  "hire",
+  "fit",
+  "unfit",
+  "refit",
+  "sign-on",
+  "buy-skiff",
 ]);
 
 /**
@@ -238,6 +287,11 @@ function welcomeIsland(game: Game, island: number) {
 
 function carryOut(game: Game, command: Command): GameEvent[] {
   const { ship } = game;
+  if (
+    (game.claims.altar !== null || game.claims.reply) &&
+    !(command.type === "rudder" && command.to === 0)
+  )
+    return command.type === "respond" ? respond(game, command) : refuse("engaged");
   if (isHeld(game)) {
     if (
       game.meeting?.via !== undefined &&
@@ -248,6 +302,7 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     // Whatever this is about, it may be the end of it.
     rest(game);
   }
+  if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
     case "course":
     case "resume":
@@ -273,7 +328,10 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       meetNeighbours(game);
       // Anchoring at a place to work means getting to work. What the queue has made is handed over
       // even if time is stopped, or it would look as if it were still waiting to be made.
-      return [...collect(game), ...(siteInReach(game)?.shutUntil === null ? startWork(game) : [])];
+      return [
+        ...collect(game),
+        ...(siteInReach(game)?.shutUntil === null && !firstLanding(game) ? startWork(game) : []),
+      ];
     case "work":
       if ("id" in command) return giveCourse(game, command);
       if (game.course?.harvest) delete game.course;
@@ -304,6 +362,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return hire(game);
     case "settle":
       return settle(game, command.trade);
+    case "ur-buy":
+      return buyOnShore(game, command.what);
     case "buy":
       return buy(game, command.good, command.amount);
     case "sell":
@@ -328,6 +388,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return settled(game, takeSpoils(game, command.choose, command.take));
     case "claim":
       return claim(game, command.how);
+    case "respond":
+      return respond(game, command);
     case "assault":
       return assault(game);
     case "station":
@@ -401,6 +463,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
       return feed(game, command.relic);
     case "test-level":
       return levelUp(game);
+    case "test-island":
+      return testIsland(game, command.island);
   }
 }
 
@@ -474,6 +538,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
+  if (game.claims.problems.length) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);
     events.push(...eat(game, days));

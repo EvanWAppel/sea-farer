@@ -7,15 +7,20 @@ interface Props {
   class: string;
   onClose: () => void;
   children: ComponentChildren;
+  locked?: boolean;
 }
 
+/** The dialog opened last. One that takes another's place opens before the other has quite gone. */
+let latest: { current: Element | null } | null = null;
+
 /** A modal dialog, so the browser moves focus in and keeps clicks and keys off the HUD behind it. */
-export function Modal({ label, class: name, onClose, children }: Props) {
+export function Modal({ label, class: name, onClose, children, locked }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
   const opener = useRef<Element | null>(null);
   // Before it is painted: a frame later, a key pressed at once would go to whatever is behind it.
   useLayoutEffect(() => {
     opener.current = document.activeElement;
+    latest = opener;
     dialog.current?.showModal();
     dialog.current?.querySelector<HTMLElement>("[data-first]")?.focus();
   }, []);
@@ -24,6 +29,13 @@ export function Modal({ label, class: name, onClose, children }: Props) {
   useEffect(
     () => () => {
       const { current } = opener;
+      // By now what had the focus in this one is off the page, or the body had it.
+      if (
+        latest &&
+        latest !== opener &&
+        (latest.current === document.body || !latest.current?.isConnected)
+      )
+        latest.current = current;
       if (current instanceof HTMLElement && current.isConnected) current.focus();
     },
     [],
@@ -34,6 +46,7 @@ export function Modal({ label, class: name, onClose, children }: Props) {
       style={paper(label)}
       ref={dialog}
       aria-label={label}
+      onCancel={locked ? (e) => e.preventDefault() : undefined}
       onClose={onClose}
     >
       {children}

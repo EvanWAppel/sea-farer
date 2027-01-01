@@ -172,7 +172,7 @@ function hulled(hull: number): Game {
   game.ship.hull = hull;
   return game;
 }
-function withBoat(kind: "trader" | "pirate" | "patrol", flag = false): Game {
+function withBoat(kind: "gatherer" | "trader" | "pirate" | "patrol", flag = false): Game {
   const game = under();
   addBoat(game, kind, {}, flag ? { flag: "attendants" } : {});
   return game;
@@ -248,6 +248,19 @@ describe("which lesson is due at sea", () => {
   it("says that talking is free beside a trader, and not beside a pirate", () => {
     expect(dueAlone(withBoat("trader"), "boats")).toBe("boats");
     expect(dueAlone(withBoat("pirate"), "boats")).toBeNull();
+  });
+
+  it("doesn't offer free talk to a Gatherer or warn of damage in dust", () => {
+    expect(dueAlone(withBoat("gatherer"), "boats")).toBeNull();
+    const g = embark("dust");
+    const sea = g.world.regions.find((r) => r.name === "Ur-Gamesh");
+    if (!sea) throw Error("missing sea");
+    Object.assign(g.ship, { x: sea.x, y: sea.y });
+    g.sky.systems = [];
+    const storm = addWeather(g, { dust: true });
+    expect(dueAlone(g, "storms")).toBeNull();
+    delete storm.dust;
+    expect(dueAlone(g, "storms")).toBe("storms");
   });
 
   it("is what to do before anything about the wind, however little of it there is", () => {

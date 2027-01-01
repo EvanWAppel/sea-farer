@@ -2,6 +2,7 @@ import { HULLS } from "../content/hulls";
 import { START } from "../content/tuning";
 import { newShip } from "./berth";
 import { newName } from "./boats";
+import { losePassengers } from "./claiming";
 import { canReach } from "./depths";
 import { dist } from "./geometry";
 import { isShut } from "./port";
@@ -41,6 +42,7 @@ export function loseShip(game: Game): void {
   // The old name went down with it.
   game.called = newName(game, seedRng(`ship:${game.seed}:${game.losses}`));
   game.work = null;
+  losePassengers(game);
   game.trades = [];
   game.people = [];
   game.meeting = null;

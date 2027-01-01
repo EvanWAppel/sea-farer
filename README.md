@@ -32,6 +32,7 @@ way, zigzag.
 The title page of the dev server also offers a test game, for trying things out: coin and home's
 stores never run short in one, and its menu can raise your level. Any other copy of the game offers
 it with `?test` on the address.
+Choose **Begin in another sea** to try a rim sea. In the menu you can go straight to an island or start that sea again.
 
 `pnpm bot` has a bot play 60 planets and reports how long the first weapon takes. `pnpm check` runs
 every check in parallel. The first run also needs

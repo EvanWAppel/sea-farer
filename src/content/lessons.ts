@@ -287,7 +287,7 @@ export const LESSONS = {
     text:
       "That’s how long you’ve got at full speed. You can gather fuel along the shore, buy coal in any " +
       "port or oil in a few distant ones. A steamer fills the fuel hold first, then the cargo hold, " +
-      "and burns coal before timber, which only takes you half as far.",
+      "and burns coal, then bitumen, then timber, which only takes you half as far.",
     under: "ships",
     about: "gauge",
   },

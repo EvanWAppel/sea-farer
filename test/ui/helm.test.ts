@@ -2,12 +2,14 @@ import { type ComponentChildren, isValidElement, toChildArray } from "preact";
 import { expect, it, vi } from "vitest";
 import { Session } from "../../src/app/session";
 import { HELM_WORDS } from "../../src/content/helm";
+import { TEST_WORDS } from "../../src/content/test-games";
 import { HUD } from "../../src/content/text";
 import { VIEW, VIEW_WORDS } from "../../src/content/view";
 import { newView, openWhole } from "../../src/render/view";
 import { embark } from "../../src/sim/game";
 import { Compass } from "../../src/ui/Compass";
 import { SeaControls } from "../../src/ui/SeaControls";
+import { TestVoyage } from "../../src/ui/TestVoyage";
 
 interface Props {
   children?: ComponentChildren;
@@ -16,10 +18,39 @@ interface Props {
   can?: boolean;
   onPress?: () => void;
   onClick?: () => void;
+  onSure?: () => void;
+  name?: string;
   transform?: string;
   "data-stopped"?: boolean;
   "aria-pressed"?: boolean;
 }
+
+it("offers only local islands, waits during a tale and asks before starting over", () => {
+  const onVisit = vi.fn();
+  const onRestart = vi.fn();
+  expect(TestVoyage({ game: embark("real"), onVisit, onRestart })).toBeNull();
+  const game = embark("test", "sail", true);
+  const controls = () => all(TestVoyage({ game, onVisit, onRestart }));
+  const local = game.world.islands.filter((i) => i.region === game.region);
+  const buttons = controls().filter((p) => p.onPress);
+  expect(buttons.map((p) => p.children)).toEqual(local.map((i) => i.name));
+  buttons[0]?.onPress?.();
+  expect(onVisit).toHaveBeenCalledWith(local[0]?.id);
+  expect(onRestart).not.toHaveBeenCalled();
+  controls()
+    .find((p) => p.name === TEST_WORDS.restart)
+    ?.onSure?.();
+  expect(onRestart).toHaveBeenCalledOnce();
+  const mark = game.world.landmarks[0];
+  if (!mark) throw new Error("no landmark");
+  game.tale = { id: mark.id };
+  expect(controls().some((p) => p.children === TEST_WORDS.wait)).toBe(true);
+  expect(
+    controls()
+      .filter((p) => p.onPress)
+      .every((p) => p.can === false),
+  ).toBe(true);
+});
 function all(tree: ComponentChildren): Props[] {
   return toChildArray(tree).flatMap((node) => {
     if (!isValidElement(node)) return [];

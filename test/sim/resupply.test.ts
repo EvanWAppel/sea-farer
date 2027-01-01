@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
+import { LOCAL } from "../../src/content/reasonable";
 import {
   addedWeight,
   bunker,
@@ -40,7 +41,7 @@ it("stows excess, upgrades timber to coal and draws food only from this settleme
     left: {},
   });
   expect(game.ship.hold).toEqual(noGoods({ timber: 1, coal: 7, provisions: 18 }));
-  expect(bunker(game.ship)).toEqual({ timber: 1, coal: 7 });
+  expect(bunker(game.ship)).toEqual({ timber: 1, coal: 7, bitumen: 0 });
   expect(holding.stores).toEqual(noGoods({ provisions: 10, timber: 9, ore: 6 }));
   expect(game.stores).toEqual(home);
   expect(game.coin).toBe(coin);
@@ -85,6 +86,16 @@ it("keeps timber in the bunker if both shelves are full and exchanging it for fr
   g.ship.bunkeredTimber = 8;
   expect(obey(g, { type: "stow" })[0]?.type).toBe("stowed");
   expect(cargoWeight(g.ship)).toBe(capacity(g));
-  expect(bunker(g.ship)).toEqual({ timber: 8, coal: 0 });
+  expect(bunker(g.ship)).toEqual({ timber: 8, coal: 0, bitumen: 0 });
   expect(g.ship.hold.provisions).toBe(18);
+});
+
+it("trims bitumen to the timber that can move from bunker to freight", () => {
+  const g = embark("tar", "steam");
+  const depot = depotHere(g);
+  if (!depot) throw Error("missing home");
+  g.stores = noGoods({ timber: depot.room, bitumen: LOCAL.fuel });
+  g.ship.hold = noGoods({ timber: LOCAL.fuel + capacity(g) / GOODS.timber.weight - 1 });
+  expect(obey(g, { type: "stow" })).toMatchObject([{ type: "stowed", loaded: { bitumen: 1 } }]);
+  expect(cargoWeight(g.ship)).toBe(capacity(g));
 });

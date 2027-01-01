@@ -1,6 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useReducer, useRef, useState } from "preact/hooks";
 import { knowsCaptains } from "../app/captains";
 import { isCompany } from "../app/company";
+import { askAshore } from "../app/contact";
 import { edgeHere } from "../app/edge";
 import { canLand, offersHere, raided } from "../app/empire";
 import { seeAbout } from "../app/hub";
@@ -29,6 +30,7 @@ import {
   type View,
   zoomBy,
 } from "../render/view";
+import { claimCards, firstLanding } from "../sim/claiming";
 import type { Command, Game } from "../sim/game";
 import { Battle } from "./battle/Battle";
 import { Captains } from "./captains/Captains";
@@ -36,6 +38,7 @@ import { Keys } from "./keys";
 import { isScrolling } from "./scrolls";
 import { useSettle } from "./settle";
 import { Tale } from "./Tale";
+import { TestVoyage } from "./TestVoyage";
 import "./captains/captains.css";
 import { Chart } from "./Chart";
 import { ChartPort } from "./ChartPort";
@@ -120,10 +123,11 @@ const MOVED = {
 interface Props {
   game: Game;
   keeper: Keeper;
+  onRestart: () => void;
   onLeave: () => void;
 }
 
-export function Sea({ game, keeper, onLeave }: Props) {
+export function Sea({ game, keeper, onRestart, onLeave }: Props) {
   const session = useMemo(() => new Session(game), [game]);
   const sound = useSound(session);
   const [, refresh] = useReducer((n: number, _: undefined) => n + 1, 0);
@@ -135,7 +139,13 @@ export function Sea({ game, keeper, onLeave }: Props) {
   } | null>(null);
   const selected = selection?.id;
   const onSelect = (id: number | null) => select({ id });
-  const [screen, setScreen] = useState<Screen>(null);
+  const [screen, setScreen] = useState<Screen>(
+    game.claims.reply || game.claims.altar !== null ? "claim" : null,
+  );
+  useLayoutEffect(() => {
+    if (screen === "claim") session.held = true;
+  }, [screen, session]);
+  const invited = useRef(game.claims.conflicts.length);
   /** Whom the captains' screen was opened for, if anybody. */
   const [asked, ask] = useState<number | null>(null);
   const view = useRef<View>(newView());
@@ -175,12 +185,29 @@ export function Sea({ game, keeper, onLeave }: Props) {
     session.held = next !== null;
     session.aside = null;
     save();
-    setScreen(next);
+    setScreen(next === "port" && askAshore(game) ? "claim" : next);
   };
+  // The last island may have come by battle or while sailing. Wait for any open page.
+  useLayoutEffect(() => {
+    if (
+      invited.current === game.claims.conflicts.length ||
+      session.scene ||
+      game.meeting ||
+      session.card ||
+      session.page
+    )
+      return;
+    if (screen !== null && screen !== "claim") return;
+    invited.current = game.claims.conflicts.length;
+    if (!screen && game.claims.conflicts.some((c) => c.result === null)) show("claim");
+  });
   const order = (command: Command) => {
     session.order(command);
     // No time passes in a meeting or a fight, so the autosave below won't come round.
-    if (session.scene || ["part", "spoils", "choose", "answer-machine"].includes(command.type))
+    if (
+      session.scene ||
+      ["part", "spoils", "choose", "answer-machine", "respond"].includes(command.type)
+    )
       save();
     refresh(undefined);
   };
@@ -285,7 +312,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
       Digit1: () => session.setSpeed(1),
       Digit2: () => session.setSpeed(2),
       Digit3: () => session.setSpeed(4),
-      KeyG: () => session.toggleWork(),
+      KeyG: () => (firstLanding(game) ? show("claim") : session.toggleWork()),
       KeyP: () => session.order({ type: "patch" }),
       KeyX: () => {
         session.waitOut();
@@ -293,7 +320,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         refresh(undefined);
       },
       KeyF: () => {
-        if (canLand(session.game)) show("port");
+        if (canLand(session.game) || askAshore(session.game)) show("port");
         else session.reply(shutOut(session.game) ?? REFUSED["not-in-port"]);
       },
       KeyQ: () => order({ type: "stow" }),
@@ -314,7 +341,7 @@ export function Sea({ game, keeper, onLeave }: Props) {
         else session.reply(says);
       },
       KeyC: () => {
-        if (offersHere(session.game).length > 0) show("claim");
+        if (offersHere(session.game).length > 0 || claimCards(session.game).length) show("claim");
         else session.reply(ISLAND_CARD.nothing);
       },
       KeyT: () => show("empire"),
@@ -343,10 +370,21 @@ export function Sea({ game, keeper, onLeave }: Props) {
     };
 
     const down = (e: KeyboardEvent) => {
+      // The browser closes a dialog on a third Esc, whatever is held with it.
+      if (e.code === "Escape" && screen === "claim" && (game.claims.reply || firstLanding(game)))
+        e.preventDefault();
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const { code } = meant(e);
       if (code !== "KeyX") session.stopWaiting();
       if (teaching.current.take(meant(e)) || (screen === null && ownKeys.current?.(meant(e)))) {
+        e.preventDefault();
+        return;
+      }
+      if (
+        screen === "claim" &&
+        (game.claims.reply || firstLanding(game)) &&
+        (code === "Escape" || code === CLOSES.claim)
+      ) {
         e.preventDefault();
         return;
       }
@@ -555,7 +593,12 @@ export function Sea({ game, keeper, onLeave }: Props) {
           )}
           {screen === "port" && <Port session={session} order={order} onLeave={() => show(null)} />}
           {screen === "claim" && (
-            <Claim session={session} order={order} onClose={() => show(null)} />
+            <Claim
+              session={session}
+              order={order}
+              onClose={() => show(null)}
+              onLand={() => setScreen("port")}
+            />
           )}
           {screen === "empire" && (
             <Empire game={game} onShow={pointOut} onClose={() => show(null)} />
@@ -596,6 +639,16 @@ export function Sea({ game, keeper, onLeave }: Props) {
             if (problem || save()) onLeave();
           }}
         >
+          <TestVoyage
+            game={game}
+            onVisit={(island) => {
+              order({ type: "test-island", island });
+              select(null);
+              backToShip();
+              show(null);
+            }}
+            onRestart={onRestart}
+          />
           {!fighting && !meeting && !card && !page && !levelled && (
             <SeaControls
               session={session}

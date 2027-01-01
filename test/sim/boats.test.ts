@@ -431,7 +431,10 @@ describe("how strong they are", () => {
       expect(Object.keys(hulls.easy).toSorted()).not.toContain("sloop");
       expect(hulls.easy.brig ?? hulls.easy.frigate ?? hulls.easy.leviathan).toBeUndefined();
       expect(hulls.middling.leviathan).toBeUndefined();
-      expect(hulls.middling.sloop).toBeGreaterThan(0);
+      // The Gatherers hunt in one easy sea and always come in skiffs.
+      if (hulls === BOATS.gatherer.hulls)
+        expect(hulls).toEqual({ easy: { skiff: 1 }, middling: { skiff: 1 }, hard: { skiff: 1 } });
+      else expect(hulls.middling.sloop).toBeGreaterThan(0);
       expect(hulls.middling.frigate ?? 0).toBeLessThan(0.2);
       expect(hulls.hard.leviathan ?? 0).toBeLessThan(0.05);
     }

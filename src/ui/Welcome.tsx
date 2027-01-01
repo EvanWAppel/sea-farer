@@ -1,19 +1,41 @@
+import type { ComponentChildren } from "preact";
+import { CLAIM_WORDS } from "../content/claiming";
 import { greetingFor, WELCOME, type Welcome } from "../content/reception";
 import { portraitUrl } from "./portrait";
 import "./welcome.css";
 
-type Face = { name: string; portrait: string; description: string };
+type Face = {
+  name: string;
+  portrait: string;
+  description: string;
+  hurt?: string | true;
+  line?: string;
+  opening?: string | undefined;
+};
 
 export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
-  const { tile } = greetingFor(person.name, mood);
+  const tile =
+    typeof person.hurt === "string" || mood === "neutral"
+      ? null
+      : greetingFor(person.name, mood).tile;
+  const portrait = typeof person.hurt === "string" ? { portrait: person.hurt } : person;
   return (
-    <span class="islander">
+    <span class={person.hurt === true ? "islander bruised" : "islander"}>
       <img
-        src={portraitUrl(tile ?? person)}
-        alt={tile ? `${person.name} · ${WELCOME[mood]}` : person.description}
+        src={portraitUrl(tile ?? portrait)}
+        alt={
+          person.hurt
+            ? CLAIM_WORDS.hurt(person.name)
+            : tile
+              ? `${person.name} · ${WELCOME[mood]}`
+              : person.description
+        }
         style={
           tile
-            ? { width: "400%", transform: `translate(${-25 * tile.column}%, ${-50 * tile.row}%)` }
+            ? {
+                width: `${100 * tile.columns}%`,
+                transform: `translate(${(-100 * tile.column) / tile.columns}%, ${-50 * tile.row}%)`,
+              }
             : undefined
         }
       />
@@ -21,13 +43,23 @@ export function Portrait({ person, mood }: { person: Face; mood: Welcome }) {
   );
 }
 
-export function WelcomeAshore({ person, mood }: { person: Face; mood: Welcome }) {
+export function WelcomeAshore({
+  person,
+  mood,
+  children,
+}: {
+  person: Face;
+  mood: Welcome | null;
+  children?: ComponentChildren;
+}) {
   return (
     <div class="welcome-ashore" data-testid="welcome">
-      <Portrait person={person} mood={mood} />
+      <Portrait person={person} mood={mood ?? "neutral"} />
       <div>
-        <strong>{person.name}</strong> <small>· {WELCOME[mood]}</small>
-        <p>{greetingFor(person.name, mood).line}</p>
+        <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
+        {person.opening && <p>{person.opening}</p>}
+        <p>{person.line ?? greetingFor(person.name, mood ?? "neutral").line}</p>
+        {children}
       </div>
     </div>
   );

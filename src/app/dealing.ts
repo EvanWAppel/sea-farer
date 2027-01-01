@@ -97,7 +97,7 @@ function rowFor(game: Game, good: Good, theirs: number, limit: number, prices: P
 export function barterRows(game: Game, boat: Boat): Row[] {
   const { hold } = boat.ship;
 
-  return GOOD_IDS.filter((g) => hold[g] + game.ship.hold[g] > 0).map((good) => {
+  return GOOD_IDS.filter((g) => g !== "bitumen" && hold[g] + game.ship.hold[g] > 0).map((good) => {
     const { asks, gives } = boatPrices(good);
     const limit = fitsOn(boat.ship, roomIn(boat.ship), good);
     return rowFor(game, good, hold[good], limit, {
@@ -144,7 +144,9 @@ export function bestLoad(hold: Goods, room: number, food = 0, ship?: Ship): Part
     if (oil) take.oil = oil;
     const free = freeFuel(ship);
     const coal = Math.min(free, hold.coal);
-    const timber = Math.min(free - coal, hold.timber);
+    const bitumen = Math.min(free - coal, hold.bitumen);
+    if (bitumen) take.bitumen = bitumen;
+    const timber = Math.min(free - coal - bitumen, hold.timber);
     if (coal) take.coal = coal;
     if (timber) take.timber = timber;
   }

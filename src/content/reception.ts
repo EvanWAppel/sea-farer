@@ -1,7 +1,15 @@
+import { UR_CONTACTS } from "./ur-gamesh";
+
 /** The top row of each sheet is wary. The bottom row is warm. */
 export type Welcome = "wary" | "neutral" | "warm";
-type Greetings = Record<Welcome, string> & { sheet: number; column: number };
+type Greetings = Record<Welcome, string> & { sheet: number; column: number; columns?: number };
 export const GREETINGS: Record<string, Greetings> = {
+  ...Object.fromEntries(
+    UR_CONTACTS.map(({ name, wary, greeting, warm }, i) => [
+      name,
+      { wary, neutral: greeting, warm, sheet: 3 + Math.floor(i / 3), column: i % 3, columns: 3 },
+    ]),
+  ),
   Herschel: {
     sheet: 1,
     column: 0,
@@ -71,6 +79,7 @@ export function greetingFor(name: string, mood: Welcome) {
         : {
             portrait: `contacts/expressions-${lines.sheet}.jpg`,
             column: lines.column,
+            columns: lines.columns ?? 4,
             row: mood === "warm" ? 1 : 0,
           },
   };

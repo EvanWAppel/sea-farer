@@ -80,8 +80,19 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   of thirty, takes the declaration of conquest in stride and offers to help. Accepting starts
   her tutorial cards. The player can stop them on any card and turn them back on in Settings.
   Resuming or importing a game goes straight back to play.
-- **Island contacts** (D-122, D-133). In the Reasonable Sea, going ashore brings a portrait and a greeting.
-  Elsewhere you can sail, trade, gather and fight. Each sea's contacts and conflict are still to come.
+- **Ur-Gamesh** (D-142). One sea turnwise of Arcadia, the chart turns to wet clay edged in glazed
+  brick. Each of its [nine islands](docs/backlog/ur-gamesh.md#the-islands) has its own drawing and
+  contact. Even on a shore without a market or a holding, the player can anchor and go ashore
+  to meet them. Older games keep The Last Dry Thought and its island names.
+- **The sacrifices** (D-143). The first landing in Ur-Gamesh burns one temple in self-defence.
+  Settle the eight contacts’ problems, buy their islands or take them by force. Once the player
+  holds all eight, King Shumeb sends for them wherever they are. The invitation can wait.
+  Burning every temple grants Iconoclast and frees the people on the shores. Keeping the
+  sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
+  decisions hand over Gamesh and change how the powers receive the player. The perk
+  takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
+- **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
+  Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
   Use local goodwill for a wary, neutral or warm reception, and stability at holdings
   without a market. Clara always welcomes the player warmly at home. With the flagship
@@ -164,7 +175,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 
 ## 5. Gathering and crafting
 
-- **Sites** sit on islands (timber, fibre, ore, provisions, coal, oil, glow) and at sea (fish, salvage, glow).
+- **Sites** sit on islands (timber, fibre, ore, provisions, coal, bitumen, oil, glow) and at sea (fish, salvage, glow).
   Anchor beside one and the crew gathers over game time. Other boats can find you there.
 - **An ordinary island has one to four sites**, by its size (*start value*), leaning toward whatever its region's
   theme is known for (§3).
@@ -193,7 +204,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
 - **Holds are limited.** What to carry is a decision.
 - **Store cargo and resupply** (D-129). At anchor at home or a claimed settlement, Q
   unloads freight into local stores, fills the provisions hold to 18 and takes up to
-  eight units of suitable fuel. Steam takes coal first, then timber. Diesel takes oil.
+  eight units of suitable fuel. Steam takes coal first, then bitumen, then timber. Diesel takes oil.
   Use only what is on board and on these shelves. Leave any excess aboard when the
   shelves are full. Show the goods stored, taken aboard and left over.
 - Raw goods become refined goods, and refined goods become gear, at ports with the right workshop. Jobs
@@ -239,8 +250,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   | Frigate | 6 | All, including ocean |
   | Leviathan | 6 | All, including ocean |
 
-  Add one for steam or solar, two for diesel or nuclear, and one for the first set of
-  iron strakes, up to six. A cutter under sail carries more than a steam skiff but has
+  Add one for steam or solar, two for diesel or nuclear, and one if the hull has tar,
+  iron strakes or both, up to six. A cutter under sail carries more than a steam skiff but has
   to tack in the next sea. A diesel brig with strakes can go right round the rim.
   Crossing the ocean takes at least a frigate. The inner seas are where canon expects a
   leviathan to earn its keep. A frigate can reach them today (§11).
@@ -291,7 +302,7 @@ Steam refits unlock at level 2, solar at level 3. Diesel and nuclear refits need
 | Power | Limited by | Comes |
 |---|---|---|
 | Sail | The wind: where it blows, and how hard (§4) | Available from the first harbour |
-| Steam | Fuel. Coal, a new good dug at bare-rock sites and sold in ports; timber burns too and goes about half as far | Available from the first harbour |
+| Steam | Coal and bitumen burn equally long. Timber goes half as far | Available from the first harbour |
 | Solar | Sunlight. A battery charges in the sun and runs her for some hours of night or cloud, slower as it runs down | Available from the first harbour |
 | Diesel | Oil from sites or ports in middling and hard seas. Faster than steam | Earned: a level (below) and a shipyard |
 | Nuclear | Nothing, once fitted | Earned: a level, and a part from a relic or the hub |
@@ -300,6 +311,13 @@ Every ship has a separate provisions hold. Steamers and diesel ships also carry 
 outside the cargo hold. Only overflow counts against cargo capacity. A refit that
 changes the fuel type waits until any displaced goods fit in cargo.
 Each drive handles weather differently (§4). All numbers are start values (D-073).
+
+In Ur-Gamesh the priests sell bitumen at each standing temple. A fire opens a pit
+there instead. Temmet on Qarit takes bitumen to tar a hull and sells a sailing sloop.
+For about the same coin Ennan on Erubat fits a noisy steam engine to any hull.
+Dust storms here leave clay on set sails. The ship slows until the crew scrapes
+them clean at anchor. Gatherers hunt travellers until the choice at Gamesh.
+The player can outrun them, pay a toll or fight under the usual rules (D-144).
 
 ### Experience and levels
 
@@ -347,8 +365,12 @@ bypasses the building level. Its hull, drive and fittings decide what it can cro
 
 ## 8. Territory
 
-- **Today** you claim islands one at a time, by agreement, by building an outpost on an empty
-  one, or by force. Hold three islands in one sea to control it and earn a bonus. Arcadia
+- **Claims** (H4, H6, D-140). Settle the contact’s problem, buy the island for more or take
+  it by force. The contact bears the marks and the island stays harder to please. Where no
+  problem is written yet, the old agreements, outposts and assaults stand.
+- **Finishing a sea** (O1a). Hold every island but the ruler’s to open the conflict. The
+  choice can wait, even through a loss. Deciding it wins the ruler’s island.
+- Hold three islands in one sea to control it and earn a bonus. Arcadia
   counts. Islands in open unrest do not. Only the rim and inner seas have enough islands.
 - Every holding has **stability** from 0 to 100. It falls when the place is unsupplied, unvisited
   or undefended, and rises when it is looked after.

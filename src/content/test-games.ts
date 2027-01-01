@@ -7,7 +7,18 @@ export const TEST_GAME = {
   coin: 100_000,
   /** nor less than this of any good in home's stores. More than anything asks for at once. */
   goods: 999,
+  /** Ready for every crossing. Leave most of the hold free. */
+  voyage: {
+    gear: ["strakes", "guns", "chaser", "muskets"],
+    oil: 60,
+    /** Look outwards from the middle of the sea for a clear start. */
+    spacing: 400,
+    bearings: 24,
+    limit: 6000,
+  },
 } as const;
+
+const counts = ["", "one", "two", "three", "four", "five", "six"];
 
 export const TEST_WORDS = {
   /** Over every screen of a test game, so that no picture of one passes for the real game. */
@@ -19,6 +30,14 @@ export const TEST_WORDS = {
     "crew doesn't eat. Engines still burn fuel, and everything else goes by the rules. There is one test game, kept apart " +
     "from your games.",
   begin: "Begin a test game",
+  choose: "Begin in another sea",
+  distance: (steps: number, turnwise: boolean, opposite: boolean) =>
+    `${counts[steps]} ${steps === 1 ? "sea" : "seas"} ${opposite ? "either way" : turnwise ? "turnwise" : "widdershins"}`,
+  visit: "Go straight to an island",
+  wait: "Finish the fight, meeting or story before going to an island.",
+  restart: "Start this sea again",
+  restartAsk: (name: string) => `Start again in ${name}? This replaces the current test game.`,
+  restartYes: "Start again",
   resume: "Carry on the test game",
   /** Asked before a new one takes the place of the one there is. Given that one, as a place has it. */
   replaceAsk: (old: string) =>
@@ -50,7 +69,11 @@ export const TEST_WORDS = {
   isReal: "That save isn't a test game, and can't be played as one.",
 } as const;
 
-/** Why going up a level is refused, where the usual words are about something else. */
+/** Why a test order is refused, where the usual words are about something else. */
 export const TEST_BARS = {
   "test-level": { "top-level": TEST_WORDS.topLevel },
+  "test-island": {
+    "not-now": "There is no such island in this sea.",
+    engaged: TEST_WORDS.wait,
+  },
 } as const;

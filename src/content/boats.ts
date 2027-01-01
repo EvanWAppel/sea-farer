@@ -5,6 +5,7 @@
 import type { Gear, Good } from "./goods";
 import type { HullId } from "./hulls";
 import type { Band } from "./tuning";
+import { GATHERERS } from "./ur-dangers";
 
 /**
  * What a boat might be fitted with, in the order they went about it: whatever there was no slot for
@@ -67,6 +68,7 @@ export interface BoatClass {
 }
 
 export const BOATS = {
+  gatherer: GATHERERS.boat,
   trader: {
     name: "Trader",
     about: "Moves shit from where it is to where it isn't, at a markup.",

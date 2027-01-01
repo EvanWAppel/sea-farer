@@ -38,7 +38,7 @@ function atSite(world: World, island: Island, angle: number): boolean {
  * find a gap a few degrees wide, and then farther round. It settles for one with less room, or beside
  * a site, only if it has to.
  */
-function berth(world: World, island: Island, time: number): number {
+export function berth(world: World, island: Island, time: number): number {
   const free = reasonable(world, island);
   const downwind = free ? 0 : windAt(world.wind, island, time).to;
   const lean = BERTH.lean / 4;
