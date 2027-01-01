@@ -316,7 +316,7 @@ export const SOUNDS = {
   },
   "work-bitumen": {
     rank: 0,
-    gain: 0.25,
+    gain: 0.16,
     layers: [
       { wave: "brown", through: { kind: "lowpass", hz: 530 }, rise: 0.03, fall: 0.23, level: 1 },
       { wave: "sine", hz: [155, 83], at: 0.15, rise: 0.01, fall: 0.1, level: 0.35 },

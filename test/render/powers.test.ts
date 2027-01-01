@@ -92,13 +92,17 @@ describe("the powers on the chart", () => {
   it("control a region once three islands there are known to be theirs", () => {
     const { game, region, islands } = start();
     const [a, b, c] = islands;
+    // The crossings have numbers as well.
+    const count = (log: string[], n: number) =>
+      log.filter((l) => l.startsWith(`strokeText(${n},`)).length;
+    const before = drawing(game, 1);
     for (const id of [a, b, c]) give(game, "unmoored", id);
     expect(realmsSeen(game).regions[region]).toEqual(["unmoored"]);
     // The counted standard and the region's seal. Only the count changes
     // when a third holding isn't known, and the seal goes away.
     const flags = (n: number) => {
       const log = drawing(game, 1);
-      expect(log.filter((l) => l.startsWith(`strokeText(${n},`))).toHaveLength(1);
+      expect(count(log, n)).toBe(count(before, n) + 1);
       return signs(log, "unmoored");
     };
     expect(flags(3)).toBe(2);

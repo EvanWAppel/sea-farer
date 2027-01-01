@@ -375,6 +375,8 @@ export function bestRoute(game: Game, me: Landlord): Route | null {
 export function guessTakings(game: Game, me: Landlord, port: number, goods: Goods): number {
   let sum = 0;
   for (const [good, n] of entries(goods)) {
+    // No harbour deals in it.
+    if (PORTS.keeps[good] === 0) continue;
     const glut = Math.max(0.35, 1 - n / PORTS.keeps[good] / 2);
     sum += n * guessPrice(game, me, port, good) * glut;
   }
