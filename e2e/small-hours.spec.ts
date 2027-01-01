@@ -22,7 +22,7 @@ for (const key of ["KeyF", "KeyC"])
     await page.setViewportSize({ width: 390, height: 844 });
     await goToTest(page, { game: () => game, keys: [key] });
     const panel = page.getByRole("dialog", { name: "On the quay" });
-    await expect(panel).toContainText("somebody *awful*");
+    await expect(panel).toContainText("somebody awful");
     const quay = panel.getByRole("img", { name: /Switch.*Grug/ });
     await expect(quay).toHaveAttribute("src", /\/contacts\/small-hours\/quay\.jpg$/);
     await expect(quay).toHaveJSProperty("naturalWidth", 820);
@@ -45,7 +45,7 @@ test("the quay still opens on Claim with Plongar's invitation waiting", async ({
   const host = claimAround(game, "Well Away");
   await choose(page, { text: 200, motion: "less" });
   await goToTest(page, { game: () => game, keys: ["KeyC"] });
-  await expect(page.getByRole("dialog", { name: "On the quay" })).toContainText("somebody *awful*");
+  await expect(page.getByRole("dialog", { name: "On the quay" })).toContainText("somebody awful");
   const saved = parseSave(
     await page.evaluate((key) => localStorage.getItem(key) ?? "", TEST),
     true,
