@@ -49,6 +49,7 @@ plain.
 | [Finders Keepers](finders-keepers.md) | WHAT'S THAT BEHIND YOU? | Everybody looks, and everybody robs everybody else. It settles nothing. |
 | [The Asylum](asylum.md) | KILL shit | She dies, and says thank you. The player doesn't feel any better. It claims her island and settles nothing else. |
 | [The United](the-united.md) | THERE'S ONLY ONE CHAIR | Eight fallen dictators play musical chairs. Nobody dares to stop the music. It settles nothing. |
+| [Over My Dead Body](over-my-dead-body.md) | I CAN'T DIE EITHER | They check. The player dies and washes up on shore. It settles nothing. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 

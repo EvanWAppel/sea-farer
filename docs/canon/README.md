@@ -105,6 +105,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   to build collectors and improvements there and use what they make. Neglect can lose it, but nobody
   attacks it. A colony also brings taxes and a capital. Rivals can attack it, so the player defends it.
   *(Evan agreed, 2026-12-30. Output and buildings moved from colonies to claims: 2026-12-31.)*
+- **H1a. One exception, for a person.** If the player gives somebody's name to the Callers, from the deep sea Over My Dead Body, the
+  Callers can come for that person on a claimed island. The claim, the island, its ship and its trade stay the player's.
+  *(Evan agreed for now, 2027-01-01)*
 - **H2. Colonising waits for a victory.** It becomes possible once a faction has been defeated.
   *(Evan, 2026-12-30)*
 - **H3. A capital owns a sea.** It stands on one of the sea's islands. The player owns the sea and
@@ -170,5 +173,6 @@ Ask Evan. Don't build past these.
   nobles', in [`docs/backlog/much-obliged.md`](../backlog/much-obliged.md); Finders Keepers, the Company's, in
   [`docs/backlog/finders-keepers.md`](../backlog/finders-keepers.md); The Asylum, the Attendants', in
   [`docs/backlog/asylum.md`](../backlog/asylum.md); and The United, the Bureau's, in
-  [`docs/backlog/the-united.md`](../backlog/the-united.md). One deep
-  sea is written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md).
+  [`docs/backlog/the-united.md`](../backlog/the-united.md). Two deep
+  seas are written too: Inherent Vice, in [`docs/backlog/inherent-vice.md`](../backlog/inherent-vice.md), and Over My Dead Body, a
+  working name, in [`docs/backlog/over-my-dead-body.md`](../backlog/over-my-dead-body.md).
