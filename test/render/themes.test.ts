@@ -36,7 +36,7 @@ import { FakePath, fakeCanvas } from "../helpers/canvas";
 import { setHome } from "../helpers/harbour";
 import { hold } from "../helpers/holdings";
 import { hullOf, inside, opsOf, painted, pointsOf, strongest } from "../helpers/pictures";
-import { biggest, first, lookAt, siteOn, smallest, themed } from "../helpers/themes";
+import { biggest, continent, first, lookAt, siteOn, smallest, themed } from "../helpers/themes";
 
 const CLOSE = THEME_ART.fine * 2;
 /** Every theme but the one whose bars of sand lie off the coast. */
@@ -259,7 +259,7 @@ describe("what a region is like, drawn on its islands", () => {
   it.each(THEME_IDS)(
     "draws only the parts of a big island of %s that are on the screen",
     (theme) => {
-      const { game, island } = themed(theme, biggest);
+      const { game, island } = themed(theme, continent);
       const parts = themeScatter(island, theme);
       expect(parts.length).toBeGreaterThan(4);
       // Nothing in a part is farther from its middle than it says, or it would be left out too soon.
@@ -421,7 +421,7 @@ describe("what a region is like, drawn on its islands", () => {
     "makes the drawing of %s again when the island is taken, and again when it is lost",
     (theme) => {
       // With so much on it that a town has to have something cleared for it.
-      const { game, island } = themed(theme, biggest);
+      const { game, island } = themed(theme, first);
       const bare = drawn(game, lookAt(island, CLOSE));
       const holding = hold(game, island.id);
       const held = drawn(game, lookAt(island, CLOSE));

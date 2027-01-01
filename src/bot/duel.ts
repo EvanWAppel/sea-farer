@@ -83,7 +83,7 @@ export function duel(
 /** Put two ships near each other at a random place, time and heading. */
 function meet(game: Game, seed: string, you: Fit, them: Fit): void {
   const rng = seedRng(seed);
-  const at = polar(next(rng) * TAU, DISC.radius * 0.85 * Math.sqrt(next(rng)));
+  const at = polar(next(rng) * TAU, (DISC.radius - DISC.duel) * Math.sqrt(next(rng)));
   // A cutter takes up as much room as a skiff does here, so that old results can be compared.
   const wide = ({ hull }: Fit) => Math.max(HULLS.cutter.radius, HULLS[hull].radius);
   const here = clearWaterNear(game.world, at, wide(you));

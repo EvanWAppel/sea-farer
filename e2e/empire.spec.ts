@@ -9,9 +9,11 @@ import { DISC } from "../src/content/tuning";
 import { windAt } from "../src/sim/fields";
 import { type Game, newGame, secondsOf, step } from "../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
+import { regionOf } from "../src/sim/regions";
 import { seedRng } from "../src/sim/rng";
 import { ticksIn } from "../src/sim/state";
 import { islandById } from "../src/sim/world";
+import { goAbroad } from "../test/helpers/deeps";
 import { empireOf } from "../test/helpers/empire";
 import { anchorBy, anchorClear, noPowers } from "../test/helpers/game";
 import { bringAlongside, emptyIslands, hold } from "../test/helpers/holdings";
@@ -214,11 +216,16 @@ const onChart = async (page: Page) =>
 
 test("shows the island picked on the chart, and not another", async ({ page }) => {
   await watchChart(page);
-  await open(page, empireOf(6));
+  const game = empireOf(6);
+  await open(page, game);
   await page.keyboard.press("KeyT");
   await page.getByTestId("island").nth(2).click();
   const name = await page.getByTestId("island").nth(2).locator("strong").innerText();
-  const others = await page.getByTestId("island").locator("strong").allInnerTexts();
+  // A landmark that has been seen keeps its name on the whole chart, whoever is picked.
+  const marks = game.world.landmarks.map((l) => officialName(game, l.island));
+  const all = await page.getByTestId("island").locator("strong").allInnerTexts();
+  const others = all.filter((o) => !marks.includes(o));
+  expect(others).toContain(name);
   await picked(page).getByRole("button", { name: "Show it on the chart" }).click();
   // Close in, every island has its name. On the whole chart only this one does.
   const named = async () => {
@@ -228,8 +235,20 @@ test("shows the island picked on the chart, and not another", async ({ page }) =
   await expect.poll(named).toEqual([name]);
 });
 
+/** Raiders on their way to an island in another sea, as none come to the home one (P2). */
+function raidedAbroad(): Game {
+  const game = empireOf(6);
+  const [from, to] = [
+    game.holdings.find((h) => h.raid),
+    game.holdings.find((h) => game.world.regions[regionOf(game, h.island)]?.difficulty),
+  ];
+  if (!from || !to) throw new Error("no raid to move, or nowhere to move it");
+  [to.raid, from.raid] = [from.raid, null];
+  return game;
+}
+
 test("shows on the chart where raiders are headed", async ({ page }) => {
-  await open(page, empireOf(6));
+  await open(page, raidedAbroad());
   await page.keyboard.press("KeyV");
   await expect(page.getByRole("button", { name: "Close chart" })).toBeVisible();
   // Nothing in front of what is being pointed out.
@@ -276,7 +295,7 @@ test("a warning of raiders can show where they are going", async ({ page }) => {
 
 /** Somewhere too near the rim to get back from, with nothing else there to be warned of. */
 function openRim({ world }: Game): Vec {
-  const far = DISC.radius * 0.88;
+  const far = DISC.radius - 2000;
   for (let turn = 0; turn < 64; turn++) {
     const at = polar((turn / 64) * TAU, far);
     const isClear = (n: Vec & { reach?: number }) => dist(n, at) > (n.reach ?? 0) + 1000;
@@ -286,7 +305,7 @@ function openRim({ world }: Game): Vec {
 }
 
 test("the rim warning stays up while raiders are pointed out", async ({ page }) => {
-  const game = empireOf(6);
+  const game = raidedAbroad();
   Object.assign(game.ship, { ...openRim(game), anchored: true });
   game.world.wind = { heading: 0, phases: [0, 0, 0, 0] };
   // Whatever the wind does there, it blows straight out.
@@ -305,9 +324,7 @@ test("a raid that lands beside you is a fight, which a reload doesn't get you ou
   page,
 }) => {
   const game = newGame("Gasket Proper");
-  const [island] = emptyIslands(game);
-  if (!island) throw new Error("no empty islands");
-  anchorBy(game, island);
+  const island = goAbroad(game, "deep");
   Object.assign(game.ship, { kind: "cutter", hands: 10, gear: ["muskets"] });
   hold(game, island.id, { raid: { lands: game.tick + 60, strength: 4 } });
   await open(page, game);
@@ -462,7 +479,7 @@ test("a harbour you built sees to the ship, and a market across the water keeps 
   await page.screenshot({ path: "shots/two-in-reach.png" });
 
   // Without the port, there is only what was built.
-  game.world.ports = game.world.ports.slice(1);
+  game.world.ports = game.world.ports.filter((p) => officialName(game, p.island) !== name);
   await reopen(page, game);
   await page.keyboard.press("KeyF");
   await expect(ashore.getByRole("tab", { name: /^Ship/ }).first()).toBeVisible();
@@ -548,7 +565,7 @@ for (const [width, height] of SIZES)
       await shot(`chart-${count}`);
     }
     // Close in, beside an island about to be raided.
-    const game = empireOf(6);
+    const game = raidedAbroad();
     const raided = game.holdings.find((h) => h.raid);
     if (!raided) throw new Error("no raid");
     anchorBy(game, islandById(game.world, raided.island));

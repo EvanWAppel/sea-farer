@@ -1,5 +1,8 @@
 import { expect, type Page, test } from "@playwright/test";
-import { newGame } from "../src/sim/game";
+import { depthAt } from "../src/sim/depths";
+import { type Game, newGame } from "../src/sim/game";
+import { dist, polar, TAU, type Vec } from "../src/sim/geometry";
+import { bandOrHub } from "../src/sim/regions";
 import { addBoat, meet } from "../test/helpers/fight";
 import { reopen } from "./harbour";
 import { hurry, open } from "./open";
@@ -11,6 +14,19 @@ test.beforeEach(({ page }) => {
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
 });
 test.afterEach(() => expect(errors).toEqual([]));
+
+/** Water a skiff can sail, clear of land, in a sea where a pirate would try it on. */
+function openShallows({ world }: Game): Vec {
+  for (const sea of world.regions.filter((r) => r.ring === "rim" && bandOrHub(r) === "middling"))
+    for (let turn = 0; turn < 16; turn++)
+      for (let out = 500; out < 4500; out += 250) {
+        const off = polar((turn / 16) * TAU, out);
+        const at = { x: sea.x + off.x, y: sea.y + off.y };
+        const isClear = world.islands.every((i) => dist(i, at) > i.reach + 700);
+        if (isClear && depthAt(world, at) === "shallow") return at;
+      }
+  throw new Error("no open shallows");
+}
 
 /** One turn by the buttons: board if it is likely to work, or fire, or get out of the wind. */
 async function playTurn(page: Page): Promise<void> {
@@ -32,9 +48,9 @@ async function playTurn(page: Page): Promise<void> {
 }
 
 test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => {
-  test.setTimeout(30_000);
+  test.setTimeout(45_000);
   const game = newGame("Second Thoughts");
-  Object.assign(game.ship, { x: 0, y: 3200, anchored: false, gear: ["muskets"], hands: 5 });
+  Object.assign(game.ship, { ...openShallows(game), anchored: false, gear: ["muskets"], hands: 5 });
   Object.assign(game.ship, { hull: 60, rig: 60 });
   Object.assign(game.ship.hold, { provisions: 8, timber: 6, ore: 2 });
   const { x, y } = game.ship;
@@ -84,6 +100,9 @@ test("refuse a pirate, beat it, take its ship and sail on", async ({ page }) => 
   await expect(page.getByTestId("class")).toHaveText("Cutter");
   await page.keyboard.press("KeyW");
   await page.keyboard.press("KeyW");
-  await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 10_000 });
+  // It may have ended the fight with its bow in the wind, and has to be turned out of it.
+  await page.keyboard.down("KeyA");
+  await expect(page.getByTestId("speed")).not.toHaveText(/^0\.0/, { timeout: 15_000 });
+  await page.keyboard.up("KeyA");
   await page.screenshot({ path: "shots/voyage-7-onward.png" });
 });

@@ -1,7 +1,7 @@
 # Mai Tai Town
 
 **Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md), which makes the map it
-stands on.
+stands on, and [claiming an island](claiming.md).
 
 ## What the player sees
 
@@ -18,7 +18,7 @@ The player can explore the forest or leave it alone. If they go in they come str
 were gone a dozen years. Sometimes he is joking. Sometimes he isn't.
 
 Delphine, the bartender, runs the place. She is haunted by knowing, by telepathy, the perfect drink for everyone
-but herself. She asks the player to collect one ingredient from each of the other eight islands. Then the player
+but herself. She asks the player to collect one ingredient from each of the other eight islands, and getting it claims the island. Then the player
 has to mix the drink, because nobody has ever made one for her, and choose: serve it, or pour it out and say it
 needs something.
 
@@ -29,7 +29,7 @@ this side, it sells the first solar power, and its choice can come back later wi
 
 ## Canon
 
-- **Touches** G3b, G4, H1, H4, O1a, O2b, O3, P1, P3, P5, P6, P8. No rule changes.
+- **Touches** G3b, G4, H1, H4, H6, O1a, O2b, O3, P1, P3, P5, P6, P8. No rule changes.
 - **P3.** Solar goes on sale here.
 - **P5 and O3.** Delphine may become an admiral who serves the Unmoored. She isn't a warlord. Beating her gives no
   blessing and doesn't count for H2 or O5, and she never makes a blessing impossible.
@@ -41,7 +41,8 @@ this side, it sells the first solar power, and its choice can come back later wi
 
 - **The conflict.** Everybody is waiting for the perfect drink, so nobody goes home. The player's choice settles it
   (O1a), and with it the sea is finished.
-- **It is a fetch quest,** and each ingredient is a small, odd problem settled in person.
+- **It is a fetch quest,** and each ingredient is a small, odd problem settled in person. Settling it claims the island.
+  The choice hands over Last Call.
 - **The forest** is optional. If the twelve years are real, the date jumps, the crew has long beards and tans, and
   people in other seas mention the absence. The player loses nothing. Their islands are slightly hurt that they
   didn't write.
@@ -61,7 +62,8 @@ this side, it sells the first solar power, and its choice can come back later wi
   terrible forever. Left there, it keeps the rum good, and hears the player leave.
 - **Dangers.** Party boats ram the player by accident and board them to make everybody dance. A violent squall comes at
   four o'clock sharp every day. Crew wander off to the pool and have to be fetched.
-- **No BURN IT DOWN** in this sea.
+- **DRINK IT MYSELF** is this sea's [BURN IT DOWN](burn-it-down.md) button, flashing beside the ordinary choices. The player
+  downs the perfect drink in front of Delphine, dies, and washes up as usual. It settles nothing.
 - **The look.** The postcard chart is for this sea only. As in the other seas, contacts keep the present portrait style
   with the clothes and backdrop of the place, and buttons and gauges stay where they are.
 
@@ -110,6 +112,8 @@ Other lines:
 | Marguerite, once Frunkle is free | "Tastes like a boot. You've broken my rum and you've broken my heart, and I miss the fat wet bastard." |
 | Anybody, asked if Frunkle is the abomination | "Lovely weather." |
 | A party boat, after ramming the player | "Sorry! Sorry! Was that your boat? Get on, we're doing a conga!" |
+| The log, after "DRINK IT MYSELF" | "Drank it myself. It was perfect. Then I died." |
+| Delphine, when the player comes back | "There's one left in the shaker. Touch it and I'll fucking kill you again." |
 | Admiral Delphine, first sighted | "I found a drop on the bar. It was perfect. It was fucking perfect, and you looked me in the eye." |
 | Admiral Delphine, given the drink | "You've still got the wrists for it. Fine. Fuck off, we're even." |
 
@@ -120,8 +124,11 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Lenny meets the player wherever they first land. After that he is on Lost Flip-Flop, where the forest is.
 - The forest can be entered once in a game. The chance that he is joking is a start value.
 - During twelve real years nothing is earned, owed or eaten, and nobody else gets ahead.
-- Delphine asks for the drink on the player's first visit to Last Call. No island has to be claimed first, and the
+- Delphine asks for the drink on the player's first visit to Last Call. Problems settled before then still count, and the
   choice can be put off.
+- A player who buys an island gets its ingredient thrown in. One who takes it by force is handed the ingredient in silence.
+- "DRINK IT MYSELF" costs what dying costs anywhere, and can be pressed once. There is enough left in the shaker for one
+  more, so the ordinary choices stay open.
 - Ingredients aren't goods. They take no room, can't be sold, never join the trade network's stock and can't be lost.
 - How the other problems are settled:
   - **Salt.** Buy Lenny another drink. He needs the hand.
@@ -172,7 +179,8 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Frunkle can be freed or left. Freed, it sometimes wrecks a ship attacking the player, and the rum is terrible.
 - Party boats, the squall at four and wandering crew each happen, and none can sink a careful player.
 - Solar can be bought at the hotel.
-- BURN IT DOWN never shows in this sea.
+- Getting an ingredient claims its island. Buying or taking the island gets the ingredient too.
+- "DRINK IT MYSELF" kills the player once, at the usual cost, and the choice is still open afterwards.
 - Everything above survives save and load.
 - The postcard chart shows in Mai Tai Town and nowhere else. It stays readable at 200% text, and nothing on it moves when
   motion is off.

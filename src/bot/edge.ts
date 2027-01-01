@@ -5,6 +5,7 @@ import { TICKS_PER_SECOND } from "../content/tuning";
 import { newGame, step } from "../sim/game";
 import { sailToward } from "../sim/pilot";
 import { repairBill } from "../sim/port";
+import { outerBand } from "../sim/regions";
 import { isRich, moodOf, type Site, siteInReach } from "../sim/sites";
 import { isHeld } from "../sim/state";
 import { atCoast, islandById } from "../sim/world";
@@ -91,12 +92,12 @@ export function trip(seed: string, { kind, hands, gear }: Outfit, site: number):
   };
 }
 
-/** The sites worth comparing on a planet: those near home, and the rich ones out at the rim. */
-export function sitesToTry(seed: string): { inner: Site[]; rim: Site[] } {
+/** The sites worth comparing on a planet: easy rim sites and rich ones on the hard rim. */
+export function sitesToTry(seed: string): { easy: Site[]; hard: Site[] } {
   const { world } = newGame(seed);
-  const ringOf = (s: Site) => world.regions[s.region]?.ring;
+  const rim = world.sites.filter((s) => world.regions[s.region]?.ring === "rim");
   return {
-    inner: world.sites.filter((s) => ringOf(s) === "inner"),
-    rim: world.sites.filter((s) => ringOf(s) === "rim" && isRich(s)),
+    easy: rim.filter((s) => outerBand({ world }, s.region) === "easy"),
+    hard: rim.filter((s) => outerBand({ world }, s.region) === "hard" && isRich(s)),
   };
 }

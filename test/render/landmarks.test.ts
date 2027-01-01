@@ -2,7 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { LANDMARKS, MARK_IDS, MARKS, type MarkId } from "../../src/content/tales";
 import { viewFor } from "../../src/render/camera";
 import { drawChart, prepareChart } from "../../src/render/chart";
-import { drawLandmarks } from "../../src/render/landmarks";
+import { drawLandmarks, writeHearsay } from "../../src/render/landmarks";
+import type { Box } from "../../src/render/names";
 import { type Game, newGame } from "../../src/sim/game";
 import { polar } from "../../src/sim/geometry";
 import { islandById } from "../../src/sim/world";
@@ -77,6 +78,16 @@ describe("landmarks on the chart", () => {
       );
     expect(says(drawing(by(id, false), 0.62, 0), name)).toBe(0);
     if (!MARKS[id].continent) expect(says(drawing(game, 0.62, 0), note)).toBe(1);
+  });
+
+  it("reserves no hearsay box for a sea off screen", () => {
+    const { ctx, log } = fakeCanvas();
+    const camera = viewFor({ x: 0, y: 0 }, 1, 0, 1280, 800);
+    const sea = { id: 0, x: 640, y: -100, wide: 60, tall: 20, lines: [], size: 1 };
+    const taken: Box[] = [];
+    writeHearsay(ctx, "Rumour", sea, taken, camera);
+    expect(taken).toHaveLength(0);
+    expect(says(log, "Rumour")).toBe(0);
   });
 
   it("have a drawing each, all of them different", () => {
@@ -180,17 +191,18 @@ describe("landmarks on the chart", () => {
   it("are hinted at on the whole chart until seen, without saying where", () => {
     const hint = `“${LANDMARKS.stairs.note}”`;
     const game = by("stairs", false);
-    const whole = drawing(game, 0.62, 1);
-    expect(says(whole, hint)).toBe(1);
-    expect(says(drawing(game, 0.62, 0), hint)).toBe(0);
     // It is the same wherever in the region it is.
     const [here] = game.world.landmarks;
     if (!here) throw new Error("no landmark");
     const { region } = islandById(game.world, here.island);
     const other = game.world.islands.find(
-      (i) => i.region === region && !i.seen && i.id !== here.island,
+      (i) => i.region === region && i.id !== game.home && i.id !== here.island,
     );
     if (!other) throw new Error("no other island");
+    other.seen = false;
+    const whole = drawing(game, 0.62, 1);
+    expect(says(whole, hint)).toBe(1);
+    expect(says(drawing(game, 0.62, 0), hint)).toBe(0);
     here.island = other.id;
     expect(drawing(game, 0.62, 1)).toEqual(whole);
     other.seen = true;

@@ -14,10 +14,11 @@ import {
 import { dist } from "./geometry";
 import { portOn } from "./holdings";
 import { defenceOf, holdOdds, militiaOf } from "./raids";
-import { landOf, outerRing, regionOf } from "./regions";
+import { entersHome } from "./reasonableSea";
+import { landOf, outerBand } from "./regions";
 import { declareWar, isNear, realmsOf, warLevel } from "./rivalry";
 import { next } from "./rng";
-import { type Game, type GameEvent, type Holding, type Power, ticksIn } from "./state";
+import type { Game, GameEvent, Holding, Power } from "./state";
 import type { Island } from "./world";
 
 /** What a power could do next, how much it would like to, and which of them it does (T-602). */
@@ -83,21 +84,20 @@ interface Reach {
 }
 
 /** The nearest of its islands to somewhere, and how near that is. Null if it is too far. */
-function reachTo(mine: readonly Island[], to: Island): Reach | null {
+function reachTo(game: Game, mine: readonly Island[], to: Island): Reach | null {
   let from: Island | null = null;
   let far: number = REALM.reach;
   for (const island of mine) {
     const d = dist(island, to);
-    if (d >= far) continue;
+    if (d >= far || entersHome(game.world, island, to)) continue;
     from = island;
     far = d;
   }
   return from && { from, near: 1 / (1 + (far / (REALM.reach / 2)) ** 2) };
 }
 
-/** Whether everybody still leaves the waters around the player's home alone. */
-const isPolite = (game: Game, island: Island): boolean =>
-  game.tick < ticksIn(REALM.polite) && island.region === regionOf(game, game.home);
+const isPolite = (game: Game, island: Island) =>
+  game.world.regions[island.region]?.difficulty === 0;
 
 /** Places outside the hub that it could take, isn't on its way to, and doesn't have. */
 function prospects(game: Game, power: Power): Island[] {
@@ -116,7 +116,7 @@ function prospects(game: Game, power: Power): Island[] {
 
 function settling(game: Game, power: Power, mine: readonly Island[]): Scheme[] {
   return prospects(game, power).flatMap((to): Scheme[] => {
-    const reach = isFree(game, to.id) ? reachTo(mine, to) : null;
+    const reach = isFree(game, to.id) ? reachTo(game, mine, to) : null;
     if (!reach) return [];
     const strength = usualOn(game, power.id, to.id) * SCHEMES.least;
     const weight = gainOf(game, power, to.id, mine.length) * reach.near;
@@ -137,11 +137,11 @@ function attacking(game: Game, power: Power, mine: readonly Island[]): Scheme[] 
   return prospects(game, power).flatMap((to): Scheme[] => {
     const theirs = domains.get(to.id);
     if (!theirs && !portOn(game, to.id)) return [];
-    const reach = reachTo(mine, to);
+    const reach = reachTo(game, mine, to);
     if (!reach || isLastFree(game, to.id)) return [];
     const defence = theirs ? guardedBy(game, theirs) : militiaOf(game, to.id);
     const gain = Math.max(0, gainOf(game, power, to.id, mine.length));
-    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free[outerRing(game, to.region)];
+    const prize = theirs ? gain + SCHEMES.spite : gain * SCHEMES.free[outerBand(game, to.region)];
     const plan = weigh(game, power, to.id, defence, prize);
     if (!plan) return [];
     const { strength, weight } = plan;
@@ -191,7 +191,7 @@ export function targetsAmong(game: Game, power: Power): Target[] {
   const free = game.holdings.filter((h) => !h.raid && game.tick >= h.rested);
   return free.flatMap((holding): Target[] => {
     const to = landOf(game, holding.island);
-    const reach = reachTo(mine, to);
+    const reach = reachTo(game, mine, to);
     if (!reach || isPolite(game, to)) return [];
     const gain = Math.max(0, gainOf(game, power, to.id, mine.length));
     const prize = gain + (kind === "war" ? SCHEMES.spite : 0);
@@ -254,7 +254,11 @@ function walls(game: Game, power: Power, mine: readonly Island[]): Scheme[] {
   const strength = usual * ESCORT.patrol;
   const from = mine.find((i) => i.id === power.seat) as Island;
   const out = game.fleets.filter((f) => f.by === power.id).length;
-  if (out < REALM.fleets && priceOf(power.id, strength) <= power.coin) {
+  if (
+    !entersHome(game.world, from, island) &&
+    out < REALM.fleets &&
+    priceOf(power.id, strength) <= power.coin
+  ) {
     const orders = { why: "patrol", strength, from: from.id, to: island.id } as const;
     schemes.push({
       weight: temper.guard * SCHEMES.patrol * need,

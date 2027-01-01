@@ -11,6 +11,7 @@ import {
 import { DISC, HULL, TICKS_PER_SECOND } from "../content/tuning";
 import { swim } from "./beasts";
 import { dist, polar, TAU, type Vec, wrap } from "./geometry";
+import { bandOf } from "./regions";
 import { passRelics, swing } from "./relics";
 import { int, next, pick, type Rng, range } from "./rng";
 import type { Site } from "./sites";
@@ -51,7 +52,7 @@ export function makeHazards(rng: Rng, land: Land, spread: number): Hazard[] {
   const hazards: Hazard[] = [];
   for (const region of land.regions) {
     if (region.ring === "hub") continue;
-    const [least, most] = RIM_SEA.hazards[region.ring];
+    const [least, most] = RIM_SEA.hazards[bandOf(region)];
     const waters = land.sites
       .filter((s) => s.region === region.id && s.island === null)
       .sort((a, b) => b.max - a.max || a.id - b.id);
@@ -120,8 +121,8 @@ function isClear({ land, region, coasts, hazards }: Waters, at: Vec, reach: numb
   const { clear, between } = RIM_SEA;
   const out = Math.hypot(at.x, at.y);
   return (
-    out - reach >= DISC.radius * between[0] &&
-    out + reach <= DISC.radius * between[1] &&
+    out - reach >= between[0] &&
+    out + reach <= DISC.radius - between[1] &&
     coasts.every((c) => dist(c, at) - c.room >= reach) &&
     hazards.every((o) => dist(o, at) - o.reach - reach >= clear.other) &&
     regionAt(land, at).id === region.id

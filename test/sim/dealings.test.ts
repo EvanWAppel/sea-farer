@@ -74,7 +74,11 @@ describe("what a power thinks of the player", () => {
     const settled = (regions: number) => {
       const game = neighbours(0);
       game.domains = game.domains.slice(0, 4);
-      const free = game.world.regions.filter((r) => r.ring !== "hub" && r.id !== 0);
+      const free = game.world.regions.filter(
+        (r) =>
+          islandsIn(game, r.id).length >= 3 &&
+          !game.domains.some((d) => islandsIn(game, r.id).includes(d.island)),
+      );
       for (const { id } of free.slice(0, regions))
         for (const island of islandsIn(game, id).slice(0, 3)) hold(game, island, { garrison: 9 });
       for (const power of game.powers) power.view = VIEW.starts[power.id];

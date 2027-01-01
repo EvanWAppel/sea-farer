@@ -1,319 +1,97 @@
-import { readdirSync, readFileSync } from "node:fs";
 import { describe, expect, it } from "vitest";
 import { FIELD } from "../../src/content/battle";
 import { CAPTAINS, HABITS, LOYALTY } from "../../src/content/captains";
 import { ROLE_IDS, TRAITS } from "../../src/content/crew";
-import { FITTINGS } from "../../src/content/fittings";
 import { GOOD_IDS, GOODS, RECIPES } from "../../src/content/goods";
 import { HARBOUR_LEVELS, HARBOUR_MARKET } from "../../src/content/harbour";
 import { CLAIM, RAIDS } from "../../src/content/holdings";
 import { CONTEST } from "../../src/content/hub";
 import { HULLS } from "../../src/content/hulls";
-import { LEVELS } from "../../src/content/levels";
 import { PERKS } from "../../src/content/perks";
 import { PORTS } from "../../src/content/ports";
-import { POWER_IDS, REALM, TREATY } from "../../src/content/powers";
-import { PLACED } from "../../src/content/tales";
+import { REALM, TREATY } from "../../src/content/powers";
 import { TRADES } from "../../src/content/trades";
-import {
-  DISC,
-  HULL,
-  OLD_SITES,
-  RIG,
-  SITES,
-  START,
-  TICKS_PER_SECOND,
-} from "../../src/content/tuning";
+import { DISC, RIG, SITES, START } from "../../src/content/tuning";
 import { VERSION } from "../../src/content/version";
 import { SKY } from "../../src/content/weather";
 import { mostCaptains } from "../../src/sim/captains";
 import { noGoods } from "../../src/sim/cargo";
 import { standingOf } from "../../src/sim/crews";
-import { tooDeepAt } from "../../src/sim/deeps";
-import { canReach, depthAt, draftOf } from "../../src/sim/depths";
+import { canReach, draftOf } from "../../src/sim/depths";
 import { levelOf, xpFor } from "../../src/sim/experience";
 import { findFault } from "../../src/sim/faults";
 import { roomIn } from "../../src/sim/fittings";
-import { type Game, newGame, obey, step } from "../../src/sim/game";
-import { dist, polar } from "../../src/sim/geometry";
-import { learntBefore } from "../../src/sim/lessons";
-import { bringOil } from "../../src/sim/market";
+import { type Game, newGame, obey } from "../../src/sim/game";
 import { choicesFor } from "../../src/sim/perks";
-import { sailToward } from "../../src/sim/pilot";
 import { portHere } from "../../src/sim/port";
-import { roomOn, specOf, takenOn } from "../../src/sim/queue";
-import { controlled } from "../../src/sim/regions";
+import { roomOn, takenOn } from "../../src/sim/queue";
 import { next, pick, seedRng } from "../../src/sim/rng";
 import { parseSave, SAVE_VERSION, SaveError, writeSave } from "../../src/sim/save";
 import { sitesFor } from "../../src/sim/sites";
-import { clearSky } from "../../src/sim/sky";
 import { appetiteOf, madeOn } from "../../src/sim/stability";
-import { type Holding, ticksIn } from "../../src/sim/state";
-import { generateWorld, islandById } from "../../src/sim/world";
-import { anchorBy, anchorHome, clearTheSky, noPowers, ofType, run } from "../helpers/game";
+import { ticksIn } from "../../src/sim/state";
+import { islandById } from "../../src/sim/world";
+import { anchorAt, anchorBy, anchorHome, ofType, run } from "../helpers/game";
 import { levelAt, raiseHome, usualStock } from "../helpers/harbour";
+import { emptyIslands, hold } from "../helpers/holdings";
 import { below } from "../helpers/hub";
 import { battleGame, meetingGame, richGame } from "../helpers/saves";
 
 // biome-ignore lint/suspicious/noExplicitAny: the point is to put anything anywhere.
 type Loose = any;
 
-const fixture = (name: string) =>
-  readFileSync(new URL(`../fixtures/${name}.json`, import.meta.url), "utf8");
-
-/** A game without what versions 8 and 9 added, for comparing with the older one it was. */
-function withoutEdge(game: Game, before: Loose): Loose {
-  const { hub, beasts, nextBeast, tale, world, offices, told, nextEvent, taught, ...rest } = game;
-  expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(game)]);
-  expect(offices).toEqual({ home: null, open: [] });
-  expect([hub.stage, beasts, nextBeast, tale]).toEqual(["sealed", [], 1, null]);
-  const { slack, landmarks, hazards, relics, ...land } = world;
-  expect(slack).toBe(1);
-  expect(landmarks).toHaveLength(PLACED.landmarks);
-  // Landmarks have names of their own. Nothing else about the land changes.
-  const islands = structuredClone(land.islands);
-  for (const { island } of landmarks)
-    Object.assign(islands[island] as object, { name: before.world.islands[island].name });
-  return { ...rest, world: { ...land, islands } };
-}
-
-/** A game opened from before version 10, without what that version added: themes, the crew's names, the sites past the ones it came with, and the harbour's level. */
-function before10(game: Loose, sites: number): Loose {
-  const old = structuredClone(game) as Loose;
-  for (const region of old.world.regions) for (const key of ["theme", "nick"]) delete region[key];
-  for (const island of old.world.islands) delete island.nick;
-  old.world.sites = old.world.sites.slice(0, sites);
-  for (const site of old.world.sites) delete site.home;
-  delete old.harbour;
-  return old;
-}
-
-/** What version 11 makes of what a place had in hand: each on the queue with the work it had left, the soonest first. */
-function queueFrom(before: Loose, island: number, job: Loose, more: Loose[] = []): Loose[] {
-  const left = (ready: number, least = 0) => Math.max(least, ready - before.tick);
-  const slip = (before.laidUp ?? []).filter(
-    (l: Loose) => l.how === "building" && l.island === island,
-  );
-  const made = job ? [{ ...job, ready: undefined, ticks: left(job.ready) }] : [];
-  const hulls = slip.map((l: Loose) => ({
-    hull: l.ship.kind,
-    called: l.called,
-    // A hull always has a tick of work left, or it would never be launched.
-    ticks: left(l.ready, 1),
-  }));
-  return JSON.parse(JSON.stringify([...made, ...hulls, ...more])).toSorted(
-    (a: Loose, b: Loose) => a.ticks - b.ticks,
-  );
-}
-
-/** Every ship there is in a game, whoever has it. */
-const shipsIn = (g: Loose): Loose[] => [
-  g.ship,
-  ...[g.laidUp, g.captains, g.boats].flatMap((some) => (some ?? []).map((s: Loose) => s.ship)),
-];
-
-/**
- * A game opened from before version 14, without what that version added: choices, all of them still
- * to make, and crews that have learnt nothing.
- */
-function before14(game: Loose): Loose {
-  const {
-    visitedMarkets,
-    player,
-    flotilla,
-    claimedSkiffs,
-    firstDrive,
-    industry,
-    wrecks,
-    perks,
-    testing,
-    ...old
-  } = structuredClone(game) as Loose;
-  expect(player).toBeNull();
-  // Reconstruct the old unsigned peace for the exact comparison with the original save.
-  for (const { terms } of old.powers) {
-    if (terms.kind === "neutral") terms.kind = "peace";
-  }
-  const called = new Set([old, ...old.captains, ...old.laidUp].map((s) => s.ship.logbook.port));
-  for (const h of old.holdings) called.add(h.island);
-  expect(visitedMarkets).toEqual(
-    old.world.ports.map((p: Loose) => p.island).filter((id: number) => called.has(id)),
-  );
-  expect(claimedSkiffs).toEqual(old.holdings.map((h: Loose) => h.island));
-  expect(flotilla).toMatchObject({ name: expect.any(String), xp: 0, captain: { xp: 0 } });
-  for (const captain of old.captains) {
-    expect(captain.xp).toBe(0);
-    expect(captain.origin).toBe(captain.leg?.from ?? captain.island);
-    delete captain.xp;
-    delete captain.origin;
-  }
-  for (const { ship } of [old, ...old.captains, ...old.laidUp]) {
-    expect(ship.logbook.xp).toBe(0);
-    expect(ship.logbook.crew).toHaveLength(ship.hands);
-    delete ship.logbook;
-  }
-  expect({ firstDrive, industry, wrecks }).toEqual({ firstDrive: false, industry: [], wrecks: [] });
-  expect(perks).toEqual([]);
-  // The sea was all one depth, and still is.
-  expect(old.world.depths).toBe(false);
-  delete old.world.depths;
-  // Nor is any of the fixtures a test game, which version 12 began to mark.
-  expect(testing).toBe(false);
-  for (const ship of shipsIn(old)) {
-    expect(ship.xp).toBe(0);
-    delete ship.xp;
-  }
-  for (const system of old.sky.systems) {
-    expect(system.ridden).toBe(0);
-    delete system.ridden;
-  }
-  return old;
-}
-
-/**
- * A game opened from before version 13, without what that version added: a sky, and a clear one, and
- * something to drive every ship, which is the wind, with no fuel anywhere but in the markets.
- */
-function before13(game: Loose): Loose {
-  const { sky, started, ...old } = before14(game);
-  expect(sky).toEqual(clearSky(old.seed));
-  expect(started).toBe("sail");
-  const unfuel = (goods: Loose, coal: number, oil: number) => {
-    expect([goods.coal, goods.oil]).toEqual([coal, oil]);
-    delete goods.coal;
-    delete goods.oil;
-  };
-  const others = [old.laidUp, old.captains, old.boats].flatMap((l) => l.map((o: Loose) => o.ship));
-  for (const ship of [old.ship, ...others]) {
-    expect([ship.drive, ship.fire, ship.charge]).toEqual(["sail", 0, 0]);
-    for (const key of ["drive", "fire", "charge"]) delete ship[key];
-    unfuel(ship.hold, 0, 0);
-  }
-  for (const stores of [old.stores, ...old.holdings.map((h: Loose) => h.stores)])
-    unfuel(stores, 0, 0);
-  // Some ports deal in oil, by the ring they are in on that planet, and every one of them in coal.
-  const dry = old.world.ports.map(({ island }: Loose) => ({ island, usual: {}, stock: {} }));
-  bringOil(old.seed, old.world, dry);
-  for (const [i, port] of old.world.ports.entries()) {
-    const oil = dry[i].usual.oil ?? 0;
-    unfuel(port.stock, PORTS.keeps.coal, oil);
-    unfuel(port.usual, PORTS.keeps.coal, oil);
-  }
-  const { market } = old.harbour;
-  if (market) {
-    expect([market.coal, market.oil]).toEqual([PORTS.keeps.coal, undefined]);
-    delete market.coal;
-  }
-  return old;
-}
-
-/**
- * A game opened from before version 11, without what that version did: the one queue of each place
- * is its workshop's one job again, hulls on the slip are among the ships laid up, and nobody has
- * any experience. What it did is checked on the way.
- */
-function before11(game: Loose, before: Loose): Loose {
-  const old = before13(game);
-  const home = before.home ?? old.home;
-  const step = before.harbour?.ready
-    ? [{ level: before.harbour.level + 1, ticks: Math.max(1, before.harbour.ready - before.tick) }]
-    : [];
-  expect(old.jobs).toEqual(queueFrom(before, home, before.job, step));
-  expect(old.xp).toBeGreaterThanOrEqual(0);
-  delete old.jobs;
-  delete old.xp;
-  old.job = before.job;
-  for (const [i, holding] of (before.holdings ?? []).entries()) {
-    expect(old.holdings[i].jobs).toEqual(queueFrom(before, holding.island, holding.job));
-    delete old.holdings[i].jobs;
-    old.holdings[i].job = holding.job;
-  }
-  if (before.laidUp) {
-    expect(old.laidUp).toEqual(before.laidUp.filter((l: Loose) => l.how !== "building"));
-    old.laidUp = before.laidUp;
-  }
-  return old;
-}
-
-/** A game from before version 8 as it was then, with none of what has been added since. */
-const asItWas = (game: Game, before: Loose): Loose =>
-  before10(before11(withoutEdge(game, before), before), before.world.sites.length);
-
-/** Every save there is from an older version. All of them are from before there was deep water. */
-const FIXTURES = readdirSync(new URL("../fixtures/", import.meta.url)).flatMap((file) =>
-  file.endsWith(".json") ? [file.slice(0, -5)] : [],
-);
-
-describe("the sea an older game was begun on", () => {
-  it.each(FIXTURES)("is still all one depth, and any ship gets about on it: %s", (name) => {
-    const game = parseSave(fixture(name));
-    const { world, ship, home, holdings } = game;
-    expect(world.depths).toBe(false);
-    expect(parseSave(writeSave(game)).world.depths).toBe(false);
-    ship.kind = "skiff";
-    for (const island of [home, ...holdings.map((h) => h.island)])
-      expect(canReach(world, ship, islandById(world, island), "shallow")).toBe(true);
-    for (let i = 0; i < 400; i++) {
-      const at = polar(i * 2.4, DISC.radius * Math.sqrt(i / 400));
-      expect(depthAt(world, at)).toBe("shallow");
-      expect(tooDeepAt(game, at)).toBe(0);
-    }
+describe("the first saves on the redrawn disc", () => {
+  it("writes version 24 without a switch for all-shallow seas", () => {
+    const file = JSON.parse(writeSave(newGame("today")));
+    expect(file.version).toBe(24);
+    expect(file.game.world).not.toHaveProperty("depths");
   });
 
-  it.each(FIXTURES)(
-    "lets its ship sail home from wherever it was, and come to no harm: %s",
-    (name) => {
-      const game = parseSave(fixture(name));
-      const { world, losses } = game;
-      noPowers(clearTheSky(game));
-      Object.assign(world, { hazards: [], relics: [] });
-      Object.assign(game, { tale: null, meeting: null, battle: null, stake: null, beasts: [] });
-      Object.assign(game.ship, { hull: HULL.max, rig: RIG.max });
-      const home = islandById(world, game.home);
-      const isThere = () => dist(game.ship, home) < home.reach + 200;
-      const said: string[] = [];
-      for (let i = 0; i < 1200 * TICKS_PER_SECOND && !isThere(); i++) {
-        game.boats = [];
-        game.nextEvent = game.tick + 1000;
-        said.push(...step(game, i % 10 === 0 ? sailToward(game, home) : []).map((e) => e.type));
-      }
-      expect(isThere()).toBe(true);
-      expect(said.filter((type) => /deep|sunk|founder/.test(type))).toEqual([]);
-      expect(game.losses).toBe(losses);
-      expect(game.ship.hull).toBe(HULL.max);
-    },
-  );
-
-  it("has nothing to do with a new one, which has depths, and says so", () => {
-    const { world, home, ship } = parseSave(writeSave(newGame("rich")));
-    expect(world.depths).toBe(true);
-    const away = world.regions.find((r) => r.ring === "rim") as (typeof world.regions)[number];
-    expect(canReach(world, islandById(world, home), away, draftOf(ship))).toBe(false);
+  it("refuses earlier saves before trying to read their planets", () => {
+    const file = JSON.parse(writeSave(newGame("yesterday")));
+    for (let version = 22; version >= -1; version--) {
+      const text = JSON.stringify({ ...file, version, game: version === 22 ? file.game : null });
+      const open = () => parseSave(text);
+      expect(open).toThrow(SaveError);
+      expect(open).toThrow(
+        "This save is from before the disc was redrawn, so you need to start a new game.",
+      );
+    }
   });
 });
 
-describe("saves from older versions", () => {
-  it("version 21 keeps agreements, wars and progress, and treats unsigned peace as neutral", () => {
+describe("saved games", () => {
+  const savedAtSea = writeSave(richGame());
+
+  it("keeps the rim out of reach of a skiff", () => {
+    const { world, home, ship } = parseSave(writeSave(newGame("rich")));
+    const away = world.regions.find(
+      (r) => r.ring === "rim" && r.difficulty > 0,
+    ) as (typeof world.regions)[number];
+    expect(canReach(world, islandById(world, home), away, draftOf(ship))).toBe(false);
+  });
+
+  it("keeps agreements, wars, progress and neutral relations", () => {
     const file = JSON.parse(writeSave(newGame("treaty")));
-    file.version = 21;
     const [one, two, three, four] = file.game.powers;
-    one.terms.kind = "peace";
+    one.terms.kind = "neutral";
     one.view = 45;
     two.terms.kind = "peace";
     two.terms.tribute = { by: "you", coin: 2, until: ticksIn(1) };
     three.terms.kind = "pact";
     four.terms.kind = "war";
     const after = parseSave(JSON.stringify(file));
-    one.terms.kind = "neutral";
     expect(after).toEqual(file.game);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
-  it.each(["save-v1", "save-v2"])("%s opens, plays on, and is saved again", (name) => {
-    const game = parseSave(fixture(name));
+
+  it.each(["one", "two"])("%s opens, plays on, and is saved again", (name) => {
+    const saved = writeSave(newGame(name));
+    const game = parseSave(saved);
     expect(game).toMatchObject({ coin: START.coin, boats: [], meeting: null, battle: null });
     expect(game.ship).toMatchObject({ kind: "skiff", rig: RIG.max });
     expect(game.world.ports.length).toBeGreaterThan(5);
-    expect(parseSave(fixture(name))).toEqual(game);
+    expect(parseSave(saved)).toEqual(game);
 
     run(game, 1500, [{ type: "sail", set: 2 }]);
     const [port] = game.world.ports;
@@ -325,532 +103,145 @@ describe("saves from older versions", () => {
     expect(parseSave(text)).toEqual(game);
   });
 
-  it("version 2 keeps everything it had", () => {
-    const before = JSON.parse(fixture("save-v2")).game;
-    const after = asItWas(parseSave(fixture("save-v2")), before);
-    // The save this was made from has something in each of these.
-    expect(before.ship.gear).toHaveLength(2);
-    expect(before.trades).toHaveLength(3);
-    expect(before.job && before.work && before.ship.hold.salvage > 0).toBeTruthy();
-    const { ports, ...world } = after.world;
-    const { kind, rig, ...ship } = after.ship;
-    const { coin, boats, nextBoat, quiet, meeting, battle, stake, holdings, ...others } = after;
-    const { called, laidUp, locker, people, wary, ...more } = others;
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
-    expect({ ...rest, ship, world }).toEqual(before);
+  it.each(["one", "four", "seven"])("%s has a landing for a home, and can build on it", (name) => {
+    const game = parseSave(writeSave(newGame(name)));
+    expect(game.harbour).toEqual({ level: 1, market: null });
+    if (game.battle || game.meeting) return;
+    expect(ofType(raiseHome(game, 3), "improved")).toEqual([
+      { type: "improved", level: 2 },
+      { type: "improved", level: 3 },
+    ]);
+    expect(game.harbour.market).toEqual(usualStock());
+    expect(() => parseSave(writeSave(game))).not.toThrow();
   });
 
-  it("version 4 keeps everything it had, in the middle of a raid", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v4"));
-    expect(version).toBe(4);
-    // The save this was made from has something in each of these.
-    expect(before.holdings).toHaveLength(2);
-    expect(before.stake).toMatchObject({ what: "raid" });
-    expect(before.battle.log.length).toBeGreaterThan(5);
-    const after = parseSave(fixture("save-v4"));
-    const { called, laidUp, locker, people, ...more } = asItWas(after, before);
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
-    expect(rest).toEqual(before);
-    expect([laidUp, locker, people]).toEqual([[], [], []]);
-    expect(called).toMatch(/\w+ \w+/);
-    expect(parseSave(fixture("save-v4")).called).toBe(called);
-  });
-
-  it("version 5 keeps everything it had, and the powers keep off it", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v5"));
-    expect(version).toBe(5);
-    // The save this was made from has something in each of these.
-    for (const some of [before.holdings, before.laidUp, before.locker, before.people])
-      expect(some.length).toBeGreaterThan(1);
-    const after = parseSave(fixture("save-v5"));
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = asItWas(
-      after,
-      before,
-    );
-    expect(rest).toEqual(before);
-    expect([powers.length, fleets, nextFleet]).toEqual([POWER_IDS.length, [], 1]);
-    const mine = [after.home, ...after.holdings.map((h) => h.island)];
-    expect(after.domains.some((d) => mine.includes(d.island))).toBe(false);
-    expect(parseSave(fixture("save-v5"))).toEqual(after);
-  });
-
-  it("version 6 keeps everything it had, and has no captains yet", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v6"));
-    expect(version).toBe(6);
-    // The save this was made from has something in each of these.
-    for (const some of [before.fleets, before.domains, before.laidUp, before.boats])
-      expect(some.length).toBeGreaterThan(1);
-    const after = parseSave(fixture("save-v6"));
-    expect(asItWas(after, before)).toEqual({ ...before, captains: [], nextCaptain: 1 });
-    run(after, 300);
-    expect(parseSave(writeSave(after))).toEqual(after);
-  });
-
-  it("version 7 keeps everything it had, sites and all", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v7"));
-    expect(version).toBe(7);
-    // The save this was made from has something in each of these.
-    const touched = (s: Loose) => s.stock < s.max || s.unease > 0 || s.shutUntil !== null;
-    expect(before.world.sites.filter(touched)).toHaveLength(3);
-    expect(before.world.sites.some((s: Loose) => s.shutUntil !== null)).toBe(true);
-    expect(before.work).toMatchObject({ progress: 0.4 });
-    expect(before.captains).toHaveLength(2);
-    const after = parseSave(fixture("save-v7"));
-    expect(asItWas(after, before)).toEqual(before);
-    // The site being worked is still the one it was, by number.
-    expect(after.world.sites[after.work?.site ?? -1]).toMatchObject({
-      kind: "timber",
-      unease: 0.45,
-    });
-  });
-
-  it.each(["save-v1", "save-v4", "save-v7"])(
-    "%s has a landing for a home, and can build on it",
-    (name) => {
-      const game = parseSave(fixture(name));
-      expect(game.harbour).toEqual({ level: 1, market: null });
-      if (game.battle || game.meeting) return;
-      expect(ofType(raiseHome(game, 3), "improved")).toEqual([
-        { type: "improved", level: 2 },
-        { type: "improved", level: 3 },
-      ]);
-      expect(game.harbour.market).toEqual(usualStock());
-      expect(() => parseSave(writeSave(game))).not.toThrow();
-    },
-  );
-
-  it("version 7 with a harbour already, which it can't have had, is given a landing all the same", () => {
-    const file = JSON.parse(fixture("save-v7"));
-    file.game.harbour = { level: 9, ready: "soon", market: 4 };
-    expect(parseSave(JSON.stringify(file)).harbour).toEqual({ level: 1, market: null });
-  });
-
-  it("version 7 is given what a new planet of the same name has", () => {
-    const { game: before } = JSON.parse(fixture("save-v7"));
-    const { world, home } = parseSave(fixture("save-v7"));
-    const fresh = generateWorld(before.seed);
-    expect(world.regions.map((r) => [r.theme, r.nick])).toEqual(
-      fresh.regions.map((r) => [r.theme, r.nick]),
-    );
-    // They come off one list in order. A new planet's islands are not the same ones, or as many.
-    const nicks = [world, fresh].map((w) => w.islands.map((i) => i.nick));
-    const both = Math.min(...nicks.map((n) => n.length));
-    expect(both).toBeGreaterThan(200);
-    expect(nicks[0]?.slice(0, both)).toEqual(nicks[1]?.slice(0, both));
-
-    const had = before.world.sites.length;
-    const added = world.sites.slice(had);
-    expect(added.length).toBeGreaterThan(100);
-    expect(world.sites.map((s) => s.id)).toEqual(world.sites.map((_, i) => i));
-    // Home's five, last, and nothing new out at sea.
-    const own = added.filter((s) => s.home);
-    expect(added.slice(-own.length)).toEqual(own);
-    expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
-    expect(own.every((s) => s.known && s.stock === s.max)).toBe(true);
-    expect(added.filter((s) => s.island === null)).toEqual(own.slice(-1));
-    expect(world.sites.slice(0, had).some((s) => s.home || s.island === home)).toBe(false);
-
-    // Every island is brought up to what its size calls for, or as near as there is room for,
-    let short = 0;
-    for (const island of world.islands) {
-      const mine = world.sites.filter((s) => s.island === island.id);
-      const hub = world.regions[island.region]?.ring === "hub";
-      const most = hub ? 0 : island.id === home ? SITES.homeLand.length : sitesFor(island);
-      expect(mine.length).toBeLessThanOrEqual(most);
-      expect(mine.length).toBeGreaterThanOrEqual(Math.min(most, 1));
-      if (mine.length < most) short++;
-    }
-    expect(short).toBeLessThan(world.islands.length / 10);
-    // and nothing new is close enough to anything to leave a ship beside two.
-    for (const site of added)
-      for (const other of world.sites)
-        if (other.id < site.id && Math.hypot(site.x - other.x, site.y - other.y) < SITES.apart)
-          throw new Error(`sites ${site.id} and ${other.id} are too close`);
-    for (const site of added.filter((s) => !s.home))
-      expect(site).toMatchObject({ known: false, unease: 0, shutUntil: null, stock: site.max });
-  });
-
-  it("version 7 comes out the same every time it is opened, and plays on", () => {
-    const after = parseSave(fixture("save-v7"));
-    expect(parseSave(fixture("save-v7"))).toEqual(after);
-    // Saved as it is now, it is opened as it is: nothing is added a second time.
-    expect(parseSave(writeSave(after))).toEqual(after);
-    run(after, 300);
-    expect(parseSave(writeSave(after))).toEqual(after);
-  });
-
-  it("version 7 keeps everything it had, and the hub is shut", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v7"));
-    expect(version).toBe(7);
-    // The save this was made from has something in each of these.
-    for (const some of [before.captains, before.fleets, before.holdings, before.people])
-      expect(some.length).toBeGreaterThan(1);
-    const after = parseSave(fixture("save-v7"));
-    expect(asItWas(after, before)).toEqual(before);
-    expect(parseSave(fixture("save-v7"))).toEqual(after);
-    run(after, 300);
-    expect(parseSave(writeSave(after))).toEqual(after);
-  });
-
-  it("version 7 leaves an island of the player's with the sites it had, so it grows what it grew", () => {
-    const file = JSON.parse(fixture("save-v7"));
-    const before = file.game;
-    const had: number = before.world.sites.length;
-    const on = (sites: Loose[], island: number) =>
-      sites.filter((s) => s.island === island).map((s) => [s.id, s.kind]);
-    // A second outpost, quiet and fed, on an island big enough for four sites that has only a garden.
-    const garden = 1;
-    expect(on(before.world.sites, garden)).toEqual([[expect.any(Number), "garden"]]);
-    const quiet = { stability: 80, stage: "calm", raid: null, building: null, job: null };
-    before.holdings.push({ ...before.holdings[0], ...quiet, island: garden, buildings: [] });
-
-    const after = parseSave(JSON.stringify(file));
-    expect(sitesFor(islandById(after.world, garden))).toBe(4);
-    expect(after.holdings.map((h) => h.island)).toEqual([218, 2, garden]);
-    for (const { island } of after.holdings) {
-      expect(on(after.world.sites, island)).toEqual(on(before.world.sites, island));
-      expect(madeOn(after, island)).toHaveLength(1);
-    }
-    // All of it is garden still, so it feeds itself as it did.
-    const outpost = after.holdings.at(-1) as Holding;
-    const asItWas = { ...after, world: { ...after.world, sites: after.world.sites.slice(0, had) } };
-    expect(appetiteOf(after, outpost)).toEqual(appetiteOf(asItWas, outpost));
-    expect(appetiteOf(after, outpost).grows).toBeGreaterThan(0);
-
-    // An island nobody holds is given its sites all the same, and so is one of a power's.
-    const gained = (island: number) => on(after.world.sites, island).length > 1;
-    expect(on(before.world.sites, 31)).toHaveLength(1);
-    expect(gained(31)).toBe(true);
-    expect(after.domains.filter((d) => gained(d.island)).length).toBeGreaterThan(5);
-    // Without the outpost, its island would have been too.
-    const unheld = parseSave(fixture("save-v7"));
-    expect(on(unheld.world.sites, garden)).toHaveLength(4);
-    // The same every time, with a holding as without.
-    expect(parseSave(JSON.stringify(file))).toEqual(after);
-  });
-
-  it("version 1 still gets the sites of its day: some in every sea, the basics nearest home", () => {
-    const { world, home } = parseSave(fixture("save-v1"));
-    const old = world.sites.filter((s) => !s.home && s.island === null);
-    for (const region of world.regions) {
-      const here = old.filter((s) => s.region === region.id);
-      if (region.ring === "hub") expect(here).toEqual([]);
-      else expect(here.length, region.name).toBeGreaterThanOrEqual(OLD_SITES.atSea[0]);
-    }
-    // Nothing since has put a site out at sea on an older planet, but home's shoal.
-    const shoal = world.sites.filter((s) => s.home && s.island === null);
-    expect(shoal.map((s) => s.kind)).toEqual([SITES.homeSea]);
-    expect(world.sites.filter((s) => s.island === null)).toEqual([...old, ...shoal]);
-    // The four islands nearest home had the basics, one each, before home had its own.
-    const from = islandById(world, home);
-    const far = (i: { x: number; y: number }) => Math.hypot(i.x - from.x, i.y - from.y);
-    const handy = world.islands
-      .filter((i) => i.id !== home && world.regions[i.region]?.ring !== "hub")
-      .sort((a, b) => {
-        const own = Number(b.region === from.region) - Number(a.region === from.region);
-        return own || far(a) - far(b);
-      });
-    const oldest = handy.slice(0, 4).map((i) => world.sites.find((s) => s.island === i.id));
-    expect(oldest.map((s) => s?.kind)).toEqual([...OLD_SITES.starters]);
-  });
-
-  it("version 7 with sites that make no sense is refused, not tripped over", () => {
+  it("rejects invalid sites and headers", () => {
     const cases: [(g: Loose) => void, RegExp][] = [
       [(g) => Object.assign(g.world, { sites: null }), /damaged \(sites\)/],
       [(g) => Object.assign(g.world, { sites: [null, 4] }), /damaged \(sites\)/],
       [(g) => Object.assign(g.world.sites[3], { x: "east", island: {} }), /damaged \(sites\)/],
       [(g) => Object.assign(g.world.sites[3], { kind: 9, home: true }), /damaged \(sites\)/],
       [(g) => Object.assign(g, { seed: null }), /damaged \(header\)/],
-      [(g) => Object.assign(g, { seed: "planet#2:xyz" }), /damaged \(a planet there isn't\)/],
-      [(g) => Object.assign(g, { seed: "planet#1" }), /damaged \(a planet there isn't\)/],
       [(g) => Object.assign(g.world, { regions: [] }), /damaged \(world size\)/],
     ];
     for (const [change, why] of cases) {
-      const file = JSON.parse(fixture("save-v7"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(why);
     }
   });
 
-  it("version 8 keeps everything it had, and whoever got that far isn't taught to sail", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v8"));
-    expect(version).toBe(8);
-    // The save this was made from has something in each of these.
-    for (const some of [before.beasts, before.world.hazards, before.world.relics])
-      expect(some.length).toBeGreaterThan(1);
-    const after = parseSave(fixture("save-v8"));
-    const { told, nextEvent, taught, ...rest } = after;
-    // The island that is only there for the day was the last site, and still is, after the new ones.
-    const last = before.world.sites.length - 1;
-    expect(before.beasts.map((b: Loose) => b.site)).toContain(last);
-    const passing = after.world.sites.at(-1);
-    expect(after.beasts.map((b) => b.site)).toContain(passing?.id);
-    expect(passing).toEqual({
-      ...before.world.sites[last],
-      id: after.world.sites.length - 1,
-      home: false,
+  it("keeps the same site under way, including when other sites have shut or run low", () => {
+    const game = richGame();
+    const working = game.world.sites[game.work?.site ?? -1];
+    const [shut, low] = game.world.sites.filter((s) => !s.home && s !== working);
+    if (!working || !shut || !low) throw Error("Missing sites");
+    working.unease = 0.45;
+    shut.shutUntil = game.tick + 100;
+    low.stock = 1;
+    expect(
+      game.world.sites.filter((s) => s.stock < s.max || s.unease > 0 || s.shutUntil !== null),
+    ).toHaveLength(3);
+    expect(game.work).toMatchObject({ progress: 0.4 });
+    expect(game.captains).toHaveLength(2);
+    const text = writeSave(game);
+    const after = parseSave(text);
+    expect(after).toEqual(game);
+    expect(after.world.sites[after.work?.site ?? -1]).toMatchObject({
+      kind: "timber",
+      unease: 0.45,
     });
-    const had = before10(before11(rest, before), last);
-    had.world.sites.push(before.world.sites[last]);
-    had.beasts = before.beasts;
-    expect(had).toEqual(before);
-    expect([told, nextEvent, taught]).toEqual([{}, before.tick, learntBefore(after)]);
-    // This one has been about, but nobody has shown it the machine.
-    expect(taught).toEqual(expect.arrayContaining(["sail", "hazards", "claim"]));
-    expect(taught).not.toContain("machine");
+    expect(parseSave(text)).toEqual(after);
+    expect(parseSave(writeSave(after))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
-  it("version 9 keeps everything it had, and the crew goes on working an island that is there for the day", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v9"));
-    expect(version).toBe(9);
-    // The save this was made from is at work on the last site, which is a visitor's.
-    const last = before.world.sites.length - 1;
-    expect(before.work.site).toBe(last);
-    expect(before.beasts.map((b: Loose) => b.site)).toContain(last);
-    const after = parseSave(fixture("save-v9"));
+  it("leaves a held island with just its garden even where four sites would fit", () => {
+    const game = newGame("garden");
+    const land = emptyIslands(game).find((i) => sitesFor(i) === 4);
+    if (!land) throw Error("Missing large island");
+    const holding = hold(game, land.id);
+    const garden = game.world.sites.find((s) => s.island === land.id);
+    if (!garden) throw Error("Missing garden site");
+    garden.kind = "garden";
+    game.world.sites = game.world.sites.filter((s) => s === garden || s.island !== land.id);
+    game.world.sites.forEach((s, i) => {
+      s.id = i;
+    });
+    const after = parseSave(writeSave(game));
+    expect(after).toEqual(game);
+    expect(madeOn(after, land.id)).toHaveLength(1);
+    expect(appetiteOf(after, holding)).toEqual(appetiteOf(game, holding));
+    expect(appetiteOf(after, holding).grows).toBeGreaterThan(0);
+  });
+
+  it("keeps the crew working an island that is there for the day", () => {
+    const before = richGame();
+    const passing = before.world.sites.at(-1);
+    if (!passing) throw Error("Missing site");
+    expect(before.beasts.map((b) => b.site)).toContain(passing.id);
+    anchorAt(before, passing);
+    before.work = { site: passing.id, progress: 0.4 };
+    const after = parseSave(writeSave(before));
     expect(findFault(after)).toBeNull();
-    // It is still the last, after the new ones, and the work and the visitor have followed it.
-    const passing = after.world.sites.at(-1);
-    expect(after.world.sites.length).toBeGreaterThan(before.world.sites.length);
-    expect(passing).toEqual({ ...before.world.sites[last], id: passing?.id, home: false });
-    expect(after.work).toEqual({ ...before.work, site: passing?.id });
-    expect(after.beasts.map((b) => b.site)).toContain(passing?.id);
-    // What version 9 added is as it was, and not made again as for an older save.
-    expect([after.told, after.nextEvent, after.taught]).toEqual([
-      before.told,
-      before.nextEvent,
-      before.taught,
-    ]);
-    const had = before10(before11(after, before), last);
-    had.world.sites.push(before.world.sites[last]);
-    Object.assign(had, { beasts: before.beasts, work: before.work });
-    expect(had).toEqual(before);
-    expect(parseSave(fixture("save-v9"))).toEqual(after);
+    expect(after).toEqual(before);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
-  it("version 10 keeps everything it had, with what was in hand on the queue of its place", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v10"));
-    expect(version).toBe(10);
-    // The save this was made from has a job in hand, a hull on the slip and home going up, at home.
-    expect(before.job).toEqual({ recipe: "metal", ready: 11_000 });
-    expect(before.harbour).toMatchObject({ level: 3, ready: 34_200 });
-    expect(before.laidUp.map((l: Loose) => l.how)).toEqual(["kept", "building"]);
-    expect(before.holdings.map((h: Loose) => h.job)).toEqual([
-      { recipe: "planks", ready: 8000, left: 2 },
-      null,
-    ]);
-    const after = parseSave(fixture("save-v10"));
-    expect(findFault(after)).toBeNull();
-    // The soonest is first, so it is the one in hand: the others wait their turn (D-078).
-    expect(after.jobs).toEqual([
-      { hull: "brig", called: before.laidUp[1].called, ticks: 900 },
+  it("keeps the order of work on every queue", () => {
+    const before = richGame();
+    before.laidUp.pop();
+    before.jobs = [
+      { hull: "brig", called: "Next", ticks: 900 },
       { recipe: "metal", ticks: 2000 },
       { level: 4, ticks: 34_200 - 9000 },
-    ]);
-    expect(after.holdings.map((h) => h.jobs)).toEqual([
-      [{ recipe: "planks", ticks: 0, left: 2 }],
-      [],
-    ]);
-    expect(after.laidUp).toMatchObject([before.laidUp[0]]);
-    expect(after.harbour).toMatchObject({ level: 3, market: before.harbour.market });
-    // Nothing else is touched.
-    const had = before11(after, before);
-    had.harbour.ready = before.harbour.ready;
-    expect(had).toEqual(before);
-    // The same every time.
-    expect(parseSave(fixture("save-v10"))).toEqual(after);
-    expect(parseSave(writeSave(after))).toEqual(after);
-    // And it plays on: the hull is launched first, as it would have been.
+    ];
+    const after = parseSave(writeSave(before));
+    expect(findFault(after)).toBeNull();
+    expect(after).toEqual(before);
     const events = run(after, 900);
     expect(ofType(events, "launched")).toEqual([
-      { type: "launched", called: before.laidUp[1].called, hull: "brig", island: after.home },
+      { type: "launched", called: "Next", hull: "brig", island: after.home },
     ]);
     expect(after.laidUp.map((l) => l.how)).toEqual(["kept", "kept"]);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
-  it("version 10 is given the experience for what it has: its hulls, home, and what is in hand", () => {
-    const { game: before } = JSON.parse(fixture("save-v10"));
-    const open = (change: (g: Loose) => void): Game => {
-      const file = JSON.parse(fixture("save-v10"));
-      change(file.game);
-      return parseSave(JSON.stringify(file));
-    };
-    // The step up to a port needs more of the player than anything else in this save.
-    expect(levelAt(4).level).toBeGreaterThan(HULLS.brig.level);
-    expect(open(() => {}).xp).toBe(xpFor(levelAt(4).level));
-    const noStep = (g: Loose) => (g.harbour.ready = null);
-    // Then home as it stands, then the brigs: one laid up, one on the slip.
-    expect(levelAt(3).level).toBeLessThan(HULLS.brig.level);
-    expect(open(noStep).xp).toBe(xpFor(HULLS.brig.level));
-    const noBrigs = (g: Loose) => {
-      noStep(g);
-      g.laidUp = [];
-    };
-    expect(open(noBrigs).xp).toBe(xpFor(levelAt(3).level));
-    // The one being sailed counts,
-    const frigate = (g: Loose) => {
-      noBrigs(g);
-      Object.assign(g.ship, { kind: "frigate", hands: 30 });
-    };
-    expect(open(frigate).xp).toBe(xpFor(HULLS.frigate.level));
-    // and so does a captain's, and one that is laid up.
-    const lent = (g: Loose) => {
-      noBrigs(g);
-      Object.assign(g.captains[1].ship, { kind: "leviathan", hands: 30 });
-    };
-    expect(open(lent).xp).toBe(xpFor(HULLS.leviathan.level));
-    const kept = (g: Loose) => {
-      noBrigs(g);
-      g.laidUp = [
-        { ...before.laidUp[0], ship: { ...before.laidUp[0].ship, kind: "frigate", gear: [] } },
-      ];
-    };
-    expect(open(kept).xp).toBe(xpFor(HULLS.frigate.level));
-    // Every level it needs, it has.
-    const all = [
-      open(() => {}),
-      open(noStep),
-      open(noBrigs),
-      open(frigate),
-      open(lent),
-      open(kept),
-    ];
-    for (const game of all) {
-      const level = levelOf(game);
-      expect(HULLS[game.ship.kind].level).toBeLessThanOrEqual(level);
-      for (const { ship } of [...game.laidUp, ...game.captains])
-        expect(HULLS[ship.kind].level).toBeLessThanOrEqual(level);
-      for (const job of game.jobs) expect(specOf(job).level).toBeLessThanOrEqual(level);
-      expect(levelAt(game.harbour.level).level).toBeLessThanOrEqual(level);
-    }
+  it("opens only as the kind of game it says it is", () => {
+    const game = newGame("marked");
+    const version = SAVE_VERSION;
+    const at = (mark: Loose) =>
+      JSON.stringify({ app: "sea-farer", version, game: { ...game, ...mark } });
+    expect(parseSave(at({ testing: true }), true).testing).toBe(true);
+    expect(() => parseSave(at({ testing: true }))).toThrow(/test game/);
+    expect(parseSave(at({ testing: false })).testing).toBe(false);
+    expect(parseSave(at({})).testing).toBe(false);
+    expect(() => parseSave(at({ testing: "yes" }))).toThrow(SaveError);
   });
 
-  it.each([12, 13])(
-    "version %i is the kind of game it says it is, or a real one if it doesn't say",
-    (version) => {
-      const { game } = JSON.parse(fixture(version === 12 ? "save-v11" : "save-v13"));
-      const at = (mark: Loose) =>
-        JSON.stringify({ app: "sea-farer", version, game: { ...game, ...mark } });
-      expect(parseSave(at({ testing: true }), true).testing).toBe(true);
-      expect(() => parseSave(at({ testing: true }))).toThrow(/test game/);
-      expect(parseSave(at({ testing: false })).testing).toBe(false);
-      if (version === 13) expect(parseSave(at({})).testing).toBe(false);
-      expect(() => parseSave(at({ testing: "yes" }))).toThrow(SaveError);
-    },
-  );
-
-  /** Version 10 with nothing that needs a level: a skiff, a landing, nothing laid up, fitted or in hand, nobody hired. */
-  function plainV10(): Loose {
-    const file = JSON.parse(fixture("save-v10"));
-    const g = file.game;
-    Object.assign(g.ship, { kind: "skiff", hands: 3, gear: [] });
-    Object.assign(g, { laidUp: [], captains: [], job: null, people: [], locker: [] });
-    g.ship.hold = noGoods();
-    g.harbour = { level: 1, ready: null, market: null };
-    for (const site of g.world.sites.filter((s: Loose) => s.home))
-      Object.assign(site, { max: mostAt(1), stock: 0 });
-    return file;
-  }
-
-  it("version 10 is given the level its fittings took to make: aboard, laid up, a captain's or in the locker", () => {
-    const { game: before } = JSON.parse(fixture("save-v10"));
-    const open = (change: (g: Loose) => void): Game => {
-      const file = plainV10();
-      change(file.game);
-      return parseSave(JSON.stringify(file));
-    };
-    // Its two islands are worth less than the second level.
-    const plain = open(() => {}).xp;
-    expect(plain).toBeLessThan(xpFor(2));
-    const levels = (["storm", "copper", "keel"] as const).map((id) => RECIPES[id].level);
-    expect(levels).toEqual([3, 4, 4]);
-    expect(HULLS.cutter.level).toBeLessThan(4);
-    expect(open((g) => (g.ship.gear = ["storm"])).xp).toBe(xpFor(3));
-    expect(open((g) => (g.locker = ["hold", "copper", "guns"])).xp).toBe(xpFor(4));
-    const cutter = (ship: Loose) => ({
-      ...ship,
-      kind: "cutter",
-      hands: 0,
-      gear: ["sails", "keel"],
-    });
-    const berthed = (g: Loose) =>
-      (g.laidUp = [{ ...before.laidUp[0], ship: cutter(before.laidUp[0].ship) }]);
-    expect(open(berthed).xp).toBe(xpFor(4));
-    const lent = (g: Loose) =>
-      (g.captains = [
-        { ...before.captains[1], ship: { ...cutter(before.captains[1].ship), hands: 5 } },
-      ]);
-    expect(open(lent).xp).toBe(xpFor(4));
-    // What is there from the start asks for nothing, and neither does what nobody makes.
-    for (const id of ["muskets", "hold", "sails"] as const) expect(RECIPES[id].level).toBe(1);
-    expect(FITTINGS.compass.found).toBe(true);
-    const least = (g: Loose) => {
-      g.ship.gear = ["muskets", "sails", "hold", "compass"];
-      g.locker = ["engine", "bunks"];
-    };
-    expect(open(least).xp).toBe(plain);
-    for (const game of [open(berthed), open(lent), open(least)]) {
-      expect(findFault(game)).toBeNull();
-      expect(parseSave(writeSave(game))).toEqual(game);
-    }
+  it("keeps fittings aboard, laid up, with captains and in the locker", () => {
+    const game = richGame();
+    game.captains[0]?.ship.gear.push("hold");
+    for (const gear of [
+      game.ship.gear,
+      game.laidUp[0]?.ship.gear,
+      game.captains[0]?.ship.gear,
+      game.locker,
+    ])
+      expect(gear?.length).toBeGreaterThan(0);
+    expect(findFault(game)).toBeNull();
+    expect(parseSave(writeSave(game))).toEqual(game);
   });
 
-  it("version 10 has no less experience than its islands and regions would have earned", () => {
-    const file = plainV10();
-    const g = file.game;
-    const { claimed, region } = LEVELS.earns;
-    const plain = parseSave(JSON.stringify(file));
-    const regions = controlled(plain).filter(Boolean).length;
-    expect(plain.holdings.length).toBeGreaterThan(1);
-    expect(plain.xp).toBe(plain.holdings.length * claimed + regions * region);
-    // With a region held, that counts too.
-    const { world, home } = plain;
-    const near = world.islands.filter(
-      (i) => i.region === islandById(world, home).region && i.id !== home,
-    );
-    const spare = near.filter((i) => !world.ports.some((p) => p.island === i.id));
-    expect(spare.length).toBeGreaterThanOrEqual(2);
-    const [first] = g.holdings;
-    const quiet = { stability: 80, stage: "calm", raid: null, building: null, job: null };
-    for (const island of spare.slice(0, 2))
-      g.holdings.push({ ...first, ...quiet, island: island.id, buildings: [] });
-    g.domains = g.domains.filter((d: Loose) => !spare.some((i) => i.id === d.island));
-    const landed = parseSave(JSON.stringify(file));
-    const held = controlled(landed).filter(Boolean).length;
-    expect(held).toBe(regions + 1);
-    expect(landed.xp).toBe(landed.holdings.length * claimed + held * region);
-    expect(parseSave(JSON.stringify(file))).toEqual(landed);
-    // An island in unrest is held, and counts as one, but not towards its region.
-    const count = landed.holdings.length;
-    const last = g.holdings.at(-1);
-    last.stage = "unrest";
-    const uneasy = parseSave(JSON.stringify(file));
-    expect(controlled(uneasy).filter(Boolean)).toHaveLength(regions);
-    expect(uneasy.xp).toBe(count * claimed + regions * region);
-    expect(uneasy.xp).toBe(landed.xp - region);
-    // A region one island short of being held earned nothing yet, however calm the rest of it is.
-    last.stage = "calm";
-    g.holdings.pop();
-    const short = parseSave(JSON.stringify(file));
-    expect(controlled(short).filter(Boolean)).toHaveLength(regions);
-    expect(short.xp).toBe((count - 1) * claimed + regions * region);
-  });
-
-  // Version 10 finished a hull or a level of home's only on its slow ticks, and counted their days
-  // from the tick of the order. So a save it wrote itself may hold one whose day has passed.
-  it("version 10 saved with a level of home's past its day reaches it as soon as it is played", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v10-level-overdue"));
-    expect(version).toBe(10);
-    expect(before.harbour).toEqual({ level: 1, ready: before.tick - 2, market: null });
-    const game = parseSave(fixture("save-v10-level-overdue"));
+  it("finishes a harbour level with one tick of work left as soon as it is played", () => {
+    const before = newGame("landing");
+    before.jobs = [{ level: 2, ticks: 1 }];
+    const game = parseSave(writeSave(before));
     expect(findFault(game)).toBeNull();
     expect(game.jobs).toEqual([{ level: 2, ticks: 1 }]);
-    expect(parseSave(fixture("save-v10-level-overdue"))).toEqual(game);
+    expect(parseSave(writeSave(before))).toEqual(game);
     expect(parseSave(writeSave(game))).toEqual(game);
     expect(ofType(run(game, 1), "improved")).toEqual([{ type: "improved", level: 2 }]);
     expect(game.harbour.level).toBe(2);
@@ -862,22 +253,22 @@ describe("saves from older versions", () => {
     expect(parseSave(writeSave(game))).toEqual(game);
   });
 
-  it("version 10 saved with a hull past its day launches it as soon as it is played", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v10-hull-overdue"));
-    expect(version).toBe(10);
-    const [slip] = before.laidUp;
-    expect(before.laidUp).toHaveLength(1);
-    expect(slip).toMatchObject({ how: "building", ready: before.tick - 2, island: before.home });
-    const left = before.harbour.ready - before.tick;
-    expect(left).toBeLessThan(ticksIn(1));
-    const game = parseSave(fixture("save-v10-hull-overdue"));
+  it("launches a hull with one tick of work left as soon as it is played", () => {
+    const before = newGame("launch");
+    const slip = { called: "Ready" };
+    const left = ticksIn(1) - 2;
+    before.jobs = [
+      { hull: "skiff", called: slip.called, ticks: 1 },
+      { level: 2, ticks: left },
+    ];
+    const game = parseSave(writeSave(before));
     expect(findFault(game)).toBeNull();
     expect(game.laidUp).toEqual([]);
     expect(game.jobs).toEqual([
       { hull: "skiff", called: slip.called, ticks: 1 },
       { level: 2, ticks: left },
     ]);
-    expect(parseSave(fixture("save-v10-hull-overdue"))).toEqual(game);
+    expect(parseSave(writeSave(before))).toEqual(game);
     expect(ofType(run(game, 1), "launched")).toEqual([
       { type: "launched", called: slip.called, hull: "skiff", island: game.home },
     ]);
@@ -891,18 +282,18 @@ describe("saves from older versions", () => {
     expect(parseSave(writeSave(game))).toEqual(game);
   });
 
-  it("version 10 with a hull or a level past its day has a tick of work left, and a recipe none", () => {
-    const file = JSON.parse(fixture("save-v10"));
-    const g = file.game;
-    const past = g.tick - 40;
-    g.job.ready = past;
-    g.harbour.ready = past;
-    g.laidUp[1].ready = past;
-    const game = parseSave(JSON.stringify(file));
+  it("opens with a finished recipe and a hull and level a tick from completion", () => {
+    const g = richGame();
+    g.jobs = [
+      { recipe: "metal", ticks: 0 },
+      { hull: "brig", called: "Next", ticks: 1 },
+      { level: 4, ticks: 1 },
+    ];
+    const game = parseSave(writeSave(g));
     // What a recipe made waits for the ship, as it did. The other two are next to be finished.
     expect(game.jobs).toEqual([
       { recipe: "metal", ticks: 0 },
-      { hull: "brig", called: g.laidUp[1].called, ticks: 1 },
+      { hull: "brig", called: "Next", ticks: 1 },
       { level: 4, ticks: 1 },
     ]);
     expect(findFault(game)).toBeNull();
@@ -912,17 +303,16 @@ describe("saves from older versions", () => {
     expect(game.jobs.filter((job) => !("recipe" in job))).toEqual([]);
   });
 
-  it("version 10 may open with more on a queue than there is room for, and takes no more until some is done", () => {
-    // Three things could be in hand at once at home, each as big as it liked. A queue's room goes
-    // by the player's level, which is only as high as the biggest of them needs (D-078, D-079).
-    const { game: before } = JSON.parse(fixture("save-v10"));
-    const file = plainV10();
-    const g = file.game;
-    g.job = { recipe: "guns", ready: g.tick + 100 };
-    g.harbour.ready = g.tick + 5000;
-    const [, slip] = before.laidUp;
-    g.laidUp = [{ ...slip, ready: g.tick + 200, ship: { ...slip.ship, kind: "sloop", gear: [] } }];
-    const game = parseSave(JSON.stringify(file));
+  it("may open with more on a queue than there is room for, and takes no more until some is done", () => {
+    const before = newGame("full queue");
+    const slip = { called: "Waiting" };
+    before.xp = xpFor(HULLS.sloop.level);
+    before.jobs = [
+      { recipe: "guns", ticks: 100 },
+      { hull: "sloop", called: slip.called, ticks: 200 },
+      { level: 2, ticks: 5000 },
+    ];
+    const game = parseSave(writeSave(before));
     expect(game.jobs).toEqual([
       { recipe: "guns", ticks: 100 },
       { hull: "sloop", called: slip.called, ticks: 200 },
@@ -952,39 +342,40 @@ describe("saves from older versions", () => {
     expect(findFault(game)).toBeNull();
   });
 
-  it("version 10 with nonsense in it is refused as damaged, and is nobody's crash", () => {
+  it("rejects damaged work queues, ships and holdings", () => {
     const cases: ((g: Loose) => void)[] = [
-      (g) => (g.job = 7),
-      (g) => (g.job = { recipe: "planks", ready: "soon" }),
-      (g) => (g.job = { recipe: "cheese", ready: 9100 }),
+      (g) => (g.jobs = 7),
+      (g) => (g.jobs[0] = { recipe: "planks", ticks: "soon" }),
+      (g) => (g.jobs[0] = { recipe: "cheese", ticks: 9100 }),
       (g) => (g.laidUp = "none"),
       (g) => (g.laidUp[1].ship = null),
       (g) => (g.laidUp[1].island = 99_999),
       (g) => (g.harbour = null),
       (g) => (g.harbour.level = "big"),
-      (g) => delete g.harbour.ready,
-      (g) => (g.harbour.ready = "soon"),
+      (g) => delete g.jobs[2].ticks,
+      (g) => (g.jobs[2].ticks = "soon"),
       (g) => (g.holdings = [3]),
-      (g) => (g.holdings[0].job = "planks"),
+      (g) => (g.holdings[0].jobs = "planks"),
       (g) => (g.tick = "now"),
       (g) => (g.world = null),
       (g) => (g.ship = null),
       (g) => (g.captains = 4),
     ];
     for (const change of cases) {
-      const file = JSON.parse(fixture("save-v10"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
     }
-    expect(() => parseSave(JSON.stringify({ version: 10, game: null }))).toThrow(SaveError);
+    expect(() => parseSave(JSON.stringify({ version: SAVE_VERSION, game: null }))).toThrow(
+      SaveError,
+    );
   });
 
-  it("version 11 keeps everything it had, under a clear sky and under sail, and is no test game", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v11"));
-    expect(version).toBe(11);
-    const after = parseSave(fixture("save-v11"));
+  it("keeps all ships and the ports dealing in oil", () => {
+    const before = richGame();
+    const after = parseSave(writeSave(before));
     expect(findFault(after)).toBeNull();
-    expect(before13(after)).toEqual(before);
+    expect(after).toEqual(before);
     expect(parseSave(writeSave(after))).toEqual(after);
     // The save this was made from has somebody else's boat and a captain's ship in it.
     expect(before.boats.length * before.captains.length * before.laidUp.length).toBeGreaterThan(0);
@@ -994,10 +385,10 @@ describe("saves from older versions", () => {
     expect(dealers.length).toBeGreaterThan(0);
     expect(dealers.length).toBeLessThan(ports.length);
     for (const { island } of dealers)
-      expect(regions[islands[island]?.region ?? 0]?.ring).toMatch(/middle|rim/);
+      expect(regions[islands[island]?.region ?? 0]?.difficulty).toBeGreaterThanOrEqual(3);
   });
 
-  it("version 11 with nonsense where there would be fuel is refused, and is nobody's crash", () => {
+  it("rejects damaged cargo, fleets and markets", () => {
     const cases: ((g: Loose) => void)[] = [
       (g) => (g.ship.hold = null),
       (g) => (g.stores = 4),
@@ -1015,36 +406,37 @@ describe("saves from older versions", () => {
       (g) => (g.seed = null),
     ];
     for (const change of cases) {
-      const file = JSON.parse(fixture("save-v11"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
     }
   });
 
-  it("version 13 keeps everything it had, with its choices to make and every crew green", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v13"));
-    expect(version).toBe(13);
-    // The save this was made from has a ship of every kind of owner in it, and weather.
+  it("keeps level choices, crew standing and weather", () => {
+    const before = richGame();
+    before.xp = xpFor(6);
+    before.perks = [];
+    before.ship.xp = 0;
     for (const some of [before.boats, before.captains, before.laidUp, before.sky.systems])
       expect(some.length).toBeGreaterThan(1);
-    const after = parseSave(fixture("save-v13"));
+    const after = parseSave(writeSave(before));
     expect(findFault(after)).toBeNull();
-    expect(before14(after)).toEqual(before);
+    expect(after).toEqual(before);
     // It opens at level 6, and has the five choices that brings.
     expect(levelOf(after)).toBe(6);
     expect(choicesFor(after).map((pair) => pair.level)).toEqual([2, 3, 4, 5, 6]);
     expect(standingOf(after.ship).name).toBe("Green");
-    expect(parseSave(fixture("save-v13"))).toEqual(after);
+    expect(parseSave(writeSave(before))).toEqual(after);
     expect(parseSave(writeSave(after))).toEqual(after);
     run(after, 300);
     expect(parseSave(writeSave(after))).toEqual(after);
   });
 
-  it("version 13 ties a refit on any queue to the ship the player has", () => {
-    const file = JSON.parse(fixture("save-v13"));
+  it("keeps a refit on any queue tied to the ship the player has", () => {
+    const file = JSON.parse(savedAtSea);
     const { game: before } = file;
-    before.jobs.push({ drive: "steam", ticks: 0 });
-    before.holdings[1].jobs.push({ drive: "solar", ticks: 7 });
+    before.jobs.push({ for: before.called, drive: "steam", ticks: 0 });
+    before.holdings[1].jobs.push({ for: before.called, drive: "solar", ticks: 7 });
     const after = parseSave(JSON.stringify(file));
     const { called } = before;
     expect(after.jobs.at(-1)).toEqual({ drive: "steam", for: called, ticks: 0 });
@@ -1053,20 +445,20 @@ describe("saves from older versions", () => {
     expect(after.jobs.slice(0, -1)).toEqual(before.jobs.slice(0, -1));
   });
 
-  it("version 13 keeps more captains than its level would let it hire", () => {
-    const file = JSON.parse(fixture("save-v13"));
+  it("keeps more captains than its level would let it hire", () => {
+    const file = JSON.parse(savedAtSea);
     const [captain] = file.game.captains.slice(1);
     file.game.captains = Array.from({ length: CAPTAINS.most }, (_, i) => ({
       ...captain,
       id: i + 1,
     }));
-    Object.assign(file.game, { nextCaptain: 99, xp: 0, boats: [] });
+    Object.assign(file.game, { nextCaptain: 99, xp: 0, perks: [], boats: [] });
     const game = parseSave(JSON.stringify(file));
     expect(mostCaptains(game)).toBe(2);
     expect(game.captains).toHaveLength(CAPTAINS.most);
   });
 
-  it("version 13 with nonsense where a ship or the weather would be is refused, and is nobody's crash", () => {
+  it("rejects damaged ships, weather and experience", () => {
     const cases: ((g: Loose) => void)[] = [
       (g) => (g.ship = null),
       (g) => (g.laidUp = "none"),
@@ -1080,48 +472,24 @@ describe("saves from older versions", () => {
       (g) => (g.xp = "lots"),
     ];
     for (const change of cases) {
-      const file = JSON.parse(fixture("save-v13"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), String(change)).toThrow(SaveError);
     }
-    expect(() => parseSave(JSON.stringify({ app: "sea-farer", version: 13, game: null }))).toThrow(
-      SaveError,
-    );
+    expect(() =>
+      parseSave(JSON.stringify({ app: "sea-farer", version: SAVE_VERSION, game: null })),
+    ).toThrow(SaveError);
   });
 
-  it("version 7 gets landmarks only where nobody lives, whatever the planet", () => {
-    const file = JSON.parse(fixture("save-v7"));
-    for (let i = 0; i < 12; i++) {
-      file.game.seed = `lived in ${i}`;
-      const { world, home, holdings, domains } = parseSave(JSON.stringify(file));
-      const held = [home, ...[...holdings, ...domains].map((h) => h.island)];
-      expect(world.landmarks).toHaveLength(PLACED.landmarks);
-      expect(world.landmarks.filter((l) => held.includes(l.island))).toEqual([]);
-    }
-  });
-
-  it("version 3 keeps everything it had, and is sailed on", () => {
-    const { version, game: before } = JSON.parse(fixture("save-v3"));
-    expect(version).toBe(3);
-    // The save this was made from has something in each of these.
-    expect(before).toMatchObject({ coin: 65, ship: { kind: "cutter", rig: 63.5 } });
-    expect(before.boats).toHaveLength(2);
-    expect(before.job).not.toBeNull();
-    // biome-ignore format: one line says it.
-    expect(before.world.ports.some((p: Loose) => GOOD_IDS.some((g) => p.stock[g] !== p.usual[g]))).toBe(true);
-
-    const after = parseSave(fixture("save-v3"));
-    expect(parseSave(fixture("save-v3"))).toEqual(after);
+  it("keeps a ship in port ready to trade", () => {
+    const before = newGame("trading");
+    const port = before.world.ports[0];
+    if (!port) throw Error("Missing port");
+    anchorBy(before, islandById(before.world, port.island));
+    before.ship.hold.timber = 2;
+    const after = parseSave(writeSave(before));
+    expect(after).toEqual(before);
     expect(after.world.ports.every((p) => p.goodwill === CLAIM.starts)).toBe(true);
-    const { stake, holdings, wary, called, laidUp, locker, people, ...more } = structuredClone(
-      asItWas(after, before),
-    );
-    const { powers, domains, fleets, nextFleet, captains, nextCaptain, ...rest } = more;
-    expect([stake, holdings, wary]).toEqual([null, [], []]);
-    for (const p of rest.world.ports as Loose[]) delete p.goodwill;
-    expect(rest).toEqual(before);
-
-    // It was saved in a port, so there is something to do there at once.
     expect(obey(after, { type: "sell", good: "timber", amount: 2 })).toHaveLength(1);
     expect(portHere(after)?.goodwill).not.toBe(CLAIM.starts);
     run(after, 300);
@@ -1142,23 +510,25 @@ describe("saves from older versions", () => {
       [(g) => Object.assign(g.world, { ports: [null] }), /damaged \(ports\)/],
     ];
     for (const [change, why] of places) {
-      const file = JSON.parse(fixture("save-v7"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file))).toThrow(why);
     }
-    for (const name of ["save-v1", "save-v2", "save-v3"])
+    for (const name of ["one", "two", "three"]) {
+      const saved = writeSave(newGame(name));
       for (const [change, why] of cases) {
-        const file = JSON.parse(fixture(name));
+        const file = JSON.parse(saved);
         change(file.game);
         expect(() => parseSave(JSON.stringify(file)), `${name} ${change}`).toThrow(why);
       }
+    }
     for (const [change, why] of [
       [(g) => Object.assign(g.world, { ports: 3 }), /damaged \(ports\)/],
       [(g) => Object.assign(g.world, { ports: [null] }), /damaged \(ports\)/],
       [(g) => Object.assign(g.world, { sites: [null] }), /damaged \(sites\)/],
       [(g) => Object.assign(g, { holdings: [null] }), /damaged \(holdings\)/],
     ] as [(g: Loose) => void, RegExp][]) {
-      const file = JSON.parse(fixture("save-v7"));
+      const file = JSON.parse(savedAtSea);
       change(file.game);
       expect(() => parseSave(JSON.stringify(file)), `${change}`).toThrow(why);
     }
@@ -1554,7 +924,7 @@ const AT_SEA: Damage[] = [
   ["boats", (g) => (g.boats[0].name = 7)],
   ["boats", (g) => (g.boats[0].coin = -3)],
   ["boats", (g) => (g.boats[0].bound = {})],
-  ["boats", (g) => (g.boats[0].bound.x = 16_800)],
+  ["boats", (g) => (g.boats[0].bound.x = DISC.radius)],
   ["boats", (g) => (g.boats[0].bound.island = 99_999)],
   ["boats", (g) => (g.boats[0].mood = "cross")],
   ["boats", (g) => (g.boats[0].shy = null)],
@@ -1738,6 +1108,7 @@ const AT_SEA: Damage[] = [
   ["captains", (g) => (g.captains[0].island = -1)],
   ["captains", (g) => (g.captains[0].ready = 1e9)],
   ["captains", (g) => (g.captains[0].leg.from = -1)],
+  ["captains", (g) => (g.captains[0].leg.loaded = -1)],
   ["captains", (g) => (g.captains[0].leg.left = g.tick + 1)],
   ["captains", (g) => (g.captains[0].leg.lands = g.tick + (REALM.voyage + 0.1) * DAY)],
   ["captains", (g) => (g.captains[0].leg.lands = g.captains[0].leg.left - 1)],
@@ -1759,8 +1130,6 @@ const AT_SEA: Damage[] = [
   ["meeting", (g) => delete g.meeting],
   ["battle", (g) => delete g.battle],
   ["current", (g) => (g.world.slack = 1.5)],
-  ["depths", (g) => delete g.world.depths],
-  ["depths", (g) => (g.world.depths = "some")],
   ["landmarks", (g) => (g.world.landmarks[0].id = "constructor")],
   ["landmarks", (g) => (g.world.landmarks[0].island = 99_999)],
   ["landmarks", (g) => (g.world.landmarks[0].told = 1)],
@@ -2083,7 +1452,7 @@ describe("damaged saves", () => {
   });
 
   it("a new game is sound, whatever it is called", () => {
-    for (const seed of ["", "constructor", "Brim Major", "🐚"]) {
+    for (const seed of ["", "constructor", "Brim Major", "🐚", "planet#2:xyz", "planet#1"]) {
       const game = newGame(seed);
       expect(parseSave(writeSave(game))).toEqual(game);
     }
@@ -2102,12 +1471,10 @@ describe("the build that wrote a save", () => {
     }
   });
 
-  it("is missing from every save made before it was written down, and they open", () => {
+  it("can be left out without preventing a save from opening", () => {
     const file = JSON.parse(writeSave(richGame()));
     delete file.release;
     expect(parseSave(JSON.stringify(file))).toEqual(richGame());
-    expect(JSON.parse(fixture("save-v9"))).not.toHaveProperty("release");
-    expect(() => parseSave(fixture("save-v9"))).not.toThrow();
   });
 
   it.each([

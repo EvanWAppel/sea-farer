@@ -3,7 +3,7 @@ import { EVENT_IDS } from "../../src/content/events";
 import { STORY_PLACES, STORY_ROCK, type StoryPlace } from "../../src/content/story-places";
 import { LANDMARK_IDS } from "../../src/content/tales";
 import { TRADE_IDS } from "../../src/content/trades";
-import { SITES } from "../../src/content/tuning";
+import { DISC, SITES } from "../../src/content/tuning";
 import { findFault } from "../../src/sim/faults";
 import { thePlanet } from "../../src/sim/frozen";
 import { embark, step } from "../../src/sim/game";
@@ -212,7 +212,7 @@ describe("a place put somewhere", () => {
     ],
     ["a nickname that is taken", "somewhere else is called", [place({ at: one, nick: port })]],
     ["the hub's waters", "in the hub's waters", [place({ at: { x: 700, y: 0 } })]],
-    ["the edge", "too near the edge", [place({ at: { x: 16_000, y: 0 } })]],
+    ["the edge", "too near the edge", [place({ at: { x: DISC.radius - 800, y: 0 } })]],
     [
       "a rock on top of an island",
       `too close to ${one}`,

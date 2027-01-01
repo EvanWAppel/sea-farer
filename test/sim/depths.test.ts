@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { HULLS } from "../../src/content/hulls";
-import { DISC, SHELF } from "../../src/content/tuning";
+import { DISC, RADIUS, SHELF } from "../../src/content/tuning";
 import {
   bandsPast,
   canReach,
@@ -37,6 +37,21 @@ const homeOf = (world: World) => islandById(world, world.home);
 const inRing = (world: World, ring: Region["ring"]) => world.regions.filter((r) => r.ring === ring);
 
 describe("how deep the sea is", () => {
+  it("returns a stranded sloop to the nearer ocean boundary on either side", () => {
+    const world = thePlanet().world;
+    const { ocean, outer } = watersOf(world);
+    for (const [radius, near, far] of [
+      [ocean.reach + 100, ocean, outer],
+      [outer.reach - 100, outer, ocean],
+    ] as const) {
+      const at = { x: radius, y: 0 };
+      expect(depthAt(world, at)).toBe("ocean");
+      const reached = reachedFrom(world, at, "deep");
+      expect(reached.has(near)).toBe(true);
+      expect(reached.has(far)).toBe(false);
+    }
+  });
+
   it.each(SEEDS)("is shallow round all land and every place to work: %s", (seed) => {
     const world = generateWorld(seed);
     const dry: string[] = [];
@@ -65,22 +80,25 @@ describe("how deep the sea is", () => {
       }
   });
 
-  it.each(SEEDS)("is deep between the middle clusters, and ocean round the rim's: %s", (seed) => {
+  it.each(SEEDS)("has an ocean between two bodies of deep water: %s", (seed) => {
     const world = generateWorld(seed);
-    const { ocean } = watersOf(world);
-    for (const at of edgeOf(ocean)) {
-      expect(Math.hypot(at.x, at.y)).toBeGreaterThan(0.5 * DISC.radius);
-      expect(Math.hypot(at.x, at.y)).toBeLessThan(0.7 * DISC.radius);
+    const { ocean, outer } = watersOf(world);
+    for (const [line, min, max] of [
+      [ocean, RADIUS.inner, RADIUS.deep],
+      [outer, RADIUS.deep, RADIUS.rim],
+    ] as const) {
+      for (const at of edgeOf(line)) {
+        expect(Math.hypot(at.x, at.y)).toBeGreaterThan(min);
+        expect(Math.hypot(at.x, at.y)).toBeLessThan(max);
+      }
     }
-    for (let turn = 0; turn < 40; turn++) {
-      expect(depthAt(world, polar((turn / 40) * TAU, DISC.radius * 0.97))).toBe("ocean");
-    }
+    for (let turn = 0; turn < 40; turn++)
+      expect(depthAt(world, polar((turn / 40) * TAU, DISC.radius - 500))).toBe("deep");
     const home = homeOf(world);
-    for (const { x, y } of [...inRing(world, "hub"), ...inRing(world, "inner")])
-      expect(draftBetween(world, home, { x, y })).not.toBe("ocean");
-    for (const middle of inRing(world, "middle"))
-      expect(draftBetween(world, home, middle)).toBe("deep");
-    for (const rim of inRing(world, "rim")) expect(draftBetween(world, home, rim)).toBe("ocean");
+    for (const r of world.regions)
+      expect(draftBetween(world, home, r)).toBe(
+        r.id === home.region ? "shallow" : r.ring === "rim" ? "deep" : "ocean",
+      );
   });
 
   it("is the same every time, and for a planet that has been saved and read again", () => {
@@ -115,7 +133,7 @@ describe("where the ocean begins", () => {
   it("is well short of every cluster at the rim, and mostly by as much as it is meant to be", () => {
     const { ocean } = SHELF;
     const gaps = [...SEEDS.map((s) => generateWorld(s)), thePlanet().world].flatMap((world) => {
-      const line = watersOf(world).ocean;
+      const line = watersOf(world).outer;
       return watersOf(world)
         .shelves.filter((s) => world.regions[s.region]?.ring === "rim")
         .map((s) => {
@@ -186,8 +204,8 @@ describe("a course", () => {
     for (const seed of SEEDS.slice(0, 4)) {
       const world = generateWorld(seed);
       for (const [draft, ring] of [
-        ["shallow", "inner"],
-        ["deep", "middle"],
+        ["shallow", "rim"],
+        ["deep", "rim"],
       ] as const) {
         const places = world.islands
           .filter((i) => canReach(world, homeOf(world), i, draft))
@@ -210,7 +228,7 @@ describe("a course", () => {
   it("is straight for the place when there is no way, and leads back when out of its depth", () => {
     const world = generateWorld("no way");
     const home = homeOf(world);
-    const rim = inRing(world, "rim")[0] as Region;
+    const rim = inRing(world, "rim").find((r) => r.id !== home.region) as Region;
     expect(canReach(world, home, rim, "shallow")).toBe(false);
     expect(passageTo(world, home, rim, "shallow")).toBe(rim);
     const shelf = watersOf(world).shelves[home.region] as Outline;
@@ -226,9 +244,7 @@ describe("a course", () => {
 
 describe("the way", () => {
   /** A sea with nothing in it but round clusters of the same size at these places. */
-  function sea(
-    ...places: Vec[]
-  ): Pick<World, "regions" | "islands" | "sites" | "hazards" | "depths"> {
+  function sea(...places: Vec[]): Pick<World, "regions" | "islands" | "sites" | "hazards"> {
     const like = generateWorld("depths-0");
     const [region, island] = [like.regions[1], like.islands[1]];
     if (!region || !island) throw new Error("nothing to copy");
@@ -240,7 +256,6 @@ describe("the way", () => {
       ),
       sites: [],
       hazards: [],
-      depths: true,
     };
   }
 
@@ -261,11 +276,17 @@ describe("the way", () => {
 
   it("round a bend keeps to the edge, and doesn't go by way of the middle", () => {
     const world = generateWorld("depths-10");
-    const shelf = watersOf(world).shelves[23] as Outline;
-    const [from, to] = [54, 60].map((i) => {
-      const step = polar((i / 72) * TAU, (shelf.coast[i] as number) * 0.95);
-      return { x: shelf.x + step.x, y: shelf.y + step.y };
-    }) as [Vec, Vec];
+    const bend = watersOf(world)
+      .shelves.flatMap((shelf) => {
+        const points = shelf.coast.map((r, i) => {
+          const step = polar((i * TAU) / shelf.coast.length, r * 0.95);
+          return { x: shelf.x + step.x, y: shelf.y + step.y };
+        });
+        return points.slice(6).map((p, i) => [points[i] as Vec, p] as const);
+      })
+      .find(([a, b]) => !isStraight(world, a, b, "shallow"));
+    if (!bend) throw Error("no bend");
+    const [from, to] = bend;
     expect(isStraight(world, from, to, "shallow")).toBe(false);
     let [at, gone] = [from, 0];
     for (let leg = 0; leg < 40 && dist(at, to) > 1; leg++) {
@@ -279,7 +300,7 @@ describe("the way", () => {
     expect(gone).toBeLessThan(dist(from, to) * 1.3);
   });
 
-  it("never has a fork in it: no two clusters meet, only some of them and the ocean's line", () => {
+  it("keeps the shallow shelves of distinct seas separate", () => {
     for (const world of [...SEEDS.map((s) => generateWorld(s)), thePlanet().world])
       for (const a of world.regions)
         for (const b of world.regions) expect(canReach(world, a, b, "shallow")).toBe(a === b);
@@ -296,12 +317,13 @@ describe("the water a hull can get to", () => {
     return shelves.filter((s) => reached.has(s)).map((s) => s.region);
   };
 
-  it("is home's cluster for a skiff, all but the rim's for a sloop, and all of it for a frigate", () => {
+  it("is home's cluster for a skiff, the rim for a sloop, and all of it for a frigate", () => {
     expect(regions(home, "shallow")).toEqual([home.region]);
     expect(reachedFrom(world, home, "shallow").has(ocean)).toBe(false);
-    const inside = shelves.map((s) => s.region).filter((r) => ringOf(r) !== "rim");
+    const inside = shelves.map((s) => s.region).filter((r) => ringOf(r) === "rim");
     expect(regions(home, "deep")).toEqual(inside);
-    expect(reachedFrom(world, home, "deep").has(ocean)).toBe(true);
+    expect(reachedFrom(world, home, "deep").has(ocean)).toBe(false);
+    expect(reachedFrom(world, home, "deep").has(watersOf(world).outer)).toBe(true);
     expect(regions(home, "ocean")).toHaveLength(shelves.length);
     expect(reachedFrom(world, home, "ocean").has(ocean)).toBe(true);
   });

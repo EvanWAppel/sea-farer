@@ -15,7 +15,9 @@ const start = fresh(() => bareGame("themed"));
 /** A planet with nothing on it but one island that has been seen, in a region of this theme. */
 export function themed(theme: ThemeId | null, pick: (islands: Island[]) => Island | undefined) {
   const game = start();
-  const island = pick(emptyIslands(game));
+  const island = pick(
+    emptyIslands(game).filter((i) => i.region !== game.world.islands[game.home]?.region),
+  );
   if (!island) throw new Error("no such island");
   island.seen = true;
   const region = game.world.regions[island.region] as Region;
@@ -24,10 +26,12 @@ export function themed(theme: ThemeId | null, pick: (islands: Island[]) => Islan
 }
 
 /**
- * The first island with nothing on it, and the biggest and smallest there are. A continent is left
- * out: it is drawn as thinly as the most of everything allows, which is another matter.
+ * A coast with room for four clearings, a continent for the close views and the largest and
+ * smallest ordinary islands for testing how much fits on the land.
  */
-export const first = (islands: Island[]) => islands[0];
+export const first = (islands: Island[]) =>
+  islands.find((i) => Math.min(...i.coast) >= 145 && i.reach < 300);
+export const continent = (islands: Island[]) => islands.find((i) => i.reach >= CONTINENT.size[0]);
 export const biggest = (islands: Island[]) =>
   [...islands].filter((i) => i.reach < CONTINENT.size[0]).sort((a, b) => b.reach - a.reach)[0];
 export const smallest = (islands: Island[]) => [...islands].sort((a, b) => a.reach - b.reach)[0];

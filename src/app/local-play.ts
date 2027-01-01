@@ -1,5 +1,5 @@
 import { BUILDS } from "../content/version";
-import { previousGames } from "./slots";
+import { type Original, previousGames, type Slot } from "./slots";
 
 const dev = "http://localhost:5173";
 const library = "http://localhost:4173";
@@ -19,12 +19,29 @@ function receive() {
     )
       return;
     window.removeEventListener("message", read);
+    // An older parent understands only pending slots.
+    const beforeRedraw: Slot[] | undefined = event.data.reportsRedraw ? [] : undefined;
     const pending = event.data.games.length
-      ? (await import("./library")).mergeGames(localStorage, event.data.games)
+      ? (await import("./library")).mergeGames(localStorage, event.data.games, beforeRedraw)
       : [];
-    window.parent.postMessage({ type: "sea-farer:merged", pending }, dev);
+    window.parent.postMessage({ type: "sea-farer:merged", pending, beforeRedraw }, dev);
   });
   window.parent.postMessage(ready, dev);
+}
+
+export function mergeNotice({
+  pending,
+  beforeRedraw = [],
+}: {
+  pending: Slot[];
+  beforeRedraw?: Slot[];
+}) {
+  return [
+    beforeRedraw.length && BUILDS.beforeRedraw(beforeRedraw),
+    pending.length && BUILDS.pending(pending.join(", ")),
+  ]
+    .filter(Boolean)
+    .join(" ");
 }
 
 function connect(root: HTMLElement) {
@@ -51,16 +68,22 @@ function connect(root: HTMLElement) {
     link(`${dev}/?original`, BUILDS.originals);
     link(shared, BUILDS.shared);
   };
-  function read(event: MessageEvent) {
+  let sent: Original[] = [];
+  async function read(event: MessageEvent) {
     if (event.origin !== library || event.source !== frame.contentWindow) return;
     if (event.data === ready) {
+      sent = previousGames(localStorage);
       frame.contentWindow?.postMessage(
-        { type: "sea-farer:slots", games: previousGames(localStorage) },
+        { type: "sea-farer:slots", games: sent, reportsRedraw: true },
         library,
       );
     } else if (event.data?.type === "sea-farer:merged") {
-      const pending = event.data.pending;
-      exit(pending.length ? BUILDS.pending(pending.join(", ")) : undefined);
+      const { pending, beforeRedraw } = event.data;
+      const result =
+        !beforeRedraw && pending.length
+          ? (await import("./library")).legacyResult(localStorage, sent, pending)
+          : event.data;
+      exit(mergeNotice(result));
     }
   }
   root.textContent = BUILDS.waiting;

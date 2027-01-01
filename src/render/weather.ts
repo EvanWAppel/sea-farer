@@ -1,4 +1,4 @@
-import { DISC } from "../content/tuning";
+import { DISC, TICKS_PER_SECOND } from "../content/tuning";
 import { VIEW } from "../content/view";
 import { SYSTEM } from "../content/weather";
 import { HEADING, MAPPED, PUFFS, STRONG, UNDER } from "../content/weather-art";
@@ -30,32 +30,110 @@ interface Front extends Vec {
 }
 
 /** What is on the screen of it, cloud first and the worst on top. */
-export function frontsIn(game: Game, camera: Camera): Front[] {
+export function frontsIn(game: Game, camera: Camera, marksOnly = false): Front[] {
   const fronts: Front[] = [];
   for (const system of game.sky.systems) {
+    if (marksOnly && system.kind === "cloud") continue;
     // Most of them are nowhere near, and then where it is to the pixel doesn't matter.
     if (!inView(camera, system, system.reach + PUFFS.wide)) continue;
     const reach = reachAt(system, game.tick);
-    if (reach > 0) fronts.push(frontOf(game, system, reach));
+    if (reach > 0) fronts.push(frontOf(game, system, reach, marksOnly));
   }
   return fronts.sort((a, b) => a.strength - b.strength || a.id - b.id);
 }
 
-function frontOf(game: Game, system: Weather, reach: number): Front {
+function frontOf(game: Game, system: Weather, reach: number, marksOnly: boolean): Front {
   const { id, kind, strength } = system;
-  const { to } = aheadOf(game, system);
+  const to = marksOnly ? 0 : aheadOf(game, system).to;
   return { ...nowAt(game, system), id, strength: kind === "cloud" ? 0 : strength, reach, to };
 }
 
-/** In world units, over the land and under the night and every mark. `coasts` are of the islands on the screen. */
+interface Fade {
+  mark: number;
+  detail: number;
+}
+
+/** Storm marks go below the coasts. The full drawing fades in above them. */
 export function drawWeather(
   ctx: Ctx,
   { camera, game, dpr, speed = 1 }: Pick<Scene, "camera" | "game" | "dpr" | "speed">,
   coasts: readonly Coast[],
   time: number,
   px: number,
+  layer: "marks" | "detail" | "both" = "both",
 ): void {
-  const fronts = frontsIn(game, camera);
+  const from = VIEW.zoom.islands;
+  const share = Math.min(1, Math.max(0, (camera.zoom - from) / (MAPPED.full - from)));
+  const fade = { mark: layer === "detail" ? 0 : 1 - share, detail: layer === "marks" ? 0 : share };
+  if (!fade.mark && !fade.detail) return;
+  // At disc scale the entire sky takes over a second to move half a pixel.
+  // Use a single picture there, after the camera has settled.
+  const ticks = Math.floor((MAPPED.drift * TICKS_PER_SECOND * px) / SYSTEM.pace);
+  if (ticks > 1 && camera.zoom < VIEW.zoom.regions && game.sky.systems.length > MAPPED.cacheAbove) {
+    const maps = layer === "marks" ? markMaps : skyMaps;
+    const key = [
+      layer,
+      camera.x,
+      camera.y,
+      camera.width,
+      camera.height,
+      camera.zoom,
+      dpr,
+      ...Object.values(look),
+    ].join();
+    const map = maps.get(ctx);
+    if (map?.key === key && map.game === game) {
+      if (!map.picture || game.tick < map.tick || game.tick - map.tick >= ticks) {
+        map.picture ??= new OffscreenCanvas(
+          Math.round(camera.width * dpr),
+          Math.round(camera.height * dpr),
+        );
+        const to = map.picture.getContext("2d") as unknown as Ctx;
+        to.resetTransform();
+        to.clearRect(0, 0, map.picture.width, map.picture.height);
+        const k = dpr * camera.zoom;
+        to.setTransform(
+          k,
+          0,
+          0,
+          k,
+          (dpr * camera.width) / 2 - camera.x * k,
+          (dpr * camera.height) / 2 - camera.y * k,
+        );
+        paintWeather(to, game, camera, dpr, speed, coasts, time, px, fade, true);
+        map.tick = game.tick;
+      }
+      ctx.save();
+      ctx.resetTransform();
+      ctx.drawImage(map.picture, 0, 0);
+      ctx.restore();
+      return;
+    }
+    maps.set(ctx, { key, game, tick: game.tick, picture: null });
+    // A moving camera needs the same drawing as the picture that replaces it.
+    // Don't keep hundreds of individual stamps at each intermediate zoom.
+    paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade, true);
+    return;
+  }
+  paintWeather(ctx, game, camera, dpr, speed, coasts, time, px, fade);
+}
+type SkyMap = { key: string; game: Game; tick: number; picture: OffscreenCanvas | null };
+const markMaps = new WeakMap<Ctx, SkyMap>();
+const skyMaps = new WeakMap<Ctx, SkyMap>();
+
+function paintWeather(
+  ctx: Ctx,
+  game: Game,
+  camera: Camera,
+  dpr: number,
+  speed: number,
+  coasts: readonly Coast[],
+  time: number,
+  px: number,
+  fade: Fade,
+  composite = false,
+) {
+  const fronts = frontsIn(game, camera, !fade.detail);
   if (fronts.length === 0) return;
   const pictures = kept.get(ctx) ?? {
     stamps: new Stamps(),
@@ -76,8 +154,17 @@ export function drawWeather(
     if (isMapped || !fronts.some((f) => f.id === id)) pictures.fronts.delete(id);
   const pens: Pens = { ctx, camera, px, stamps };
   const draw = (front: Front) => {
+    // When the entire layer is kept there is no use for hundreds of
+    // individual bitmaps as well. A stretched bitmap would also freeze the fade.
+    if (composite || (fade.mark < 1 && fade.detail < 1)) {
+      ctx.save();
+      ctx.translate(front.x, front.y);
+      paintMapped(ctx, front, px, fade);
+      ctx.restore();
+      return;
+    }
     if (isMapped) {
-      drawMapped(pens, front);
+      drawMapped(pens, front, fade);
       return;
     }
     drawStill(pens, front, pictures.fronts, dpr);
@@ -87,8 +174,9 @@ export function drawWeather(
     if (front.strength >= UNDER.bolts.from) drawBolts(pens, front, shown);
   };
   // What has gone over the edge isn't over anything. Cutting it off takes a while, so those come last.
-  const isOver = (f: Front) => Math.hypot(f.x, f.y) + f.reach > DISC.radius;
-  const over = fronts.filter(isOver);
+  const over = fade.detail
+    ? fronts.filter((f) => Math.hypot(f.x, f.y) + f.reach > DISC.radius)
+    : [];
   ctx.save();
   for (const front of fronts) if (!over.includes(front)) draw(front);
   if (over.length > 0) {
@@ -112,6 +200,8 @@ const kept = new WeakMap<Ctx, Pictures>();
 
 /** Its pictures have been lost, so make them again. */
 export function forgetWeather(ctx: Ctx): void {
+  markMaps.delete(ctx);
+  skyMaps.delete(ctx);
   kept.delete(ctx);
 }
 
@@ -131,9 +221,9 @@ interface Pens {
 
 const of = (values: readonly number[], strength: number): number => values[strength - 1] ?? 0;
 
-function pen(ctx: Ctx, colour: string, alpha: number, wide: number): void {
+function pen(ctx: Ctx, colour: string, alpha: number, wide: number, fade = 1): void {
   ctx.strokeStyle = colour;
-  ctx.globalAlpha = Math.min(1, alpha * (look.strong ? STRONG.alpha : 1));
+  ctx.globalAlpha = Math.min(1, alpha * (look.strong ? STRONG.alpha : 1)) * fade;
   ctx.lineWidth = wide * (look.strong ? STRONG.pen : 1);
 }
 
@@ -425,8 +515,18 @@ function drawArrow({ ctx, px }: Pens, at: Vec, to: number, strength: number): vo
 
 // ---- On the whole chart
 
-function drawMapped({ ctx, camera, px, stamps }: Pens, front: Front): void {
+function drawMapped({ ctx, camera, px, stamps }: Pens, front: Front, fade: Fade): void {
   const { id, strength } = front;
+  if (fade.mark) {
+    const half = markRadius(front, px);
+    if (half <= 0) return;
+    stamps.put(ctx, camera, `mark ${id} ${strength} ${half}`, front, {
+      box: [-half, -half, half, half],
+      perUnit: camera.zoom,
+      paint: (to) => paintMark(to, strength, half, fade.mark),
+    });
+    return;
+  }
   const turn = degrees(front.to, 1);
   // While it gathers it grows by steps too small to see, and not a little in every frame.
   const reach = Math.max(1, Math.round(front.reach / GROWS)) * GROWS;
@@ -435,33 +535,61 @@ function drawMapped({ ctx, camera, px, stamps }: Pens, front: Front): void {
   stamps.put(ctx, camera, `map ${id} ${strength} ${reach} ${turn}`, front, {
     box: [-half, -half, half, half],
     perUnit: camera.zoom,
-    paint: (to, px) => paintMapped(to, { strength, reach }, (turn / 180) * Math.PI, px),
+    paint: (to, px) => paintMapped(to, { ...front, reach, to: (turn / 180) * Math.PI }, px, fade),
   });
 }
 
-function paintMapped(
-  ctx: Ctx,
-  { strength, reach }: Pick<Front, "strength" | "reach">,
-  to: number,
-  px: number,
-): void {
+const edges = new Map<number, Path2D>();
+const hatching = new Map<number, Path2D>();
+
+// Taper at the rim so the mark stays on the water without clipping the chart.
+const markRadius = ({ reach, x, y }: Front, px: number) =>
+  Math.min(reach * MAPPED.mark.share, MAPPED.mark.radius * px, DISC.radius - Math.hypot(x, y));
+
+function paintMark(ctx: Ctx, strength: number, radius: number, fade: number) {
+  const { ink, pen: width, radius: limit } = MAPPED.mark;
+  let lines = hatching.get(strength);
+  if (!lines) {
+    lines = path(ruled(strength));
+    hatching.set(strength, lines);
+  }
+  ctx.save();
+  ctx.scale(radius, radius);
+  ctx.lineCap = "round";
+  pen(ctx, INK, of(ink, strength), width / limit, fade);
+  ctx.stroke(lines);
+  ctx.restore();
+}
+
+function paintMapped(ctx: Ctx, front: Front, px: number, { mark, detail }: Fade): void {
+  const { strength, reach, to } = front;
   const isStorm = strength > 0;
+  if (mark && isStorm) {
+    const radius = markRadius(front, px);
+    if (radius > 0) paintMark(ctx, strength, radius, mark);
+  }
+  if (!detail) return;
   const { cloud, storm, arrow } = MAPPED;
   ctx.lineCap = "round";
   ctx.lineJoin = "round";
-  const edge = path(scallops(Math.max(7, Math.round((TAU * reach) / MAPPED.bulge))));
+  const count = Math.max(7, Math.round((TAU * reach) / MAPPED.bulge));
+  let edge = edges.get(count);
+  if (!edge) {
+    edge = path(scallops(count));
+    edges.set(count, edge);
+  }
   ctx.save();
   ctx.scale(reach, reach);
   ctx.fillStyle = PAPER;
-  ctx.globalAlpha = isStorm ? storm.pale : cloud.pale;
+  ctx.globalAlpha = (isStorm ? storm.pale : cloud.pale) * detail;
   ctx.fill(edge);
   if (isStorm) {
     ctx.fillStyle = INK;
-    ctx.globalAlpha = of(storm.dark, strength);
+    ctx.globalAlpha = of(storm.dark, strength) * detail;
     ctx.fill(edge);
   }
   const wide = (isStorm ? of(storm.pen, strength) : cloud.pen) * px;
-  pen(ctx, INK, isStorm ? storm.ink : cloud.ink, wide / reach);
+  pen(ctx, INK, isStorm ? storm.ink : cloud.ink, wide / reach, detail);
   ctx.stroke(edge);
   if (isStorm)
     ctx.stroke(path(strength >= UNDER.whirl.from ? EYE : ruled(of(MAPPED.rain, strength))));
@@ -470,9 +598,9 @@ function paintMapped(
   ctx.translate(reach + (arrow.gap + arrow.long / 2) * px, 0);
   ctx.scale(px, px);
   const line = path(arrowPath(arrow.long, arrow.head, 0, 0));
-  pen(ctx, PAPER, 0.7, arrow.pen + 2);
+  pen(ctx, PAPER, 0.7, arrow.pen + 2, detail);
   ctx.stroke(line);
-  pen(ctx, INK, isStorm ? storm.ink : cloud.ink, arrow.pen);
+  pen(ctx, INK, isStorm ? storm.ink : cloud.ink, arrow.pen, detail);
   ctx.stroke(line);
 }
 

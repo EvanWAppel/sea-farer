@@ -1,13 +1,15 @@
 import { REGION } from "../content/holdings";
 import { HEARD } from "../content/power-words";
 import type { PowerId } from "../content/powers";
+import { trackOf } from "../sim/fleets";
 import { dist, type Vec } from "../sim/geometry";
 import { placeOf, powerOf } from "../sim/powers";
 import { landOf } from "../sim/regions";
 import type { Boat, Fleet, Game } from "../sim/state";
+import type { Access } from "../sim/waterway";
 import { type Camera, inView, toScreen } from "./camera";
 import { POWER_INK } from "./ink";
-import { drawSeals, drawStandards, type Marked } from "./signs";
+import { drawCount, drawSeals, drawStandards, flagCounts, type Marked } from "./signs";
 
 /** What the chart shows of the other powers: only what the player has seen, or a friend has shown them. */
 export interface Realms {
@@ -55,12 +57,12 @@ const STEPS = 12;
 export function courseOf(
   game: Pick<Game, "world" | "tick">,
   fleet: Pick<Fleet, "from" | "to" | "left" | "lands">,
+  draft?: Access,
 ): Vec[] {
   const { lands } = fleet;
-  const { world, tick } = game;
-  return Array.from({ length: STEPS + 1 }, (_, i) =>
-    placeOf({ world, tick: tick + ((lands - tick) * i) / STEPS }, fleet),
-  );
+  const { tick } = game;
+  const at = trackOf(game, fleet, draft);
+  return Array.from({ length: STEPS + 1 }, (_, i) => at(tick + ((lands - tick) * i) / STEPS));
 }
 
 /** Whether any of the line between two places could be on the screen. */
@@ -128,10 +130,21 @@ export function drawOwners(
   camera: Camera,
   whole: boolean,
 ): void {
-  const flags: Marked[] = [];
+  const flags: (Marked & { region: number })[] = [];
   for (const [id, by] of owners) {
     const island = landOf(game, id);
-    if (inView(camera, island, 40 / camera.zoom)) flags.push({ by, ...toScreen(camera, island) });
+    if (inView(camera, island, 40 / camera.zoom))
+      flags.push({ by, region: island.region, ...toScreen(camera, island) });
   }
-  drawStandards(ctx, flags, whole ? 0.72 : 1);
+  if (!whole) {
+    drawStandards(ctx, flags, 1);
+    return;
+  }
+  const counts = flagCounts(flags);
+  drawStandards(
+    ctx,
+    flags.filter((m) => counts.get(m) !== 0),
+    0.72,
+  );
+  for (const [at, count] of counts) if (count) drawCount(ctx, at, count);
 }

@@ -64,14 +64,14 @@ export const newBot = (
 });
 
 const THINK_TICKS = 5;
-/** Share of the disc's radius beyond which a skiff may not get back against a bad wind. */
-const TOO_FAR = 0.78;
+/** Distance from the edge within which a skiff may not get back against a bad wind. */
+const TOO_FAR = DISC.cautious;
 /** The same for anything with more sail on it than a cutter. */
-const FARTHER = 0.82;
+const FARTHER = DISC.swift;
 /** Whether this ship can get to a place, without going into water too deep for it, and back. */
 export const safe = (at: Vec, { ship, world }: Pick<Game, "ship" | "world">) => {
   const swift = HULLS[ship.kind].minHands >= HULLS.sloop.minHands;
-  if (Math.hypot(at.x, at.y) >= DISC.radius * (swift ? FARTHER : TOO_FAR)) return false;
+  if (Math.hypot(at.x, at.y) >= DISC.radius - (swift ? FARTHER : TOO_FAR)) return false;
   return canGetTo({ ship, world }, at);
 };
 export const RAW: Partial<Record<Good, RecipeId>> = {

@@ -9,6 +9,7 @@ import {
   slotsOf,
 } from "../../app/ships";
 import { barWords } from "../../app/trial";
+import { CROSSINGS } from "../../content/crossings";
 import { DRIVES } from "../../content/drives";
 import { FITTINGS } from "../../content/fittings";
 import { FITTING, REFIT } from "../../content/fleet-words";
@@ -50,6 +51,14 @@ export function ShipPage(at: Section) {
             </div>
           ))}
         </dl>
+        <details>
+          <summary>{CROSSINGS.range}</summary>
+          <ul>
+            {CROSSINGS.ratings.map((n) => (
+              <li key={n}>{CROSSINGS.needs(n)}</li>
+            ))}
+          </ul>
+        </details>
         <Drive game={game} />
         <CrewStanding ship={game.ship} />
       </div>

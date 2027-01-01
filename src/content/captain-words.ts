@@ -174,7 +174,7 @@ export const ORDERING = {
   },
   patrol: {
     nowhere: "You hold nothing but home, and nobody raids that.",
-    about: (region: string) => `Keep raiders off ${region}, for instance`,
+    about: (region: string) => `Keep watch over ${region}, for instance`,
     name: (region: string) => `Patrol ${region}`,
     adds: (n: number, held: number) =>
       `Adds ${short(n)} to the defence of ${islands(held)}, for as long as they are there.`,
@@ -322,9 +322,9 @@ export const CAPTAIN_NEWS = {
   peaceMany: (names: string) =>
     `${names} have nothing to do: the war is over, and so is the raiding. Captains (K) has other work.`,
   deep: (name: string) =>
-    `${name} has turned for home: the water is too deep for that ship. The hat is dry, and means to stay so.`,
+    `${name} has turned for home: that ship cannot make the crossing. The hat is dry, and means to stay so.`,
   deepMany: (names: string) =>
-    `${names} have turned for home: the water is too deep for their ships. Captains (K) has other work.`,
+    `${names} have turned for home: their ships cannot make the crossing. Captains (K) has other work.`,
   /** Once, when the coin for wages is gone. */
   unpaid:
     "There is no coin to pay your captains. They think less of you for each day they are owed, and more so every day.",
@@ -409,7 +409,7 @@ export const CAPTAIN_BARS = {
     "not-yours": "It has to be somewhere of yours.",
     goodwill: "They have had enough of you, and are only bringing the ship back.",
     "too-deep":
-      "The water on the way is too deep for their ship. A sloop can cross deep water, and a frigate ocean.",
+      "The ship cannot make that crossing. Check its rim rating. The ocean needs a frigate.",
   },
   "match-offer": {
     "not-now": "There is no offer to match any more.",

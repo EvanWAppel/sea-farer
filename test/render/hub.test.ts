@@ -74,7 +74,7 @@ describe("the current, once it has been told to slow down", () => {
   const flow = (slack: number, tick = 0): Stroke[] => {
     const game = hubGame();
     Object.assign(game, { tick });
-    Object.assign(game.ship, { x: DISC.radius * 0.8, y: 0 });
+    Object.assign(game.ship, { x: DISC.radius - 1300, y: 0 });
     game.world.slack = slack;
     const strokes: Stroke[] = [];
     let isFoam = false;

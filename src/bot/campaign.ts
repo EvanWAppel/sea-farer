@@ -67,7 +67,7 @@ export function endowRegions(game: Game, regions: number, coin: number): void {
   const from = landOf(game, home);
   const makes = (id: number) => world.sites.some((s) => s.island === id);
   const near = world.regions
-    .filter((r) => r.ring !== "hub")
+    .filter((r) => r.ring !== "hub" && r.ring !== "deep")
     .sort((a, b) => dist(a, from) - dist(b, from));
   const its = regionOf(game, home);
   for (const { id } of near

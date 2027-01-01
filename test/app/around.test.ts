@@ -51,3 +51,13 @@ describe("what is around the ship, in words", () => {
     expect(aroundShip(game)).toContain("Nothing but sea");
   });
 });
+
+it("reads the crossing needed for a nearby island only while it is out of reach", () => {
+  const g = newGame("Outward");
+  const island = g.world.islands.find((i) => g.world.regions[i.region]?.difficulty === 1);
+  if (!island) throw Error("Missing island");
+  for (const i of g.world.islands) i.seen = i === island;
+  expect(aroundShip(g)).toContain("Crossing 1. Needs a cutter, or a skiff with an engine.");
+  g.ship.kind = "cutter";
+  expect(aroundShip(g)).not.toContain("Needs");
+});

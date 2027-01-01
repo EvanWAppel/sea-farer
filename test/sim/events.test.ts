@@ -8,7 +8,7 @@ import {
   type When,
 } from "../../src/content/events";
 import { HULLS } from "../../src/content/hulls";
-import { HULL } from "../../src/content/tuning";
+import { DISC, HULL } from "../../src/content/tuning";
 import { canHappen, heed, isInTrouble, passEvents, placesNow, rest } from "../../src/sim/events";
 import { type Game, newGame, obey, step } from "../../src/sim/game";
 import { type Demand, type GameEvent, ticksIn } from "../../src/sim/state";
@@ -18,7 +18,7 @@ import { hold } from "../helpers/holdings";
 
 /** At sea with something due. Over a whole day, it is certain to come. */
 function due(): Game {
-  const game = atSea(newGame("events"), "middle");
+  const game = atSea(newGame("events"), "hard");
   game.tick = ticksIn(12.2);
   game.nextEvent = game.tick;
   // No pirates either, for tests that wait.
@@ -31,7 +31,7 @@ const ofEvent = (id: EventId): Happening => EVENTS[id];
 
 describe("when things happen", () => {
   it("isn't before the first day is over", () => {
-    const game = atSea(newGame("events"), "middle");
+    const game = atSea(newGame("events"), "hard");
     expect(game.nextEvent).toBe(ticksIn(HAPPENS.first));
     game.tick = ticksIn(HAPPENS.first) - 1;
     expect(happens(game)).toEqual([]);
@@ -156,7 +156,7 @@ describe("a ship in trouble is left alone", () => {
     [
       "chased",
       (g) => {
-        atSea(g, "middle", true);
+        atSea(g, "hard", true);
         Object.assign(g.boats[0] ?? {}, { kind: "pirate", mood: "chasing" });
       },
     ],
@@ -190,7 +190,7 @@ describe("a ship in trouble is left alone", () => {
     [
       "at the edge",
       (g) => {
-        const out = Math.hypot(g.ship.x, g.ship.y) / 15_900;
+        const out = Math.hypot(g.ship.x, g.ship.y) / (DISC.radius - 300);
         Object.assign(g.ship, { x: g.ship.x / out, y: g.ship.y / out });
       },
     ],
@@ -201,7 +201,10 @@ describe("a ship in trouble is left alone", () => {
     const [island, ...more] = g.world.islands;
     if (!island) throw new Error("no land");
     for (const i of more) i.x += 1e6;
-    Object.assign(island, { x: g.ship.x + island.reach + far, y: g.ship.y });
+    Object.assign(island, {
+      x: g.ship.x + (island.coast[island.coast.length / 2] ?? 0) + far,
+      y: g.ship.y,
+    });
     Object.assign(g.ship, { heading: 0 });
   };
   troubles.push(
@@ -299,7 +302,8 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
   provisions: (g) => (g.ship.hold.provisions = 9),
   hull: (g) => (g.ship.hull = 100),
   rig: (g) => (g.ship.rig = 100),
-  rings: (g) => {
+  edge: (g) => atSea(g, "hard", false, true),
+  bands: (g) => {
     const has = g.world.regions[g.region];
     if (has) has.ring = "hub";
   },
@@ -320,6 +324,39 @@ const BREAKS: { [K in keyof When]-?: (game: Game, when: When) => void } = {
 };
 
 describe("which things happen", () => {
+  it.each(["bucket", "below", "painter"] as const)(
+    "requires hard water close to the edge for %s",
+    (id) => {
+      const g = bringAbout(id);
+      const sea = g.world.regions[g.region];
+      if (!sea) throw Error("no sea");
+      const place = (gap: number) => {
+        const radius = Math.hypot(sea.x, sea.y);
+        const scale = (DISC.radius - gap) / radius;
+        Object.assign(g.ship, { x: sea.x * scale, y: sea.y * scale });
+      };
+      place(6000);
+      expect(could(g, id)).toBe(false);
+      place(2500);
+      expect(could(g, id)).toBe(true);
+      sea.difficulty = 0;
+      expect(could(g, id)).toBe(false);
+    },
+  );
+  it("requires hard water for rim events even when nowhere near the edge", () => {
+    const game = goTo(due(), "rim");
+    const sea = game.world.regions[game.region];
+    if (!sea) throw new Error("no rim sea");
+    sea.difficulty = 0;
+    expect(placesNow(game)).not.toContain("rim");
+    expect(could(game, "bucket")).toBe(false);
+    expect(could(game, "lastweek")).toBe(false);
+    sea.difficulty = 5;
+    expect(placesNow(game)).toContain("rim");
+    expect(could(game, "bucket")).toBe(false);
+    expect(could(game, "lastweek")).toBe(true);
+  });
+
   it.each(EVENT_IDS)("%s can, where and when it says, and not otherwise", (id) => {
     const game = bringAbout(id);
     expect(could(game, id)).toBe(true);

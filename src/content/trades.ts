@@ -1,4 +1,5 @@
 import type { Goods } from "./goods";
+import type { Band } from "./tuning";
 
 /**
  * Strange trades: what a site gives you for staying too long. Each one helps and hinders, and lasts
@@ -79,8 +80,8 @@ export interface Trade {
   ending: Ending;
   /** Said when it is over. */
   farewell: string;
-  /** How far out it happens. */
-  ring: "inner" | "middle" | "rim";
+  /** Which waters it happens in. */
+  band: Band;
 }
 
 export const TRADES = {
@@ -91,9 +92,9 @@ export const TRADES = {
     gift: "The wind favours you: a tenth faster",
     cost: "Eats as much as the rest of you together",
     effects: { speed: 1.1, appetite: 2 },
-    ending: { how: "deliver", near: 3000, far: 8000 },
+    ending: { how: "deliver", near: 9000, far: 28_000 },
     farewell: "The passenger steps off, thanks the boat by name, and doesn't thank you. Asshole.",
-    ring: "inner",
+    band: "easy",
   },
   gull: {
     name: "An assigned gull",
@@ -103,7 +104,7 @@ export const TRADES = {
     effects: { sight: 1.5, turn: 0.8 },
     ending: { how: "wait", days: 4 },
     farewell: "The gull has been reassigned.",
-    ring: "inner",
+    band: "easy",
   },
   debt: {
     name: "A debt to a hill",
@@ -114,7 +115,7 @@ export const TRADES = {
     effects: { hold: 10, gather: 0.75 },
     ending: { how: "pay", goods: { ore: 6 } },
     farewell: "The debt is settled. The hill has sent a receipt, by landslide.",
-    ring: "inner",
+    band: "easy",
   },
   ballast: {
     name: "Night ballast",
@@ -125,7 +126,7 @@ export const TRADES = {
     effects: { dayWeight: 0.5, nightWeight: 2 },
     ending: { how: "wait", days: 6 },
     farewell: "The cargo weighs what it weighs again. It looks embarrassed. Good.",
-    ring: "middle",
+    band: "middling",
   },
   extra: {
     name: "One more than you left with",
@@ -136,7 +137,7 @@ export const TRADES = {
     effects: { gather: 1.35, appetite: 1.5 },
     ending: { how: "pay", goods: { provisions: 5 } },
     farewell: "You count the crew. The number is right. Nobody will say who it was.",
-    ring: "middle",
+    band: "middling",
   },
   engine: {
     name: "Something under the deck",
@@ -145,9 +146,9 @@ export const TRADES = {
     gift: "Sails ten degrees closer to the wind",
     cost: "Turns a quarter slower",
     effects: { noSail: -10, turn: 0.75 },
-    ending: { how: "deliver", near: 4000, far: 10_000 },
+    ending: { how: "deliver", near: 12000, far: 30_000 },
     farewell: "The hum goes ashore without using the gangplank.",
-    ring: "middle",
+    band: "middling",
   },
   log: {
     name: "Tomorrow's log",
@@ -158,7 +159,7 @@ export const TRADES = {
     effects: { sight: 2, hurt: 1.5 },
     ending: { how: "wait", days: 6 },
     farewell: "The log has run out of things it's sure of. Join the club.",
-    ring: "rim",
+    band: "hard",
   },
   opinion: {
     name: "The sea's good opinion",
@@ -168,7 +169,7 @@ export const TRADES = {
     effects: { current: 0.5, speed: 0.9 },
     ending: { how: "pay", goods: { glow: 3 } },
     farewell: "The sea has reconsidered. It says this isn't about you. That's what they all say.",
-    ring: "rim",
+    band: "hard",
   },
 } as const satisfies Record<string, Trade>;
 

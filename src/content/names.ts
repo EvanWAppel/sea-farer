@@ -5,9 +5,11 @@
 
 export const HUB = { region: "The Middle of Things", island: "The Stopper" };
 
+export const AUDIBLE = "The Audible Edge";
+export const OPPOSITE = "The Place It Breathes Out";
+
 export const REGION_NAMES = {
   inner: [
-    "The Reasonable Sea",
     "Lower Paperwork",
     "Sea of Adequate Tranquility",
     "The Agreed Upon Waters",
@@ -16,7 +18,7 @@ export const REGION_NAMES = {
     "The Damp Quarter",
     "The Long Pause",
   ],
-  middle: [
+  deep: [
     "Thursday Water",
     "Sound of Someone Else",
     "The Unminuted Deep",
@@ -31,7 +33,8 @@ export const REGION_NAMES = {
     "Waters Previously Mentioned",
   ],
   rim: [
-    "The Audible Edge",
+    "The Reasonable Sea",
+    AUDIBLE,
     "Where It Goes",
     "The Patient Water",
     "Sea of Final Notices",
@@ -40,7 +43,7 @@ export const REGION_NAMES = {
     "What the Tide Kept",
     "The Long Downward",
     "Nobody's Turn",
-    "The Place It Breathes Out",
+    OPPOSITE,
     "Waters Not Previously Here",
     "The Quiet Assembly",
     "The Sea, Remembering",
@@ -90,7 +93,7 @@ export const ISLAND_NAMES = {
       "Comfort",
     ],
   },
-  middle: {
+  deep: {
     first: [
       "Borrowed",
       "Returned",

@@ -26,7 +26,7 @@ import {
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
   const real = await original<typeof import("../../src/content/boats")>();
-  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  const boats = { hub: 0, easy: 0, middling: 0, hard: 0 };
   return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
 });
 
@@ -49,14 +49,15 @@ describe("strange trades", () => {
     for (const words of [gift, cost]) expect(words).not.toMatch(/[.!?]$/);
   });
 
-  it("differ by how far out you are, with a choice in every ring", () => {
-    for (const ring of ["inner", "middle", "rim"])
-      expect(TRADE_IDS.filter((id) => TRADES[id].ring === ring).length).toBeGreaterThanOrEqual(2);
+  it("differ by difficulty, with a choice in every band", () => {
+    for (const band of ["easy", "middling", "hard"])
+      expect(TRADE_IDS.filter((id) => TRADES[id].band === band).length).toBeGreaterThanOrEqual(2);
   });
 
   it("never come twice at once, or more than you can keep track of", () => {
     const game = newGame("greedy");
-    for (const ring of ["inner", "middle", "rim", "inner", "middle"] as const) strike(game, ring);
+    for (const band of ["easy", "middling", "hard", "easy", "middling"] as const)
+      strike(game, band);
     expect(game.trades).toHaveLength(UNEASE.most);
     expect(new Set(game.trades.map((t) => t.id)).size).toBe(UNEASE.most);
   });
@@ -165,6 +166,7 @@ describe("strange trades", () => {
   it("feed a passenger as well", () => {
     const eaten = (...ids: (typeof TRADE_IDS)[number][]) => {
       const game = having(openSea(gameAt({ x: 0, y: 3000 })), ...ids);
+      game.ship.anchored = true;
       game.ship.hold.provisions = 30;
       run(game, DAY * 3);
       return 30 - game.ship.hold.provisions;
@@ -198,15 +200,15 @@ describe("dealing with them", () => {
       game.ship.kind = "sloop";
       while (!game.trades.some((t) => t.id === "passenger")) {
         game.trades = [];
-        strike(game, "inner");
+        strike(game, "easy");
       }
       const to = game.trades[0]?.to;
       if (to === null || to === undefined) throw new Error("nowhere to go");
       const island = islandById(game.world, to);
       expect(island.seen).toBe(true);
       expect(island.region).not.toBe(0);
-      expect(dist(game.ship, island)).toBeGreaterThan(2000);
-      expect(dist(game.ship, island)).toBeLessThan(9000);
+      expect(dist(game.ship, island)).toBeGreaterThan(6000);
+      expect(dist(game.ship, island)).toBeLessThan(27000);
       expect(ofType(run(game, 5), "trade-over")).toEqual([]);
       anchorBy(game, island);
       game.ship.anchored = false;
@@ -231,7 +233,7 @@ describe("dealing with them", () => {
       { id: "gull", until: 1e9, to: null },
       { id: "debt", until: null, to: null },
     ];
-    strike(game, "inner");
+    strike(game, "easy");
     expect(game.trades.at(-1)).toMatchObject({ id: "passenger", to: other.id });
   });
 
@@ -253,7 +255,7 @@ describe("dealing with them", () => {
     const game = newGame("wait");
     while (!game.trades.some((t) => t.id === id)) {
       game.trades = [];
-      strike(game, trade.ring);
+      strike(game, trade.band);
     }
     run(game, trade.ending.days * DAY - S);
     expect(game.trades).toHaveLength(1);

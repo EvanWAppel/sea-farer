@@ -48,7 +48,7 @@ const table = (start) =>
       rows.push([
         `music: ${temper}`,
         null,
-        measure(await recordMusic({ mode: "middle", temper }, 90)),
+        measure(await recordMusic({ mode: "middling", temper }, 90)),
       ]);
     return rows;
   }, start);
@@ -95,7 +95,7 @@ const picture = (name) =>
     const open = { level: 0.8, tone: 0.8 };
     const ears =
       kind === "music"
-        ? await recordMusic({ mode: "middle", temper: which }, 60)
+        ? await recordMusic({ mode: "middling", temper: which }, 60)
         : kind === "sea"
           ? await recordBed({ sea: open, wind: open, hull: open }, 30)
           : await recordSound(name);

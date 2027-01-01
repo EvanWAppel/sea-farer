@@ -293,12 +293,7 @@ export function Hud(props: Props) {
         <div class="low" role="group" aria-label={HUD.low} ref={low}>
           {props.lesson}
           {(chartOpen || legend) && fleet}
-          {legend && (
-            <Legend
-              captains={game.captains.length > 0}
-              draft={game.world.depths ? draftOf(game.ship) : "ocean"}
-            />
-          )}
+          {legend && <Legend captains={game.captains.length > 0} draft={draftOf(game.ship)} />}
           <div class="card helm" style={paper("helm")} data-trouble={danger || undefined}>
             <div class="position">
               <strong data-testid="region">{officialRegion(game, game.region)}</strong>
@@ -338,14 +333,10 @@ export function Hud(props: Props) {
                 <Bar share={ship.speed / HULLS[ship.kind].speed} />
               </dd>
             </dl>
-            {(game.world.depths || danger) && (
-              <div class="depth-line">
-                {game.world.depths && (
-                  <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
-                )}
-                {danger && <strong class="alarm">{W.troubled}</strong>}
-              </div>
-            )}
+            <div class="depth-line">
+              <span data-testid="depth">{DEPTH_NAMES[depthHere(game)]}</span>
+              {danger && <strong class="alarm">{W.troubled}</strong>}
+            </div>
           </div>
         </div>
         {/* biome-ignore lint/a11y/useSemanticElements: these aren't fields of a form */}

@@ -1,5 +1,6 @@
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { settled } from "../../src/bot/powers";
+import { SURVEY } from "../../src/content/text";
 import { DISC } from "../../src/content/tuning";
 import { toScreen, viewFor } from "../../src/render/camera";
 import { onDisc } from "../../src/render/cells";
@@ -37,6 +38,13 @@ describe("the chart", () => {
   beforeAll(() => vi.stubGlobal("Path2D", FakePath));
   afterAll(() => vi.unstubAllGlobals());
 
+  it("has mild survey notes near Arcadia", () => {
+    const log = drawing(newGame("notes"), 0.36, 0);
+    const seen = (word: string) => log.some((line) => line.startsWith(`fillText(${word},`));
+    expect(SURVEY.easy.some(seen)).toBe(true);
+    expect(SURVEY.hard.some(seen)).toBe(false);
+  });
+
   // From close in to the whole disc: names, coasts, marks and soundings all change with zoom.
   const VIEWS = [
     [0.62, 0],
@@ -63,7 +71,9 @@ describe("the chart", () => {
     // Where it is shallow is on the chart from the start, as the regions' names are.
     sameWaters(game.world, known.world);
     known.world.sites = known.world.sites.filter((s) => s.known);
-    expect(game.world.islands.length - known.world.islands.length).toBeGreaterThan(150);
+    expect(game.world.islands.length - known.world.islands.length).toBeGreaterThan(
+      game.world.islands.length * 0.9,
+    );
     expect(drawing(game, ...view)).toEqual(drawing(known, ...view));
   });
 
@@ -87,6 +97,26 @@ describe("the chart", () => {
     return { game, holding: hold(game, first), others };
   };
   const drawn = (log: string[], text: string) => log.some((l) => l.startsWith(`fillText(${text}`));
+
+  it("draws world storm marks under the borders, coasts, flags and names", () => {
+    const { game } = holder();
+    clearTheSky(game);
+    const clear = new Set(drawing(game, 0.62, 1));
+    addWeather(game);
+    const log = drawing(game, 0.62, 1);
+    const mark = log.findIndex((line) => line.startsWith("stroke(") && !clear.has(line));
+    expect(mark).toBeGreaterThan(0);
+    const firstBorder = log.findIndex(
+      (line) => line.startsWith("setLineDash(") && line !== "setLineDash()",
+    );
+    expect(firstBorder).toBeGreaterThan(mark);
+    const coast = log.findIndex(
+      (line) => line.startsWith("stroke(moveTo(") && line.includes("quadraticCurveTo("),
+    );
+    expect(coast).toBeGreaterThan(mark);
+    expect(log.indexOf("fillRect(-1,-21,2,21)")).toBeGreaterThan(mark);
+    expect(log.findIndex((line) => line.startsWith("fillText("))).toBeGreaterThan(mark);
+  });
 
   it.each(VIEWS)("flies a flag on an island you hold (zoom %d, open %d)", (...view) => {
     const { game } = holder();

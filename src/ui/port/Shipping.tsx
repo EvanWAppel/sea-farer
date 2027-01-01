@@ -11,7 +11,7 @@ import {
   workshopShortfall,
 } from "../../app/shipping";
 import { fleetOf } from "../../app/ships";
-import { whyNot } from "../../app/trial";
+import { whyNot, whyRefused } from "../../app/trial";
 import { GOOD_IDS, GOODS, type Good } from "../../content/goods";
 import { SHIPPING as W } from "../../content/shipping-words";
 import {
@@ -62,7 +62,7 @@ export function Shipping({ game, order, initial, close }: Props) {
     }
     if (!captain) return W.unavailable;
     const bar = barToOrder(game, captain, route);
-    return bar && whyNot("order-captain", bar);
+    return bar && whyRefused({ type: "order-captain", id: captain.id, order: route }, bar, game);
   };
   const current = captain?.order?.kind === "supply" ? captain.order : undefined;
   return (

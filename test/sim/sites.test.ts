@@ -2,7 +2,8 @@ import { describe, expect, it, vi } from "vitest";
 import { GOOD_IDS, GOODS } from "../../src/content/goods";
 import { HULLS } from "../../src/content/hulls";
 import { SITE_KINDS } from "../../src/content/sites";
-import { THEMES, type ThemeId } from "../../src/content/themes";
+import { THEME_IDS, THEMES, type ThemeId } from "../../src/content/themes";
+import type { Band } from "../../src/content/tuning";
 import {
   DAY_SECONDS,
   DISC,
@@ -17,8 +18,10 @@ import { capacity, cargoWeight, noGoods, roomFor } from "../../src/sim/cargo";
 import { type Game, newGame } from "../../src/sim/game";
 import { dist, polar, TAU, type Vec } from "../../src/sim/geometry";
 import { atHome } from "../../src/sim/port";
+import { bandOrHub } from "../../src/sim/regions";
 import {
   isRich,
+  layFuel,
   makeSites,
   moodOf,
   type Site,
@@ -32,10 +35,10 @@ import {
   type Island,
   islandById,
   type Region,
-  type Ring,
   regionAt,
   type World,
 } from "../../src/sim/world";
+import { seaOf } from "../helpers/difficulty";
 import {
   anchorAt,
   freshGame,
@@ -50,7 +53,7 @@ import {
 // Other boats have tests of their own. Here they would only be slow company.
 vi.mock("../../src/content/boats", async (original) => {
   const real = await original<typeof import("../../src/content/boats")>();
-  const boats = { hub: 0, inner: 0, middle: 0, rim: 0 };
+  const boats = { hub: 0, easy: 0, middling: 0, hard: 0 };
   return { ...real, TRAFFIC: { ...real.TRAFFIC, boats } };
 });
 
@@ -78,8 +81,8 @@ describe("where sites are", () => {
   it.each(SEEDS)("is sensible: %s", (seed) => {
     const world = planet(seed);
     const { sites, islands, regions } = world;
-    // There were about 245 before islands had more than one.
-    expect(sites.length).toBeGreaterThan(360);
+    // Keep the same density of sites as on the old disc (about 220 islands).
+    expect(sites.length).toBeGreaterThan((islands.length * 360) / 220);
     sites.forEach((site, i) => {
       expect(site.id).toBe(i);
       expect(site.stock).toBe(site.max);
@@ -92,7 +95,7 @@ describe("where sites are", () => {
         expect(site.home).toBe(island.id === world.home);
       } else if (!site.home) {
         expect(regionAt(world, site).id).toBe(site.region);
-        expect(Math.hypot(site.x, site.y)).toBeLessThan(DISC.radius * DISC.landLimit);
+        expect(Math.hypot(site.x, site.y)).toBeLessThan(DISC.radius - DISC.landLimit);
         const gap = Math.min(...islands.map((o) => dist(o, site) - o.reach));
         expect(gap).toBeGreaterThanOrEqual(SITES.offshore);
       }
@@ -157,7 +160,6 @@ describe("where sites are", () => {
     return gaps;
   }
 
-  // The last two have a home too small to keep its own five as far apart as the rest are kept.
   it.each([...SEEDS, "scan-61", "scan-68"])("never puts a ship beside two at once: %s", (seed) => {
     const { atHome, away } = tightest(planet(seed));
     expect(SITES.apart).toBeGreaterThan(SITES.reach * 2);
@@ -168,9 +170,15 @@ describe("where sites are", () => {
     expect(atHome).toBeGreaterThan(SITES.reach * 2);
   });
 
-  it("has planets where home's own are nearer each other than sites are put elsewhere", () => {
-    for (const seed of ["scan-17", "scan-31"])
-      expect(tightest(planet(seed)).atHome).toBeLessThan(SITES.apart);
+  it("can fit home's own closer than other sites on a small home", () => {
+    for (const seed of ["scan-17", "scan-31"]) {
+      const world = structuredClone(planet(seed));
+      const home = islandById(world, world.home);
+      home.reach = 230;
+      home.coast.fill(home.reach);
+      world.sites = makeSites(seed, world);
+      expect(tightest(world).atHome).toBeLessThan(SITES.apart);
+    }
   });
 
   it.each(SEEDS)("hold more the further out they are: %s", (seed) => {
@@ -178,7 +186,7 @@ describe("where sites are", () => {
     for (const site of sites) {
       // Home's own hold less, and the ones beside a hazard several times as much (`riches.test.ts`).
       if (site.home || isRich(site)) continue;
-      const ring = regions[site.region]?.ring;
+      const ring = bandOrHub(seaOf(regions, site.region));
       if (!ring || ring === "hub") throw new Error(`site ${site.id} is in no outer region`);
       const [least, most] = SITES.stock[ring];
       expect(Number.isInteger(site.max)).toBe(true);
@@ -188,17 +196,17 @@ describe("where sites are", () => {
   });
 
   it("hold anything in their ring's range, on land and at sea, and each ring's is higher", () => {
-    const [inner, middle, rim] = [SITES.stock.inner, SITES.stock.middle, SITES.stock.rim];
+    const [inner, middle, rim] = [SITES.stock.easy, SITES.stock.middling, SITES.stock.hard];
     expect(middle[0]).toBeGreaterThan(inner[0]);
     expect(middle[1]).toBeGreaterThan(inner[1]);
     expect(rim[0]).toBeGreaterThan(middle[0]);
     expect(rim[1]).toBeGreaterThan(middle[1]);
-    for (const ring of ["inner", "middle", "rim"] as const)
+    for (const ring of ["easy", "middling", "hard"] as const)
       for (const land of [true, false]) {
         const sizes = SEEDS.flatMap((seed) => {
           const { sites, regions } = planet(seed);
           return sites
-            .filter((s) => !s.home && !isRich(s) && regions[s.region]?.ring === ring)
+            .filter((s) => !s.home && !isRich(s) && bandOrHub(seaOf(regions, s.region)) === ring)
             .filter((s) => (s.island !== null) === land)
             .map((s) => s.max);
         });
@@ -210,7 +218,7 @@ describe("where sites are", () => {
 
   it("prefers different kinds on one island", () => {
     let [islands, mixed] = [0, 0];
-    for (const seed of SEEDS.slice(0, 10)) {
+    for (const seed of SEEDS.slice(0, 16)) {
       const { sites } = planet(seed);
       const kinds = new Map<number, string[]>();
       for (const s of sites)
@@ -228,21 +236,30 @@ describe("where sites are", () => {
 
   it("puts lit water mostly toward the rim", () => {
     const { sites, regions } = planet("glow");
-    const rings = sites.filter((s) => s.kind === "glow").map((s) => regions[s.region]?.ring);
-    expect(rings).not.toContain("inner");
-    expect(rings.filter((r) => r === "rim").length).toBeGreaterThan(rings.length / 2);
+    const rings = sites
+      .filter((s) => s.kind === "glow")
+      .map((s) => bandOrHub(seaOf(regions, s.region)));
+    expect(rings).not.toContain("easy");
+    expect(rings.filter((r) => r === "hard").length).toBeGreaterThan(rings.length / 2);
   });
 
   it("has more of whatever a region's theme makes common", () => {
     /** The share of sites that are of this kind, in regions with this theme and in the rest of that ring. */
-    const shares = (theme: ThemeId, ring: Ring, kind: Site["kind"], land: boolean) => {
+    const shares = (theme: ThemeId, ring: Band, kind: Site["kind"], land: boolean) => {
       const themed = { some: 0, all: 0 };
       const others = { some: 0, all: 0 };
       for (const seed of SEEDS) {
         const { sites, regions } = planet(seed);
         for (const site of sites) {
           const region = regions[site.region];
-          if (site.home || region?.ring !== ring || (site.island !== null) !== land) continue;
+          if (
+            site.home ||
+            !region ||
+            region.difficulty === 0 ||
+            bandOrHub(region) !== ring ||
+            (site.island !== null) !== land
+          )
+            continue;
           const tally = region.theme === theme ? themed : others;
           tally.some += site.kind === kind ? 1 : 0;
           tally.all += 1;
@@ -251,23 +268,23 @@ describe("where sites are", () => {
       expect(themed.all, `${theme} ${ring}`).toBeGreaterThan(30);
       return { themed: themed.some / themed.all, others: others.some / others.all };
     };
-    const cases: [ThemeId, Ring, Site["kind"], boolean][] = [
-      ["pinewood", "inner", "timber", true],
-      ["gardens", "inner", "garden", true],
-      ["marsh", "middle", "fibre", true],
-      ["marsh", "middle", "fish", false],
-      ["rock", "middle", "ore", true],
-      ["shoals", "middle", "wreck", false],
-      ["shoals", "rim", "wreck", false],
-      ["ruins", "rim", "glow", true],
-      ["ruins", "rim", "glow", false],
+    const cases: [ThemeId, Band, Site["kind"], boolean][] = [
+      ["pinewood", "easy", "timber", true],
+      ["gardens", "easy", "garden", true],
+      ["marsh", "middling", "fibre", true],
+      ["marsh", "middling", "fish", false],
+      ["rock", "middling", "ore", true],
+      ["shoals", "middling", "wreck", false],
+      ["shoals", "hard", "wreck", false],
+      ["ruins", "hard", "glow", true],
+      ["ruins", "hard", "glow", false],
     ];
     for (const [theme, ring, kind, land] of cases) {
       expect(THEMES[theme].common).toHaveProperty(kind);
       const { themed, others } = shares(theme, ring, kind, land);
       expect(themed, `${theme} ${ring} ${kind}`).toBeGreaterThan(others * 1.3);
     }
-    expect(shares("pinewood", "inner", "timber", true).themed).toBeGreaterThan(0.45);
+    expect(shares("pinewood", "easy", "timber", true).themed).toBeGreaterThan(0.45);
   });
 });
 
@@ -287,8 +304,8 @@ describe("fuel", () => {
     expect(elsewhere).toBeGreaterThan(0.01);
     // There is still more ore than coal in it, even there.
     expect(rock).toBeLessThan(share("ore", (r) => r.theme === "rock"));
-    const [inner, middle, rim] = (["inner", "middle", "rim"] as const).map((ring) =>
-      share("oil", (r) => r.ring === ring),
+    const [inner, middle, rim] = (["easy", "middling", "hard"] as const).map((ring) =>
+      share("oil", (r) => bandOrHub(r) === ring),
     ) as [number, number, number];
     expect(inner).toBe(0);
     expect(middle).toBeGreaterThan(0);
@@ -308,8 +325,10 @@ describe("fuel", () => {
 
   it("changes what is in a place, and nothing about where it is or how much there is", () => {
     for (const seed of SEEDS.slice(0, 5)) {
-      const { regions, islands, home, sites } = planet(seed);
+      const { regions, islands, home } = planet(seed);
       const were = makeSites(seed, { regions, islands, home });
+      const sites = structuredClone(were);
+      layFuel(seed, { regions, sites });
       expect(sites).toHaveLength(were.length);
       for (const [i, site] of sites.entries()) {
         const was = were[i] as Site;
@@ -328,7 +347,7 @@ describe("home's own sites", () => {
     const home = islandById(world, world.home);
     const own = world.sites.filter((s) => s.home);
     expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
-    // After everything else, so that the others keep the numbers an older planet gave them.
+    // Home's sites come after all the others.
     expect(own.map((s) => s.id)).toEqual([4, 3, 2, 1, 0].map((n) => world.sites.length - 1 - n));
     for (const site of own) {
       expect(site).toMatchObject({ region: home.region, known: true, unease: 0, shutUntil: null });
@@ -350,8 +369,15 @@ describe("home's own sites", () => {
   it.each(["scan-41", "scan-65"])(
     "keep the shoal clear of the next island, which is in the way: %s",
     (seed) => {
-      const world = planet(seed);
+      const world = structuredClone(planet(seed));
       const home = islandById(world, world.home);
+      const other = world.islands.find((i) => i.region === home.region && i !== home);
+      if (!other) throw Error("no neighbour");
+      Object.assign(other, {
+        x: home.x + coastRadius(home, 0) + SITES.homeOff + other.reach,
+        y: home.y,
+      });
+      world.sites = makeSites(seed, world);
       const others = world.islands.filter((i) => i.id !== home.id);
       const clear = (at: Vec) => Math.min(...others.map((o) => dist(o, at) - o.reach));
       const sides = Array.from({ length: 360 }, (_, i) => {
@@ -372,9 +398,13 @@ describe("home's own sites", () => {
 
   it("are there whatever home's region is like, and those come in every sort", () => {
     const themes = new Set<string | null>();
-    for (const seed of SEEDS) {
-      const world = planet(seed);
-      themes.add(world.regions[islandById(world, world.home).region]?.theme ?? null);
+    for (const theme of THEME_IDS) {
+      const world = structuredClone(planet("themes"));
+      const region = seaOf(world.regions, islandById(world, world.home).region);
+      region.theme = theme;
+      const own = makeSites(theme, world).filter((s) => s.home);
+      expect(own.map((s) => s.kind)).toEqual([...SITES.homeLand, SITES.homeSea]);
+      themes.add(region.theme);
     }
     expect(themes.size).toBeGreaterThan(3);
   });
@@ -418,7 +448,7 @@ describe("home's own sites", () => {
         loads += game.ship.hold[good];
       }
       // Far more than a shoal anywhere else would stand for, and that one would have shut by now.
-      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect(loads).toBeGreaterThan(UNEASE.patience.easy * 2);
       expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
       expect(game.work?.site).toBe(site.id);
       expect(site).toMatchObject({ unease: 0, shutUntil: null });
@@ -444,7 +474,7 @@ describe("home's own sites", () => {
         loads += game.ship.hold[good];
       }
       // Far more than any other site would stand for.
-      expect(loads).toBeGreaterThan(UNEASE.patience.inner * 2);
+      expect(loads).toBeGreaterThan(UNEASE.patience.easy * 2);
       expect([game.ship.hold.salvage, game.ship.hold.glow]).toEqual([0, 0]);
       expect(game.work?.site).toBe(site.id);
       expect(site).toMatchObject({ unease: 0, shutUntil: null });
@@ -653,7 +683,7 @@ describe("pushing your luck", () => {
       }
       return { finds: finds / TRIES, strikes: strikes / TRIES };
     };
-    const one = 1 / UNEASE.patience.inner;
+    const one = 1 / UNEASE.patience.easy;
     // The load that brings the last warning, and the safe one after it.
     for (const unease of [UNEASE.uneasy - 0.01, UNEASE.uneasy + one - 0.01]) {
       const safe = load(unease);
@@ -666,10 +696,10 @@ describe("pushing your luck", () => {
   });
 
   it("puts up with exactly as much as it says, then always strikes", () => {
-    for (const ring of ["inner", "middle", "rim"] as const) {
+    for (const ring of ["easy", "middling", "hard"] as const) {
       const game = newGame("patience");
       const { regions } = game.world;
-      const site = game.world.sites.find((s) => regions[s.region]?.ring === ring);
+      const site = game.world.sites.find((s) => bandOrHub(seaOf(regions, s.region)) === ring);
       if (!site) throw new Error(`no ${ring} site`);
       anchorAt(game, site);
       Object.assign(site, { stock: 1000, max: 50 });

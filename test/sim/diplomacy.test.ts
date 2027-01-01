@@ -197,7 +197,7 @@ describe.each(PLANETS)("sixty days with four neighbours, on planet %s", (seed) =
   });
 });
 
-/** Day 30 on a planet the powers have had to themselves, with the player on the six nearest islands. */
+/** Day 30 on a planet the powers have had to themselves, with the player on the six nearest islands exposed to raids. */
 function settled(seed: string): Game {
   const game = newGame(seed);
   while (game.tick < 30 * DAY) {
@@ -207,7 +207,11 @@ function settled(seed: string): Game {
   const home = landOf(game, game.home);
   const theirs = new Set(game.domains.map((d) => d.island));
   const free = game.world.islands.filter(
-    (i) => i !== home && !theirs.has(i.id) && game.world.regions[i.region]?.ring !== "hub",
+    (i) =>
+      i !== home &&
+      !theirs.has(i.id) &&
+      game.world.regions[i.region]?.difficulty !== 0 &&
+      game.world.regions[i.region]?.ring !== "hub",
   );
   const near = free.sort((a, b) => dist(a, home) - dist(b, home)).slice(0, 6);
   for (const { id } of near) hold(game, id, { garrison: 10 });

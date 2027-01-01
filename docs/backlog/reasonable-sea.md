@@ -1,7 +1,7 @@
 # The Reasonable Sea
 
 **Status: Ready.** Interviewed 2026-12-31. Build it after [the new disc](new-disc.md),
-[BURN IT DOWN](burn-it-down.md) and the claiming rule. It adds to the sea, islands and contacts that are already in
+[BURN IT DOWN](burn-it-down.md) and [claiming an island](claiming.md). It adds to the sea, islands and contacts that are already in
 the game.
 
 ## What the player sees
@@ -29,7 +29,7 @@ both without spoiling Eden, and teaches the claiming rule and the BURN IT DOWN b
 
 ## Canon
 
-- **Touches** G3b, H1, H4, O1a, P1, P2, P3, P7, P8. No rule changes.
+- **Touches** G3b, H1, H4, H6, O1a, P1, P2, P3, P7, P8. No rule changes.
 - **P2.** The conflict is an argument about a statue. Nothing here is dangerous, the Widow included.
 - **P7** protects Herschel and his people. It doesn't cover Big Cuthbert, who is a legend and not a person from this sea
   (Evan, 2026-12-31).
@@ -183,7 +183,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 
 ## Out of scope
 
-- The claiming rule for the whole game, which canon and the trade network carry.
+- The claiming rule for the whole game, which has [an entry of its own](claiming.md).
 - Who the statue is, what the Widow is, and what is under the disc.
 - A machine that really does replace anybody.
 - New islands, contacts or crossings in this sea.

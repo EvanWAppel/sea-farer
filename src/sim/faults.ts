@@ -31,7 +31,6 @@ import { HULL_IDS, HULLS, type HullId, SLOTS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LEVELS, QUEUE } from "../content/levels";
 import { PERK_IDS, PERK_PAIRS, PERKS, type Perk } from "../content/perks";
-import { isLost } from "../content/planet";
 import {
   ERRANDS,
   NEWS,
@@ -51,24 +50,35 @@ import { MARK_IDS } from "../content/tales";
 import type { Tale } from "../content/talk";
 import { THEME_IDS } from "../content/themes";
 import { TRADE_IDS, TRADES, type Trade, type TradeId } from "../content/trades";
-import { DISC, HULL, ISLANDS, PLAYER_NAME_LENGTH, RIG, SITES, UNEASE } from "../content/tuning";
+import {
+  DIFFICULTY,
+  DISC,
+  HULL,
+  ISLANDS,
+  PLAYER_NAME_LENGTH,
+  RIG,
+  SITES,
+  UNEASE,
+} from "../content/tuning";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { levelAt } from "./experience";
 import { fittingOf, freeSlots, mostHands, mostRoom } from "./fittings";
+import { wayTo } from "./fleets";
 import { dist, type Vec } from "./geometry";
 import { FACINGS, type Hex, hexDistance } from "./hex";
 import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
+import { accessOf } from "./waterway";
 
 /**
  * What is wrong with a save, which may be a file from anywhere. Everything the game reads is
  * checked here once, so that nothing else has to. Each function names the first fault, or null.
  */
 
-export type Rec = Record<string, unknown>;
+type Rec = Record<string, unknown>;
 type Fault = string | null;
 
 /** No list in a save needs to be longer than this, whatever becomes of the planet. */
@@ -152,7 +162,6 @@ export function findFault(game: unknown): Fault {
       /[\r\n]/.test(name))
   )
     return "player name";
-  if (isLost(game.seed)) return "a planet there isn't";
   if (!flag(game.testing)) return "test mark";
   if (!isRecord(game.rng) || !count(game.rng.s)) return "rng";
   if (!isRecord(game.ship)) return "ship";
@@ -342,6 +351,15 @@ function faultInShip(ship: unknown, fewest: 0 | 1, sunk = false): Fault {
   const { kind } = ship;
   if (!oneOf(kind, HULL_IDS)) return "ship kind";
   if (!point(ship) || !num(ship.heading) || !num(ship.speed) || !num(ship.turn)) return "ship";
+  const { rounding } = ship;
+  if (
+    rounding !== undefined &&
+    (!isRecord(rounding) ||
+      !count(rounding.island) ||
+      !oneOf(rounding.side, [-1, 1]) ||
+      (rounding.bearing !== undefined && !num(rounding.bearing, Math.PI)))
+  )
+    return "ship orders";
   if (!oneOf(ship.rudder, [-1, 0, 1]) || !oneOf(ship.sail, [0, 1, 2])) return "ship orders";
   if (!flag(ship.anchored) || !(ship.aground === null || count(ship.aground))) return "ship status";
   if (!upTo(ship.hull, HULL.max) || (ship.hull === 0) !== sunk) return "hull";
@@ -403,8 +421,8 @@ function faultInPeople({ people, ship }: Rec): Fault {
 /** The ids of every island, once `faultInLand` has passed them. */
 const islandIds = (world: Rec) => (world.islands as Rec[]).map((i) => i.id);
 
-/** Regions, islands and home, which have kept their shape since version 1. */
-export function faultInLand(world: unknown, home: unknown): Fault {
+/** Regions, islands and home. */
+function faultInLand(world: unknown, home: unknown): Fault {
   if (!isRecord(world) || !Array.isArray(world.regions) || !Array.isArray(world.islands))
     return "world";
   const { regions, islands } = world;
@@ -415,7 +433,8 @@ export function faultInLand(world: unknown, home: unknown): Fault {
     r.id === i &&
     point(r) &&
     text(r.name) &&
-    oneOf(r.ring, ["hub", "inner", "middle", "rim"]);
+    count(r.difficulty, DIFFICULTY.hub) &&
+    oneOf(r.ring, ["hub", "inner", "deep", "rim"]);
   if (!regions.every(okRegion)) return "regions";
   const okIsland = (i: unknown) =>
     isRecord(i) &&
@@ -435,8 +454,8 @@ export function faultInLand(world: unknown, home: unknown): Fault {
   return null;
 }
 
-/** Whether the places on sound land are. The edge is laid out around them, so an old save has to answer first. */
-export const faultInPlaces = (game: Rec, world: Rec): Fault =>
+/** Check sites and ports once the land is sound. */
+const faultInPlaces = (game: Rec, world: Rec): Fault =>
   faultInSites(game, world) ?? faultInPorts(game, world);
 
 function faultInWorld(game: Rec): Fault {
@@ -452,7 +471,7 @@ function faultInWorld(game: Rec): Fault {
   );
 }
 
-/** What regions are like, and what the crew calls every place, which a planet has had since version 10. */
+/** Region themes and the names the crew gives places. */
 function faultInNames(world: Rec): Fault {
   const { regions, islands } = world as { islands: Rec[]; regions: Rec[] };
   // Every region has a theme but the hub, which has none.
@@ -472,7 +491,6 @@ function faultInNames(world: Rec): Fault {
 function faultInOddities({ tick }: Rec, world: Rec): Fault {
   const { landmarks, hazards, relics, slack, regions } = world;
   if (!share(slack)) return "current";
-  if (!flag(world.depths)) return "depths";
   const ids = islandIds(world);
   const each = (of: Rec[], what: string) =>
     distinct(
@@ -1023,12 +1041,29 @@ function faultInCaptains(game: Rec): Fault {
   if (captains.filter((c) => c.local).length > 1) return "captains";
   const islands = islandIds(world as Rec);
   const { regions } = world as { regions: Rec[] };
-  const okLeg = (l: unknown) =>
-    isRecord(l) &&
-    oneOf(l.from, islands) &&
-    count(l.left, now) &&
-    soon(l.lands, now, REALM.voyage) &&
-    l.lands >= (l.left as number);
+  const okLeg = (l: unknown, to: number, ship: unknown) => {
+    if (
+      !isRecord(l) ||
+      !oneOf(l.from, islands) ||
+      (l.loaded !== undefined && !oneOf(l.loaded, islands)) ||
+      !count(l.left, now) ||
+      !count(l.lands, AGES) ||
+      l.lands < l.left
+    )
+      return false;
+    if (l.pace === undefined) return soon(l.lands, now, REALM.voyage);
+    // A damaged ship going round the ocean may need longer than a power's
+    // fleet. Check its actual voyage at the pace it made when it left.
+    if (!num(l.pace, RICH) || l.pace <= 0 || faultInShip(ship, 1) !== null) return false;
+    const distance = wayTo(game as unknown as Game, l.from as number, to, accessOf(ship as Ship));
+    // The saved dates still govern position and landfall after the route is tuned.
+    const expected = Math.max(2 * TRAFFIC.think, ticksIn(distance / l.pace));
+    const duration = l.lands - l.left;
+    return (
+      duration >= expected / CAPTAINS.routeTolerance &&
+      duration <= expected * CAPTAINS.routeTolerance
+    );
+  };
   const okOrder = (o: unknown) => {
     if (!isRecord(o)) return false;
     if (o.kind === "supply") return validRun(game as unknown as Game, o as unknown as Supply, true);
@@ -1069,7 +1104,7 @@ function faultInCaptains(game: Rec): Fault {
       upTo(c.owed, 1000) &&
       oneOf(c.island, islands) &&
       soon(c.ready, now, REALM.voyage) &&
-      (c.leg === null || okLeg(c.leg)) &&
+      (c.leg === null || okLeg(c.leg, c.island as number, c.ship)) &&
       (c.order === null || okOrder(c.order)) &&
       (c.offer === null || okOffer(c.offer));
     if (!ok) return "captains";

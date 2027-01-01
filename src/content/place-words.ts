@@ -8,6 +8,7 @@ export const PLACE = {
   /** In the menu at sea. */
   of: (place: number, all: number) => `Kept in place ${place} of ${all}`,
   empty: "Empty",
+  beforeRedraw: "This save is from before the disc was redrawn, so you need to start a new game.",
   allEmpty: (all: number) => `There is room here for ${all} games. There are none yet.`,
 
   day: (day: number) => `Day ${day}`,

@@ -1,6 +1,8 @@
-import { CURRENT, DAY_SECONDS, DISC, WIND } from "../content/tuning";
+import { CURRENT, DAY_SECONDS, DISC, RADIUS, WIND } from "../content/tuning";
 import type { Vec } from "./geometry";
 import type { WindPattern, World } from "./world";
+
+export const nearEdge = (at: Vec): boolean => Math.hypot(at.x, at.y) >= DISC.radius - DISC.edge;
 
 export interface Wind {
   /** The direction it blows toward. */
@@ -22,18 +24,25 @@ export function windAt(pattern: WindPattern, at: Vec, time: number): Wind {
 }
 
 /**
- * The sea's own movement, in units a second: outward, turning slightly, fierce at the rim. `slack` is
+ * The sea's own movement, in units a second: downhill from the spring, fierce at the rim. `slack` is
  * the share of it that is left, once somebody has asked the machine for less.
  */
 export function currentAt({ slack }: Pick<World, "slack">, at: Vec): Vec {
   const r = Math.hypot(at.x, at.y);
-  if (r === 0) return { x: 0, y: 0 };
-  const out = r / DISC.radius;
-  const speed = slack * (CURRENT.base * out + CURRENT.rim * out ** CURRENT.steepness);
-  const ux = at.x / r;
-  const uy = at.y / r;
+  const slope = CURRENT.base / (2 * RADIUS.rim);
+  // Preserve the old profile in world units. Beyond the edge the pilot still needs a finite forecast.
+  const high = r === 0 ? 0 : (1 - at.y / r) / 2;
+  const fall = CURRENT.rim + (CURRENT.high - CURRENT.rim) * high;
+  const left = Math.max(0, DISC.radius - r);
+  const [full, still] = CURRENT.fade;
+  const t = Math.min(1, Math.max(0, (still - left) / (still - full)));
+  const pull =
+    r === 0
+      ? 0
+      : (fall * t * t * (3 - 2 * t) * Math.max(0, 1 - left / CURRENT.width) ** CURRENT.steepness) /
+        r;
   return {
-    x: speed * (ux - uy * CURRENT.swirl),
-    y: speed * (uy + ux * CURRENT.swirl),
+    x: slack * (at.x * slope + at.x * pull),
+    y: slack * ((at.y + RADIUS.rim) * slope + at.y * pull),
   };
 }

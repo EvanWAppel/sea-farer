@@ -1,5 +1,4 @@
 /** The first island contact. Arcadia has enough of everything and gets very few visitors. */
-export const FORMER_HOME = "Mild Biscuit";
 export const ARCADIA = "Arcadia";
 export const CLARA = {
   name: "Clara",

@@ -34,7 +34,7 @@ plain.
 |---|---|---|
 | [The Reasonable Sea](reasonable-sea.md) | CARVE MY NAME ON IT | It works, and settles the sea |
 | [Ur-Gamesh](ur-gamesh.md) | Burn the fucker to the ground! | It works, on the first temple. That entry has it. |
-| [Tena](tena.md) | I AM TENGIS | The player claims to be the dead emperor. The sea's entry says what comes of it. |
+| [Tena](tena.md) | I AM TENGIS | Only the dead emperor's nine undead sons believe it, and they keep turning up to ask for money. It settles nothing. |
 | [Kopekiya](kopekiya.md) | BURN IT DOWN | Refused, with the stamp above |
 | [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
 | [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |

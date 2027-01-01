@@ -13,10 +13,11 @@ import { HOLDING_NOTICE, stageNotice, TROUBLES } from "../content/holding-words"
 import { BUILDINGS } from "../content/holdings";
 import { ATTACK } from "../content/power-words";
 import { holdingOn } from "../sim/holdings";
-import { bonusOf } from "../sim/regions";
+import { localIsland } from "../sim/industry";
+import { bonusOf, outerBand, regionOf } from "../sim/regions";
 import { troubleOn } from "../sim/stability";
 import type { Game, GameEvent } from "../sim/state";
-import { meansAt, type Raid, raidOn, ringOf, worstOn } from "./empire";
+import { meansAt, type Raid, raidOn, worstOn } from "./empire";
 import { asPercent } from "./orders";
 import { crewName, crewRegion, officialName, officialRegion } from "./places";
 import { shortOf } from "./powers";
@@ -159,23 +160,31 @@ function sentence(game: Game, event: IslandEvent): string {
   if (event.type === "office-pay") return HOLDING_NOTICE.officePay(days(event.days));
   const { island } = event;
   const name = nameIn(game, event);
-  const ring = ringOf(game, island);
+  const band = outerBand(game, regionOf(game, island));
   const holding = holdingOn(game, island);
   switch (event.type) {
     case "claimed":
       return ISLAND_NEWS.claimed[event.how](name);
     case "holding-lost":
       if (event.why === null) return ISLAND_NEWS.letGo(name);
-      if (event.why === "revolt") return HOLDING_NOTICE.revolt(name, ring);
+      if (event.why === "revolt") return HOLDING_NOTICE.revolt(name, band);
       return ATTACK.lost(name, shortOf(event.why));
     case "stage": {
       const { stage, worse } = event;
       const what = holding && troubleOn(game, holding)?.what;
       const trouble = what && what in TROUBLES ? (what as keyof typeof TROUBLES) : null;
-      return stageNotice({ island: name, ring, stage, worse, trouble, turn: game.tick + island });
+      return stageNotice({
+        island: name,
+        band,
+        local: localIsland(game, island),
+        stage,
+        worse,
+        trouble,
+        turn: game.tick + island,
+      });
     }
     case "holding-hungry":
-      return HOLDING_NOTICE.hungry(name, ring);
+      return HOLDING_NOTICE.hungry(name, band);
     case "built":
       return HOLDING_NOTICE.built(name, event.building);
     case "made-at":

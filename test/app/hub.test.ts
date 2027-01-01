@@ -15,7 +15,7 @@ describe("what a page can say of the hub", () => {
     const game = neighbours(3);
     const { stage, regions, below, bar, settled } = hubReport(game);
     expect(stage).toBe("sealed");
-    expect(regions).toMatchObject({ needed: WIN.regions, of: 23 });
+    expect(regions).toMatchObject({ needed: WIN.regions, of: 24 });
     expect(regions.held).toBeLessThan(WIN.regions);
     expect(below).toBeNull();
     expect(settled).toBeNull();

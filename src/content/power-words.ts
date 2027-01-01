@@ -9,7 +9,7 @@ import { OPINION, POWERS, type PowerId, TREATY, VIEW } from "./powers";
 /** Who hears of what. *Start values.* */
 export const HEARD = {
   /** News of the powers gets about this far from the ship, and from any island of the player's. */
-  news: 3200,
+  news: 9600,
   /** A fleet can be made out from this far off either. */
   fleets: 2000,
   /** As many things as the page of what has happened goes back, */
@@ -294,8 +294,6 @@ export const RUMOURS = {
   /** What people are saying in a port, and what it does to the price of something. */
   port: (island: string, about: string, good: string, dear: boolean) =>
     `Word from ${island}: ${about} It has made ${good} ${dear ? "dear" : "cheap"}.`,
-  /** Said after that, of a port that the ship can't get to. */
-  portFar: (hull: string) => `The water on the way is too deep for your ship. It takes a ${hull}.`,
   more: (n: number) =>
     `${n} more ${n === 1 ? "thing has" : "things have"} happened: see Powers (O).`,
   /** The page of all of it. */
@@ -433,8 +431,8 @@ export const LEGEND = {
   /** About the lines on the sea, for a ship that there is water too deep for. */
   reach: "As far as your ship can go",
   beyond: "Shallows it can't get to",
-  region: "A line round a region: whoever controls it",
+  region: "Border shows who holds a region",
   fleet: "A fleet, and where it is bound",
-  drawn: "Drawn in by hand: somewhere worth stopping at",
-  hearsay: "“In quotes”: what is said of one nobody has found yet",
+  drawn: "Hand-drawn · worth a stop",
+  hearsay: "“In quotes” · tales of an unfound place",
 } as const;
