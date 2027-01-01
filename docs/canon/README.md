@@ -51,9 +51,9 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   *(Evan, 2026-12-30)*
 - **G5. The deep seas.** Mostly open deep water, with a few strange islands. *(Evan, 2026-12-30)*
 - **G5a. Nobody finds the way in the deep alone.** It has no shores or landmarks to steer by, so a ship
-  without a guide gets lost and drifts back to the rim. The warlords' blessing (O3) comes with a pilot
-  who knows the way. The fourth warlord to give one sends one of their own people, who stays aboard.
-  *(Evan agreed, 2026-12-30. Whose, and staying: 2027-01-01.)*
+  without a guide gets lost, and a day later comes out where she went in, no worse off. The warlords'
+  blessing (O3) comes with a pilot who knows the way. The fourth warlord to give one sends one of their own people, who stays aboard.
+  *(Evan agreed, 2026-12-30. Getting lost, and whose pilot: 2027-01-01.)*
 - **G6. The inner seas.** One faction is based in each of the four and controls it heavily, which is what
   keeps a player in the deep out: the Bureau of Levels, the Perpetual Salvage Company, the Attendants,
   and the nobles under High Lord Ribbersheath. The nobles' sea is Much Obliged. Taking its castle, High Dudgeon, defeats them,
@@ -97,10 +97,12 @@ interpretation and wait for Evan. What is still open is at the bottom: don't set
   then they can enter the deep from any rim sea. *(Evan, 2026-12-30)*
 - **O4. The inner seas come third.** Each of the eight deep seas has one strange place with one problem to
   settle. The player settles all eight, in any order, and can then break into the inner seas from any
-  side. *(Evan, 2026-12-30)*
+  side, by ramming a leviathan through one faction's blockade. That side stays open to their other ships.
+  *(Evan, 2026-12-30. The ramming: 2027-01-01.)*
 - **O5. The hub comes last.** It takes the defeat of at least one faction to get in, which should be
   very difficult. To explore it undisturbed the player has to weaken several or all of them.
-  *(Evan, 2026-12-30)*
+  A beaten faction stops guarding its side of the hub, and lends the player one person who knows the place.
+  *(Evan, 2026-12-30. What a beaten faction gives: 2027-01-01.)*
 - **O6. Exploring turns into ruling.** Early on the player explores and gains influence. After
   defeating a faction they can found capitals, and from then on they manage and defend what they
   own, mostly from the world view. *(Evan, 2026-12-30)*

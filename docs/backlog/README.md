@@ -28,26 +28,27 @@ rules.
 | 18 | [The Neighbours](neighbours.md), after claiming an island and BURN IT DOWN | Ready |
 | 19 | [The Place It Breathes Out](breathes-out.md), after claiming an island and BURN IT DOWN | Ready |
 | 20 | [Blue Murder](blue-murder.md), after claiming an island, BURN IT DOWN, Tena and Mai Tai Town | Ready |
-| 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya, and once the inner seas can be reached | Ready |
+| 21 | [Much Obliged](much-obliged.md), after claiming an island, the player's gender, BURN IT DOWN and Kopekiya. It can be reached now | Ready |
 | 22 | [Brother Fig's marginalia](marginalia.md), with or after Much Obliged | Ready |
 | 23 | [Bigger pictures](big-pictures.md), before the next sea | Ready |
 | 24 | [Battles that do what you meant](battles.md), at any time | Ready |
-| 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN, and once the deep can be reached | Ready |
-| 26 | [Finders Keepers](finders-keepers.md), after claiming an island, the player's gender and BURN IT DOWN, and once the inner seas can be reached | Ready |
-| 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow, and once the inner seas can be reached | Ready |
-| 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN, and once the inner seas can be reached | Ready |
-| 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN, and once the deep can be reached | Ready |
+| 25 | [Inherent Vice](inherent-vice.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Ready |
+| 26 | [Finders Keepers](finders-keepers.md), after claiming an island, the player's gender and BURN IT DOWN. It can be reached now | Ready |
+| 27 | [The Asylum](asylum.md), after claiming an island, BURN IT DOWN and The Afterglow. It can be reached now | Ready |
+| 28 | [The United](the-united.md), after claiming an island and BURN IT DOWN. It can be reached now | Ready |
+| 29 | [Over My Dead Body](over-my-dead-body.md), after claiming an island and BURN IT DOWN. A frigate can reach it now | Ready |
 | 30 | [People remember](people-remember.md), the rules and the writing guide for every sea | Ready, as far as the test in 31 |
 | 31 | [Ur-Gamesh, again](ur-gamesh-people.md), after Ur-Gamesh and before the next sea | Ready |
-| 32 | [Pleasure](pleasure.md), after claiming an island and BURN IT DOWN, and once the deep can be reached. Its letters and second conversations wait for People remember | Ready |
-| 33 | [Fixing To](fixing-to.md), after claiming an island and BURN IT DOWN, and once the deep can be reached. Its letters and second conversations wait for People remember | Ready, with its rewards to be balanced |
+| 32 | [Pleasure](pleasure.md), after claiming an island and BURN IT DOWN. A frigate can reach it now. Its letters and second conversations wait for People remember | Ready |
+| 33 | [Fixing To](fixing-to.md), after claiming an island and BURN IT DOWN. A frigate can reach it now. Its letters and second conversations wait for People remember | Ready, with its rewards to be balanced |
 | 34 | [Not Amused](not-amused.md), the Victorian stopover, after stopovers, claiming an island and BURN IT DOWN. Its letter and second conversations wait for People remember | Ready. Evan hasn't read its lines |
 | 35 | [What opens the water](what-opens-the-water.md), after Ur-Gamesh and before Stopovers | Ready |
 | 36 | [A leviathan in eight parts](leviathan-parts.md), once all eight deep seas are written | Draft |
 | 37 | [Things that matter in another sea](things-between-seas.md), a row at a time, each with the second of its two seas | Ready |
-| 38 | [The way into the deep, and on to the inner seas](reaching-the-deep.md), with or after the fourth warlord's sea | Draft |
+| 38 | [The way into the deep](reaching-the-deep.md), after What opens the water and any four warlords' seas | Ready |
 | 39 | [Saying more](saying-more.md), the longer lines for Ur-Gamesh, with or after Ur-Gamesh, again | Ready |
 | 40 | [Up to the Hilt](up-to-the-hilt.md), the feudal Japanese stopover, after stopovers, claiming an island and BURN IT DOWN | Draft: Evan has agreed the heart of it and hasn't seen the rest |
+| 41 | [The way into the inner seas](breaking-in.md), after the way into the deep and the deep seas that are written | Ready |
 
 An entry says what the player sees, why, which canon rules it touches, what was decided, what is out of
 scope and how we know it is done.

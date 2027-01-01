@@ -81,8 +81,8 @@ first, and how to get to it; each question that waits for Evan, with the recomme
   3. [Mai Tai Town](mai-tai-town.md), then [Free Frunkle](free-frunkle.md).
   4. [Kopekiya](kopekiya.md), which needs step 3.
   5. [Greenwood](greenwood.md), and then the warlords' seas. [Blue Murder](blue-murder.md) needs Tena and Mai Tai Town.
-- **The deep and the inner seas.** Their entries wait until those waters can be reached the way canon says (O3, O4). The
-  entry for that, [the way into the deep](reaching-the-deep.md), is still a Draft.
+- **The deep and the inner seas,** which wait for the same reason. Then come [the way into the deep](reaching-the-deep.md), after
+  four warlords' seas, and [the way into the inner seas](breaking-in.md), after the deep seas that are written.
 - **[Things that matter in another sea](things-between-seas.md)** go in with whichever of their two seas is built second.
 - **The rest of how the player progresses round the map.** Step 5 is the only part that is settled. Evan is still being
   interviewed about prices, who sells what, things and people that travel between seas, and the hub.
