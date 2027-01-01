@@ -87,7 +87,7 @@ for (const die of [false, true])
     await dialog.getByRole("button", { name: "Go on" }).click();
     await expect(button).toHaveCount(0);
     await dialog.getByRole("button", { name: "Skelly first" }).click();
-    await expect(dialog).toContainText("A badge");
+    await expect(dialog).toContainText("a badge");
     await dialog.getByRole("button", { name: "Go on" }).click();
     await expect.poll(async () => (await saved(page)).seas.Greenwood?.facts.blessing).toBe(true);
   });
