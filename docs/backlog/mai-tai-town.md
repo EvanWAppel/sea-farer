@@ -142,6 +142,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Marguerite keeps back one good bottle for each time the drink is made, so freeing Frunkle never spoils it.
 - Frunkle can be freed before or after the choice, whichever way it goes.
 - The nine contacts stay after the drink is served. It is the guests who go.
+- Queen Skathe may come here on holiday later. [Blue Murder](blue-murder.md) has what she does, after either answer.
 - After it is poured out, Last Call keeps its contact until the player leaves the sea. Then the bar is open and nobody is
   behind it, with a note: "Back soon. I am going to fucking kill someone."
 - Admiral Delphine first appears when the player enters any warlord's sea. A player she beats can try again. Once she
