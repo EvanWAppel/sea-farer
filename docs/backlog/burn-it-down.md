@@ -39,6 +39,7 @@ plain.
 | [Mai Tai Town](mai-tai-town.md) | DRINK IT MYSELF | The player dies and washes up on shore. It settles nothing. |
 | [Greenwood](greenwood.md) | I'M GOING FIRST! | The player dies and washes up on shore. It settles nothing. |
 | [The Bleeding Edge](bleeding-edge.md) | YOUR SAUCE SUCKS | It works. The warlord attacks, and beating her is one way to win the sea. |
+| [The Small Hours](small-hours.md) | BURN THE GOAT | It works, and wins the sea. Morning never comes, and the monsters hunt the player in later seas. |
 
 - Each later sea's entry names its own moment, its own words and what happens.
 
