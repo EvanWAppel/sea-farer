@@ -40,8 +40,8 @@ This one forgot, and the player decides whether it remembers. In the middle is s
 - **Adds to G6.** The Attendants' sea is The Asylum. Getting every patient out and taking Observation defeats them, whichever ending follows
   (Evan, 2027-01-01). H5 stands: the player wears them down island by island and then takes their home port. Either ending counts for O5 and H2.
 - **Adds P9.** There are televisions on the disc. They are mundane in some places and mysterious in others (Evan, 2027-01-01).
-- **Adds to `QUOTES.md`** (Evan, 2027-01-01). Teen Wibble is a woman. She was the friend, and she is very happy where she lives now. Her bio,
-  which is Evan's, calls her deeply sad, and it stays as he wrote it.
+- **Adds to `QUOTES.md`** (Evan, 2027-01-01). Teen Wibble is a woman. She was the friend. She is better off in The Afterglow, and still
+  deeply sad, as her bio says. She is never truly happy, only satisfied if shit is dead.
 - **O2a.** Getting everybody out at once is where a leviathan earns its keep.
 - **The machine.** The Attendants listen to it, as the PRD says. Nothing here says that they are wrong to. There is a machine.
 - **The winks.** The punishment is in the manner of an old myth. None is named, and no real hospital, book or film is either.
@@ -57,7 +57,7 @@ This one forgot, and the player decides whether it remembers. In the middle is s
 - **She could end it.** All she has to do is offer one visitor a seat. Everybody has told her so. She says "Why should I?"
 - **The static is holy** to the Attendants, who think that it is the machine's own voice. They sit outside her door taking minutes, and they are jealous.
 - **"KILL shit"** is this sea's [BURN IT DOWN](burn-it-down.md) button. The player isn't satisfied. shit is grateful, for the first time in her life. Teen
-  Wibble is disappointed that she couldn't do it herself (Evan). It doesn't settle the sea.
+  Wibble is satisfied that shit is dead, and disappointed that she couldn't do it herself (Evan). It is the nearest she ever gets to happy. Killing her doesn't settle the sea.
 - **Beating the Attendants.** Every patient leaves on the player's ship, past a fleet of padded ones. Then the player reads Matron Superior Lull her own handbook, which
   says that hearing voices from a box and writing them down is a symptom.
 - **Everybody goes free in both endings,** the Attendants included, and all but shit.
@@ -106,7 +106,7 @@ Settling one claims its island. Observation has none, because it comes with the 
 Everything in the first paragraph is Evan's (2027-01-01).
 
 shit asked a friend to come and live with her for as long as she needed. Then she decided that it cost her more and more, in money and time and chores and work. When the friend
-questioned the demands, shit threw her out. The friend was Teen Wibble, who is very happy now, in The Afterglow. shit also bragged about a garden that she refused to tend. Her
+questioned the demands, shit threw her out. The friend was Teen Wibble, who lives in The Afterglow now. She is better off there, and never truly happy. shit also bragged about a garden that she refused to tend. Her
 punishment is the television, the garden and the loss of her name.
 
 shit never says who the friend was. She says "a tinkerer". The house rules are still on the kitchen wall, in her own neat handwriting, and they say the rest:
@@ -148,9 +148,10 @@ She says these at the Pile. They are built with this sea, and [The Afterglow](af
 | Asked about the television | "I fixed her that. It was working lovely when I left. That's not me. I wish it was. If I'd thought of it I'd have put it in a *frame*." |
 | Asked about the garden | "She told everybody about that garden. I never saw her touch it once. And now it does her *dinner?* Oh, that's good. Say it again, slower." |
 | Asked what her name was | "It was... No. It's gone. She wrote it on every fucking spoon in the house, and it's *gone*. What do they call her? ...Ha!" |
-| shit stays | "Still at it, is she? Full volume? Good. I sleep like a baby, you know. I've got a hum, and a stove, and nobody's asked me to do a floor in years." |
-| shit is dead, by letter | "You did it? *You?* I had a plan. I had a *drawing*. It had a winch. I'm not cross. I'm just going to sit here and look at the winch." |
+| shit stays | "Still at it, is she? Full volume? Good. ...I thought that'd feel better. I thought I'd *sleep*. She's still *in* there, isn't she? Having her fucking dinner." |
+| shit is dead, by letter | "So she's dead. Good. I read that twice, and I had a biscuit. But *you?* I had a plan. I had a *drawing*. It had a winch." |
 | The same, in person | "Did she say thank you? To *you?* What had *you* ever fucking done for her?" |
+| Asked whether she's happy now | "No. Don't be daft. I'm *satisfied*. It's like happy, only you can put it down and get on with some work." |
 
 ### Televisions on the disc
 
@@ -353,7 +354,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - "shit" is never capitalized anywhere, at the start of a sentence, on a card, in a title or in capitals on a button. Her name is never shown, and no file holds one.
 - She never offers the player a seat, and is never freed.
 - "KILL shit" shows once, after she has been heard out. Pressing it kills her without blood, claims Welcome, leaves the sea's conflict open and brings Teen Wibble's letter.
-- Teen Wibble has the line to match what the player did, at the Pile and by letter.
+- Teen Wibble has the line to match what the player did, at the Pile and by letter. She is satisfied only if shit is dead, and never says that she is happy.
 - The way out comes when the player holds every island but Observation, and not before. It can be put off, and lost and tried again.
 - Everybody but shit is free in both endings. Taking Observation defeats the Attendants whichever follows, and each ending gives its own perk and never both.
 - After Visiting Hours there is a second chair, or hers turned round if she is dead. The television facing it never comes on.

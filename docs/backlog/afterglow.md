@@ -47,8 +47,8 @@ folklore monsters, Greenwood and The Small Hours, apart.
 - **"YOU CAN DO IT, NORMAN"** is this sea's [BURN IT DOWN](burn-it-down.md) button, flashing beside the ordinary choices. Norman
   goes off, and it is magnificent. The sea was already destroyed, so nothing changes, except that nobody there has eyebrows
   any more. Norman is fine and wants another go. It settles nothing.
-- **Teen Wibble** looks after the machine, has forgotten where the off switch is, and is very frustrated about it. She is also very happy
-  here (Evan, 2027-01-01). She once lived with a friend who threw her out, and that story is in [The Asylum](asylum.md).
+- **Teen Wibble** looks after the machine, has forgotten where the off switch is, and is very frustrated about it. She is better off
+  here than where she was, and never truly happy (Evan, 2027-01-01). She once lived with a friend who threw her out, and that story is in [The Asylum](asylum.md).
 - **Doreen** is coaxed out of her shelter by the old sea shanty "The barmaid's face isn't as rosy as her ass". She says: "This was
   always my favorite drinking song as a kid!" (Evan, 2027-01-01, word for word.)
 - **The scrap-sickness** makes people glow and feel awful until they rest. It never kills anybody.
@@ -115,9 +115,9 @@ Asked about living here, before the player has been to The Asylum:
 
 | When | Wibble's line |
 |---|---|
-| Asked if she likes it | "Like it? It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. I'm so fucking happy I could cry. That's just my face." |
+| Asked if she likes it | "It's poisoned, it hums, and nobody's asked me to do a floor in eleven years. It's the best place I've ever lived. No, this *is* my cheerful face." |
 | Asked where she lived before | "With a friend. 'As long as you need,' she said. Then there was a list. Then there was a list on the *back* of the list." |
-| Asked what happened | "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. Best thing that ever happened to me. I'd still like the fucking shoe." |
+| Asked what happened | "I asked her a question. Next thing, I'm on the step with a spanner and one shoe. I'm better off. Everybody says so. I'd still like the fucking shoe." |
 
 ### Drafted lines, for Evan's edit
 
