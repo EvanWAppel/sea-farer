@@ -57,6 +57,12 @@ function begun() {
   choose(g, "Gamesh");
   return g;
 }
+function begunTest() {
+  const g = embark("incense", "sail", true);
+  visit(g, "Gamesh");
+  choose(g, "Gamesh");
+  return g;
+}
 function crossing(g: Game) {
   const c = watersOf(g.world).crossings.find((c) => c.from.region === land(g, "Gamesh").region);
   if (!c) throw Error("crossing");
@@ -409,6 +415,27 @@ it("lets go of the shopping once its island is bought", () => {
   expect(g.claims.things).toEqual(["pickles"]);
   visit(g, "Tell Ushmu");
   expect(obey(g, { type: "claim", how: "agreement" })[0]?.type).toBe("claimed");
+  expect(g.claims.things).toEqual([]);
+  expect(() => save(g)).not.toThrow();
+});
+
+it("has every errand's things to hand in a test game, and still tells each of their scenes once", () => {
+  const g = begunTest();
+  visit(g, "Tell Ushmu");
+  choose(g, "Tell Ushmu");
+  const ready = structuredClone(g);
+  choose(ready, "Tell Ushmu");
+  expect(holdingOn(ready, land(ready, "Tell Ushmu").id)).toBeTruthy();
+  for (const name of ["Shikkar", "Qarit", "Erubat", "Dubbar"]) {
+    visit(g, name);
+    const errand = () => claimCards(g).find((c) => c.card.choices[0].give);
+    const card = errand();
+    if (!card) throw Error(name);
+    obey(g, { type: "respond", island: card.island, step: card.step, choice: 0 });
+    expect(errand()).toBeUndefined();
+  }
+  visit(g, "Tell Ushmu");
+  choose(g, "Tell Ushmu");
   expect(g.claims.things).toEqual([]);
   expect(() => save(g)).not.toThrow();
 });

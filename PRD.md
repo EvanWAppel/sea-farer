@@ -608,7 +608,8 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
   hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
   order and as the days pass, to amounts kept in `src/content/test-games.ts`; nothing that asks a
-  price in goods takes any; and the crew doesn't eat. Everything else goes by the rules: the days a
+  price in goods takes any; the crew doesn't eat; and whatever a story sends the player to fetch counts
+  as fetched, though each errand can still be run to see its scene. Everything else goes by the rules: the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
   game has one more button, which raises the player a level at a time, so the queue and recipes of
