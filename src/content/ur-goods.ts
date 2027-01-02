@@ -3,7 +3,9 @@ import { HULLS } from "./hulls";
 export const UR_PRICES = { bitumen: 15, tar: 0, steam: 200, sloop: 220 } as const;
 export type UrPurchase = keyof typeof UR_PRICES;
 export const TAR = { bitumen: 3 } as const;
+const sloop = `Carries ${HULLS.sloop.hold}. Take command here.`;
 export const UR_SHOP = {
+  sloop,
   names: {
     bitumen: "Buy bitumen",
     tar: "Tar this hull",
@@ -15,7 +17,7 @@ export const UR_SHOP = {
     tar: "Adds one to crossing fitness. Iron strakes give the same point.",
     steam:
       "“Hear that? That’s my copper. What? I SAID THAT’S MY COPPER.” Burns coal, bitumen or timber.",
-    sloop: `Carries ${HULLS.sloop.hold}. Take command here. Temmet makes up the crew and sends your old ship home with anything that won’t fit.`,
+    sloop: `${sloop} Temmet makes up the crew and sends your old ship home with anything that won’t fit.`,
   },
   command: (called: string) =>
     `You’re in command of the ${called}. Your old ship is on her way home.`,

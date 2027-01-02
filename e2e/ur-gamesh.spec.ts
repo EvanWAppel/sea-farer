@@ -2,6 +2,7 @@ import { expect, type Page, test } from "@playwright/test";
 import { TEST_WORDS } from "../src/content/test-games";
 import { REFUSED } from "../src/content/text";
 import { SEA_PERKS } from "../src/content/ur-story";
+import { losePassengers } from "../src/sim/claiming";
 import { embarkInSea, type Game } from "../src/sim/game";
 import { takeIsland } from "../src/sim/holdings";
 import { parseSave } from "../src/sim/save";
@@ -187,6 +188,68 @@ test("the contacts sell ashore, held or not, and say why they won't", async ({ p
   await press(page, "Go on");
   await page.getByRole("button", { name: /^Buy bitumen/ }).press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Bitumen aboard 1");
+});
+
+function beforeGuest() {
+  const game = inUr();
+  const king = isle(game, "Gamesh");
+  burnTemple(game, isle(game, "Zamug").id);
+  for (const i of game.world.islands)
+    if (i.region === king.region && i !== king) takeIsland(game, i.id, "agreement");
+  const conflict = game.claims.conflicts.find((c) => c.island === king.id);
+  if (!conflict) throw Error("no invitation");
+  conflict.result = "kept";
+  game.claims.rites = "travellers";
+  Object.assign(game.memory, {
+    introduced: true,
+    reason: 0,
+    letter: 0,
+    sent: game.tick,
+    replied: true,
+  });
+  return game;
+}
+
+test("opens a stuck Gamesh autosave and lands without an empty speech", async ({ page }) => {
+  const game = beforeGuest();
+  const king = isle(game, "Gamesh");
+  takeIsland(game, king.id, "force");
+  anchorBy(game, king);
+  game.visitedMarkets.push(king.id);
+  game.memory.active = { scene: "force", turn: 0, choice: null };
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  await expect(page.getByRole("dialog")).toContainText("I pay the priests.");
+  await expect.poll(async () => (await kept(page)).memory.active).toBeNull();
+});
+
+test("the heron's price board still offers a sloop without naming Temmet", async ({ page }) => {
+  const game = beforeGuest();
+  takeIsland(game, isle(game, "Gamesh").id, "agreement");
+  anchorBy(game, isle(game, "Qarit"));
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  await expect(page.getByTestId("welcome")).toContainText("The heron");
+  const sloop = page.getByRole("button", { name: /^Buy a sailing sloop/ });
+  await expect(sloop).toBeEnabled();
+  await expect(sloop).not.toContainText("Temmet");
+  await sloop.press("Enter");
+  await page.keyboard.press("KeyF");
+  await expect.poll(async () => (await kept(page)).ship.kind).toBe("sloop");
+});
+
+test("Go on works again after Pirrig swims back to Abna", async ({ page }) => {
+  const game = inUr();
+  const abna = isle(game, "Abna");
+  burnTemple(game, isle(game, "Gamesh").id);
+  game.claims.problems.push({ island: abna.id, step: 1, since: game.tick, claimed: false });
+  losePassengers(game);
+  anchorBy(game, abna);
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  for (const line of ["SHE MEANS ME!", "He got off the altar", "I've had a great many people"]) {
+    await press(page, "Go on");
+    await expect(page.getByRole("dialog")).toContainText(line);
+  }
+  await press(page, "Take Pirrig aboard and sail out past the Gatherers");
+  await expect(page.getByRole("dialog")).toContainText("I'M ESCAPING!");
 });
 
 test("the keyboard goes back to what opened the page, however many answers that took", async ({

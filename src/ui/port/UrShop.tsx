@@ -3,6 +3,7 @@ import { REFUSED } from "../../content/text";
 import { TAR, UR_PRICES, UR_SHOP as W } from "../../content/ur-goods";
 import { isBurned } from "../../sim/temples";
 import { barToPurchase, offersOn } from "../../sim/ur-goods";
+import { heronHere } from "../../sim/ur-people";
 import { Choice } from "../Choice";
 import { Offers } from "../Conversation";
 import type { Section } from "./section";
@@ -20,11 +21,12 @@ export function UrShop({ game, order, island }: Section & { island: number }) {
         {offers.map((what) => {
           const why = barToPurchase(game, what);
           const cost = what === "tar" ? listGoods(TAR) : W.coin(UR_PRICES[what]);
+          const about = what === "sloop" && heronHere(game, island) ? W.sloop : W.about[what];
           return (
             <Choice
               key={what}
               name={W.names[what]}
-              says={[W.costs(cost), W.about[what], why && REFUSED[why]].filter(Boolean).join(" ")}
+              says={[W.costs(cost), about, why && REFUSED[why]].filter(Boolean).join(" ")}
               can={!why}
               onChoose={() => order({ type: "ur-buy", what })}
             />

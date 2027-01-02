@@ -4,11 +4,13 @@ import { contactOn } from "../../src/app/contact";
 import { Session } from "../../src/app/session";
 import { greetingFor } from "../../src/content/reception";
 import { AFTER_FIRE } from "../../src/content/ur-gamesh";
+import { UR_SHOP } from "../../src/content/ur-goods";
 import { COURTESY, LANDING } from "../../src/content/ur-story";
 import { embark } from "../../src/sim/game";
 import { holdingOn } from "../../src/sim/holdings";
 import { Choice } from "../../src/ui/Choice";
 import { Claim } from "../../src/ui/empire/Claim";
+import { UrShop } from "../../src/ui/port/UrShop";
 import { WelcomeAshore } from "../../src/ui/Welcome";
 import { anchorBy } from "../helpers/game";
 
@@ -169,4 +171,23 @@ it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
     portrait: "contacts/trousers.jpg",
     mood: null,
   });
+});
+
+it("leaves Temmet out of the sloop offer while the heron minds the shop", () => {
+  const { game, island } = landing("Qarit");
+  const king = game.world.islands.find((i) => i.name === "Gamesh");
+  if (!king) throw Error("no Gamesh");
+  game.claims.conflicts.push({ island: king.id, result: "kept" });
+  game.memory.replied = true;
+  game.coin = 500;
+  const offer = () => {
+    const shop = UrShop({ game, island: island.id, order: vi.fn() });
+    const choices = shop.props.children.at(-1).props.children;
+    return choices.find((c: { props: { name: string } }) => c.props.name === UR_SHOP.names.sloop)
+      ?.props;
+  };
+  expect(contactOn(game, island.id)?.name).toContain("heron");
+  expect(offer()).toMatchObject({ can: true, says: expect.not.stringContaining("Temmet") });
+  game.memory.guest = 0;
+  expect(offer().says).toContain(UR_SHOP.about.sloop);
 });

@@ -71,8 +71,14 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (story) {
     if ("steps" in story) {
       const entry = progress(game, land.id);
-      // A passenger can still disembark after an outright purchase.
-      if (sea.sea === UR_GAMESH && !entry.claimed && how === "agreement" && entry.step !== null)
+      // Only the first claim can be payment for settling the problem. A later agreement costs coin.
+      if (
+        sea.sea === UR_GAMESH &&
+        how === "agreement" &&
+        (entry.claimed || entry.step !== null) &&
+        !game.memory.bought.includes(land.id) &&
+        !claims.forced.includes(land.id)
+      )
         game.memory.bought.push(land.id);
       entry.claimed = true;
       // Nobody is waiting for the errand any more.

@@ -112,6 +112,8 @@ test("a ship in a bad way, with strange company, by night", async ({ page }) => 
   anchorAt(game, wreck);
   game.tick = Math.round(240 * 30 * 1.8);
   Object.assign(game.ship, { hull: 28, hungry: true, meal: 1 });
+  // Bernard has already said hello. Otherwise he does it now.
+  game.memory.introduced = true;
   Object.assign(game.ship.hold, { provisions: 0, timber: 2, salvage: 3 });
   game.trades = [
     { id: "debt", until: null, to: null },

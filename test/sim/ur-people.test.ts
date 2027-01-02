@@ -1,16 +1,22 @@
-import { expect, it } from "vitest";
+import { expect, it, vi } from "vitest";
 import { contactOn, moodOn } from "../../src/app/contact";
 import { crewReport } from "../../src/app/crew";
 import { offersHere } from "../../src/app/empire";
+import { Keeper, openPlace } from "../../src/app/storage";
 import { ROLES } from "../../src/content/crew";
 import { DAYLIGHT } from "../../src/content/tuning";
 import { UR_CONTACTS } from "../../src/content/ur-gamesh";
+import { UR_PRICES } from "../../src/content/ur-goods";
+import { PEOPLE_TIME } from "../../src/content/ur-people";
 import { claimCards } from "../../src/sim/claiming";
-import { embark, embarkInSea, type Game, obey, step } from "../../src/sim/game";
-import { takeIsland } from "../../src/sim/holdings";
+import { embark, embarkInSea, type Game, type GameEvent, obey, step } from "../../src/sim/game";
+import { holdingOn, takeIsland } from "../../src/sim/holdings";
+import { loseShip } from "../../src/sim/loss";
+import { hasPart } from "../../src/sim/refits";
 import { parseSave, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { burnTemple } from "../../src/sim/temples";
+import { offersOn } from "../../src/sim/ur-goods";
 import {
   atLanding,
   atSea,
@@ -20,6 +26,8 @@ import {
   type Scene,
 } from "../../src/sim/ur-people";
 import { anchorBy } from "../helpers/game";
+import { CUTTER, END, spoils } from "../helpers/stakes";
+import { FakeStorage } from "../helpers/storage";
 
 function land(g: Game, name: string) {
   const island = g.world.islands.find((i) => i.name === name);
@@ -60,6 +68,7 @@ function answer(g: Game, name: string, choice: number) {
 function read(g: Game, scene: Scene, choice = 0, reload = false) {
   expect(obey(g, { type: "conversation", scene })).toEqual([]);
   const lines: string[] = [],
+    effects: GameEvent[] = [],
     logs: string[] = [],
     buttons: string[] = [];
   while (g.memory.active) {
@@ -79,9 +88,10 @@ function read(g: Game, scene: Scene, choice = 0, reload = false) {
       ...(page.answers.length ? { choice } : {}),
     });
     if (events[0]?.type === "refused") throw Error(events[0].why);
+    effects.push(...events);
     for (const e of events) if (e.type === "claim-log") logs.push(e.text);
   }
-  return { text: lines.join(" "), buttons, logs };
+  return { text: lines.join(" "), buttons, logs, effects };
 }
 function home(g: Game, letter = 0, guest = 0) {
   g.tick = ticksIn(DAYLIGHT);
@@ -630,3 +640,274 @@ it.each([
   expect(contactOn(save(g), id)).toMatchObject({ line: expect.stringContaining(words) });
   expect(atLanding(g)).toBeNull();
 });
+
+function giveUp(g: Game, island: number) {
+  obey(g, { type: "abandon", island });
+  expect(holdingOn(g, island)).toBeNull();
+  g.tick += ticksIn(6);
+}
+
+it("retakes Gamesh without a speech and opens the old autosave stuck on the king", ({
+  onTestFinished,
+}) => {
+  vi.stubGlobal("localStorage", new FakeStorage());
+  onTestFinished(() => {
+    vi.unstubAllGlobals();
+  });
+  const g = start();
+  settle(g, "kept");
+  const island = visit(g, "Gamesh");
+  giveUp(g, island);
+  Object.assign(g.ship, structuredClone(CUTTER));
+  obey(g, { type: "assault" });
+  END.win(g);
+  spoils(g, "release");
+  visit(g, "Gamesh");
+  const keeper = new Keeper(1);
+  expect(keeper.keep(g)).toBe("saved");
+  const landed = openPlace(1);
+  expect(holdingOn(landed, island)?.how).toBe("force");
+  expect.soft(atLanding(landed)).toBeNull();
+  expect
+    .soft(obey(landed, { type: "conversation", scene: "force" }))
+    .toMatchObject([{ type: "refused" }]);
+  // This is the cursor the previous build wrote before it tried to show the missing line.
+  g.memory.active = { scene: "force", turn: 0, choice: null };
+  expect(keeper.keep(g)).toBe("saved");
+  const reopened = openPlace(1);
+  expect(reopened).toEqual({ ...g, memory: { ...g.memory, active: null } });
+  expect(atLanding(reopened)).toBeNull();
+  g.memory.active.turn++;
+  expect(() => save(g)).toThrow(/damaged/);
+});
+
+it("buys Gamesh back without a purchase speech", () => {
+  const g = start();
+  settle(g, "kept");
+  const island = visit(g, "Gamesh");
+  giveUp(g, island);
+  g.coin = 5000;
+  expect(obey(g, { type: "claim", how: "agreement" })).toContainEqual({
+    type: "claimed",
+    island,
+    how: "agreement",
+  });
+  expect(atLanding(save(g))).toBeNull();
+  expect(obey(g, { type: "conversation", scene: "bought" })).toMatchObject([{ type: "refused" }]);
+});
+
+it("reads Belet's four turns again and rescues Pirrig after a wreck", () => {
+  let g = start();
+  visit(g, "Abna");
+  answer(g, "Abna", 0);
+  loseShip(g);
+  g = save(g);
+  const island = visit(g, "Abna");
+  expect(claimCards(g)[0]?.card.turns).toHaveLength(4);
+  for (let turn = 0; turn < 4; turn++) {
+    expect(obey(g, { type: "conversation", scene: "read", choice: turn })).toEqual([]);
+    g = save(g);
+    expect(g.memory.read).toEqual({ island, turn });
+  }
+  answer(g, "Abna", 0);
+  visit(g, "Arcadia");
+  expect(step(g, [])).toContainEqual({
+    type: "claim-log",
+    text: expect.stringContaining("Pirrig said thank you"),
+  });
+  expect(holdingOn(save(g), island)?.how).toBe("agreement");
+});
+
+it.each([
+  ["Tell Ushmu", 0],
+  ["Qarit", 1],
+] as const)("keeps the workshop working until dusk at %s", (name, choice) => {
+  const g = start();
+  settle(g, "burned");
+  home(g);
+  const island = visit(g, name);
+  read(g, "bought");
+  const h = holdingOn(g, island);
+  if (!h) throw Error(name);
+  h.buildings.push("workshop");
+  h.stores.timber = 6;
+  g.tick = ticksIn(5);
+  expect(obey(g, { type: "craft", recipe: "planks" })).toEqual([]);
+  expect(h.jobs[0]?.ticks).toBe(ticksIn(0.4));
+  const r = save(g);
+  const { effects } = read(r, "second", choice);
+  expect(r.tick).toBe(ticksIn(5 + DAYLIGHT));
+  expect(r.rng).toEqual(g.rng);
+  expect(r.sky).toEqual(g.sky);
+  expect(r.battle).toBeNull();
+  expect(holdingOn(save(r), island)).toMatchObject({ stores: { planks: 4 }, jobs: [] });
+  expect(effects).toContainEqual({ type: "job-done", recipe: "planks" });
+});
+
+function layUpSkiff(g: Game, island: number, called: string) {
+  const ship = embark("replacement").ship;
+  ship.hands = ship.hold.provisions = 0;
+  g.laidUp.push({ called, island, ship, how: "kept", ready: g.tick });
+}
+
+it("returns the nuclear core when Temmet takes the skiff, just like a sale", () => {
+  const g = start();
+  const island = visit(g, "Qarit");
+  takeIsland(g, island, "force");
+  read(g, "force");
+  holdingOn(g, island)?.buildings.push("harbour");
+  g.ship.drive = "nuclear";
+  layUpSkiff(g, island, "Duck");
+  expect(obey(g, { type: "take-ship", which: 0 })).toEqual([]);
+  const sale = save(g);
+  expect(hasPart(sale, "core")).toBe(true);
+  const saved = { type: "part-saved", gear: "core" };
+  expect(obey(sale, { type: "sell-ship", which: 0 })).toContainEqual(saved);
+  const { effects } = read(g, "skiff", 0, true);
+  expect(hasPart(save(g), "core")).toBe(true);
+  expect(g.locker).toEqual(sale.locker);
+  expect(effects).toEqual([saved]);
+});
+
+it("hears Ennan's purchase speech once after settling his problem and buying Erubat back", () => {
+  const g = start();
+  g.coin = 5000;
+  const island = visit(g, "Erubat");
+  answer(g, "Erubat", 0);
+  expect(atLanding(g)).toBeNull();
+  giveUp(g, island);
+  const coin = g.coin;
+  expect(obey(g, { type: "claim", how: "agreement" })).toContainEqual({
+    type: "claimed",
+    island,
+    how: "agreement",
+  });
+  expect(g.coin).toBeLessThan(coin);
+  expect(atLanding(save(g))).toBe("bought");
+  expect(read(g, "bought", 0, true).text).toContain("felt sick");
+  giveUp(g, island);
+  obey(g, { type: "claim", how: "agreement" });
+  expect(holdingOn(g, island)?.how).toBe("agreement");
+  expect(atLanding(save(g))).toBeNull();
+});
+
+it("waits until dusk for Bernard to ask why after a daytime choice", () => {
+  const g = start();
+  g.tick = ticksIn(DAYLIGHT);
+  read(g, "intro");
+  g.tick = ticksIn(1);
+  settle(g, "kept");
+  g.tick = ticksIn(1 + DAYLIGHT) - 1;
+  expect(atSea(g)).toBeNull();
+  g.tick++;
+  expect(atSea(g)).toBe("why");
+});
+
+function awaitingReply() {
+  const g = start();
+  settle(g, "kept");
+  g.tick = ticksIn(DAYLIGHT);
+  read(g, "intro");
+  read(g, "why");
+  visit(g, "Arcadia");
+  read(g, "letter");
+  visit(g, "Qarit");
+  g.tick += ticksIn(PEOPLE_TIME.replyDays);
+  return g;
+}
+
+it("waits the full delay for Clara's reply away from home waters", () => {
+  const g = awaitingReply();
+  g.tick--;
+  expect(atSea(g)).toBeNull();
+  g.tick++;
+  expect(atSea(g)).toBe("reply");
+});
+
+it("keeps the back room visit for Arcadia even after another landing", () => {
+  const g = awaitingReply();
+  read(g, "reply");
+  visit(g, "Gamesh");
+  expect(atLanding(g)).toBeNull();
+  visit(g, "Arcadia");
+  expect(atLanding(g)).toBe("guest");
+});
+
+it("sells the whole Qarit inventory while Temmet is visiting Clara", () => {
+  const g = awaitingReply();
+  const island = visit(g, "Qarit");
+  const before = offersOn(g, island);
+  read(g, "reply");
+  expect(contactOn(g, island)?.name).toContain("heron");
+  expect(offersOn(g, island)).toEqual(before);
+  g.coin = UR_PRICES.sloop;
+  expect(obey(g, { type: "ur-buy", what: "sloop" })).toContainEqual(
+    expect.objectContaining({ type: "launched", hull: "sloop" }),
+  );
+});
+
+it("offers a later confession only after saying I don't know", () => {
+  for (const choice of [0, 1, 2]) {
+    const g = start();
+    settle(g, "kept");
+    home(g, 0, choice);
+    visit(g, "Qarit");
+    read(g, "bought");
+    expect(optionsHere(g).includes("truth")).toBe(choice === 1);
+    if (choice === 1) {
+      read(g, "truth");
+      expect(optionsHere(save(g))).not.toContain("truth");
+    }
+  }
+});
+
+function afterForce(name: string) {
+  const g = start();
+  const id = visit(g, name);
+  takeIsland(g, id, "force");
+  read(g, "force");
+  return g;
+}
+
+it("requires all four purchases before Hadda offers the rope", () => {
+  const g = afterForce("Tell Ushmu");
+  for (const [i, host] of ["Shikkar", "Qarit", "Erubat", "Dubbar"].entries()) {
+    visit(g, host);
+    answer(g, "Tell Ushmu", 0);
+    visit(g, "Tell Ushmu");
+    expect(g.claims.things).toHaveLength(i + 1);
+    expect(optionsHere(g).includes("rope")).toBe(i === 3);
+  }
+});
+
+it("gives Temmet the skiff at Qarit even when a different one comes first", () => {
+  const g = afterForce("Qarit");
+  layUpSkiff(g, g.home, "Goose");
+  layUpSkiff(g, land(g, "Qarit").id, "Duck");
+  expect(mooredSkiff(g)?.called).toBe("Duck");
+  read(g, "skiff");
+  expect(save(g).laidUp).toMatchObject([{ called: "Goose", island: g.home }]);
+});
+
+it.each(["Tell Ushmu", "Qarit", "Abna"])(
+  "shows the civil greeting after making amends at %s",
+  (name) => {
+    const g = afterForce(name);
+    const id = land(g, name).id;
+    if (name === "Tell Ushmu") {
+      for (const host of ["Shikkar", "Qarit", "Erubat", "Dubbar"]) {
+        visit(g, host);
+        answer(g, name, 0);
+      }
+      visit(g, name);
+      g.ship.hands = 3;
+      read(g, "rope");
+    } else if (name === "Qarit") {
+      layUpSkiff(g, id, "Duck");
+      read(g, "skiff");
+    } else read(g, "stores");
+    const person = UR_CONTACTS.find((c) => c.island === name);
+    if (!person) throw Error(name);
+    expect(contactOn(save(g), id)).toMatchObject({ line: person.greeting });
+  },
+);

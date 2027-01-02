@@ -38,6 +38,8 @@ import { mostHands } from "./fittings";
 import { offerFor } from "./fleet";
 import { spareHands } from "./people";
 import { inPort } from "./port";
+import { passQueues } from "./queue";
+import { savePart } from "./refits";
 import { landOf } from "./regions";
 import { type Game, type GameEvent, isNight, type Refusal, refuse, ticksIn } from "./state";
 import { ending, hasTemple } from "./temples";
@@ -193,8 +195,9 @@ export function atLanding(g: Game): Scene | null {
   if (!hasTemple(g.world, id)) return m.comb && inPort(g) ? "comb" : null;
   if (name === "Qarit" && away(g)) return null;
   if (!m.heard.includes(id)) {
-    if (forced(g, id)) return "force";
-    if (m.bought.includes(id)) return "bought";
+    const person = local(name);
+    if (person && forced(g, id) && FORCE[person.name]?.[0]) return "force";
+    if (person && m.bought.includes(id) && BOUGHT[person.name]) return "bought";
   }
   if (m.guest === null || quarrel(g, id)) return null;
   if (!m.second.includes(id) && !(name === "Qarit" && ending(g) === "kept")) return "second";
@@ -327,9 +330,11 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
         case "force":
           add(name, { lines: FORCE[name] ?? [] });
           break;
-        case "bought":
-          add(name, { lines: [BOUGHT[name] as string] });
+        case "bought": {
+          const line = BOUGHT[name];
+          if (line) add(name, { lines: [line] });
           break;
+        }
         case "rope":
           add(name, ROPE);
           break;
@@ -458,7 +463,9 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
         case "skiff": {
           const skiff = mooredSkiff(g);
           if (!skiff?.can) throw Error("missing moored skiff");
-          g.laidUp.splice(skiff.which, 1);
+          const [gift] = g.laidUp.splice(skiff.which, 1);
+          if (!gift) throw Error("missing moored skiff");
+          events.push(...savePart(g, gift.ship.drive));
           m.won.push(id);
           break;
         }
@@ -475,7 +482,11 @@ function finish(g: Game, { scene, choice }: Cursor): GameEvent[] {
             (name === "Tell Ushmu" && ending(g) === "burned" && choice === 0) ||
             (name === "Qarit" && choice === 1)
           ) {
-            if (!isNight(g)) g.tick += ticksIn(DAYLIGHT) - (g.tick % ticksIn(1));
+            const dusk = g.tick - (g.tick % ticksIn(1)) + ticksIn(DAYLIGHT);
+            while (g.tick < dusk) {
+              g.tick++;
+              events.push(...passQueues(g));
+            }
           }
           break;
         }
@@ -515,7 +526,13 @@ export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent
     const island = here(g);
     const person = island && local(island.name);
     const turns = person && ASKS[person.name as keyof typeof ASKS];
-    if (!turns || !island || !g.claims.burned.length || problem(g, island.id))
+    const entry = island && problem(g, island.id);
+    if (
+      !turns ||
+      !island ||
+      !g.claims.burned.length ||
+      (entry && (entry.claimed || entry.step !== 0))
+    )
       return refuse("not-now");
     const turn = choice ?? 0;
     if (
@@ -538,9 +555,11 @@ export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent
       !(scene === atSea(g) || scene === atLanding(g) || optionsHere(g).some((o) => o === scene))
     )
       return refuse("not-now");
-    m.active = { scene, turn: 0, choice: null };
-    if (scene === "second" && m.berthPending && here(g)?.name === "Qarit")
-      m.active.turn = dialogue(g, m.active).question;
+    const cursor = { scene, turn: 0, choice: null };
+    const { lines, question } = dialogue(g, cursor);
+    if (scene === "second" && m.berthPending && here(g)?.name === "Qarit") cursor.turn = question;
+    if (!lines[cursor.turn]?.text) return refuse("not-now");
+    m.active = cursor;
     return [];
   }
   if (!c) return refuse("not-now");

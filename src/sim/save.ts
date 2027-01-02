@@ -5,6 +5,7 @@ import { findFault, isRecord } from "./faults";
 import { validRoster } from "./roster";
 import { MIGRATIONS, SAVE_VERSION } from "./save-versions";
 import type { Game } from "./state";
+import { atCoast } from "./world";
 
 export { SAVE_VERSION } from "./save-versions";
 
@@ -53,9 +54,26 @@ export function parseSave(text: string, asTest = false): Game {
     if (!migrate) throw new SaveError(`That save is too old to open (version ${version}).`);
     game = migrate(game);
   }
-  const fault = findFault(game);
-  if (fault) throw new SaveError(`That save is damaged (${fault}).`);
+  let fault = findFault(game);
   const opened = game as Game;
+  // Retaking Gamesh used to autosave the first turn of a speech the king doesn't have.
+  if (fault === "conversation" && opened.ship.anchored) {
+    const { active, read } = opened.memory;
+    if (
+      active?.scene === "force" &&
+      active.turn === 0 &&
+      active.choice === null &&
+      read === null &&
+      opened.world.islands.some(
+        (i) =>
+          i.name === "Gamesh" && opened.claims.forced.includes(i.id) && atCoast(i, opened.ship),
+      )
+    ) {
+      opened.memory.active = null;
+      fault = findFault(opened);
+    }
+  }
+  if (fault) throw new SaveError(`That save is damaged (${fault}).`);
   if (!validRoster(opened)) throw new SaveError("That save is damaged (ship records).");
   if (opened.testing !== asTest)
     throw new SaveError(asTest ? TEST_WORDS.isReal : TEST_WORDS.isTest);

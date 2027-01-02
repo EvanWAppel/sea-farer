@@ -1001,7 +1001,8 @@ with Bernard on the way, then read both letters. An unnamed player is “Captain
 
 Format 26 saves the turn and the answer while it is being read. Settle the cost on
 the last Go on, as in D-143. A purchase or a beating gets its full speech on the next
-visit. A purchase can run straight into a second conversation. A short reminder
+visit if the contact has one. Gamesh can be reclaimed either way. The king has
+neither speech. A purchase can run straight into a second conversation. A short reminder
 in the same words stays until
 the player makes amends ashore. Leave resentment on the island as in D-140.
 Version 25 kept enough to recognise an unfinished errand bought out, the barrel and
