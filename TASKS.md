@@ -614,6 +614,9 @@ stores and captain orders. Keep other regions and later story work out of this p
 - [x] T-R52 Have the local stable server follow passing releases and retain its pin on failure.
 - [ ] T-R53 After the first approved PR merges, confirm its tag in GitHub and verify
   the automatic update on localhost. The local rehearsal used a temporary repository.
+- [x] **T-R80 Install releases of any size on the stable server.** Asked for by Evan 2027-01-02. The pictures
+  took a release from 16 MB to 116 MB in v0.30.0, past the 32 MB a command's output could hold, so
+  `pnpm prod` stopped at startup and dev waited for it. The archive now goes through a file.
 
 ## Story · Arcadia
 

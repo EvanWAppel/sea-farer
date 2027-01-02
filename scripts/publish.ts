@@ -56,8 +56,14 @@ async function releaseSource(root: string, dir: string, release: Release) {
     files.push(path);
   }
   if (!files.includes("index.html")) throw Error("Missing stable entry point");
-  const archive = git("archive", "--format=tar", release.sha, "--", ...files);
-  execFileSync("tar", ["-xf", "-", "-C", dir], { input: archive });
+  // On disk, as the pictures outgrow any limit on a command's output.
+  const archive = `${dir}.tar`;
+  try {
+    git("archive", "--format=tar", "-o", archive, release.sha, "--", ...files);
+    execFileSync("tar", ["-xf", archive, "-C", dir]);
+  } finally {
+    await rm(archive, { force: true });
+  }
 }
 
 /** Pin every asset, including public files, to its own edition. The last rename
