@@ -1,4 +1,11 @@
-import { answerHere, available, nearLisa, passHere, validHere } from "../../sim/seas/reasonable";
+import {
+  answerHere,
+  available,
+  nearLisa,
+  passHere,
+  quest,
+  validHere,
+} from "../../sim/seas/reasonable";
 import { ARCADIA, CLARA } from "../arcadia";
 import type { Answer, SeaClaims, Step } from "../claiming";
 import type { Contact } from "../contacts";
@@ -364,6 +371,7 @@ export const reasonable: SeaClaims = {
   onAnswer: answerHere,
   onTick: passHere,
   canOffer: available,
+  quest,
   memories: neighbours,
   problems: [
     {

@@ -33,11 +33,11 @@ export function tighten(list: HTMLElement) {
   for (const el of list.closest(".hud")?.querySelectorAll<HTMLElement>("[data-tight]") ?? [])
     delete el.dataset.tight;
   const side = list.closest<HTMLElement>(".hud[data-sailing] .side, .hud .low");
+  // On a narrow screen the key and the fleet share a column, which has no room for numbers side by side.
   if (!side) return;
+  if (side.matches(".low") && !getComputedStyle(side).getPropertyValue("--wide")) return;
   if ([list, ...side.querySelectorAll(".card.flotilla, .here")].some(spills))
     side.dataset.tight = "";
-  // Not at the cost of a number off the side of a narrow card.
-  if (list.scrollWidth > list.clientWidth + 1) delete side.dataset.tight;
 }
 
 /** Whether the arrow keys are moving something up and down, and so aren't for the ship. */

@@ -12,6 +12,14 @@ export function available(g: Game, island: number, step: number) {
   }
   return true;
 }
+/** Her second step is offered only under way, and she never asks for the first once the island is held. */
+export function quest(g: Game, name: string) {
+  if (name !== "Widow's Kettle") return;
+  const id = g.world.islands.find((i) => i.name === name)?.id;
+  const entry = g.claims.problems.find((p) => p.island === id);
+  if (entry?.step === 1) return "open" as const;
+  if (entry?.step === 0 && entry.claimed) return "done" as const;
+}
 export function nearLisa(g: Game, id: number) {
   const land = g.world.islands.find((i) => i.id === id);
   return (

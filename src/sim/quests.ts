@@ -30,6 +30,6 @@ export function questOn(game: Game, land: Island): Quest | null {
   const step = entry?.step ?? 0;
   if (sea.canOffer?.(game, land.id, step, seaTools()) ?? true) return "open";
   // Once begun it stays open, wherever its next step has to be done, until the sea is settled without it.
-  if (step > 0 && !(entry?.claimed && resultOf(game, sea) !== null)) return "open";
-  return entry?.claimed ? "done" : null;
+  if (entry?.claimed && resultOf(game, sea) !== null) return "done";
+  return step > 0 ? "open" : null;
 }

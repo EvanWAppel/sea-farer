@@ -204,6 +204,10 @@
     grid-area: 2 / 2 / -1 / -1;
     max-height: 100%;
   }
+  /* Read by tighten() in scrolls.ts. */
+  .hud .low {
+    --wide: 1;
+  }
   .hud .low .card.flotilla {
     width: 19.25rem;
     max-height: min(10.5rem, 24cqh);
@@ -533,13 +537,15 @@
 /* Each picture beside its number, and the gauge under both. */
 :is(.side, .low)[data-tight] .flotilla .flotilla-readings {
   grid-auto-columns: minmax(min-content, 1fr);
+  /* A big hold has long numbers, and there has to be room for them with a scroll bar or without. */
+  column-gap: 1px;
 }
 :is(.side, .low)[data-tight] .flotilla-readings > span {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 3px;
+  column-gap: 1px;
   white-space: nowrap;
 }
 :is(.side, .low)[data-tight] .flotilla-readings .flotilla-strip {
@@ -549,9 +555,4 @@
 :is(.side, .low)[data-tight] .flotilla-readings b {
   grid-area: 1 / 2;
   font-size: var(--label);
-}
-/* Beside a scroll bar there is a little less room, and a big hold has long numbers. */
-:is(.side, .low)[data-tight] [data-scrolls] .flotilla-readings,
-:is(.side, .low)[data-tight] [data-scrolls] .flotilla-readings > span {
-  column-gap: 1px;
 }

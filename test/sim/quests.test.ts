@@ -109,3 +109,12 @@ it("says nothing while an island takes its day to come round", () => {
   game.tick += 10;
   expect(questOn(game, birch)).toBe("open");
 });
+
+it("doesn't call an island done while its contact is still waiting to ask", () => {
+  const game = embark("cork");
+  const nakhod = named(game, "Nakhod");
+  game.claims.problems.push({ island: nakhod.id, step: 0, since: 0, claimed: true });
+  expect(questOn(game, nakhod)).toBeNull();
+  remember(game, { sea: "Kopekiya" }).facts.folder = true;
+  expect(questOn(game, nakhod)).toBe("open");
+});
