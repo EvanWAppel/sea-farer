@@ -1,8 +1,8 @@
 # Up to the Hilt
 
-**Status: Draft.** Evan agreed to the heart of it on 2027-01-01 and hasn't seen the rest. Don't build it yet. Once they have said yes to what is under "Evan
-hasn't seen", build it after [stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its letter and second
-conversations wait for [People remember](people-remember.md).
+**Status: Ready.** Evan agreed to the design on 2027-01-01. They haven't read the lines in full, so those are still drafts for their edit. Build it after
+[stopovers](stopovers.md), [claiming an island](claiming.md) and [BURN IT DOWN](burn-it-down.md). Its letter and second conversations wait for
+[People remember](people-remember.md).
 
 ## What the player sees
 
@@ -39,17 +39,15 @@ everybody has a real sword and nobody has ever stood still.
 - **The choice.** The player lets the truth out, so that nobody can ever threaten anybody again and everybody is mortified. Or they help to stage a whole battle where
   nobody draws, and everybody keeps his honour and the secret. Neither is the good one.
 
+- **Nobody bows properly.** Bamboo is light, and slides out if you lean too far. So for two hundred years everybody has thought that everybody else was rude.
+- **Tome sells the bamboo.** She thinks that they are all buying flutes, and she has never heard one played.
+- **The peace began in the pawnshop.** Two lords came in to sell their swords on the same afternoon, and met at the counter.
+- **The button is DRAW!** Everybody does, with his eyes shut, so nobody finds out.
+- **Real swords** are for sale, and help in boarding fights.
+
 ## Evan hasn't seen
 
-Everything below this line is Claude's. The parts that matter most:
-
-1. **Nobody bows properly.** Bamboo is light, and slides out if you lean too far. So for two hundred years everybody has thought that everybody else was rude.
-2. **The flute maker.** Tome sells the bamboo. She thinks that they are all buying flutes, and it breaks her heart that she has never heard one played.
-3. **How the peace began.** The two oldest swords in the shop belonged to the two lords who made it. They met at the counter.
-4. **The button.** Everybody draws, and everybody has his eyes shut.
-5. **The four islands,** their contacts and problems.
-6. **The two rewards,** Open Hand and Hand on the Hilt, and the swords for sale.
-7. **Every line.**
+Small enough to build, and easy to change: what Lord Isobe and Lord Hatano need, how the two rewards work, the three moments in the battle, the links to other seas, and every line.
 
 ## The islands
 

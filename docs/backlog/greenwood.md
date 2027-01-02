@@ -62,6 +62,8 @@ careless player gets a nasty surprise, and a careful one knows exactly what they
 - **Bev's tea party.** Every contact comes once their own problem is settled, and Mulch and Skelly come whatever the player has
   done. It happens before the agents' choice.
 - **Stronger hulls.** Bev's sawmill sells the strengthened hull in O2b, because the next crossing is rougher.
+- **Bigger ships.** She also sells a brig, a diesel engine fitted to any hull, and a frigate for later (Evan agreed, 2027-01-01). The brig and the engine need
+  level 5 and the frigate level 7, as they do in the player's own yard. The Bleeding Edge sells the same on the other side of Arcadia.
 - **Slacks** is Dakku's lost trousers, from Ur-Gamesh, with the same patch on the left knee. Nobody ever mentions it.
 - **Stumpage.** Everybody else gives ominous warnings about "the thing" that lives there. It is Bev, an ordinary woman.
 - **Ramón** is obviously trying not to kill goats. His lines should leave the player wondering whether he wants to
@@ -232,6 +234,11 @@ Small gaps Claude filled. Evan can overrule any of them.
 - These perks add to those from other seas. None replaces another.
 - Prices, chances and the size of each effect are start values, in `src/content`.
 
+- **Bev's ships** cost about what the player's own yard would charge in coin for the same, and no goods. They need no shipyard of the player's, and are ready at Stumpage at
+  once, under sail. All three are for sale from the first visit, each with its level on the tag. Bev says of the frigate: "That one's for the deep. I don't know why I built it. I had the wood, and
+  it was a long fucking winter."
+- If Stumpage was bought or taken, she still sells them, and is short about it if it was taken.
+
 ## Out of scope
 
 - What the bed is, how it kills, and why only the first.
@@ -253,7 +260,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - Each problem can be settled, and settling it claims the island.
 - Each contact agrees to the party only once their own problem is settled, however the island was claimed. It is held before the
   choice, with all seven and both agents there, and it claims Stumpage.
-- Bev sells a strengthened hull. A Firebrand is searched, and has the lines to match.
+- Bev sells a strengthened hull, a brig, a diesel engine and a frigate, each at its level, to a player with no shipyard. A Firebrand is searched, and has the lines to match.
 - All five clues can be found. No line in the game says that the bed kills whoever goes first, apart from the
   agents answering a warning, and none explains it.
 - Each contact has the line to match the outcome, and warns about Stumpage only until the player has met Bev.

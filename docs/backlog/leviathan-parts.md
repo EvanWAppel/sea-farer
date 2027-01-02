@@ -1,7 +1,7 @@
 # A leviathan in eight parts
 
 **Status: Draft.** Evan settled the rule on 2027-01-01: one part from each deep sea. Nothing here can be built yet. It waits for all eight deep
-seas, four of which aren't written, and for a way to reach the deep.
+seas, four of which aren't written. [Launching her](breaking-in.md) is written up, and doesn't wait for this.
 
 ## What the player sees
 

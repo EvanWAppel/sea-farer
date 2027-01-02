@@ -60,6 +60,8 @@ her, and the sea has a point because things go wrong for everybody who copies he
 - **Cruel or kind.** The kelp and the noodles can each be treated either way. The island is claimed whichever it is.
 - **Brake is a boatyard with a soup counter.** It sells the edge keel, which holds a ship steadier against the pull of the
   edge, and the strengthened hull in O2b, because the next crossing is rougher.
+- **Brake sells bigger ships too:** a brig, a diesel engine fitted to any hull, and a frigate for later (Evan agreed, 2027-01-01). The brig and the engine need level 5
+  and the frigate level 7, as they do in the player's own yard. Bev sells the same in [Greenwood](greenwood.md).
 - **LOOSI IS A GREAT RIDE.** The sign has lost its last R. She likes it better, and has ordered more. What they do in
   the rest of the world is in [an entry of its own](great-ride.md).
 - **Dangers.** The pull, which draws a ship toward the edge. Joyriders, who race past and cut the player up. And ships
@@ -232,6 +234,11 @@ Small gaps Claude filled. Evan can overrule any of them.
 - These perks add to those from other seas. None replaces another.
 - Prices, times and the size of each effect are start values, in `src/content`.
 
+- **Dunmore's ships** cost about what the player's own yard would charge in coin for the same, and no goods. They need no shipyard of the player's, and are ready at Brake at
+  once, under sail. All three are for sale from the first visit, each with its level on the tag. Dunmore says of the frigate: "Goes anywhere, that one. I've only ever had it in the
+  harbour. I sit in it with my soup and think about all the places I'm not fucking going."
+- If Brake was bought or taken, Dunmore still sells them, and is short about it if it was taken.
+
 ## Out of scope
 
 - Whether Loosi has ridden all the way round.
@@ -255,7 +262,7 @@ Small gaps Claude filled. Evan can overrule any of them.
 - "YOUR SAUCE SUCKS" starts the fight. Winning that gives the blessing and the same choice, and nobody is paid.
 - The rail gives Handrail and the Ride gives Edge Rider, never both, and each contact has the line to match.
 - With the rail up, no ship of the player's can go over the edge in this sea.
-- Brake sells the edge keel and a strengthened hull.
+- Brake sells the edge keel and a strengthened hull, and a brig, a diesel engine and a frigate, each at its level, to a player with no shipyard.
 - The pull, the joyriders and the silent ships each happen, and none can sink a careful player.
 - No line in the game says whether Loosi has ridden the whole edge.
 - FREE FRUNKLE is at Flicker.

@@ -149,7 +149,7 @@ People here are extremely proper, and swear only when they have been holding it 
 | What she did | "It was in front of everybody. The choir had stopped. It was so *quiet*, and then that noise came out of him, and I thought, quite clearly, in that voice, the thing that the dog would say. And I laughed. At my own husband's funeral. They all agreed to call it a sob. They've been so good about it, and I've never been able to look at a single one of them since." |
 | If a part is wrong | "No. That isn't him. That's a man doing a dog. He was a *dog*, you see, doing a man. It was good of you to try, and I'd rather you tried again than stopped." |
 | When it's right | "Oh, you *fucker*. Oh, you absolute... I wore *black* for you! I gave up jam! Forty *years*, Wilf, and you've been lying there the whole time, waiting for me to get it!" |
-| Afterwards, in public | "I've ordered a yellow hat. It has a bird on it, and the bird looks surprised. I wore it to the council, and eleven grown men had to talk to me about drains. Lord Pell got as far as 'sewage'. He's seventy. I thought that we should lose him." |
+| Afterwards, in public | "I've ordered a yellow hat. It has a bird on it, and the bird looks surprised. I wore it to the council, and eleven grown men had to talk to me about drains. Lord Crake got as far as 'sewage'. He's seventy. I thought that we should lose him." |
 | Afterwards, behind the door | "I am in perfect health, thank you. I can't imagine what people mean. I've had the organ looked at, and I've told them on no account to remove the duck. Will you come on Thursday? Sit where I can see you. Not *too* near." |
 
 ### Enoch Sallow
