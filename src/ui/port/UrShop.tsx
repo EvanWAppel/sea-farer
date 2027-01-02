@@ -4,14 +4,16 @@ import { TAR, UR_PRICES, UR_SHOP as W } from "../../content/ur-goods";
 import { isBurned } from "../../sim/temples";
 import { barToPurchase, offersOn } from "../../sim/ur-goods";
 import { Choice } from "../Choice";
+import { Offers } from "../Conversation";
 import type { Section } from "./section";
 
 export function UrShop({ game, order, island }: Section & { island: number }) {
   const offers = offersOn(game, island);
   const pit = isBurned(game, island);
-  if (!pit && !offers.length) return null;
+  if (!pit && !offers.length) return <Offers game={game} order={order} />;
   return (
     <section>
+      <Offers game={game} order={order} />
       <p>{W.aboard(game.ship.hold.bitumen, game.coin)}</p>
       {pit && <p>{W.dug}</p>}
       <div class="choices one">

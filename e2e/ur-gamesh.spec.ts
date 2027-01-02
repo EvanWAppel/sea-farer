@@ -10,11 +10,11 @@ import { anchorBy } from "../test/helpers/game";
 import { choose, goToTest, TEST } from "./test-game";
 
 let errors: string[] = [];
-test.beforeEach(async ({ page }) => {
+test.beforeEach(async ({ page }, info) => {
   errors = [];
   page.on("pageerror", (e) => errors.push(e.message));
   page.on("console", (m) => m.type() === "error" && errors.push(m.text()));
-  await choose(page);
+  await choose(page, info.title.includes("200%") ? { text: 200 } : {});
 });
 test.afterEach(() => expect(errors).toEqual([]));
 
@@ -75,11 +75,14 @@ for (const [end, says] of [
   ["kept", "I pay the priests."],
 ] as const)
   test(`King Shumeb's question, and every temple ${end}`, async ({ page }) => {
+    // The king, both letters, the guest and Belet each wait for deliberate keypresses.
+    test.slow();
     const game = inUr();
     const { region } = isle(game, "Gamesh");
     burnTemple(game, isle(game, "Zamug").id);
     for (const i of game.world.islands)
-      if (i.region === region && i.name !== "Gamesh") takeIsland(game, i.id, "agreement");
+      if (i.region === region && i.name !== "Gamesh")
+        takeIsland(game, i.id, i.name === "Abna" ? "force" : "agreement");
     anchorBy(game, isle(game, "Gamesh"));
     await goToTest(page, { game: () => game });
     // Reaching its market earns a level, and the card for that comes first.
@@ -104,6 +107,66 @@ for (const [end, says] of [
     await page.keyboard.press("KeyF");
     await page.keyboard.press("KeyI");
     await expect(page.getByRole("dialog")).toContainText(perk.name);
+    await page.keyboard.press("KeyI");
+    await page.keyboard.press("Escape");
+    await page.getByText(TEST_WORDS.visit).press("Enter");
+    await press(page, "Arcadia");
+    const dialog = page.getByRole("dialog");
+    await expect(dialog).toHaveAccessibleName("Bernard");
+    await expect(dialog).toHaveAccessibleDescription(/There's fish/);
+    await press(page, "Go on");
+    await press(page, "Of course I knew.");
+    await press(page, "Go on");
+    await expect(dialog).toContainText("Can I ask you something?");
+    await press(page, "Go on");
+    await press(page, end === "kept" ? "I wanted the sea." : "I wanted the bitumen.");
+    await press(page, "Go on");
+    await expect(dialog).toHaveAccessibleName("Clara");
+    await press(page, "Go on");
+    await press(page, "It was nice.");
+    await expect(dialog).toContainText(
+      end === "kept" ? "a lady called Temmet" : "a man called Ilku",
+    );
+    await press(page, "Go on");
+    await page.reload();
+    await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).press("Enter");
+    await expect(dialog).toContainText(end === "kept" ? "She looked at me" : "modest.");
+    await press(page, "Go on");
+    await page.keyboard.press("KeyE");
+    await page.keyboard.press("KeyF");
+    await expect(dialog).toHaveAccessibleName(end === "kept" ? "Temmet" : "Ilku");
+    await press(page, "Go on");
+    await press(page, end === "kept" ? "I don't know where he is." : "What will you do now?");
+    await press(page, "Go on");
+    if (end === "kept") {
+      await expect(dialog).toContainText("socks");
+      await press(page, "Go on");
+    } else await expect(dialog).toContainText("Ilku is in Clara's garden");
+    await expect.poll(async () => (await kept(page)).memory.guest).toBe(end === "kept" ? 1 : 2);
+
+    const back = await kept(page);
+    const abna = isle(back, "Abna");
+    anchorBy(back, abna);
+    back.region = abna.region;
+    back.ship.hold.provisions = 7;
+    await goToTest(page, { game: () => back, keys: ["KeyF"] });
+    await expect(dialog).toContainText("I've swept up");
+    await press(page, "Go on");
+    await expect(dialog).toContainText("Pirrig was under the floor");
+    await press(page, "Go on");
+    await press(page, "Offer to help");
+    await press(page, "Go on");
+    await press(page, "Take it all.");
+    await press(page, "Go on");
+    await expect(dialog).toContainText("mustard");
+    expect((await kept(page)).ship.hold.provisions).toBe(7);
+    await press(page, "Go on");
+    await expect.poll(async () => (await kept(page)).ship.hold.provisions).toBe(0);
+    await page.keyboard.press("KeyF");
+    await expect(dialog).toBeHidden();
+    await page.keyboard.press("KeyF");
+    await press(page, "Go on");
+    await expect(dialog).toContainText(end === "kept" ? "Shut the door" : "through the floor");
   });
 
 test("the contacts sell ashore, held or not, and say why they won't", async ({ page }) => {
@@ -120,6 +183,8 @@ test("the contacts sell ashore, held or not, and say why they won't", async ({ p
   await expect(tar).toContainText(REFUSED.fitted);
   takeIsland(game, qarit.id, "agreement");
   await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  await expect(page.getByRole("dialog")).toContainText("Have you told the heron?");
+  await press(page, "Go on");
   await page.getByRole("button", { name: /^Buy bitumen/ }).press("Enter");
   await expect(page.getByRole("dialog")).toContainText("Bitumen aboard 1");
 });
@@ -140,4 +205,30 @@ test("the keyboard goes back to what opened the page, however many answers that 
   await page.keyboard.press("Escape");
   await expect(page.getByRole("dialog")).toBeHidden();
   await expect(ashore).toBeFocused();
+});
+
+test("Belet's turns keep focus and survive reload at 200% text", async ({ page }) => {
+  const game = inUr();
+  burnTemple(game, isle(game, "Gamesh").id);
+  anchorBy(game, isle(game, "Abna"));
+  await goToTest(page, { game: () => game, keys: ["KeyF"] });
+  const dialog = page.getByRole("dialog");
+  const go = page.getByRole("button", { name: "Go on", exact: true });
+  await expect(dialog).toContainText("Nobody must know");
+  await expect(go).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText("SHE MEANS ME!");
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).press("Enter");
+  await expect(dialog).toHaveAccessibleDescription(/SHE MEANS ME!/);
+  await expect(dialog).not.toContainText("Nobody must know");
+  for (const words of ["He got off the altar", "I've had a great many people"]) {
+    await expect(go).toBeFocused();
+    await page.waitForTimeout(450);
+    await page.keyboard.press("Enter");
+    await expect(dialog).toContainText(words);
+    expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+  }
+  await press(page, "Take Pirrig aboard and sail out past the Gatherers");
+  await expect(dialog).toContainText("I'M ESCAPING!");
 });

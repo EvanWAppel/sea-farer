@@ -79,6 +79,7 @@ import { choose, passTales } from "./tales";
 import { levelUp, startInSea, testIsland, topUp } from "./testing";
 import { effectsOf, passTrades } from "./trades";
 import { buyOnShore } from "./ur-goods";
+import { talk as converse, freshMemory, rememberPassage } from "./ur-people";
 import { generateWorld, islandById, regionAt, type World } from "./world";
 import { salvage } from "./wrecks";
 
@@ -162,6 +163,7 @@ function begin(
     battle: null,
     stake: null,
     holdings: [],
+    memory: freshMemory(),
     claims: {
       problems: [],
       things: [],
@@ -292,6 +294,13 @@ function carryOut(game: Game, command: Command): GameEvent[] {
     !(command.type === "rudder" && command.to === 0)
   )
     return command.type === "respond" ? respond(game, command) : refuse("engaged");
+  if (
+    (game.memory.active || game.memory.read) &&
+    !(command.type === "rudder" && command.to === 0)
+  ) {
+    if (game.memory.read && command.type === "respond") return respond(game, command);
+    return command.type === "conversation" ? converse(game, command) : refuse("engaged");
+  }
   if (isHeld(game)) {
     if (
       game.meeting?.via !== undefined &&
@@ -304,6 +313,8 @@ function carryOut(game: Game, command: Command): GameEvent[] {
   }
   if (ASHORE.has(command.type) && firstLanding(game)) return refuse("engaged");
   switch (command.type) {
+    case "conversation":
+      return converse(game, command);
     case "course":
     case "resume":
       return giveCourse(game, command);
@@ -538,6 +549,7 @@ function advance(game: Game, commands: readonly Command[]): GameEvent[] {
   if (Math.hypot(ship.x, ship.y) > DISC.radius) return [...events, ...lose(game, "lost-over-rim")];
   if (ship.hull <= 0) return [...events, ...lose(game, tooDeepAt(game) > 0 ? "foundered" : "sunk")];
 
+  rememberPassage(game);
   if (game.claims.problems.length) events.push(...passClaims(game));
   if (game.tick % SLOW_TICKS === 0) {
     const days = SLOW_TICKS / ticksIn(1);

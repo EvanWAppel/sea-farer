@@ -46,7 +46,12 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   }
   const cards = claimCards(game);
   const { reply } = game.claims;
-  const current = cards.find((c) => c.island === (reply?.island ?? selected)) ?? cards[0];
+  const { read } = game.memory;
+  const current =
+    cards.find((c) => c.island === (reply?.island ?? selected ?? read?.island)) ?? cards[0];
+  const turn = current && read?.island === current.island ? read.turn : 0;
+  const text = current?.card.turns?.[turn] ?? current?.card.text;
+  const more = current?.card.turns?.[turn + 1];
   const locked = !!reply || (!!current && compulsory(current.step));
   const offers = locked ? [] : offersHere(game);
   const [first] = offers;
@@ -97,12 +102,13 @@ export function Claim({ session, order, onClose, onLand }: Props) {
     );
   }
   const greet =
+    turn === 0 &&
     current &&
     typeof current.step === "number" &&
     !current.card.speaker &&
     (current.step === 0 || selected !== current.island);
   const person = first && contactOn(game, first.island);
-  const contact = person && "greeting" in person ? person : null;
+  const contact: Contact | null = person && "greeting" in person ? person : null;
   const choose = ({ how, island }: Offer) => {
     if (contact?.accepted && how === "outpost" && island === first?.island) {
       order({ type: "claim", how });
@@ -115,8 +121,9 @@ export function Claim({ session, order, onClose, onLand }: Props) {
   };
   return (
     <Modal
-      key={current ? `${current.island}-${current.step}` : "claim"}
+      key={current ? `${current.island}-${current.step}-${turn}` : "claim"}
       label={title}
+      {...(current?.card.turns && { describedBy: "request" })}
       locked={locked}
       class={contact || cards.length ? "claim with-contact" : "claim"}
       onClose={onClose}
@@ -133,40 +140,64 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       {current && (
         <section
           class="way ask"
+          id="request"
           data-pulse={current.step === "altar" || undefined}
           onClickCapture={ignoreSoon}
           onKeyDownCapture={ignoreRepeats}
         >
-          {current.card.scene && <p>{current.card.scene}</p>}
+          {!turn && current.card.scene && <p>{current.card.scene}</p>}
           {voice ? (
             <WelcomeAshore
-              person={greet ? voice : { ...voice, line: current.card.text, opening: undefined }}
+              person={
+                greet ? voice : { ...voice, line: text ?? current.card.text, opening: undefined }
+              }
               mood={mood}
             >
-              {greet && <p>{current.card.text}</p>}
+              {greet && <p>{text}</p>}
               {current.card.more && <p>{current.card.more}</p>}
             </WelcomeAshore>
           ) : (
             <>
-              <p>{current.card.text}</p>
+              <p>{text}</p>
               {current.card.more && <p>{current.card.more}</p>}
             </>
           )}
-          {answersFor(game, current).map(({ command, ...props }, i) => (
-            <Choice
-              key={props.name}
-              {...props}
-              first={i === 0}
-              primary={current.step === "altar"}
-              onChoose={() => (command ? answer(command) : onClose())}
-            />
-          ))}
+          {more ? (
+            <button
+              type="button"
+              class="primary"
+              data-first
+              onClick={() => {
+                settle();
+                order({ type: "conversation", scene: "read", choice: turn + 1 });
+              }}
+            >
+              {CLAIM_WORDS.continue}
+            </button>
+          ) : (
+            answersFor(game, current).map(({ command, ...props }, i) => (
+              <Choice
+                key={props.name}
+                {...props}
+                first={i === 0}
+                primary={current.step === "altar"}
+                onChoose={() => (command ? answer(command) : onClose())}
+              />
+            ))
+          )}
         </section>
       )}
       {cards
         .filter((c) => c !== current)
         .map((c) => (
-          <button type="button" key={c.island} onClick={() => select(c.island)}>
+          <button
+            type="button"
+            key={c.island}
+            onClick={() => {
+              if (read) order({ type: "conversation", scene: "close" });
+              select(c.island);
+            }}
+          >
             {CLAIM_WORDS.other(officialName(game, c.island))}
           </button>
         ))}

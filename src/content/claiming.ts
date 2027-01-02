@@ -9,6 +9,7 @@ export interface Speaker {
 }
 interface Card<T> extends Pick<Tale, "text"> {
   scene?: string;
+  turns?: readonly string[];
   speaker?: Speaker;
   more?: string;
   choices: readonly [T] | readonly [T, T] | readonly [T, T, T];

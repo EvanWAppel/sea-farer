@@ -33,7 +33,7 @@ export const ROLES = {
     effects: { noSail: -5, turn: 1.12 },
   },
   cook: {
-    name: "Cook",
+    name: "Cook's mate",
     about: "Makes the provisions last. Faye: I've had worse, and I married it.",
     wage: 2,
     effects: { appetite: 0.75 },

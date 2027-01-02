@@ -154,6 +154,11 @@ it("has Ilshu laugh about the fire on the next landing, until there is business 
 it("gives Pirrig and the ship's log portraits without a contact's mood", () => {
   const { page } = landing("Abna");
   page().press("Kick over a brazier");
+  for (const words of ["Nobody must know", "SHE MEANS ME!", "He got off the altar"]) {
+    expect(page().speech.join(" ")).toContain(words);
+    page().press("Go on");
+  }
+  expect(page().speech.join(" ")).toContain("I've had a great many people");
   page().press("Take Pirrig aboard and sail out past the Gatherers");
   expect(page()).toMatchObject({ face: "Pirrig", portrait: "contacts/pirrig.jpg", mood: null });
   const trousers = landing("Hursan").page;

@@ -53,8 +53,8 @@ export function WelcomeAshore({
   children?: ComponentChildren;
 }) {
   return (
-    <div class="welcome-ashore" data-testid="welcome">
-      <Portrait person={person} mood={mood ?? "neutral"} />
+    <div class={person.portrait ? "welcome-ashore" : "shopkeeper"} data-testid="welcome">
+      {person.portrait && <Portrait person={person} mood={mood ?? "neutral"} />}
       <div>
         <strong>{person.name}</strong> {mood && <small>· {WELCOME[mood]}</small>}
         {person.opening && <p>{person.opening}</p>}

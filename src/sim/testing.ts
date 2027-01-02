@@ -3,6 +3,7 @@ import { HULLS } from "../content/hulls";
 import { LESSON_IDS } from "../content/lessons";
 import { LOCAL } from "../content/reasonable";
 import { TEST_GAME } from "../content/test-games";
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { berth, moor } from "./berth";
 import { tooDeepAt } from "./deeps";
 import { levelOf, TOP_LEVEL, xpFor } from "./experience";
@@ -51,6 +52,7 @@ export function startInSea(game: Game, region: number): void {
   const sea = world.regions[region];
   if (!game.testing || !sea) throw new Error("invalid test sea");
   const { gear, oil, spacing, bearings, limit } = TEST_GAME.voyage;
+  game.memory.quick = sea.name === UR_GAMESH;
   game.region = region;
   game.player = freshName(game);
   game.taught = [...LESSON_IDS];
@@ -89,7 +91,11 @@ export function testIsland(game: Game, id: number): GameEvent[] {
   if (bar) return refuse(bar);
   const { world, ship } = game;
   const island = world.islands.find((i) => i.id === id);
-  if (!island || island.region !== regionAt(world, ship).id) return refuse("not-now");
+  if (
+    !island ||
+    (island.region !== regionAt(world, ship).id && !(game.memory.quick && id === game.home))
+  )
+    return refuse("not-now");
   const heading = wrap(berth(world, island, secondsOf(game)));
   const events = walkOut(game);
   delete game.course;

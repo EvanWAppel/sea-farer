@@ -61,6 +61,8 @@ import {
   UNEASE,
 } from "../content/tuning";
 import { DUST } from "../content/ur-dangers";
+import { UR_CONTACTS } from "../content/ur-gamesh";
+import { MEMORIES } from "../content/ur-people";
 import { SKY, WEATHER_KINDS } from "../content/weather";
 import { cargoWeight } from "./cargo";
 import { barToAnswer, claimCards, firstLanding, storyOn } from "./claiming";
@@ -75,7 +77,8 @@ import { validRun } from "./itinerary";
 import { HOME_DEALS } from "./market";
 import type { Ship } from "./sailing";
 import { type Game, type Supply, ticksIn } from "./state";
-import { hasTemple, inUr } from "./temples";
+import { ending, hasTemple, inUr } from "./temples";
+import { freshMemory, validCursor } from "./ur-people";
 import { accessOf } from "./waterway";
 
 /**
@@ -198,6 +201,7 @@ export function findFault(game: unknown): Fault {
     faultInEvents(game) ??
     faultInSky(game) ??
     faultInLocal(game) ??
+    faultInMemory(game as unknown as Game) ??
     faultInReply(game as unknown as Game)
   );
 }
@@ -278,6 +282,98 @@ function faultInHoldings({ holdings, world, home, tick }: Rec): Fault {
     if (fault) return `a holding's ${fault}`;
   }
   return null;
+}
+
+function faultInMemory(game: Game): Fault {
+  const m = game.memory;
+  if (!isRecord(m) || Object.keys(m).length !== Object.keys(freshMemory()).length) return "memory";
+  const { claims } = game;
+  const end = ending(game);
+  const locals = game.world.islands.filter((i) => hasTemple(game.world, i.id));
+  const contacts = locals.map((i) => i.id);
+  const claimed = claims.problems
+    .filter((p) => p.claimed && contacts.includes(p.island))
+    .map((p) => p.island);
+  const win = locals
+    .filter((i) => claims.forced.includes(i.id) && ["Tell Ushmu", "Qarit", "Abna"].includes(i.name))
+    .map((i) => i.id);
+  if (
+    ![
+      m.quick,
+      m.evening,
+      m.askedAtDusk,
+      m.left,
+      m.introduced,
+      m.replied,
+      m.berthPending,
+      m.truth,
+      m.comb,
+      m.picnic,
+    ].every(flag) ||
+    (m.quick && !game.testing) ||
+    ![m.reason, m.letter, m.guest].every((n) => n === null || count(n, 2)) ||
+    (m.reason !== null && (!end || !m.introduced)) ||
+    (m.letter !== null && (m.reason === null || !count(m.sent, game.tick))) ||
+    (m.letter === null && (m.sent !== null || m.replied)) ||
+    (m.guest !== null && !m.replied) ||
+    !distinct(m.second, contacts) ||
+    (m.berthPending &&
+      (end !== "burned" ||
+        m.guest === null ||
+        locals.some((i) => i.name === "Qarit" && m.second.includes(i.id)))) ||
+    (m.truth && (end !== "kept" || m.guest !== 1)) ||
+    !distinct(m.bought, claimed) ||
+    !distinct(m.heard, [...m.bought, ...claims.forced.filter((id) => contacts.includes(id))]) ||
+    !distinct(m.won, win) ||
+    !m.won.every((id) => m.heard.includes(id)) ||
+    (m.second.length && m.guest === null) ||
+    ((m.comb || m.picnic) &&
+      (end !== "kept" ||
+        !locals.some((i) => i.name === "Tell Ushmu" && m.second.includes(i.id)))) ||
+    (m.picnic && m.letter !== 2) ||
+    !isRecord(m.answers)
+  )
+    return "memory";
+  for (const [key, answer] of Object.entries(m.answers)) {
+    const island = locals.find((i) => String(i.id) === key);
+    const contact = UR_CONTACTS.find((c) => c.island === island?.name);
+    if (
+      !island ||
+      !contact ||
+      !MEMORIES[contact.name] ||
+      !count(answer, 1) ||
+      !claims.problems.some((p) => p.island === island.id && p.step === null)
+    )
+      return "memory";
+  }
+  if (m.active === null && m.read === null) return null;
+  if (
+    game.battle ||
+    game.meeting ||
+    game.tale ||
+    game.hub.stage === "asking" ||
+    claims.reply ||
+    claims.altar !== null
+  )
+    return "conversation";
+  if (m.read !== null) {
+    if (
+      !isRecord(m.read) ||
+      m.active !== null ||
+      !count(m.read.turn) ||
+      !contacts.includes(m.read.island)
+    )
+      return "reading";
+    const card = claimCards(game).find((c) => c.island === m.read?.island);
+    return card?.card.turns?.[m.read.turn] ? null : "reading";
+  }
+  const c = m.active;
+  return isRecord(c) &&
+    count(c.turn) &&
+    (c.choice === null || count(c.choice, 2)) &&
+    validCursor(game)
+    ? null
+    : "conversation";
 }
 
 function faultInReply(game: Game): Fault {

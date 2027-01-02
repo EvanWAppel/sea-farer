@@ -1,5 +1,6 @@
 import type { SeaClaims, Step } from "./claiming";
 import { UR_GAMESH } from "./ur-gamesh";
+import { ASKS } from "./ur-people";
 
 const PRIEST = {
   name: "Temple priest",
@@ -100,7 +101,7 @@ export const COURTESY: Record<string, string> = {
   Dubbar:
     "In view of the fire, we would be grateful if you would leave the firing of the tablets to us.",
 };
-const list = ["pickles", "a comb", "a lamp", "something to read"];
+export const SHOPPING = ["pickles", "a comb", "a lamp", "something to read"];
 function errand(island: string, item: string, text: string): Step {
   return { where: { island }, text, choices: [{ says: `Take ${item}`, give: [item], next: 1 }] };
 }
@@ -148,7 +149,8 @@ export const STORY: SeaClaims = {
         {
           scene:
             "Hadda hauls the bucket up through nine cities. In the bottom, in a very small hand, is a shopping list.",
-          text: "Pickles, a comb, a lamp and something to read. Well, I'm not going down there to ask. You've got a boat.",
+          text: ASKS.Hadda[0],
+          turns: ASKS.Hadda,
           choices: [
             {
               says: "Take the list",
@@ -163,7 +165,7 @@ export const STORY: SeaClaims = {
           choices: [
             {
               says: "Send the shopping down the well",
-              take: list,
+              take: SHOPPING,
               after: "Empty. Polished. You can see my face in it. Christ, I look like my mother.",
             },
           ],
@@ -198,7 +200,8 @@ export const STORY: SeaClaims = {
         {
           scene:
             "A heron stands on one leg on the last plank of Temmet's unfinished boat. Somebody whispers, “Lal-Lal.”",
-          text: "Do you want to be the one who shoos a god? Because I fucking don't.",
+          text: ASKS.Temmet[0],
+          turns: ASKS.Temmet,
           choices: [
             {
               says: "Tempt it off with a fish",
@@ -365,7 +368,8 @@ export const STORY: SeaClaims = {
       steps: [
         {
           scene: "The swept floor lifts an inch. Somebody underneath takes a very deep breath.",
-          text: "Nobody must know there's a runaway here. I'd be obliged if you'd take the runaway somewhere you can't hear the runaway.",
+          text: ASKS["Sister Belet"][0],
+          turns: ASKS["Sister Belet"],
           choices: [
             {
               says: "Take Pirrig aboard and sail out past the Gatherers",

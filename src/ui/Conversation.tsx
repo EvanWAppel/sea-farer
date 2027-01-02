@@ -1,0 +1,90 @@
+import { CLAIM_WORDS } from "../content/claiming";
+import { CLAIMING } from "../content/empire-words";
+import { BARS } from "../content/fleet-words";
+import { REFUSED } from "../content/text";
+import { PEOPLE_WORDS } from "../content/ur-people";
+import type { Command, Game } from "../sim/state";
+import { conversation, mooredSkiff, optionsHere } from "../sim/ur-people";
+import { Choice } from "./Choice";
+import { Modal } from "./Modal";
+import { ignoreRepeats, useSettle } from "./settle";
+
+interface Props {
+  game: Game;
+  order: (command: Command) => void;
+}
+export function Offers({ game, order }: Props) {
+  const skiff = mooredSkiff(game);
+  return (
+    <>
+      {skiff && !skiff.can && (
+        <Choice
+          name={PEOPLE_WORDS.skiff}
+          says={BARS["sell-ship"]["not-now"]}
+          can={false}
+          onChoose={() => {}}
+        />
+      )}
+      {optionsHere(game).map((scene) => (
+        <button key={scene} type="button" onClick={() => order({ type: "conversation", scene })}>
+          {PEOPLE_WORDS[scene]}
+          {scene === "skiff" && <small>{skiff?.called}</small>}
+        </button>
+      ))}
+    </>
+  );
+}
+
+export function Conversation({ game, order }: Props) {
+  const { settle, ignoreSoon } = useSettle();
+  const cursor = game.memory.active;
+  const page = conversation(game);
+  if (!cursor || !page) throw Error("missing conversation");
+  const next = (choice?: number) => {
+    settle();
+    order({ type: "conversation", scene: "next", ...(choice === undefined ? {} : { choice }) });
+  };
+  return (
+    <Modal
+      key={`${cursor.scene}-${cursor.turn}`}
+      class="claim with-contact"
+      label={page.speaker}
+      locked
+      onClose={() => {}}
+      describedBy="turn"
+    >
+      <h2>{page.speaker}</h2>
+      <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
+        <div id="turn" aria-live="polite" aria-atomic="true">
+          {page.scene && (
+            <p>
+              <em>{page.scene}</em>
+            </p>
+          )}
+          <p>{page.text}</p>
+        </div>
+        {page.answers.length ? (
+          page.answers.map(({ label, bar }, i) => (
+            <Choice
+              key={label}
+              first={i === 0}
+              name={label}
+              says={bar ? REFUSED[bar] : ""}
+              can={!bar}
+              onChoose={() => next(i)}
+            />
+          ))
+        ) : (
+          <button type="button" data-first class="primary" onClick={() => next()}>
+            {CLAIM_WORDS.continue}
+          </button>
+        )}
+        {page.answers.some((a) => a.bar === "crew-full") && (
+          <button type="button" onClick={() => order({ type: "conversation", scene: "close" })}>
+            {CLAIMING.leave}
+          </button>
+        )}
+      </section>
+    </Modal>
+  );
+}

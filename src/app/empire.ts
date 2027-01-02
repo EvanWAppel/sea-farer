@@ -454,6 +454,7 @@ function onceClaimed(game: Game, { how, island }: Claim): { after: Game; holding
     world,
     holdings: [...game.holdings],
     claims: structuredClone(game.claims),
+    memory: structuredClone(game.memory),
   };
   takeIsland(after, island, how);
   const holding = after.holdings.at(-1) as Holding;

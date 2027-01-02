@@ -18,6 +18,7 @@ import { landOf } from "./regions";
 import { type Command, type Game, type GameEvent, type Holding, refuse, ticksIn } from "./state";
 import { barToChoose } from "./tales";
 import { burnTemple, hasTemple, seaPerk } from "./temples";
+import { rememberAnswer, shoppingAfterForce } from "./ur-people";
 import { atCoast, type Island, type World } from "./world";
 
 const written = (world: World, region: number) =>
@@ -70,16 +71,27 @@ export function recordClaim(game: Game, land: Island, how: Holding["how"]) {
   if (story) {
     if ("steps" in story) {
       const entry = progress(game, land.id);
+      // A passenger can still disembark after an outright purchase.
+      if (sea.sea === UR_GAMESH && !entry.claimed && how === "agreement" && entry.step !== null)
+        game.memory.bought.push(land.id);
       entry.claimed = true;
       // Nobody is waiting for the errand any more.
-      if (entry.step !== null && !story.keepAsking) {
+      if (
+        entry.step !== null &&
+        !story.keepAsking &&
+        !(how === "force" && land.name === "Tell Ushmu")
+      ) {
         const given = story.steps
           .flatMap((s) => ("aboard" in s ? [] : [s, ...(s.elsewhere ?? [])]))
           .flatMap((s) => s.choices.flatMap((a) => a.give ?? []));
         claims.things = claims.things.filter((t) => !given.includes(t));
       }
     }
-    if (how === "force" && !claims.forced.includes(land.id)) claims.forced.push(land.id);
+    if (how === "force" && !claims.forced.includes(land.id)) {
+      claims.forced.push(land.id);
+      if (sea.sea === UR_GAMESH)
+        game.memory.heard = game.memory.heard.filter((id) => id !== land.id);
+    }
   }
   if (!sea.conflict) return;
   const islands = world.islands.filter((i) => i.region === land.region);
@@ -143,11 +155,12 @@ export function claimCards(game: Game): ClaimCard[] {
       continue;
     }
     const entry = claims.problems.find((p) => p.island === island);
-    if (entry?.step === null || (entry?.claimed && !story.keepAsking)) continue;
+    const shopping = shoppingAfterForce(game, land);
+    if (entry?.step === null || (entry?.claimed && !story.keepAsking && !shopping)) continue;
     const step = entry?.step ?? 0;
     const main = story.steps[step];
     if (!main || "aboard" in main) continue;
-    const card = [main, ...(main.elsewhere ?? [])].find(
+    const card = [...(shopping ? [] : [main]), ...(main.elsewhere ?? [])].find(
       (c) =>
         ready(game, land, c, entry?.since ?? 0) &&
         !c.choices.every((a) => a.give?.every((t) => claims.things.includes(t))),
@@ -205,6 +218,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   const { claims, world } = game;
   const bar = barToAnswer(game, island, answer, step);
   if (bar) return refuse(bar);
+  game.memory.read = null;
   const { reply } = claims;
   if (reply) {
     if (reply.island !== island || reply.step !== step || reply.choice !== choice)
@@ -260,6 +274,7 @@ export function respond(game: Game, { island, step, choice }: Response): GameEve
   const entry = progress(game, island);
   entry.step = answer.next ?? null;
   entry.since = game.tick;
+  if (entry.step === null) rememberAnswer(game, island, step, choice);
   const events: GameEvent[] = answer.log ? [{ type: "claim-log", text: answer.log }] : [];
   if (entry.step === null && !entry.claimed && game.home !== island && !holdingOn(game, island))
     events.push(...takeIsland(game, island, "agreement"));

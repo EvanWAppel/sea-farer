@@ -1,6 +1,7 @@
 import { PEOPLE, ROLES, type RoleId, TRAITS } from "../content/crew";
 import { CREW_WORDS } from "../content/fleet-words";
 import { CREW } from "../content/tuning";
+import { PEOPLE_WORDS } from "../content/ur-people";
 import { mostHands } from "../sim/fittings";
 import { leastHands } from "../sim/handling";
 import { daysOwed, rolesOpen, signOnFee, wageOf } from "../sim/people";
@@ -41,6 +42,7 @@ function reportOn(person: Person): PersonReport {
 export const seekerHere = (game: Game): Person | null => openPortHere(game)?.berth?.person ?? null;
 
 export interface CrewReport {
+  cook: string | null;
   hands: number;
   least: number;
   most: number;
@@ -65,6 +67,7 @@ export function crewReport(game: Game): CrewReport {
   const effects = effectsOf(game);
   const seeker = seekerHere(game);
   return {
+    cook: game.memory.introduced ? PEOPLE_WORDS.aboard : null,
     hands: ship.hands,
     least: leastHands(ship.kind, effects),
     most: mostHands(ship),

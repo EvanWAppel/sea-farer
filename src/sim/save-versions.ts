@@ -1,7 +1,9 @@
+import { UR_GAMESH } from "../content/ur-gamesh";
 import { isRecord } from "./faults";
+import { freshMemory } from "./ur-people";
 
 /** After version 23, raise this whenever the shape of Game changes and add a step to MIGRATIONS. */
-export const SAVE_VERSION = 25;
+export const SAVE_VERSION = 26;
 
 /**
  * Each entry turns a save of that version into the next one, whatever later versions look like.
@@ -40,5 +42,38 @@ export const MIGRATIONS: Record<number, (game: unknown) => unknown> = {
         reply: null,
       },
     };
+  },
+  // A completed problem survives. Version 25 didn't record which answer settled it.
+  25: (game) => {
+    if (!isRecord(game)) return game;
+    const memory = freshMemory();
+    const world = game.world;
+    if (game.testing === true && isRecord(world) && Array.isArray(world.regions))
+      memory.quick = world.regions.some(
+        (r) => isRecord(r) && r.id === game.region && r.name === UR_GAMESH,
+      );
+    const claims = game.claims;
+    if (
+      isRecord(world) &&
+      Array.isArray(world.islands) &&
+      Array.isArray(world.regions) &&
+      isRecord(claims) &&
+      Array.isArray(claims.problems) &&
+      Array.isArray(claims.forced)
+    ) {
+      const ur = world.regions.find((r) => isRecord(r) && r.name === UR_GAMESH);
+      const ids = world.islands.filter((i) => isRecord(i) && i.region === ur?.id).map((i) => i.id);
+      memory.bought = claims.problems
+        .filter(
+          (p) =>
+            isRecord(p) &&
+            p.claimed &&
+            p.step !== null &&
+            ids.includes(p.island) &&
+            !(claims.forced as unknown[]).includes(p.island),
+        )
+        .map((p) => p.island);
+    }
+    return { ...game, memory };
   },
 };

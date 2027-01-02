@@ -22,6 +22,7 @@ import type { Rng } from "./rng";
 import type { Flotilla } from "./roster";
 import type { Rudder, Sail, Ship } from "./sailing";
 import type { Sky } from "./sky";
+import type { ConversationCommand, Memory } from "./ur-people";
 import type { World } from "./world";
 
 export type Source = { site: number } | { good: Product };
@@ -31,6 +32,7 @@ export type Collector = Source & { next: number };
 export interface Game {
   flotilla?: Flotilla;
   claimedSkiffs?: number[];
+  memory: Memory;
   claims: {
     /** Null step means settled. A purchase or assault can claim the island without settling it. */
     problems: { island: number; step: number | null; since: number; claimed: boolean }[];
@@ -609,6 +611,7 @@ export interface ClaimResponse {
   choice: number;
 }
 export type Command =
+  | ConversationCommand
   | { type: "ur-buy"; what: UrPurchase }
   | { type: "rudder"; to: Rudder }
   | { type: "sail"; set: Sail }
@@ -933,8 +936,10 @@ export function isNight(game: Pick<Game, "tick">): boolean {
 
 /** Whether time at sea is stopped, waiting for the player to finish something. */
 export const isHeld = (
-  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims">,
+  game: Pick<Game, "meeting" | "battle" | "tale" | "hub" | "claims" | "memory">,
 ): boolean =>
+  game.memory.active !== null ||
+  game.memory.read !== null ||
   game.claims.reply !== null ||
   game.claims.altar !== null ||
   game.meeting !== null ||

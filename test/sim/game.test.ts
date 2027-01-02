@@ -10,6 +10,7 @@ import { inPort } from "../../src/sim/port";
 import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { barToChoose } from "../../src/sim/tales";
+import { freshMemory } from "../../src/sim/ur-people";
 import { coastRadius, islandById } from "../../src/sim/world";
 import { anchorAt, gameAt, openSea, run, siteOf } from "../helpers/game";
 
@@ -150,7 +151,9 @@ describe("replay and saves", () => {
       );
     expect(game.tick).toBe(ticks);
     // D-140 adds the empty history. Everything in format 24 must still replay byte for byte.
-    const { claims, ...before } = game;
+    const { claims, memory, ...before } = game;
+    // D-146 adds what people remember. Bernard is waiting for a word.
+    expect(memory).toEqual({ ...freshMemory(), evening: true });
     expect(claims).toEqual({
       problems: [],
       things: [],

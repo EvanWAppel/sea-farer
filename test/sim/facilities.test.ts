@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { obey } from "../../src/sim/game";
 import { depotHere } from "../../src/sim/holdings";
 import { fullness, passCollectors } from "../../src/sim/industry";
-import { parseSave, writeSave } from "../../src/sim/save";
+import { parseSave, SAVE_VERSION, writeSave } from "../../src/sim/save";
 import { ticksIn } from "../../src/sim/state";
 import { coalPort } from "../helpers/coal-port";
 
@@ -60,7 +60,7 @@ it("opens site-based collectors and rejects forged facilities", () => {
   obey(game, { type: "collector", site: seam.id });
   const save = JSON.parse(writeSave(game));
   expect(parseSave(JSON.stringify(save)).industry).toEqual(game.industry);
-  expect(JSON.parse(writeSave(game)).version).toBe(25);
+  expect(JSON.parse(writeSave(game)).version).toBe(SAVE_VERSION);
   const c = save.game.industry[0].collectors;
   for (const good of ["glow", "oil", "canvas", "planks"]) {
     c.push({ good, next: 1 });

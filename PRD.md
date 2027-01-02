@@ -91,6 +91,14 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   sacrifices grants Devout and leaves the player to supply travellers or prisoners. Both
   decisions hand over Gamesh and change how the powers receive the player. The perk
   takes no level choice. See the [dialogue](docs/ur-gamesh-words.md).
+- **People remember** (P10, D-146). Bernard came with the boat. He takes no berth or
+  wage and stays through a wreck. The cook for hire is his mate. After Ur-Gamesh Bernard
+  wants to know why, and Ilshu files the answer. Clara writes twice. Land at Arcadia
+  to meet Temmet or Ilku, then visit the islands again. The contacts remember how the
+  player claimed them. Force holds up their second conversations ashore. Hadda, Temmet
+  and Sister Belet can each be won round once and will then be civil. See
+  [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). Each turn waits for the player
+  and survives a save.
 - **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.
@@ -607,9 +615,11 @@ Choices marked *drafted* in `DECISIONS.md` still need Evan's confirmation.
 - **Test games** (D-080) are a development aid: a way to try a thing without first playing for the
   hours it takes to earn it. A test game is an ordinary game that carries a mark, set when it is
   begun and never changed afterwards. Its coin and the stores at home are topped up after every
-  order and as the days pass, to amounts kept in `src/content/test-games.ts`; nothing that asks a
-  price in goods takes any; the crew doesn't eat; and whatever a story sends the player to fetch counts
-  as fetched, though each errand can still be run to see its scene. Everything else goes by the rules: the days a
+  order and as the days pass, to amounts kept in `src/content/test-games.ts`; regular purchases and building
+  take no goods. The crew doesn't eat and whatever a story sends the player to fetch counts
+  as fetched, though each errand can still be run to see its scene. Making amends in Ur-Gamesh
+  still costs the hand, the skiff or all provisions aboard. A test begun there can go straight to
+  Arcadia from the menu. Both letters come on leaving the sea. Other rules still apply, including the days a
   thing takes, the queue's room and its benches, the player's level, the room in a hold and on an
   island's shelves, fights, wear and the rim. Experience is earned as usual, and the menu of a test
   game has one more button, which raises the player a level at a time, so the queue and recipes of

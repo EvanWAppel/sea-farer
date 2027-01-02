@@ -990,3 +990,28 @@ so eight of them would draw wages and wait. Evan accepted that for now, in the t
 (2026-12-31). H1 stands, so this is a gap to close: when the trade network is built, every
 island already claimed gets its boat. That condition is Claude's; Evan was shown it and
 didn't object.
+
+## D-146 · 2026-12-31 · Going back to Ur-Gamesh *(draft for Evan)*
+
+Count leaving the shallows as leaving Ur-Gamesh, as for Pirrig. Keep the news if the
+ship crosses before supper or somebody else has the floor. Clara's answer takes three
+days at most. Reaching the home shallows brings it sooner. A test begun in Ur-Gamesh
+can go straight to Arcadia. If the ship leaves before evening in that test, catch up
+with Bernard on the way, then read both letters. An unnamed player is “Captain”.
+
+Format 26 saves the turn and the answer while it is being read. Settle the cost on
+the last Go on, as in D-143. A purchase or a beating gets its full speech on the next
+visit. A purchase can run straight into a second conversation. A short reminder
+in the same words stays until
+the player makes amends ashore. Leave resentment on the island as in D-140.
+Version 25 kept enough to recognise an unfinished errand bought out, the barrel and
+the trousers. Omit a quotation when the old save can't say which answer was given.
+Give an old test saved in Ur-Gamesh the same shortcut as a new one.
+
+Use the ordinary rules for a spare hand and a free berth. A full ship can come back
+to Immer's question. The hand left with Hadda stays there for good. Declining leaves the shopping
+available for another visit. A skiff worth at least one coin will do. Show the first
+empty one laid up at Qarit by name and use the same check for crew and cargo as a sale.
+This keeps the flagship and its people safe. Belet takes all food aboard, even in a
+test game. Holding the rope and sitting with Immer move daylight on to dusk. At night
+there's no daylight left to spend.
