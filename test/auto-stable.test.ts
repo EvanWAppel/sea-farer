@@ -1,4 +1,4 @@
-import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, it } from "vitest";
 import { followReleases, updateStable } from "../scripts/stable";
@@ -90,4 +90,18 @@ it("follows a passing PR that arrives while stable is already running", async ()
   } finally {
     stop();
   }
+});
+
+it("installs a release bigger than a command's output can be", async () => {
+  const { root, published, write, commit, page } = ports();
+  const size = 33 * 1024 * 1024;
+  write("public/portraits.bin", "\0".repeat(size));
+  commit("illustrated", "v0.13.0");
+  await updateStable(root);
+  expect(page()).toContain("<title>illustrated</title>");
+  const edition = page().match(/src="\/([^/]+)\//)?.[1];
+  if (!edition) throw Error("Missing stable game");
+  expect(statSync(join(published, edition, "portraits.bin")).size).toBe(size);
+  // Nothing of the download is left behind.
+  expect(readdirSync(join(root, ".play"))).toEqual(["published"]);
 });
