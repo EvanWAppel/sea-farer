@@ -2808,3 +2808,23 @@ A save can be in the middle of a fight for an island that has since been given a
 fights. Open it with the fight called off: both sides go home and the island stays as it was.
 
 **Rejected:** letting the fight go on, because winning would take an island past its story.
+
+## D-195 · 2027-01-01 · Marks for things to do, and yarn in Greenwood *(Evan asked for both, details drafted)*
+
+Evan asked for islands to show whether there is a quest on them and whether it is complete. Hang a mark off the
+corner of the island's name: a solid “!” while somebody there has something to settle, and a tick in a ring once it
+is settled. They differ in shape as well as colour. The same mark is beside the name on the island's card, and the
+first line of the key says what both mean.
+
+Mark an island as soon as it is on the chart, before its contact has been met. Leave a ruler's island unmarked until
+its conflict comes to a head (O1a). Settling a request, buying the island and taking it by force all count as done,
+unless the contact keeps asking. A smaller errand on a ruler's island shows on its card at anchor, not on the chart.
+Nothing is added to the saved game. Go by how far a request has got
+and not by where the ship is: once taken on it stays marked until it is settled, even if its next step is elsewhere.
+
+**Rejected:** giving the mark room of its own in the lettering, which pushed fifteen crowded names away from their islands
+or over to another side; and marking only islands already visited, which wouldn't help anybody choose where to go.
+
+In Greenwood, hang the red string as yarn: twisted, thicker up close, sagging by how far it goes across, over the
+photos and under the pins, with a shadow that falls furthest from it in the middle. Draw the board over the fog, which
+had turned it pink.

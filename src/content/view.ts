@@ -74,5 +74,7 @@ export const LABEL = {
   clearance: 1,
   close: 12,
   anchor: 22,
+  /** A quest mark hangs this far off the top corner of a name, which needs no more room for it. */
+  quest: 5,
   margin: 6,
 } as const;

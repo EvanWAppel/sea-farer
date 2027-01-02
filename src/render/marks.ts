@@ -1,5 +1,6 @@
 import type { SiteKind } from "../content/sites";
 import { TAU } from "../sim/geometry";
+import type { Quest } from "../sim/quests";
 import { forShow, GLOW, INK, PAPER, RED } from "./ink";
 
 /** Lighter than the sea around them, so symbols stand out. */
@@ -183,6 +184,34 @@ export function drawFlag(
   }
   ctx.fillStyle = INK;
   ctx.fillRect(x - 1, y - 21, 2, 21);
+}
+
+/** Whether somebody here wants something: a stroke over a dot, or a tick. About the origin, 12 across. */
+export const QUEST_MARK: Record<Quest, { path: string; ink: string; disc: string; size: number }> =
+  {
+    open: { path: "M0 -3.8V1M0 3.8V3.9", ink: "#fffaf0", disc: "#a85b00", size: 1.15 },
+    done: { path: "M-3 0.2L-0.8 2.5L3.2 -2.4", ink: "#116a65", disc: "#fbf4e0", size: 1 },
+  };
+
+/** Solid while there is something to do, and only an outline once it is done. */
+export function drawQuest(ctx: CanvasRenderingContext2D, what: Quest, x: number, y: number): void {
+  const { path, ink, disc, size } = QUEST_MARK[what];
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(size, size);
+  ctx.fillStyle = disc;
+  ctx.strokeStyle = what === "done" ? ink : LABEL;
+  ctx.lineWidth = 1.2;
+  ctx.beginPath();
+  ctx.arc(0, 0, 6, 0, TAU);
+  ctx.fill();
+  ctx.stroke();
+  ctx.strokeStyle = ink;
+  ctx.lineWidth = 1.9;
+  ctx.lineCap = "round";
+  ctx.lineJoin = "round";
+  ctx.stroke(new Path2D(path));
+  ctx.restore();
 }
 
 /** An anchor: somewhere with a harbour that will have you. */

@@ -32,8 +32,10 @@ export function tighten(list: HTMLElement) {
   // The list is somewhere else once the chart is open, and what it left behind needn't stay tight.
   for (const el of list.closest(".hud")?.querySelectorAll<HTMLElement>("[data-tight]") ?? [])
     delete el.dataset.tight;
-  const side = list.closest<HTMLElement>(".hud[data-sailing] .side");
+  const side = list.closest<HTMLElement>(".hud[data-sailing] .side, .hud .low");
+  // On a narrow screen the key and the fleet share a column, which has no room for numbers side by side.
   if (!side) return;
+  if (side.matches(".low") && !getComputedStyle(side).getPropertyValue("--wide")) return;
   if ([list, ...side.querySelectorAll(".card.flotilla, .here")].some(spills))
     side.dataset.tight = "";
 }

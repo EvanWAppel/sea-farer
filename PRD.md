@@ -168,7 +168,7 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   warm towers. Older games keep What the Tide Kept.
 
 - **Greenwood** (D-161). Three seas turnwise of Arcadia, nine islands are pinned to a
-  corkboard. Anchor to bring a photo into focus. Watch for fog, drifting logs and a
+  corkboard, with red yarn sagging from pin to pin over them (D-195). Anchor to bring a photo into focus. Watch for fog, drifting logs and a
   bed breaching in deep water. Gary meets the first landing. Bev can have all seven
   neighbours and both agents round for tea if the player helps everyone in time.
   Hold the other eight islands to settle [Room 6](docs/backlog/greenwood.md) or
@@ -557,6 +557,8 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   there, show prices and the route form on future visits to the chart. Actual shore services
   and claims still require the flagship at anchor. On the whole chart, keep the fleet
   above the legend and leave room below the notices for port actions.
+- Mark each charted island that has a request to settle with a “!” at the corner of its name, and with a tick once it is
+  settled. Repeat the mark on the island's card and explain both at the top of the legend (D-195).
 - Stack event cards on the right. Clicking a card or its dismiss button clears just
   that occurrence. Preserve action buttons. Reveal waiting messages as space opens.
 - The flagship answers to the helm. On the rim, select it or a captain's ship on

@@ -478,6 +478,10 @@ Asked for by Evan on 2026-12-28. Each is its own small PR.
 - [x] T-S04 One key (*drafted*: Q) that stores the whole hold, provisions and fuel apart, within reach
   of home or of an island of yours with a storehouse; in the key list and the lessons. Built
   2026-12-28, on Q
+- [x] T-S05 Mark the islands with something to do, and those where it is done (D-195). By the name on the chart
+  and on the island's card, with both marks in the key
+- [x] T-S06 Greenwood's red string as yarn: sagging from pin to pin, over the photos, with its shadow on the
+  board below (D-195)
 
 ## V · Voice *(side track)*
 *Done when* Evan reads the game's words and hears himself on a bad day, and the Bureau still sounds

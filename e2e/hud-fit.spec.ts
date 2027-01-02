@@ -1,4 +1,5 @@
 import { chromium, expect, type Page, test } from "@playwright/test";
+import { HULLS } from "../src/content/hulls";
 import { embark } from "../src/sim/game";
 import type { Game } from "../src/sim/state";
 import { anchorAt, homeSite } from "../test/helpers/game";
@@ -106,3 +107,41 @@ test("a lost compass needle turns about the middle of the dial", async ({ page }
     expect(off).toBeLessThan(0.5);
   }
 });
+
+for (const [kind, width, height, chart] of [
+  ["brig", 1280, 680, false],
+  ["leviathan", 1280, 680, false],
+  ["leviathan", 1489, 810, true],
+  ["leviathan", 1280, 800, true],
+  ["leviathan", 390, 844, true],
+] as const)
+  test(`the cards hold still beside a ${kind} at ${width}x${height}${chart ? " on the chart" : ""}`, async ({
+    baseURL,
+  }) => {
+    // Headless, the whole disc takes a third of a second to draw.
+    if (chart) test.slow();
+    // A bar takes up room only when it is shown, which is how the two layouts could chase each other.
+    const browser = await chromium.launch({ ignoreDefaultArgs: ["--hide-scrollbars"] });
+    const page = await browser.newPage({ viewport: { width, height }, baseURL: baseURL ?? "" });
+    const game = working(0);
+    Object.assign(game.ship, { kind, drive: "steam", hands: HULLS[kind].maxHands });
+    game.ship.hold.timber = 120;
+    await open(page, game);
+    if (chart) await page.keyboard.press("KeyM");
+    await page.waitForTimeout(1000);
+    const seen = await page.evaluate(async () => {
+      const states = new Set<string>();
+      const until = performance.now() + 1500;
+      while (performance.now() < until) {
+        await new Promise(requestAnimationFrame);
+        const list = document.querySelector<HTMLElement>(".flotilla ol");
+        const tight = document.querySelector("[data-tight]") !== null;
+        states.add(`tight ${tight}, scrolls ${list?.dataset.scrolls !== undefined}`);
+      }
+      return [...states];
+    });
+    expect(seen).toHaveLength(1);
+    const list = page.locator(".flotilla ol");
+    expect(await list.evaluate((el) => el.scrollWidth - el.clientWidth)).toBeLessThan(2);
+    await browser.close();
+  });

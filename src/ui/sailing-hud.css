@@ -204,9 +204,13 @@
     grid-area: 2 / 2 / -1 / -1;
     max-height: 100%;
   }
+  /* Read by tighten() in scrolls.ts. */
+  .hud .low {
+    --wide: 1;
+  }
   .hud .low .card.flotilla {
-    width: 15.5rem;
-    max-height: min(9rem, 20cqh);
+    width: 19.25rem;
+    max-height: min(10.5rem, 24cqh);
   }
   .hud[data-sailing] footer,
   .hud[data-sailing] .low {
@@ -456,32 +460,36 @@
  * names, the flagship without what the compass card says already, and a captain's ship has one line
  * unless it is picked out or in trouble.
  */
-.side[data-tight] .gauge-name,
-.side[data-tight] [data-flagship] .flotilla-select > .flotilla-line:last-child {
+:is(.side, .low)[data-tight] .gauge-name,
+:is(.side, .low)[data-tight] [data-flagship] .flotilla-select > .flotilla-line:last-child {
   position: absolute;
   clip-path: inset(50%);
   width: 1px;
   height: 1px;
   overflow: hidden;
 }
-.side[data-tight] .flotilla .watch {
+/* As wide as its words, so that nothing in it counts as cut off. */
+:is(.side, .low)[data-tight] [data-flagship] .flotilla-select > .flotilla-line:last-child {
+  width: auto;
+}
+:is(.side, .low)[data-tight] .flotilla .watch {
   padding-block: 0 var(--s4);
 }
-.side[data-tight]
+:is(.side, .low)[data-tight]
   .flotilla
   li:not([data-flagship], [data-selected])
   .flotilla-select:not(:has([data-alarm])) {
   grid-template-columns: minmax(0, auto) minmax(0, 1fr);
   align-items: baseline;
 }
-.side[data-tight]
+:is(.side, .low)[data-tight]
   .flotilla
   li:not([data-flagship], [data-selected])
   .flotilla-select:not(:has([data-alarm]))
   :is(.flotilla-readings, .flotilla-line:first-child > span) {
   display: none;
 }
-.side[data-tight]
+:is(.side, .low)[data-tight]
   .flotilla
   li:not([data-flagship], [data-selected])
   .flotilla-select:not(:has([data-alarm]))
@@ -490,31 +498,34 @@
   flex-wrap: nowrap;
   white-space: nowrap;
 }
-.side[data-tight] .here {
+:is(.side, .low)[data-tight] .here {
   gap: var(--s8);
 }
-.side[data-tight] .site .ways {
+:is(.side, .low)[data-tight] .site .ways {
   gap: var(--s4);
 }
-.side[data-tight] .site button {
+:is(.side, .low)[data-tight] .site button {
   padding-block: var(--s4);
   min-height: 0;
 }
-.side[data-tight] .watch-top .level {
+:is(.side, .low)[data-tight] .watch-top .level {
   display: flex;
   align-items: center;
   justify-content: flex-start;
   gap: var(--s4);
   max-width: none;
 }
-.side[data-tight] .watch-top .level [aria-hidden] {
+:is(.side, .low)[data-tight] .watch-top .level [aria-hidden] {
   width: 2rem;
 }
-.side[data-tight] .flotilla-heading .flotilla-strip,
-.side[data-tight] .supplies .bar {
+:is(.side, .low)[data-tight] .flotilla-heading .flotilla-strip,
+:is(.side, .low)[data-tight] .supplies .bar {
   display: none;
 }
 @container sea (min-width: 62.01rem) {
+  .hud .low[data-tight] .card.flotilla {
+    padding-block: var(--s4);
+  }
   .hud[data-sailing] .side[data-tight] .card.flotilla {
     min-height: min(11.25rem, 55%);
     padding-block: var(--s8);
@@ -524,27 +535,24 @@
   }
 }
 /* Each picture beside its number, and the gauge under both. */
-.side[data-tight] .flotilla .flotilla-readings {
+:is(.side, .low)[data-tight] .flotilla .flotilla-readings {
   grid-auto-columns: minmax(min-content, 1fr);
+  /* A big hold has long numbers, and there has to be room for them with a scroll bar or without. */
+  column-gap: 1px;
 }
-.side[data-tight] .flotilla-readings > span {
+:is(.side, .low)[data-tight] .flotilla-readings > span {
   position: relative;
   display: grid;
   grid-template-columns: auto 1fr;
   align-items: center;
-  column-gap: 3px;
+  column-gap: 1px;
   white-space: nowrap;
 }
-.side[data-tight] .flotilla-readings .flotilla-strip {
+:is(.side, .low)[data-tight] .flotilla-readings .flotilla-strip {
   grid-area: 2 / 1 / 3 / -1;
   margin-block: 2px var(--s4);
 }
-.side[data-tight] .flotilla-readings b {
+:is(.side, .low)[data-tight] .flotilla-readings b {
   grid-area: 1 / 2;
   font-size: var(--label);
-}
-/* Beside a scroll bar there is a little less room, and a big hold has long numbers. */
-.side[data-tight] [data-scrolls] .flotilla-readings,
-.side[data-tight] [data-scrolls] .flotilla-readings > span {
-  column-gap: 1px;
 }

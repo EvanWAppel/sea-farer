@@ -272,6 +272,8 @@ export interface SeaClaims {
   marketWare?: Sale;
   wares?: Record<string, readonly Ware[]>;
   canOffer?: (game: Game, island: number, step: number, tools: SeaTools) => boolean;
+  /** Overrules the chart's quest mark for an island, where its steps and its conflict don't say enough. */
+  quest?: (game: Game, island: string) => import("../sim/quests").Quest | null | undefined;
   /** Offer extra cards or choices, including away from shore. */
   activities?: (
     game: Game,

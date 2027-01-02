@@ -48,6 +48,17 @@ function ready(g: Game, pending?: number) {
     );
   });
 }
+/** Bought or taken, the other three still have to be asked about the sword before the shop will talk. */
+export function quest(g: Game, island: string) {
+  const land = g.world.islands.find((i) => i.name === island);
+  if (!land) return;
+  if (island === shop.island)
+    return g.claims.conflicts.some((c) => c.island === land.id && c.result === null) && !ready(g)
+      ? null
+      : undefined;
+  const claimed = g.claims.problems.some((p) => p.island === land.id && p.claimed);
+  return claimed && !heard(g, land.id) ? "open" : undefined;
+}
 export function noteAfter(g: Game, id: number) {
   return !facts(g)?.note && ready(g, id) ? { after: w.note, unseen: true } : {};
 }

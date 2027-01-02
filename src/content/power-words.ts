@@ -445,5 +445,6 @@ export const LEGEND = {
   region: "Border shows who holds a region",
   fleet: "A fleet, and where it is bound",
   drawn: "Hand-drawn · worth a stop",
+  quests: { open: "Something to do", done: "All done" },
   hearsay: "“In quotes” · tales of an unfound place",
 } as const;

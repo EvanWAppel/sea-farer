@@ -86,6 +86,7 @@ export const upToTheHilt: SeaClaims = {
   visit: sim.visit,
   aboard: sim.aboard,
   canOffer: sim.canOffer,
+  quest: sim.quest,
   activities: sim.activities,
   onAnswer: sim.onAnswer,
   parley: sim.parley,
