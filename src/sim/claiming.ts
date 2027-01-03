@@ -5,6 +5,7 @@ import {
   PURCHASE,
   SEA_CLAIMS,
   type Step,
+  speechTurns,
 } from "../content/claiming";
 import { GOOD_IDS, GOODS } from "../content/goods";
 import { VIEW } from "../content/powers";
@@ -178,6 +179,11 @@ export function claimCards(game: Game): ClaimCard[] {
     Number(
       typeof step === "number" && !!where && !(typeof where === "object" && "island" in where),
     );
+  for (const entry of cards) {
+    const { card } = entry;
+    const turns = speechTurns(card.turns ?? [card.text]);
+    if (turns.length > 1) entry.card = { ...card, turns };
+  }
   return cards.sort((a, b) => last(a) - last(b));
 }
 
@@ -212,6 +218,9 @@ export function barToAnswer(
 export function respond(game: Game, { island, step, choice }: Response): GameEvent[] {
   const here = claimCards(game).find((c) => c.island === island && c.step === step);
   if (!here || !Number.isInteger(choice)) return refuse("not-now");
+  const { read } = game.memory;
+  if (read && (read.island !== island || here.card.turns?.[read.turn + 1]))
+    return refuse("not-now");
 
   const answer = here.card.choices[choice];
   if (!answer) return refuse("not-now");

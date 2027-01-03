@@ -97,8 +97,9 @@ ships in the Reasonable Sea. Make muskets for the voyage.
   to meet Temmet or Ilku, then visit the islands again. The contacts remember how the
   player claimed them. Force holds up their second conversations ashore. Hadda, Temmet
   and Sister Belet can each be won round once and will then be civil. See
-  [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). Each turn waits for the player
-  and survives a save.
+  [Ur-Gamesh, again](docs/backlog/ur-gamesh-people.md). A turn holds up to about
+  sixty words and ends at a sentence or a marked break (D-147). Press **Go on**
+  to read the next turn. Answers appear on the last one. Each turn survives a save.
 - **Island contacts** (D-122, D-133). In the Reasonable Sea and Ur-Gamesh, going ashore brings a portrait and a greeting.
   Elsewhere you can sail, trade, gather and fight.
   A visited market or owned settlement also shows its contact on the island page.

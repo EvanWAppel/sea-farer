@@ -1,0 +1,54 @@
+import { readFileSync } from "node:fs";
+import { expect, it } from "vitest";
+import { type Step, speechTurns } from "../../src/content/claiming";
+import { AFTER_FIRE } from "../../src/content/ur-gamesh";
+import { ASKS } from "../../src/content/ur-people";
+import { LANDING, STORY } from "../../src/content/ur-story";
+
+const entry = readFileSync("docs/backlog/saying-more.md", "utf8");
+const replacements = [...entry.matchAll(/^\| (.+?) \| "(.+?)" \| "(.+?)" \|$/gm)];
+const script = readFileSync("docs/ur-gamesh-words.md", "utf8").split("\n");
+
+function spoken(card: Step): string[] {
+  return [
+    ...(card.turns ?? [card.text]),
+    ...(card.more ? [card.more] : []),
+    ...card.choices.flatMap((a) => a.after ?? []),
+    ...(card.elsewhere ?? []).flatMap(spoken),
+  ];
+}
+const lines = [
+  ...(STORY.conflict ? spoken(STORY.conflict) : []),
+  ...STORY.problems.flatMap((p) => p.steps.flatMap((s) => ("aboard" in s ? [] : spoken(s)))),
+];
+
+it("checks the whole replacement table", () => {
+  expect(replacements).toHaveLength(17);
+});
+
+it("keeps Evan's two lines", () => {
+  expect(AFTER_FIRE).toBe(
+    "You should have seen your face when they started to drag you to the altar!",
+  );
+  expect(LANDING.altar.choices[0].says).toBe("Burn the fucker to the ground!");
+});
+
+it.each(Object.entries(ASKS))(
+  "keeps %s's request and records each turn in the script",
+  (name, ask) => {
+    const turns = STORY.problems.map((p) => p.steps[0].turns);
+    expect(turns).toContainEqual(ask);
+    for (const line of speechTurns(ask)) expect(script).toContain(`- **${name}** · ${line}`);
+  },
+);
+
+// Some old lines survive as part of the new one. Compare whole speeches.
+it.each(replacements.map(([, who, before, after]) => ({ who, before, after })))(
+  "$who",
+  ({ before, after }) => {
+    expect(lines).toContain(after);
+    expect(lines).not.toContain(before);
+    expect(script.some((line) => line.endsWith(` · ${after}`))).toBe(true);
+    expect(script.some((line) => line.endsWith(` · ${before}`))).toBe(false);
+  },
+);

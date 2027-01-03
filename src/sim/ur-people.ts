@@ -1,7 +1,7 @@
+import { speechTurns } from "../content/claiming";
 import { DAYLIGHT } from "../content/tuning";
 import { UR_CONTACTS, UR_GAMESH } from "../content/ur-gamesh";
 import {
-  ASKS,
   BELET,
   BOUGHT,
   COMB,
@@ -33,6 +33,7 @@ import {
 } from "../content/ur-people";
 import { SHOPPING } from "../content/ur-story";
 import { weightOf } from "./cargo";
+import { claimCards } from "./claiming";
 import { isWithin, watersOf } from "./depths";
 import { mostHands } from "./fittings";
 import { offerFor } from "./fleet";
@@ -60,6 +61,7 @@ export type ConversationCommand = {
   type: "conversation";
   scene: Scene | "next" | "read" | "close";
   choice?: number;
+  island?: number;
 };
 interface Cursor {
   scene: Scene;
@@ -266,12 +268,14 @@ function dialogue(g: Game, { scene, choice }: Cursor) {
   let answers: Answer[] = [];
   let question = -1;
   function add(speaker: string, s: Speech) {
-    for (const [i, text] of s.lines.entries())
+    // Once answered, count the original lines before the reply so older saves still line up.
+    const turns = choice === null || question >= 0 ? speechTurns(s.lines) : s.lines;
+    for (const [i, text] of turns.entries())
       lines.push({ speaker, text, ...(!i && s.scene ? { scene: s.scene } : {}) });
     if (s.answers) {
       question = lines.length - 1;
       answers = s.answers;
-      for (const text of choice === null ? [] : (answers[choice]?.reply ?? []))
+      for (const text of choice === null ? [] : speechTurns(answers[choice]?.reply ?? []))
         lines.push({ speaker, text });
     }
   }
@@ -501,7 +505,7 @@ export function validCursor(g: Game) {
   return c.turn > question && !!answers[c.choice] && !bar(g, c.scene, c.choice);
 }
 
-export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent[] {
+export function talk(g: Game, { scene, choice, island }: ConversationCommand): GameEvent[] {
   const m = g.memory,
     c = m.active;
   if (scene === "close" && c && conversation(g)?.answers.some((a) => a.bar === "crew-full")) {
@@ -512,11 +516,10 @@ export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent
   if (m.read && scene !== "read" && scene !== "close") return refuse("engaged");
   if (c && scene !== "next") return refuse("engaged");
   if (scene === "read") {
-    const island = here(g);
-    const person = island && local(island.name);
-    const turns = person && ASKS[person.name as keyof typeof ASKS];
-    if (!turns || !island || !g.claims.burned.length || problem(g, island.id))
-      return refuse("not-now");
+    const id = island ?? m.read?.island;
+    const card = claimCards(g).find((c) => id === undefined || c.island === id);
+    const turns = card?.card.turns;
+    if (!card || !turns || (m.read && card.island !== m.read.island)) return refuse("not-now");
     const turn = choice ?? 0;
     if (
       !Number.isInteger(turn) ||
@@ -525,7 +528,7 @@ export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent
       (turn !== (m.read?.turn ?? -1) + 1 && !(turn === 1 && !m.read))
     )
       return refuse("not-now");
-    m.read = { island: island.id, turn };
+    m.read = { island: card.island, turn };
     return [];
   }
   if (scene === "close") {
@@ -551,6 +554,7 @@ export function talk(g: Game, { scene, choice }: ConversationCommand): GameEvent
     const answer = page.answers[choice];
     if (!answer || answer.bar) return refuse(answer?.bar ?? "not-now");
     c.choice = choice;
+    c.turn = dialogue(g, c).question;
   } else if (choice !== undefined) return refuse("not-now");
   c.turn++;
   return conversation(g) ? [] : finish(g, c);

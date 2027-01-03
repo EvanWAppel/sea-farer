@@ -62,7 +62,7 @@ export function Claim({ session, order, onClose, onLand }: Props) {
       ? CLAIMING.title(officialName(game, first.island))
       : CLAIM_WORDS.pending;
   const answer = (command: Extract<Command, { type: "respond" }>) => {
-    settle();
+    if (compulsory(command.step)) settle();
     order(command);
     if (game.claims.reply) return;
     // Nobody stops to chat beside a burning temple, and the trousers can wait to be asked about.
@@ -167,10 +167,14 @@ export function Claim({ session, order, onClose, onLand }: Props) {
               type="button"
               class="primary"
               data-first
-              onClick={() => {
-                settle();
-                order({ type: "conversation", scene: "read", choice: turn + 1 });
-              }}
+              onClick={() =>
+                order({
+                  type: "conversation",
+                  scene: "read",
+                  island: current.island,
+                  choice: turn + 1,
+                })
+              }
             >
               {CLAIM_WORDS.continue}
             </button>

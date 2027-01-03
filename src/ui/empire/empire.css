@@ -346,6 +346,14 @@
   margin-bottom: 0.7rem;
 }
 @media (max-width: 38rem) {
+  .modal.claim.with-contact {
+    padding: 0.6rem;
+  }
+  .claim .ask .welcome-ashore {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.4rem;
+    padding: 0;
+  }
   .modal.claim.with-contact header {
     display: flex;
     flex-wrap: wrap;
@@ -358,6 +366,10 @@
   }
   .conversation .islander {
     width: min(9rem, 100%);
+    justify-self: center;
+  }
+  .claim .ask .islander {
+    width: min(4rem, 100%);
     justify-self: center;
   }
   .with-contact .way dt {

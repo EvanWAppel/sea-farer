@@ -31,7 +31,7 @@ const isle = (game: Game, name: string) => {
 const press = async (page: Page, name: string | RegExp) => {
   const button = page.getByRole("button", { name, exact: true });
   await expect(button).toBeVisible();
-  // A page takes no answer at first, in case it was meant for what came before.
+  // Some pages, including the altar, guard against the second half of a double click.
   await page.waitForTimeout(450);
   await button.press("Enter");
 };
@@ -231,4 +231,93 @@ test("Belet's turns keep focus and survive reload at 200% text", async ({ page }
   }
   await press(page, "Take Pirrig aboard and sail out past the Gatherers");
   await expect(dialog).toContainText("I'M ESCAPING!");
+});
+
+test("Dakku waits for Go on at 200% text on a phone, even after a reload", async ({ page }) => {
+  const game = inUr();
+  burnTemple(game, isle(game, "Gamesh").id);
+  anchorBy(game, isle(game, "Hursan"));
+  await goToTest(page, { game: () => game });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog");
+  const take = dialog.getByRole("button", { name: "Take the trousers to sea" });
+  await expect(dialog).toContainText("I used to run with the deer.");
+  const opening = dialog.getByText(/I used to run with the deer/);
+  expect(await opening.evaluate((p) => p.clientWidth >= window.innerWidth / 2)).toBe(true);
+  expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
+  await expect(dialog).not.toContainText("Deep water. Please.");
+  await expect(take).toHaveCount(0);
+  await page.keyboard.press("Enter");
+  await expect(take).toBeFocused();
+  await page.reload();
+  await page.getByRole("button", { name: new RegExp(`^${TEST_WORDS.resume}`) }).press("Enter");
+  await expect(dialog).toContainText("Deep water. Please.");
+  await expect(dialog).not.toContainText("fucking ironed");
+  await expect(take).toBeFocused();
+  await page.keyboard.press("Enter");
+  await expect(dialog).toContainText("Still in the shallows");
+});
+
+test("Belet's long account and all three answers fit a phone at 200% text", async ({ page }) => {
+  const game = inUr();
+  const abna = isle(game, "Abna");
+  burnTemple(game, isle(game, "Gamesh").id);
+  anchorBy(game, abna);
+  for (const island of game.world.islands)
+    if (island.region === abna.region && island.name !== "Gamesh")
+      takeIsland(game, island.id, "agreement");
+  const passage = game.claims.problems.find((p) => p.island === abna.id);
+  const conflict = game.claims.conflicts[0];
+  if (!passage || !conflict) throw Error("missing passage or king");
+  passage.step = null;
+  game.memory.bought = game.memory.bought.filter((id) => id !== abna.id);
+  conflict.result = "kept";
+  game.claims.rites = "travellers";
+  takeIsland(game, conflict.island, "agreement");
+  Object.assign(game.memory, {
+    introduced: true,
+    reason: 0,
+    letter: 0,
+    sent: game.tick,
+    replied: true,
+    guest: 0,
+  });
+  await goToTest(page, { game: () => game });
+  await page.setViewportSize({ width: 360, height: 740 });
+  await page.keyboard.press("KeyF");
+  const dialog = page.getByRole("dialog");
+  const go = dialog.getByRole("button", { name: "Go on", exact: true });
+  const answers = dialog.locator(".choice");
+  let words = 0;
+  for (const start of [
+    "There's another one",
+    "Shut the door",
+    "Under the floorboards",
+    "That's Pirrig",
+    "He walked up",
+    "I got him through",
+  ]) {
+    const speech = dialog.locator("#turn p").last();
+    await expect(speech).toContainText(start);
+    expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
+    const count = (await speech.innerText()).trim().split(/\s+/).length;
+    expect(count).toBeLessThanOrEqual(62);
+    words += count;
+    expect(await dialog.evaluate((d) => d.scrollWidth <= d.clientWidth + 1)).toBe(true);
+    if (start === "I got him through") break;
+    await expect(answers).toHaveCount(0);
+    await expect(go).toBeFocused();
+    await page.keyboard.press("Enter");
+  }
+  expect(words).toBeGreaterThanOrEqual(120);
+  await expect(answers).toHaveCount(3);
+  for (const button of await answers.all()) {
+    await button.scrollIntoViewIfNeeded();
+    await expect(button).toBeInViewport();
+  }
+  await answers.last().click();
+  await expect(dialog).toContainText("HELLO! Sorry. Hello.");
+  await expect(go).toBeFocused();
+  expect(await dialog.evaluate((d) => d.scrollTop)).toBe(0);
 });

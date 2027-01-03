@@ -357,12 +357,7 @@ function faultInMemory(game: Game): Fault {
   )
     return "conversation";
   if (m.read !== null) {
-    if (
-      !isRecord(m.read) ||
-      m.active !== null ||
-      !count(m.read.turn) ||
-      !contacts.includes(m.read.island)
-    )
+    if (!isRecord(m.read) || m.active !== null || !count(m.read.turn) || !count(m.read.island))
       return "reading";
     const card = claimCards(game).find((c) => c.island === m.read?.island);
     return card?.card.turns?.[m.read.turn] ? null : "reading";

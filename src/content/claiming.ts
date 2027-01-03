@@ -62,6 +62,32 @@ export interface SeaClaims {
 
 export const SEA_CLAIMS: readonly SeaClaims[] = [STORY];
 
+// Dakku's opening runs two words over sixty before his marked break.
+const WORDS_PER_TURN = 62;
+
+/** Keep every authored break. Fit whole sentences between them. */
+export function speechTurns(lines: readonly string[]): string[] {
+  const turns: string[] = [];
+  for (const line of lines) {
+    for (const part of line.split(" / ")) {
+      let turn = "";
+      let words = 0;
+      for (const sentence of part.split(/(?<=[.!?]["'”’]?)\s+/)) {
+        const count = sentence.split(/\s+/).length;
+        if (turn && words + count > WORDS_PER_TURN) {
+          turns.push(turn);
+          turn = "";
+          words = 0;
+        }
+        turn = turn ? `${turn} ${sentence}` : sentence;
+        words += count;
+      }
+      turns.push(turn);
+    }
+  }
+  return turns;
+}
+
 export const PURCHASE = { least: 1000, timesCost: 3 };
 export const CLAIM_WORDS = {
   other: (island: string) => `About ${island}`,

@@ -7,7 +7,7 @@ import type { Command, Game } from "../sim/state";
 import { conversation, mooredSkiff, optionsHere } from "../sim/ur-people";
 import { Choice } from "./Choice";
 import { Modal } from "./Modal";
-import { ignoreRepeats, useSettle } from "./settle";
+import { ignoreRepeats } from "./settle";
 
 interface Props {
   game: Game;
@@ -36,17 +36,15 @@ export function Offers({ game, order }: Props) {
 }
 
 export function Conversation({ game, order }: Props) {
-  const { settle, ignoreSoon } = useSettle();
   const cursor = game.memory.active;
   const page = conversation(game);
   if (!cursor || !page) throw Error("missing conversation");
   const next = (choice?: number) => {
-    settle();
     order({ type: "conversation", scene: "next", ...(choice === undefined ? {} : { choice }) });
   };
   return (
     <Modal
-      key={`${cursor.scene}-${cursor.turn}`}
+      key={`${cursor.scene}-${cursor.turn}-${cursor.choice}`}
       class="claim with-contact"
       label={page.speaker}
       locked
@@ -54,7 +52,7 @@ export function Conversation({ game, order }: Props) {
       describedBy="turn"
     >
       <h2>{page.speaker}</h2>
-      <section class="way ask" onClickCapture={ignoreSoon} onKeyDownCapture={ignoreRepeats}>
+      <section class="way ask" onKeyDownCapture={ignoreRepeats}>
         <div id="turn" aria-live="polite" aria-atomic="true">
           {page.scene && (
             <p>

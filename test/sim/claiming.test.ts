@@ -38,7 +38,7 @@ vi.mock("../../src/content/claiming", async (original) => ({
               ],
             },
             {
-              text: "Hand it over",
+              text: `${"One ".repeat(39)}here. ${"Two ".repeat(29)}there? / ${"Three ".repeat(29)}more! ${"Now ".repeat(17)}hand it over.`,
               where: { island: "Birch Landing" },
               days: 1,
               choices: [
@@ -86,6 +86,27 @@ const answer = (game: Game, island: number, step: number | "conflict", choice = 
   obey(game, { type: "respond", island, step, choice });
 const buy = (game: Game) => obey(game, { type: "claim", how: "agreement" });
 const save = (game: Game) => parseSave(writeSave(game));
+
+it("saves each turn of a 120-word errand on another island, respecting sentences and the slash", () => {
+  const { game, id } = visit();
+  game.ship.hold.canvas = 2;
+  game.coin = 20;
+  answer(game, id, 0);
+  game.tick += ticksIn(1);
+  anchorBy(game, island(game, BIRCH));
+  const turns = claimCards(game).find((c) => c.island === id)?.card.turns;
+  expect(turns?.map((s) => s.split(" ").length)).toEqual([40, 30, 50]);
+  expect(turns?.map((s) => s.split(" ").at(-1))).toEqual(["here.", "there?", "over."]);
+  let resumed = game;
+  for (const choice of [0, 1, 2]) {
+    expect(obey(resumed, { type: "conversation", scene: "read", island: id, choice })).toEqual([]);
+    resumed = save(resumed);
+    expect(resumed.memory.read).toEqual({ island: id, turn: choice });
+    if (choice < 2) expect(answer(resumed, id, 1)).toMatchObject([{ type: "refused" }]);
+  }
+  expect(answer(resumed, id, 1)).toEqual([]);
+  expect(save(resumed).memory.read).toBeNull();
+});
 
 it("charges for the dearest answer at each step, valuing goods as well as coin", () => {
   const { game } = visit();
