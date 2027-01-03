@@ -295,43 +295,46 @@ export const MEETING_WORDS = {
   greeting: {
     trader: [
       "They slow down, in case you're money.",
-      "They wave. It's a professional wave, and commits them to jack shit.",
+      "They wave. It's a professional wave, and commits them to jack shit. The one with the ledger is already looking past you, to see how low you sit in the water.",
       "They come alongside and ask if you're buying, selling or lost.",
-      "They've been out here a long time and are sick of each other's faces. Yours will do.",
+      "They've been out here a long time and are sick of each other's faces. Two of them haven't spoken since a thing about an egg. Yours will do.",
       "They are pleased to meet you, subject to the usual conditions.",
     ],
     pirate: [
       "They're surprised to be hailed. That's usually their job.",
-      "They say it's their day off. They don't say from what, and you don't ask.",
+      "They say it's their day off. They don't say from what, and you don't ask. One of them has started a jigsaw on the powder keg, and would like you not to rock anything.",
       "They want it noted that you started this shit.",
-      "They look over your boat like one of you is about to sign for it.",
+      "They look over your boat like one of you is about to sign for it. Somebody at the back is pacing out your deck from over there, and writing it down.",
     ],
     patrol: [
       "They ask you to state your business. You say sailing. They write down a longer word.",
-      "They are on patrol. They have been past here twice, and it was fine both times.",
+      "They are on patrol. They have been past here twice, and it was fine both times. They had allowed for it not being fine, and have brought sandwiches for that as well.",
       "They salute. It isn't clear whom, so you salute somebody as well.",
-      "They have a list of ships to look out for. They look for yours on it, slowly.",
+      "They have a list of ships to look out for. They look for yours on it, slowly, with a finger. Then they turn it over, and look on the back.",
     ],
   },
   /** When they hail the player, and what they want. */
   toll: {
     lines: [
-      "They explain that this is a toll road. You point at the sea. They say it's a wide fucking road.",
-      "They're collecting for a good cause. They're the cause.",
-      "They've worked out what you'd pay to be anywhere else, and rounded up.",
-      "They regret the inconvenience, and have a form for it. The form has a fee.",
+      "They explain that this is a toll road. You point at the sea. They say it's a wide fucking road, and have you any idea what it costs to keep it this flat?",
+      "They're collecting for a good cause. They're the cause. One of them has had a bad chest since Tuesday, and he's pushed forward to cough for you.",
+      "They've worked out what you'd pay to be anywhere else, and rounded up. They show you the sum. It's good arithmetic, and it has your hat in it.",
+      "They regret the inconvenience, and have a form for it. The form has a fee. The fee is for the man who wrote the form, and he's the big one, with the hook.",
     ],
     ask: (coin: number) => `They want ${coin} coin to have never seen you.`,
   },
   /** An island nobody had told you about. */
   rumour: [
     (island: string) =>
-      `They mark ${island} on your chart. They'd rather not say how they know, and you'd rather not hear.`,
-    (island: string) => `They've been to ${island}. It was there at the time.`,
-    (island: string) => `They say to try ${island}. Try what, they don't say.`,
-    (island: string) => `${island} comes up twice in conversation, so you write it down.`,
+      `They mark ${island} on your chart, and go over it twice. They'd rather not say how they know, and you'd rather not hear. They ask you to say it was already on there.`,
     (island: string) =>
-      `Somebody they owe money to lives on ${island}. Go say hi. Don't mention them.`,
+      `They've been to ${island}. It was there at the time. They had a good look at it, from the boat, and somebody's hat blew ashore, and they decided he'd been meaning to get a new one.`,
+    (island: string) =>
+      `They say to try ${island}. Try what, they don't say. They look at each other first, and one of them says you'll know it when it's got hold of your leg.`,
+    (island: string) =>
+      `${island} comes up twice in conversation, and both times somebody changes the subject to soup. So you write it down.`,
+    (island: string) =>
+      `Somebody they owe money to lives on ${island}. Go say hi. Don't mention them. If she asks, they drowned, and it was very sad, and it was before the fourteenth.`,
   ],
   distantIsland: (island: string, needs: string) =>
     `They put a cross by ${island}. “${needs} We tried it in one like yours. If you find our fucking mast, we’d like it back.”`,
@@ -341,38 +344,38 @@ export const MEETING_WORDS = {
   /** When there is nothing left to tell. Stranger in harder waters. */
   gossip: {
     easy: [
-      "Timber is up. Their opinion of timber is down.",
-      "The tide went out on Tuesday and has asked for an extension.",
-      "Their dumbass cousin bought a jetty. It's two feet higher than it was when he bought it.",
-      "A man in the last port sells maps of where the water used to be. He has had to reprint.",
-      "Someone has been numbering the gulls. The gulls have started answering to it.",
+      "Timber is up. Their opinion of timber is down. They bought forty planks on Monday, and when they got them home it was thirty planks and a very confident drawing.",
+      "The tide went out on Tuesday and has asked for an extension. There's a man sitting on the beach with his boots in his hand, telling everybody that it'll be back. He's been saying it in a nicer and nicer voice.",
+      "Their dumbass cousin bought a jetty. It's two feet higher than it was when he bought it. He thinks it's growing. He's been watering it, and nobody's got the heart.",
+      "A man in the last port sells maps of where the water used to be. He has had to reprint. He does a nice one of a beach you can still see from his window, if you stand on the other maps.",
+      "Someone has been numbering the gulls. They got up to three hundred and six. The gulls have started answering to it, and there are two Forty-Ones, and they won't be in the same harbour.",
     ],
     middling: [
-      "They passed a lighthouse going the other way.",
-      "They dropped a coin overboard last month. It came back, with change. Nobody's spending it.",
-      "Their compass has been right all week, and it's scaring the shit out of everybody.",
-      "An island they trade with has stopped receiving visitors. It has asked to be written to.",
-      "They hired a new hand in the fog. In better light he's a very good drawing of one. Works hard, though.",
+      "They passed a lighthouse going the other way. The keeper was out on the step with a suitcase. He asked them if this was the right way to the sea, and they didn't know what to fucking tell him.",
+      "They dropped a coin overboard last month. It came back, with change. It was wrapped in a bit of weed, and it was the right change. They keep it in a cup by itself. Nobody's spending it.",
+      "Their compass has been right all week, and it's scaring the shit out of everybody. Six years it's pointed at the cook. Now it points north, and the cook's stopped eating.",
+      "An island they trade with has stopped receiving visitors. It has asked to be written to. They sent a postcard, and the answer was four pages long, and it remembered all their birthdays.",
+      "They hired a new hand in the fog. In better light he's a very good drawing of one. Works hard, though. He's asked for Sundays off and a place to lie flat, and they've had worse men want more.",
     ],
     hard: [
-      "They've met you before. It went well. They ask you not to fuck it up this time.",
-      "They were here first, and then they were here again, and they'd like to stop now.",
-      "The sea has asked them how much they weigh. They gave a false name.",
-      "They used to have a larger ship. It is still out there, they say, being larger.",
-      "At night you can hear the water land. They will not say on what, only that it says thank you.",
+      "They've met you before. It went well. You sang, and you gave one of them your coat, and she's wearing it. You've still got yours on. They ask you not to fuck it up this time.",
+      "They were here first, and then they were here again, and they'd like to stop now. They've started leaving a plank floating so they can tell. There are nine planks. They only brought the one.",
+      "The sea has asked them how much they weigh. It asked quite casually, on a flat night, about three. They gave a false name. They don't know why, it hadn't asked for that, and now it uses it.",
+      "They used to have a larger ship. It is still out there, they say, being larger. They see a light some nights and don't wave. They say that you can grow out of a ship, and that it can go the other way.",
+      "At night you can hear the water land. They will not say on what, only that it says thank you. One of them has started saying you're welcome. The others have moved his bunk.",
     ],
   },
   /** Asked for their coin, and handing it over. */
   gaveIn: [
-    "They hand it over without counting it, so now you get to, like a clerk.",
-    "They pay, and ask for a receipt. You find that you have written one.",
-    "They say they were going to throw it away anyway, and by the end they believe it.",
+    "They hand it over without counting it, so now you get to, like a clerk. They stand and watch your lips move. One of them says the next number, to help, and it's the wrong one.",
+    "They pay, and ask for a receipt. You find that you have written one. You've dated it. You've put “with thanks”, for fuck's sake.",
+    "They say they were going to throw it away anyway, and by the end they believe it. Somebody even looks sorry for you, having to carry it.",
   ],
   /** Asked for their coin, and keeping it. */
   stoodUp: [
-    "They think about it for as long as is polite. Fuck no.",
-    "They ask: or what? You were hoping nobody would ask that.",
-    "They laugh, then see you're serious, then laugh harder.",
+    "They think about it for as long as is polite. They go below, and there's a show of hands. Fuck no.",
+    "They ask: or what? You were hoping nobody would ask that. You look round at your crew. Your crew would also like to know.",
+    "They laugh, then see you're serious, then laugh harder. They fetch a man up from below who was asleep, so he won't have missed it.",
   ],
   parted: {
     trader: [
@@ -393,7 +396,7 @@ export const MEETING_WORDS = {
   },
   /** A toll refused. */
   refusedToll: [
-    "They are disappointed. They begin loading the disappointment.",
+    "They are disappointed. They thought that you had a kind face. They begin loading the disappointment.",
     "They say they'd hoped to avoid this. They've clearly practised the hell out of it.",
   ],
 } as const;

@@ -378,33 +378,38 @@ export const VOICES = {
   bureau: {
     asks: {
       tribute:
-        "Your islands have been found to be on the sea, which is ours to measure. There is a fee.",
-      truce: "The war is over its allotted time. Please initial here.",
-      pact: "You have been assessed, and come out level. We propose to stay that way together.",
+        "Your islands have been found to be on the sea, which is ours to measure. We measured around them, and it took an additional afternoon. There is a fee for the afternoon. It recurs.",
+      truce:
+        "The war is over its allotted time. It was entered as nine days, and the man who booked the boats has asked for them back. Nobody need have won. Please initial here, and here, where it says “weather”.",
+      pact: "You have been assessed, and come out level. This is uncommon. It was checked by a second man, who was sent for. We propose to stay that way together. There would be a plaque, of modest size.",
     },
     thanks: "Received, counted, and entered under Sundries.",
     agrees: "Approved. Keep the pink copy.",
     refuses: "Your letter has been returned for lack of a box to put it in.",
-    declares: "Form enclosed. You needn't fill in anything.",
+    declares:
+      "Form enclosed. You needn't fill in anything. We have taken the liberty of putting down that you were surprised.",
   },
   salvage: {
     asks: {
       tribute:
-        "We noticed your islands, and nobody was noticing them back. We could go on not taking them.",
-      truce: "This war is costing more than it fetches. We would like to write it off.",
-      pact: "You have become a going concern. We prefer those with a contract.",
+        "We noticed your islands, and nobody was noticing them back. We stood on one for most of a morning, and were offered nothing but tea. We could go on not taking them. It is a service, and it is billed by the day.",
+      truce:
+        "This war is costing more than it fetches. We have put it up for sale twice, and had one offer, from a man who wanted the drums. We would like to write it off. If you signed beneath, we could both call it stock.",
+      pact: "You have become a going concern. We had you down as wreckage, and had set aside a shelf. We prefer those with a contract. Kindly keep somebody standing next to your things, and we shall keep our hands in our pockets.",
     },
     thanks: "We found this unattended in your hand. Much obliged.",
     agrees: "Signed. Mind the back page.",
     refuses: "We have had the offer valued. It was brief.",
-    declares: "You have been declared abandoned.",
+    declares:
+      "You have been declared abandoned. We did knock. Please leave everything where it is.",
   },
   unmoored: {
     asks: {
       tribute:
-        "You keep going on about islands. We don't know what the fuck those are, but we could quit landing on them.",
-      truce: "We're fresh out of people to hit. Give us a few days.",
-      pact: "You float. We respect the shit out of that.",
+        "You keep going on about islands. We don't know what the fuck those are. Every time we come over to say hello there's a bump, and everybody's shouting. We could quit landing on them. It'd take a lot of steering, and steering's thirsty work.",
+      truce:
+        "We're fresh out of people to hit. We've had to start on the ones we like. Old Brannoch's had the same black eye off both sides. Give us a few days. We'll come back and do it right.",
+      pact: "You float. We've been watching, and you went to sleep, and you were still floating in the morning. We respect the shit out of that. Come alongside some time. Bring your mum, if she floats.",
     },
     thanks: "It's heavy. We'll take it. It keeps the hat on.",
     agrees: "Aye. Nobody wrote it down, so no bastard can lose it.",
@@ -413,9 +418,11 @@ export const VOICES = {
   },
   attendants: {
     asks: {
-      tribute: "The machine has mentioned you. We could mention, in reply, that you are generous.",
-      truce: "It was resolved to stop. One abstention, from under the floor.",
-      pact: "The machine hums when you go by. We are told this is good.",
+      tribute:
+        "The machine has mentioned you. It was between two other noises, but eleven of us heard it, and one has had to lie down. We could mention, in reply, that you are generous. It does like to have something to go on.",
+      truce:
+        "It was resolved to stop. The motion was put on Monday, and read back, and somebody asked what we had been fighting about, and the minutes do not say. There was one abstention, from under the floor.",
+      pact: "The machine hums when you go by. It is a fourth higher than the usual hum, and it goes on for a little after you have gone. We are told this is good. We should like you to go by more often, and we should like not to sink you while you do.",
     },
     thanks: "Your gift was noted, seconded, and put where the hum is.",
     agrees: "Carried. The minutes will show that you were kind about it.",

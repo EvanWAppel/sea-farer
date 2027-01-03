@@ -89,7 +89,7 @@ export const EVENTS = {
         costs: { coin: 2 },
         as: "answered",
         after:
-          "You write that the sea got their letter and is looking into it. You throw in two coin for the trouble. It's the nicest the sea has ever been to anybody.",
+          "You write that the sea got their letter and is looking into it. You say it's had a lot on. You throw in two coin for the trouble, and you sign it with a wavy line. It's the nicest the sea has ever been to anybody.",
       },
       {
         says: "Keep the bottle",
@@ -100,7 +100,7 @@ export const EVENTS = {
       {
         says: "Throw it back in",
         after:
-          "You put it back. Off it goes, bobbing along like a man who's been told to try the next window.",
+          "You put it back. Off it goes, bobbing along like a man who's been told to try the next window. Somebody had drawn a little fist on the cork, and it's still shaking it at you.",
       },
     ],
   },
@@ -126,7 +126,7 @@ export const EVENTS = {
       {
         says: "Let it float by",
         after:
-          "You let it go by. Somebody's going to sit on a beach waiting to hear from the sea. Join the club.",
+          "You let it go by. There were forty-one things on that list, and number six was a dog. Somebody's going to sit on a beach waiting to hear from the sea. Join the club.",
       },
     ],
   },
@@ -157,7 +157,7 @@ export const EVENTS = {
       {
         says: "Sail out from under it",
         after:
-          "The cloud takes a while to notice you're gone. Then it comes hustling after you, acting like it was headed that way anyhow.",
+          "The cloud takes a while to notice you're gone. It goes on raining on the place where you were, good and hard, really making its point. Then it comes hustling after you, acting like it was headed that way anyhow.",
       },
     ],
   },
@@ -190,7 +190,7 @@ export const EVENTS = {
       {
         says: "Go along with the result",
         after:
-          "You say you'll go along with it, whatever it is. There's a cheer. Part of that cheer sounds scared shitless.",
+          "You say you'll go along with it, whatever it is. There's a cheer. Part of that cheer sounds scared shitless. Later on you find a spoon on your pillow, with a ribbon on it, and nobody will say if that's good.",
       },
     ],
   },
@@ -217,7 +217,8 @@ export const EVENTS = {
       },
       {
         says: "Put it back, tag and all",
-        after: "The fish hangs around next to the boat for a while, waiting on a receipt.",
+        after:
+          "The fish hangs around next to the boat for a while, waiting on a receipt. In the end one of the crew writes it one. It reads it, both sides, and off it goes to work.",
       },
     ],
   },
@@ -274,7 +275,8 @@ export const EVENTS = {
       },
       {
         says: "Use the back as scrap paper",
-        after: "You do the ship's accounts on the back. It's the better side.",
+        after:
+          "You do the ship's accounts on the back. It's the better side. Under “reason for sailing” somebody has already put “because of Dennis”, in pencil, and you've got no Dennis.",
       },
     ],
   },
@@ -306,7 +308,7 @@ export const EVENTS = {
       {
         says: "Say he went that way",
         after:
-          "They thank you and head for the horizon. You've sent a lot of people to the horizon over the years, and not one of them ever came back to bitch about it.",
+          "They thank you and head for the horizon. They'd brought him a cake. You've sent a lot of people to the horizon over the years, and not one of them ever came back to bitch about it.",
       },
     ],
   },
@@ -340,7 +342,7 @@ export const EVENTS = {
       {
         says: "Put your lamp out",
         after:
-          "You put your lamp out. A second later the light on the horizon goes out too. Well, shit.",
+          "You put your lamp out. A second later the light on the horizon goes out too. You stand there in the dark, and you've got a strong feeling that somebody out there is standing just like you are, with one hand on the lamp. Well, shit.",
       },
     ],
   },
@@ -372,7 +374,7 @@ export const EVENTS = {
       {
         says: "Hide until it goes",
         after:
-          "You all lie flat on the deck like kids hiding from the landlord. After a while the rowboat says good night, to each of you, by name.",
+          "You all lie flat on the deck like kids hiding from the landlord. Somebody's stomach goes. After a while the rowboat says good night, to each of you, by name, and it does the cook twice, because it knows he was pretending to be a barrel.",
       },
     ],
   },
@@ -391,7 +393,8 @@ export const EVENTS = {
         gives: { goods: { provisions: 8 } },
         or: {
           chance: 0.35,
-          after: "Something takes the biscuit off the hook, salutes, and fucks off.",
+          after:
+            "Something takes the biscuit off the hook, salutes, and fucks off. You didn't see much of it. It had a hand, and it was the right hand, so somebody's taught it.",
         },
       },
       {
@@ -432,7 +435,8 @@ export const EVENTS = {
       },
       {
         says: "Say it's a good question",
-        after: "You say that's a hell of a question. Then you go below, and stay there.",
+        after:
+          "You say that's a hell of a question. Then you go below, and stay there. You can hear them up there past midnight, going round and round it. One of them used to be a shirt, and he's taking it the hardest.",
       },
     ],
   },
@@ -466,7 +470,7 @@ export const EVENTS = {
       {
         says: "Leave the lid on, and eat something cold",
         after:
-          "You eat something cold. The knocking goes on till about ten, and by the end it just sounds hurt.",
+          "You eat something cold. The knocking goes on till about ten. It tries a tune at one point, and it's a good tune, and nobody joins in. By the end it just sounds hurt.",
       },
     ],
   },
@@ -484,7 +488,8 @@ export const EVENTS = {
       {
         says: "Leave them all alone together",
         as: "left",
-        after: "You close the lid, nice and quiet. Good for them.",
+        after:
+          "You close the lid, nice and quiet. You put a cloth over it. You tell the crew to keep it down on that side of the boat, and they want to know why, and you go red. Good for them.",
       },
       {
         says: "Count it again",
@@ -521,7 +526,7 @@ export const EVENTS = {
       {
         says: "Wave through the window",
         after:
-          "Your money sees you, and holds up one finger. It's with a customer, the little shit.",
+          "Your money sees you, and holds up one finger. It's with a customer, the little shit. It's got a desk. It's got a plant. You wait ten minutes, and then you find that you're sort of proud.",
       },
     ],
   },
@@ -588,7 +593,8 @@ export const EVENTS = {
       },
       {
         says: "Go around",
-        after: "You go around. Nobody ever wants to be the first one to sit down.",
+        after:
+          "You go around. Nobody ever wants to be the first one to sit down. The cook takes his hat off to it as you go past, and he couldn't tell you who for.",
       },
     ],
   },
@@ -657,7 +663,7 @@ export const EVENTS = {
       {
         says: "Keep to the right",
         after:
-          "Something huge goes by on your left, and takes a long time doing it. It thanks you, with a horn you can feel in your ass.",
+          "Something huge goes by on your left, and takes a long time doing it. There are little windows, and in one of them somebody's brushing their teeth. It thanks you, with a horn you can feel in your ass.",
       },
     ],
   },
@@ -690,7 +696,7 @@ export const EVENTS = {
       {
         says: "Leave it alone",
         after:
-          "Off it goes, back to the edge, bumping along the top of the water like a dog that's been told.",
+          "Off it goes, back to the edge, bumping along the top of the water like a dog that's been told. Just before it goes over somebody down there gives the rope a little shake, to see if it's really empty.",
       },
     ],
   },
@@ -753,7 +759,8 @@ export const EVENTS = {
       },
       {
         says: "Say it doesn't look like you",
-        after: "She looks at you, then at the picture, and says she can wait.",
+        after:
+          "She looks at you, then at the picture, and says she can wait. She says everybody comes round to it in the end. She's left the eyes till last, and she starts mixing a tired sort of blue.",
       },
     ],
   },
@@ -820,7 +827,8 @@ export const EVENTS = {
       },
       {
         says: "Pretend you can't read",
-        after: "So do they. It's a hell of a nice afternoon.",
+        after:
+          "So do they. It's a hell of a nice afternoon. You swap a ham for some onions, and everybody's very careful to call everybody “you there”. When they go they pat your rail, just the once, on the spot where the paint's worn.",
       },
     ],
   },
@@ -852,7 +860,7 @@ export const EVENTS = {
       {
         says: "Wave",
         after:
-          "They wave back. They stick around a while, talking about where in your boat the beds would go.",
+          "They wave back. They stick around a while, talking about where in your boat the beds would go. He thinks along the wall. She thinks under the window. She's right, goddamn it, and you move your bunk that night.",
       },
     ],
   },
@@ -885,7 +893,8 @@ export const EVENTS = {
       },
       {
         says: "Say it was somebody else",
-        after: "He's relieved. Then he's a little hurt.",
+        after:
+          "He's relieved. He shakes your hand, and he goes back up the beach. Then he stops, and turns round, and he's a little hurt. Eleven years, he says, and nobody's even come to look.",
       },
     ],
   },
@@ -915,7 +924,8 @@ export const EVENTS = {
       },
       {
         says: "Salute it",
-        after: "It hangs there, dead still. The second you turn your back, it doesn't.",
+        after:
+          "It hangs there, dead still. The second you turn your back, it doesn't. You turn round quick and it's hanging there again, and it looks pleased with itself. You do this for longer than you'd want written down.",
       },
     ],
   },
@@ -946,7 +956,7 @@ export const EVENTS = {
       {
         says: "Say you only sail here",
         after:
-          "He writes down that the sea is occupied, and rows on. Nobody says a damn word till he's gone.",
+          "He writes down that the sea is occupied, and rows on. He has very small oars. Nobody says a damn word till he's gone, and then everybody says how well he's doing, for his age.",
       },
     ],
   },
@@ -1073,7 +1083,7 @@ export const EVENTS = {
       {
         says: "Wish them luck",
         after:
-          "They say people have given them a shitload of luck already, and there's nowhere to put it.",
+          "They say people have given them a shitload of luck already, and there's nowhere to put it. They show you the shed. It's mostly horseshoes, and a man asleep who won a raffle.",
       },
     ],
   },
@@ -1133,7 +1143,7 @@ export const EVENTS = {
       {
         says: "Say it wasn't your claim",
         after:
-          "He goes back over the policy, and finds that it wasn't anybody's. He takes the money home with him.",
+          "He goes back over the policy, and finds that it wasn't anybody's. It was taken out on a Wednesday, by a hat. He takes the money home with him, and will be writing to the hat.",
       },
     ],
   },
@@ -1163,7 +1173,8 @@ export const EVENTS = {
       },
       {
         says: "Say nothing happened",
-        after: "You say nothing happened. They put down that you are in shock.",
+        after:
+          "You say nothing happened. They put down that you are in shock. They send a blanket, and a leaflet called “Afterwards”, and you read it twice, and some of it's a little close to home.",
       },
     ],
   },
@@ -1291,7 +1302,7 @@ export const EVENTS = {
       {
         says: "Say it's still being engraved",
         after:
-          "They nod. They ask how many letters. You say it's a surprise, because you're a coward.",
+          "They nod. They ask how many letters. You say it's a surprise, because you're a coward. An old woman tells you she had eleven, in the sweepstake, and she squeezes your arm, and waits to see if your face moves.",
       },
     ],
   },
@@ -1353,7 +1364,8 @@ export const EVENTS = {
       },
       {
         says: "File it",
-        after: "You file it under N, for nothing. There's a hell of a lot in there already.",
+        after:
+          "You file it under N, for nothing. There's a hell of a lot in there already. On your way out you see that page nine has “are you eating?” at the bottom, very small, and you take that page with you.",
       },
     ],
   },
@@ -1411,7 +1423,8 @@ export const EVENTS = {
       },
       {
         says: "Pour a bucket back in",
-        after: "They measure it again, and say that every bit helps. They mean it, too.",
+        after:
+          "They measure it again, and say that every bit helps. They mean it, too. One of them asks if he might hold the bucket. He has worked there for thirty years, and it is the first time he has put any back.",
       },
     ],
   },
@@ -1476,7 +1489,7 @@ export const EVENTS = {
       {
         says: "Approve the minutes",
         after:
-          "He asks if there is any other business. Everybody looks at the sea until there isn't.",
+          "He asks if there is any other business. Everybody looks at the sea until there isn't. He writes that down, and how long it took, and that the one at the end had been crying.",
       },
     ],
   },
@@ -1490,7 +1503,8 @@ export const EVENTS = {
     choices: [
       {
         says: "Sell them some",
-        after: "They pay you in enemy money. It's the same goddamn money.",
+        after:
+          "They pay you in enemy money. It's the same goddamn money. It's got the same man on it, and you'd been told that theirs had horns.",
         gives: { coin: 20 },
         or: {
           chance: 0.3,
@@ -1508,7 +1522,8 @@ export const EVENTS = {
       },
       {
         says: "Say you're out of them too",
-        after: "Everybody agrees to carry on the war without paperwork. It feels a little naked.",
+        after:
+          "Everybody agrees to carry on the war without paperwork. It feels a little naked. They shake hands all round before they go, and one of them says good luck, and then he remembers, and says he takes it back.",
       },
     ],
   },
@@ -1565,7 +1580,8 @@ export const EVENTS = {
       },
       {
         says: "Look inside",
-        after: "There's a lot of notes in there, and some other stuff people lost.",
+        after:
+          "There's a lot of notes in there, and some other stuff people lost. Nine spoons, a set of teeth, and a wedding ring that's been tied to middle C so it'd ring.",
         gives: { goods: { salvage: 4 } },
         or: {
           chance: 0.3,
@@ -1610,7 +1626,7 @@ export const EVENTS = {
       {
         says: "Vote",
         after:
-          "Your ballot is returned within the week, asking whether that is your final handwriting.",
+          "Your ballot is returned within the week, asking whether that is your final handwriting. Somebody has put a small tick next to your answer, and then, in a different ink, a question mark.",
       },
     ],
   },
@@ -1643,7 +1659,7 @@ export const EVENTS = {
       {
         says: "Keep it on file",
         after:
-          "You look in the file. That's a whole lot of people who think they could do your job. Good luck, assholes.",
+          "You look in the file. That's a whole lot of people who think they could do your job. One of them's your own cook, from the spring, and his reasons are good. Good luck, assholes.",
       },
     ],
   },
